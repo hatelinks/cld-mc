@@ -25,7 +25,11 @@ public final class Worlds {
         if (t != null && t.seed() == seed && t.opt.equals(opt)) return t;
         synchronized (Worlds.class) {
             t = last;
-            if (t == null || t.seed() != seed || !t.opt.equals(opt)) last = t = new Terrain(seed, opt);
+            if (t == null || t.seed() != seed || !t.opt.equals(opt)) {
+                last = t = new Terrain(seed, opt);
+                // старый генератор больше не нужен, не держим его в общем кэше
+                if (SHARED != null) java.util.Arrays.fill(SHARED, null);
+            }
             return t;
         }
     }
@@ -96,10 +100,65 @@ public final class Worlds {
         if (c.keys[slot] == key && c.owners[slot] == t) return c.cols[slot];
         Terrain.Column col = c.cols[slot];
         if (col == null) c.cols[slot] = col = new Terrain.Column();
-        t.column(x, z, col);
+        Slim[] shared = SHARED;
+        if (shared == null) {
+            t.column(x, z, col);
+        } else {
+            int s2 = (int) ((mix(key) >>> 24) & (shared.length - 1));
+            Slim e = shared[s2];
+            if (e != null && e.key == key && e.owner == t) {
+                e.fill(col);
+            } else {
+                t.column(x, z, col);
+                shared[s2] = new Slim(key, t, col);
+            }
+        }
         c.keys[slot] = key;
         c.owners[slot] = t;
         return col;
+    }
+
+    // Общий кэш столбцов для всех потоков, второй уровень за кэшем потока.
+    // Один и тот же столбец нужен на нескольких шагах генерации чанка (шум, поверхность, биомы, фичи),
+    // шаги идут в разных потоках и в разное время, и без общего кэша три четверти расчетов были повторными.
+    // Размер в столбцах: -Dtcw.sharedColumns=N, 0 выключает.
+    private static final Slim[] SHARED = sharedSize() == 0 ? null : new Slim[sharedSize()];
+
+    private static int sharedSize() {
+        int n = Integer.getInteger("tcw.sharedColumns", 1 << 17);
+        return n <= 0 ? 0 : Integer.highestOneBit(Math.max(1024, n));
+    }
+
+    // Копия столбца без рабочих полей. Все поля final, поэтому запись в массив без блокировок безопасна:
+    // другой поток видит либо старую запись, либо новую целиком
+    private static final class Slim {
+        final long key;
+        final Terrain owner;
+        final double[] v;
+        final int waterKind;
+
+        Slim(long key, Terrain owner, Terrain.Column c) {
+            this.key = key;
+            this.owner = owner;
+            int n = c.style.length;
+            double[] a = new double[9 + n];
+            a[0] = c.height; a[1] = c.macroHeight; a[2] = c.water; a[3] = c.temp; a[4] = c.humid;
+            a[5] = c.mountain; a[6] = c.coast; a[7] = c.riverDist; a[8] = c.slope;
+            System.arraycopy(c.style, 0, a, 9, n);
+            this.v = a;
+            this.waterKind = c.waterKind;
+        }
+
+        void fill(Terrain.Column c) {
+            double[] a = v;
+            c.height = a[0]; c.macroHeight = a[1]; c.water = a[2]; c.temp = a[3]; c.humid = a[4];
+            c.mountain = a[5]; c.coast = a[6]; c.riverDist = a[7]; c.slope = a[8];
+            System.arraycopy(a, 9, c.style, 0, c.style.length);
+            c.waterKind = waterKind;
+            // эти два считаются лениво, как после Terrain.column
+            c.peakBase = Double.NaN;
+            c.isle = Double.NaN;
+        }
     }
 
     private static long mix(long h) {
