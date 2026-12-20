@@ -131,13 +131,13 @@ final class BiomePalette implements TileMesh.Palette {
     private ResourceKey<Biome> pick(Terrain t, Terrain.Column c, double x, double z) {
         double h = c.height;
         // биомы по видео (tcw 0.9.0 и 0.10.0), как в TcwBiomeSource.pick
-        if (c.sea.isle != null && h > Macro.SEA - 2) return c.sea.isle.kind == dev.cld.tcw.gen.SeaIsles.VOLCANO ? volcIsland : iceMount;
+        if (c.sea.isle != null && c.waterKind != Terrain.WATER_OCEAN) return c.sea.isle.kind == dev.cld.tcw.gen.SeaIsles.VOLCANO ? volcIsland : iceMount;
         if (c.polarVar >= 0 && (c.waterKind == Terrain.WATER_OCEAN || c.islet)) return polarSea;
         if (!Double.isNaN(c.iceTop)) return glacier;
         dev.cld.tcw.gen.Lands.Hit lh = c.land;
         if (lh.pit != null && lh.pd < 1.05) return sunken;
-        // реки и озёра на уровне моря у берега тоже море
-        boolean sea = c.waterKind == Terrain.WATER_OCEAN || c.waterKind != Terrain.WATER_NONE && c.water <= Macro.SEA + 0.5;
+        // вода в каньонах и между столбами ванильная, как в tcw
+        boolean sea = c.waterKind != Terrain.WATER_NONE;
         if (lh.kind == dev.cld.tcw.gen.Lands.PILLAR && !sea) return lh.var == 7 ? cherryPillars : lh.var == 8 ? bambooPillars : pillars;
         if (lh.kind == dev.cld.tcw.gen.Lands.CANYON && !sea) return lh.var == 7 ? greenCanyon : canyon;
         if (c.waterKind != Terrain.WATER_NONE || c.riverDist < 6) return null;

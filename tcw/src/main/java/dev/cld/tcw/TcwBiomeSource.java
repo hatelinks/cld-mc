@@ -137,17 +137,17 @@ public final class TcwBiomeSource extends BiomeSource {
         }
         Terrain.Column c = Worlds.column(t, x, z);
         double h = c.height;
-        // острова в море, полярное море и ледниковые языки
-        if (c.sea.isle != null && h > Macro.SEA - 2 && y > h - 40)
+        // острова в море (только сухая часть, отмель вокруг остаётся океаном), полярное море и ледниковые языки
+        if (c.sea.isle != null && c.waterKind != Terrain.WATER_OCEAN && y > h - 40)
             return c.sea.isle.kind == dev.cld.tcw.gen.SeaIsles.VOLCANO ? volcIsland : iceMount;
         if (c.polarVar >= 0 && (c.waterKind == Terrain.WATER_OCEAN || c.islet) && y > h - 28) return polarSea;
         if (!Double.isNaN(c.iceTop) && y > h - 12) return glacier;
         // провальный лес, лес столбов, каньоны (и над водой в них)
         dev.cld.tcw.gen.Lands.Hit lh = c.land;
         if (lh.pit != null && lh.pd < 1.05 && y > lh.pit.floor - 14) return sunken;
-        // море у каньонов и залитые низины между столбами остаются ванильным океаном, иначе сухопутные постройки встают на воду
-        // реки и озёра на уровне моря у берега тоже море
-        boolean sea = c.waterKind == Terrain.WATER_OCEAN || c.waterKind != Terrain.WATER_NONE && c.water <= Macro.SEA + 0.5;
+        // вода в каньонах и между столбами (море, залитые низины, реки, озёра) остаётся ванильной: океан и река,
+        // иначе сухопутные постройки встают на воду
+        boolean sea = c.waterKind != Terrain.WATER_NONE;
         if (lh.kind == dev.cld.tcw.gen.Lands.PILLAR && !sea && y > h - 20) return lh.var == 7 ? cherryPillars : lh.var == 8 ? bambooPillars : pillars;
         if (lh.kind == dev.cld.tcw.gen.Lands.CANYON && !sea && y > h - 20) return lh.var == 7 ? greenCanyon : canyon;
         if (y < h - 28) {

@@ -26,6 +26,6 @@ side="BOTH"
 [[dependencies.cld_far]]
 modId="tcw"
 type="required"
-versionRange="[0.10.1,)"
+versionRange="[0.10.2,)"
 ordering="AFTER"
 side="BOTH"
