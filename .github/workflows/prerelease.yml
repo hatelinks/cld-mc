@@ -1,10 +1,10 @@
 name: prerelease
 # Публикует готовые jar как ПРЕРЕЛИЗ (не релиз). Источник — каталог releases/<мод>-<версия>/
-# (jar/zip + NOTES.md). Запускается пушем коммита с новым каталогом releases/<тег>/;
-# тег создаётся автоматически на этом коммите. Уже опубликованные теги пропускаются.
+# (jar/zip + NOTES.md). Уже опубликованные теги пропускаются.
+# Сам больше не запускается: за Actions владелец не платит. Те же шаги без Actions: tools/ci_local.sh
+# (проверка) и tools/ci_local.sh --publish (создание пререлизов через gh). Вручную можно запустить из вкладки Actions.
 on:
-  push:
-    paths: ['releases/**']
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
