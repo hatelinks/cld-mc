@@ -34,7 +34,10 @@ final class BiomePalette implements TileMesh.Palette {
     private final Map<ResourceKey<Biome>, Integer> look = new ConcurrentHashMap<>();
     private final Map<ResourceKey<Biome>, Double> forest = new ConcurrentHashMap<>();
     private final ResourceKey<Biome> subalpine = tcw("subalpine_forest"), meadow = tcw("alpine_meadow"), tundra = tcw("alpine_tundra"),
-            scree = tcw("scree_slopes"), glacier = tcw("glacier"), volcanic = tcw("volcanic_slopes");
+            scree = tcw("scree_slopes"), glacier = tcw("glacier"), volcanic = tcw("volcanic_slopes"),
+            volcIsland = tcw("volcanic_island"), iceMount = tcw("ice_mountain"), polarSea = tcw("polar_sea"), sunken = tcw("sunken_forest"),
+            pillars = tcw("pillar_forest"), cherryPillars = tcw("cherry_pillar_forest"), bambooPillars = tcw("bamboo_pillar_forest"),
+            canyon = tcw("canyon"), greenCanyon = tcw("green_canyon");
 
     private BiomePalette(Climate.ParameterList<ResourceKey<Biome>> params, Registry<Biome> biomes) {
         this.params = params;
@@ -127,6 +130,16 @@ final class BiomePalette implements TileMesh.Palette {
     // Свои биомы tcw у поверхности (повторяет TcwBiomeSource.pick при y ~ высота).
     private ResourceKey<Biome> pick(Terrain t, Terrain.Column c, double x, double z) {
         double h = c.height;
+        // биомы по видео (tcw 0.9.0 и 0.10.0), как в TcwBiomeSource.pick
+        if (c.sea.isle != null && h > Macro.SEA - 2) return c.sea.isle.kind == dev.cld.tcw.gen.SeaIsles.VOLCANO ? volcIsland : iceMount;
+        if (c.polarVar >= 0 && (c.waterKind == Terrain.WATER_OCEAN || c.islet)) return polarSea;
+        if (!Double.isNaN(c.iceTop)) return glacier;
+        dev.cld.tcw.gen.Lands.Hit lh = c.land;
+        if (lh.pit != null && lh.pd < 1.05) return sunken;
+        // реки и озёра на уровне моря у берега тоже море
+        boolean sea = c.waterKind == Terrain.WATER_OCEAN || c.waterKind != Terrain.WATER_NONE && c.water <= Macro.SEA + 0.5;
+        if (lh.kind == dev.cld.tcw.gen.Lands.PILLAR && !sea) return lh.var == 7 ? cherryPillars : lh.var == 8 ? bambooPillars : pillars;
+        if (lh.kind == dev.cld.tcw.gen.Lands.CANYON && !sea) return lh.var == 7 ? greenCanyon : canyon;
         if (c.waterKind != Terrain.WATER_NONE || c.riverDist < 6) return null;
         Macro.Style st = c.dominant();
         if (st == Macro.Style.MESA || st == Macro.Style.KARST) return null;
@@ -150,7 +163,7 @@ final class BiomePalette implements TileMesh.Palette {
         int grass = b != null ? b.getGrassColor(0, 0) : 0x79C05A, leaves = b != null ? b.getFoliageColor() : 0x59AE30;
         int c;
         if (p.contains("desert") || p.contains("beach") && !p.contains("snowy")) c = 0xDBCFA3;
-        else if (p.contains("badlands")) c = p.contains("wooded") ? 0xA0703F : 0xC0683A;
+        else if (p.contains("badlands") || p.equals("canyon")) c = p.contains("wooded") ? 0xA0703F : 0xC0683A;
         else if (p.contains("snowy") || p.contains("frozen") || p.contains("ice") || p.contains("grove") || p.equals("glacier")) c = 0xF0F4F8;
         else if (p.contains("stony") || p.contains("scree") || p.contains("windswept_gravelly")) c = 0x8A8986;
         else if (p.contains("volcanic")) c = 0x48433F;

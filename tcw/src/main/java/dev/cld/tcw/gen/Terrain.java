@@ -213,7 +213,8 @@ public final class Terrain {
             double[] reg = lands.region(x, z, 20);
             int cv = Lands.CANY[(int) reg[0] % Lands.CANY.length];
             double kf = w[MESA] * Macro.ss(0, 150, reg[1]);
-            if (w[MESA] > 0.4 && lh.kind == Lands.NONE) { lh.kind = Lands.CANYON; lh.var = cv; }
+            // каньон только на суше: стиль мезы заходит и в океан у берега
+            if (w[MESA] > 0.4 && s.coast > 60 && lh.kind == Lands.NONE) { lh.kind = Lands.CANYON; lh.var = cv; }
             switch (cv) {
                 case 2 -> h = Math.max(h, pillars(x, z, h, 16, 0.55, 1.6, 3.2, 8, 26, kf, 0xB2L));
                 case 4 -> { h += 35 * kf; cwide = 1.3 * kf; }

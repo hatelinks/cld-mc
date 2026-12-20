@@ -145,8 +145,11 @@ public final class TcwBiomeSource extends BiomeSource {
         // провальный лес, лес столбов, каньоны (и над водой в них)
         dev.cld.tcw.gen.Lands.Hit lh = c.land;
         if (lh.pit != null && lh.pd < 1.05 && y > lh.pit.floor - 14) return sunken;
-        if (lh.kind == dev.cld.tcw.gen.Lands.PILLAR && y > h - 20) return lh.var == 7 ? cherryPillars : lh.var == 8 ? bambooPillars : pillars;
-        if (lh.kind == dev.cld.tcw.gen.Lands.CANYON && y > h - 20) return lh.var == 7 ? greenCanyon : canyon;
+        // море у каньонов и залитые низины между столбами остаются ванильным океаном, иначе сухопутные постройки встают на воду
+        // реки и озёра на уровне моря у берега тоже море
+        boolean sea = c.waterKind == Terrain.WATER_OCEAN || c.waterKind != Terrain.WATER_NONE && c.water <= Macro.SEA + 0.5;
+        if (lh.kind == dev.cld.tcw.gen.Lands.PILLAR && !sea && y > h - 20) return lh.var == 7 ? cherryPillars : lh.var == 8 ? bambooPillars : pillars;
+        if (lh.kind == dev.cld.tcw.gen.Lands.CANYON && !sea && y > h - 20) return lh.var == 7 ? greenCanyon : canyon;
         if (y < h - 28) {
             // пещерные биомы YUNG's Cave Biomes пятнами
             if (y > Macro.MIN_Y + 20 && y < h - 40 && N.noise(x / 180.0 + y / 90.0, z / 180.0) > 0.35) {
