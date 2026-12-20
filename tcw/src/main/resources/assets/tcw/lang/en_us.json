@@ -1,1 +1,13 @@
-{"generator.tcw.telipailo": "TelipailoCraft", "generator.tcw.islands": "TC Islands"}
+{
+ "generator.tcw.telipailo": "TelipailoCraft",
+ "generator.tcw.islands": "TC Islands",
+ "biome.tcw.subalpine_forest": "Subalpine Forest",
+ "biome.tcw.alpine_meadow": "Alpine Meadow",
+ "biome.tcw.alpine_tundra": "Alpine Tundra",
+ "biome.tcw.scree_slopes": "Scree Slopes",
+ "biome.tcw.glacier": "Glacier",
+ "biome.tcw.volcanic_slopes": "Volcanic Slopes",
+ "biome.tcw.volcanic_island": "Volcanic Island",
+ "biome.tcw.polar_sea": "Polar Sea",
+ "biome.tcw.ice_mountain": "Ice Mountain"
+}

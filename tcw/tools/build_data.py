@@ -86,11 +86,27 @@ biome("scree_slopes", "stony_peaks", 0.6, extra_spawn=[GOAT])
 biome("glacier", "frozen_peaks", -0.7)
 biome("volcanic_slopes", "stony_peaks", 1.0, grass=0x8A8A5A, sky=0x8C9AAE)
 
+# биомы из видео (0.9.0): вулканические острова, полярное море, ледяные горы
+def drop(names, keep_veg_set=None):
+    def f(fs):
+        out = [[x for x in step if x not in names] for step in fs]
+        if keep_veg_set is not None: out[9] = [x for x in out[9] if x in keep_veg_set]
+        return out
+    return f
+biome("volcanic_island", "sparse_jungle", 0.95, grass=0x6DAA3A, foliage=0x4E9A2A)
+biome("polar_sea", "frozen_ocean", 0.0, drop({"minecraft:iceberg_packed", "minecraft:iceberg_blue"}, {"minecraft:glow_lichen"}))
+biome("ice_mountain", "frozen_peaks", -0.7)
+
 OWN = ["subalpine_forest", "alpine_meadow", "alpine_tundra", "scree_slopes", "glacier", "volcanic_slopes"]
 ids = [f"tcw:{b}" for b in OWN]
-for tag in ["is_overworld", "is_mountain"]:
-    dump({"replace": False, "values": ids}, "minecraft", "tags", "worldgen", "biome", tag + ".json")
-dump({"replace": False, "values": ids}, "c", "tags", "worldgen", "biome", "is_mountain.json")
+NEW = ["tcw:volcanic_island", "tcw:polar_sea", "tcw:ice_mountain"]
+dump({"replace": False, "values": ids + NEW}, "minecraft", "tags", "worldgen", "biome", "is_overworld.json")
+dump({"replace": False, "values": ids + ["tcw:ice_mountain"]}, "minecraft", "tags", "worldgen", "biome", "is_mountain.json")
+dump({"replace": False, "values": ids + ["tcw:ice_mountain"]}, "c", "tags", "worldgen", "biome", "is_mountain.json")
+for tag in ["is_ocean", "has_structure/ocean_ruin_cold", "has_structure/shipwreck"]:
+    dump({"replace": False, "values": ["tcw:polar_sea"]}, "minecraft", "tags", "worldgen", "biome", tag + ".json")
+dump({"replace": False, "values": ["tcw:polar_sea"]}, "c", "tags", "worldgen", "biome", "is_ocean.json")
+dump({"replace": False, "values": ["tcw:polar_sea", "tcw:ice_mountain", "tcw:glacier"]}, "c", "tags", "worldgen", "biome", "is_icy.json")
 dump({"replace": False, "values": ["tcw:subalpine_forest"]}, "minecraft", "tags", "worldgen", "biome", "is_taiga.json")
 dump({"replace": False, "values": ["tcw:subalpine_forest"]}, "minecraft", "tags", "worldgen", "biome", "is_forest.json")
 
@@ -120,6 +136,8 @@ own_rules = [
         cond(noise(-0.1, 0.05, "minecraft:gravel"), blk("minecraft:blackstone")),
         blk("minecraft:smooth_basalt")))),
     cond(biomes("glacier"), seq(cond(FLOOR, blk("minecraft:snow_block")), cond(UNDER, blk("minecraft:packed_ice")))),
+    cond(biomes("polar_sea", "ice_mountain"), seq(cond(FLOOR, cond(WATER_OK, blk("minecraft:snow_block"))),
+        cond(UNDER, cond(WATER_OK, blk("minecraft:stone"))), cond(UNDER, blk("minecraft:gravel")))),
 ]
 
 # --- настройки шума
@@ -226,18 +244,18 @@ for name, pr in [("telipailo", preset), ("islands", ep)]:
     dump(pr, NS, "worldgen", "world_preset", name + ".json")
 
 # --- фичи
-for f, step in [("end", "vegetal_decoration"), ("islands", "raw_generation"), ("caves", "lakes"), ("water", "lakes"), ("rock", "local_modifications"), ("snow", "top_layer_modification")]:
+for f, step in [("sea", "local_modifications"), ("polar", "top_layer_modification"), ("end", "vegetal_decoration"), ("islands", "raw_generation"), ("caves", "lakes"), ("water", "lakes"), ("rock", "local_modifications"), ("snow", "top_layer_modification")]:
     dump({"type": f"tcw:{f}", "config": {}}, NS, "worldgen", "configured_feature", f + ".json")
     dump({"feature": f"tcw:{f}", "placement": []}, NS, "worldgen", "placed_feature", f + ".json")
 dump({"type": "tcw:world", "dimension_type": "tcw:telipailo", "biomes": "#minecraft:is_overworld",
       "features": [{"step": "raw_generation", "feature": "tcw:islands"}, {"step": "lakes", "feature": "tcw:caves"}, {"step": "lakes", "feature": "tcw:water"}, {"step": "local_modifications", "feature": "tcw:rock"},
-                   {"step": "top_layer_modification", "feature": "tcw:snow"}],
+                   {"step": "local_modifications", "feature": "tcw:sea"}, {"step": "top_layer_modification", "feature": "tcw:snow"}, {"step": "top_layer_modification", "feature": "tcw:polar"}],
       "remove_carvers": ["bettercaves:better_cave", "bettercaves:surface_cave"]},
      NS, "neoforge", "biome_modifier", "world.json")
 # в TC Islands те же фичи, кроме небесных островов (там весь мир острова)
 dump({"type": "tcw:world", "dimension_type": "tcw:islands", "biomes": "#minecraft:is_overworld",
       "features": [{"step": "lakes", "feature": "tcw:caves"}, {"step": "lakes", "feature": "tcw:water"}, {"step": "local_modifications", "feature": "tcw:rock"},
-                   {"step": "top_layer_modification", "feature": "tcw:snow"}],
+                   {"step": "local_modifications", "feature": "tcw:sea"}, {"step": "top_layer_modification", "feature": "tcw:snow"}, {"step": "top_layer_modification", "feature": "tcw:polar"}],
       "remove_carvers": ["bettercaves:better_cave", "bettercaves:surface_cave"]},
      NS, "neoforge", "biome_modifier", "islands.json")
 # Край: тёмный низ островов, хорусовые леса, пурпурные шпили (фича сама проверяет, что Край наш)

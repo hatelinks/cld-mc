@@ -49,7 +49,7 @@ public final class TcwBiomeSource extends BiomeSource {
 
     private final Holder<MultiNoiseBiomeSourceParameterList> preset;
     private final MultiNoiseBiomeSource base;
-    private final Holder<Biome> subalpine, meadow, tundra, scree, glacier, volcanic, frostCaves, sandCaves;
+    private final Holder<Biome> subalpine, meadow, tundra, scree, glacier, volcanic, frostCaves, sandCaves, volcIsland, polarSea, iceMount;
     private final Options options;
     // биомы небесных островов по номеру из Islands.BIOMES (null, если биома нет)
     private final Holder<Biome>[] islandBiomes;
@@ -58,6 +58,7 @@ public final class TcwBiomeSource extends BiomeSource {
         islandBiomes = o.islandBiomes;
         preset = o.preset; base = o.base; subalpine = o.subalpine; meadow = o.meadow; tundra = o.tundra; scree = o.scree;
         glacier = o.glacier; volcanic = o.volcanic; frostCaves = o.frostCaves; sandCaves = o.sandCaves;
+        volcIsland = o.volcIsland; polarSea = o.polarSea; iceMount = o.iceMount;
         this.options = options;
     }
 
@@ -76,6 +77,9 @@ public final class TcwBiomeSource extends BiomeSource {
         scree = own(biomes, "scree_slopes");
         glacier = own(biomes, "glacier");
         volcanic = own(biomes, "volcanic_slopes");
+        volcIsland = own(biomes, "volcanic_island");
+        polarSea = own(biomes, "polar_sea");
+        iceMount = own(biomes, "ice_mountain");
         boolean ycb = ModList.get() != null && ModList.get().isLoaded("yungscavebiomes");
         frostCaves = ycb ? optional(biomes, "yungscavebiomes", "frosted_caves") : null;
         sandCaves = ycb ? optional(biomes, "yungscavebiomes", "lost_caves") : null;
@@ -100,7 +104,7 @@ public final class TcwBiomeSource extends BiomeSource {
 
     @Override
     protected Stream<Holder<Biome>> collectPossibleBiomes() {
-        List<Holder<Biome>> own = new ArrayList<>(List.of(subalpine, meadow, tundra, scree, glacier, volcanic));
+        List<Holder<Biome>> own = new ArrayList<>(List.of(subalpine, meadow, tundra, scree, glacier, volcanic, volcIsland, polarSea, iceMount));
         for (Holder<Biome> b : islandBiomes) if (b != null) own.add(b);
         if (frostCaves != null) own.add(frostCaves);
         if (sandCaves != null) own.add(sandCaves);
@@ -124,6 +128,11 @@ public final class TcwBiomeSource extends BiomeSource {
         }
         Terrain.Column c = Worlds.column(t, x, z);
         double h = c.height;
+        // острова в море, полярное море и ледниковые языки
+        if (c.sea.isle != null && h > Macro.SEA - 2 && y > h - 40)
+            return c.sea.isle.kind == dev.cld.tcw.gen.SeaIsles.VOLCANO ? volcIsland : iceMount;
+        if (c.polarVar >= 0 && (c.waterKind == Terrain.WATER_OCEAN || c.islet) && y > h - 28) return polarSea;
+        if (!Double.isNaN(c.iceTop) && y > h - 12) return glacier;
         if (y < h - 28) {
             // пещерные биомы YUNG's Cave Biomes пятнами
             if (y > Macro.MIN_Y + 20 && y < h - 40 && N.noise(x / 180.0 + y / 90.0, z / 180.0) > 0.35) {

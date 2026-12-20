@@ -12,12 +12,13 @@ public final class MapRender {
         public final double x0, z0, k;
         public final float[] h, wl, tmp, hum, mnt;
         public final byte[] wk, st;
+        public final int[] ov;
         public final java.util.concurrent.atomic.AtomicInteger done = new java.util.concurrent.atomic.AtomicInteger();
         public volatile boolean cancelled;
         public Grid(double x0, double z0, double k, int n) {
             this.n = n; this.x0 = x0; this.z0 = z0; this.k = k;
             h = new float[n * n]; wl = new float[n * n]; tmp = new float[n * n]; hum = new float[n * n]; mnt = new float[n * n];
-            wk = new byte[n * n]; st = new byte[n * n];
+            wk = new byte[n * n]; st = new byte[n * n]; ov = new int[n * n];
         }
     }
 
@@ -26,9 +27,11 @@ public final class MapRender {
         IntStream.range(0, n).parallel().forEach(j -> {
             if (g.cancelled) return;
             Terrain.Column c = new Terrain.Column();
+            Polar.Ice ice = new Polar.Ice();
             for (int i = 0; i < n; i++) {
                 int id = j * n + i;
                 t.column(g.x0 + i * g.k, g.z0 + j * g.k, c);
+                g.ov[id] = SeaLook.apply(t, c, g.x0 + i * g.k, g.z0 + j * g.k, ice);
                 g.h[id] = (float) c.height; g.wl[id] = (float) c.water; g.wk[id] = (byte) c.waterKind;
                 g.tmp[id] = (float) c.temp; g.hum[id] = (float) c.humid; g.mnt[id] = (float) c.mountain;
                 g.st[id] = (byte) c.dominant().ordinal();
@@ -52,6 +55,8 @@ public final class MapRender {
         double lx = -0.6, ly = 0.6, lz = -0.5, ll = Math.sqrt(lx * lx + ly * ly + lz * lz);
         double shade = Math.max(0, (nxv * lx + nyv * ly + nzv * lz) / (nl * ll));
         double[] col = color(t, g.x0 + i * k, g.z0 + j * k, h[id], g.wl[id], g.wk[id], g.tmp[id], g.hum[id], g.mnt[id], g.st[id], slope);
+        int ov = g.ov[id];
+        if (ov >= 0) col = new double[] { (ov >> 16) & 255, (ov >> 8) & 255, ov & 255 };
         double sh = g.wk[id] != 0 ? 1 : 0.35 + 0.85 * shade;
         return rgb(col[0] * sh, col[1] * sh, col[2] * sh);
     }
