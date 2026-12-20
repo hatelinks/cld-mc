@@ -260,7 +260,7 @@ public final class TileMesh {
                     if (palette.frozen(t, c, gx, gz)) fl[id] |= 1;
                 }
                 ground[id] = ov >= 0 ? ov : palette.ground(t, c, gx, gz);
-                if (!wet && c.slope < 0.9 && (ov < 0 || c.sea.isle != null && SeaLook.green(c.sea, gx, gz))) dens[id] = (float) palette.trees(t, c, gx, gz);
+                if (!wet && c.slope < 0.9 && (ov < 0 || c.sea.isle != null && SeaLook.green(c.sea, gx, gz) || SeaLook.landTrees(c))) dens[id] = (float) palette.trees(t, c, gx, gz);
             }
         }
         // столбы генератора: рисуются отдельно. Вдали (шаг больше 64) их уже не различить

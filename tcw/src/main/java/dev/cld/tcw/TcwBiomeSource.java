@@ -50,6 +50,7 @@ public final class TcwBiomeSource extends BiomeSource {
     private final Holder<MultiNoiseBiomeSourceParameterList> preset;
     private final MultiNoiseBiomeSource base;
     private final Holder<Biome> subalpine, meadow, tundra, scree, glacier, volcanic, frostCaves, sandCaves, volcIsland, polarSea, iceMount;
+    private final Holder<Biome> sunken, pillars, cherryPillars, bambooPillars, canyon, greenCanyon;
     private final Options options;
     // биомы небесных островов по номеру из Islands.BIOMES (null, если биома нет)
     private final Holder<Biome>[] islandBiomes;
@@ -59,6 +60,7 @@ public final class TcwBiomeSource extends BiomeSource {
         preset = o.preset; base = o.base; subalpine = o.subalpine; meadow = o.meadow; tundra = o.tundra; scree = o.scree;
         glacier = o.glacier; volcanic = o.volcanic; frostCaves = o.frostCaves; sandCaves = o.sandCaves;
         volcIsland = o.volcIsland; polarSea = o.polarSea; iceMount = o.iceMount;
+        sunken = o.sunken; pillars = o.pillars; cherryPillars = o.cherryPillars; bambooPillars = o.bambooPillars; canyon = o.canyon; greenCanyon = o.greenCanyon;
         this.options = options;
     }
 
@@ -80,6 +82,12 @@ public final class TcwBiomeSource extends BiomeSource {
         volcIsland = own(biomes, "volcanic_island");
         polarSea = own(biomes, "polar_sea");
         iceMount = own(biomes, "ice_mountain");
+        sunken = own(biomes, "sunken_forest");
+        pillars = own(biomes, "pillar_forest");
+        cherryPillars = own(biomes, "cherry_pillar_forest");
+        bambooPillars = own(biomes, "bamboo_pillar_forest");
+        canyon = own(biomes, "canyon");
+        greenCanyon = own(biomes, "green_canyon");
         boolean ycb = ModList.get() != null && ModList.get().isLoaded("yungscavebiomes");
         frostCaves = ycb ? optional(biomes, "yungscavebiomes", "frosted_caves") : null;
         sandCaves = ycb ? optional(biomes, "yungscavebiomes", "lost_caves") : null;
@@ -104,7 +112,8 @@ public final class TcwBiomeSource extends BiomeSource {
 
     @Override
     protected Stream<Holder<Biome>> collectPossibleBiomes() {
-        List<Holder<Biome>> own = new ArrayList<>(List.of(subalpine, meadow, tundra, scree, glacier, volcanic, volcIsland, polarSea, iceMount));
+        List<Holder<Biome>> own = new ArrayList<>(List.of(subalpine, meadow, tundra, scree, glacier, volcanic, volcIsland, polarSea, iceMount,
+                sunken, pillars, cherryPillars, bambooPillars, canyon, greenCanyon));
         for (Holder<Biome> b : islandBiomes) if (b != null) own.add(b);
         if (frostCaves != null) own.add(frostCaves);
         if (sandCaves != null) own.add(sandCaves);
@@ -133,6 +142,11 @@ public final class TcwBiomeSource extends BiomeSource {
             return c.sea.isle.kind == dev.cld.tcw.gen.SeaIsles.VOLCANO ? volcIsland : iceMount;
         if (c.polarVar >= 0 && (c.waterKind == Terrain.WATER_OCEAN || c.islet) && y > h - 28) return polarSea;
         if (!Double.isNaN(c.iceTop) && y > h - 12) return glacier;
+        // провальный лес, лес столбов, каньоны (и над водой в них)
+        dev.cld.tcw.gen.Lands.Hit lh = c.land;
+        if (lh.pit != null && lh.pd < 1.05 && y > lh.pit.floor - 14) return sunken;
+        if (lh.kind == dev.cld.tcw.gen.Lands.PILLAR && y > h - 20) return lh.var == 7 ? cherryPillars : lh.var == 8 ? bambooPillars : pillars;
+        if (lh.kind == dev.cld.tcw.gen.Lands.CANYON && y > h - 20) return lh.var == 7 ? greenCanyon : canyon;
         if (y < h - 28) {
             // пещерные биомы YUNG's Cave Biomes пятнами
             if (y > Macro.MIN_Y + 20 && y < h - 40 && N.noise(x / 180.0 + y / 90.0, z / 180.0) > 0.35) {

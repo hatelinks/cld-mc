@@ -22,6 +22,8 @@ public final class Terrain {
     // острова в открытом океане и полярное море
     public final SeaIsles sea;
     public final Polar polar;
+    // провальный лес, лес столбов, каньоны
+    public final Lands lands;
     final long seed;
     final Simplex fine, rough, meanderA, meanderB, snowN, glacN;
     private final Map<Long, CompletableFuture<Hydro>> hydros = new LinkedHashMap<>(16, 0.75f, true) {
@@ -51,6 +53,7 @@ public final class Terrain {
         end = new EndLands(seed);
         sea = new SeaIsles(macro, seed);
         polar = new Polar(seed);
+        lands = new Lands(seed, this);
     }
 
     public long seed() { return seed; }
@@ -97,6 +100,8 @@ public final class Terrain {
         // полярное море: вариант района или -1, скалистый островок
         public int polarVar = -1;
         public boolean islet;
+        // провал, лес столбов или каньон в точке
+        public final Lands.Hit land = new Lands.Hit();
         final Macro.Sample s = new Macro.Sample(), sx = new Macro.Sample(), sz = new Macro.Sample();
         public Macro.Style dominant() {
             int b = 0;
@@ -195,7 +200,31 @@ public final class Terrain {
         h += Macro.fbm(fine, x / 170, z / 170, 2) * 4 * land;
 
         // карстовые столбы и доломитовые шпили
-        if (w[KARST] > 0.05 && s.coast > 80) h = Math.max(h, pillars(x, z, h, 30, 0.2, 6, 11, 35, 110, w[KARST] * Macro.ss(80, 400, s.coast), 0xA1L));
+        Lands.Hit lh = c.land;
+        lh.clear();
+        if (w[KARST] > 0.05 && s.coast > 80) {
+            lh.var = lands.pillarVar(x, z);
+            if (w[KARST] > 0.4) lh.kind = Lands.PILLAR;
+            h = lands.pillars(x, z, h, w[KARST] * Macro.ss(80, 400, s.coast), lh);
+        }
+        // каньоны: варианты районами внутри мезы
+        double cwide = 0;
+        if (w[MESA] > 0.05) {
+            double[] reg = lands.region(x, z, 20);
+            int cv = Lands.CANY[(int) reg[0] % Lands.CANY.length];
+            double kf = w[MESA] * Macro.ss(0, 150, reg[1]);
+            if (w[MESA] > 0.4 && lh.kind == Lands.NONE) { lh.kind = Lands.CANYON; lh.var = cv; }
+            switch (cv) {
+                case 2 -> h = Math.max(h, pillars(x, z, h, 16, 0.55, 1.6, 3.2, 8, 26, kf, 0xB2L));
+                case 4 -> { h += 35 * kf; cwide = 1.3 * kf; }
+                case 6 -> {
+                    double plain = Macro.SEA + 14 + 5 * Macro.fbm(fine, x / 300, z / 300, 2);
+                    if (plain < h) h += (plain - h) * 0.92 * kf;
+                    h = lands.buttes(x, z, h, kf);
+                }
+                default -> { }
+            }
+        }
         if (w[DOLO] > 0.05 && s.mountain > 0.25) h = Math.max(h, pillars(x, z, h, 70, 0.12, 7, 14, 30, 90, w[DOLO] * Macro.ss(0.25, 0.6, s.mountain), 0xA2L));
         if (w[PATA] > 0.05 && s.mountain > 0.4) h = Math.max(h, pillars(x, z, h, 90, 0.07, 6, 10, 40, 120, w[PATA] * Macro.ss(0.4, 0.8, s.mountain), 0xA3L));
 
@@ -214,6 +243,7 @@ public final class Terrain {
                 double mx = x + 16 * meanderA.noise(x / 120, z / 120), mz = z + 16 * meanderB.noise(x / 120, z / 120);
                 double cold = Macro.ss(-0.2, -0.5, s.temp) * Macro.ss(0.1, 0.4, s.mountain + 0.3 * Macro.ss(1500, 300, s.coast));
                 double canyon = w[MESA] * Macro.ss(0.4, 0.8, w[MESA]);
+                double ck = 0.45 + cwide;
                 double hmin = h;
                 hPre = h;
                 for (int si : bk) {
@@ -235,7 +265,7 @@ public final class Terrain {
                         }
                     } else {
                         if (relief <= 0) continue;
-                        double k = 2.3 * (1 - cold - canyon) + 1.3 * cold + 0.45 * canyon;
+                        double k = 2.3 * (1 - cold - canyon) + 1.3 * cold + ck * canyon;
                         double reff = Math.min(hy.sR[si], wch + Math.max(5, relief * k) + 12 * cold);
                         if (d >= reff) continue;
                         double tt = (d - wch) / (reff - wch);
@@ -264,6 +294,8 @@ public final class Terrain {
                 if (c.waterKind == WATER_RIVER) { c.waterKind = WATER_NONE; c.water = Double.NaN; }
             }
         }
+        // провалы в тёплых влажных низинах и в карсте
+        if (s.coast > 250 && c.waterKind == WATER_NONE) h = lands.applyPit(x, z, h, lh);
         if (s.coast < -150) h = sea.apply(x, z, h, c.sea);
         else c.sea.clear();
         if (c.sea.isle == null && s.temp < Polar.COLD && h < Macro.SEA - 0.3 && c.waterKind == WATER_NONE) {
@@ -272,6 +304,8 @@ public final class Terrain {
             double il = polar.islet(x, z, reg);
             if (!Double.isNaN(il) && il > h) { h = il; c.islet = true; }
         }
+        // бирюзовая вода между столбами: реки там уходят в залитую низину
+        if (lh.var == 2 && lh.kind == Lands.PILLAR && h < Macro.SEA - 0.3 && c.waterKind == WATER_RIVER) { c.waterKind = WATER_NONE; c.water = Double.NaN; }
         if (h < Macro.SEA - 0.3 && c.waterKind == WATER_NONE) {
             c.water = Macro.SEA;
             c.waterKind = WATER_OCEAN;

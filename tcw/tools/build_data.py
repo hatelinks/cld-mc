@@ -46,7 +46,7 @@ for name in ["entrances", "noodle", "pillars", "spaghetti_2d", "spaghetti_2d_thi
     dump(walk(o, fix), NS, "worldgen", "density_function", "caves", name + ".json")
 
 # --- свои горные биомы (копии ванильных списков фич, чтобы не ломать их порядок)
-def biome(name, src, temp, features=None, grass=None, foliage=None, extra_spawn=(), sky=None, music=None):
+def biome(name, src, temp, features=None, grass=None, foliage=None, extra_spawn=(), sky=None, music=None, water=None):
     b = van(f"worldgen/biome/{src}.json")
     b["temperature"] = temp
     b["has_precipitation"] = True
@@ -55,6 +55,7 @@ def biome(name, src, temp, features=None, grass=None, foliage=None, extra_spawn=
     if grass: e["grass_color"] = grass
     if foliage: e["foliage_color"] = foliage
     if sky: e["sky_color"] = sky
+    if water: e["water_color"], e["water_fog_color"] = water
     if music:
         e["music"] = dict(e.get("music") or {"max_delay": 24000, "min_delay": 12000, "replace_current_music": False}, sound=music)
     cr = b["spawners"].setdefault("creature", [])
@@ -96,10 +97,19 @@ def drop(names, keep_veg_set=None):
 biome("volcanic_island", "sparse_jungle", 0.95, grass=0x6DAA3A, foliage=0x4E9A2A)
 biome("polar_sea", "frozen_ocean", 0.0, drop({"minecraft:iceberg_packed", "minecraft:iceberg_blue"}, {"minecraft:glow_lichen"}))
 biome("ice_mountain", "frozen_peaks", -0.7)
+# выпуск 2 (0.10.0): провальный лес, лес столбов, каньоны. Бирюзовая вода как в видео
+TURQ = (0x3FC7C0, 0x1F7F86)
+biome("sunken_forest", "jungle", 0.95, water=TURQ)
+biome("pillar_forest", "sparse_jungle", 0.9, water=TURQ)
+biome("cherry_pillar_forest", "cherry_grove", 0.7, water=TURQ)
+biome("bamboo_pillar_forest", "bamboo_jungle", 0.95, water=TURQ)
+biome("canyon", "wooded_badlands", 1.6, water=TURQ)
+biome("green_canyon", "sparse_jungle", 1.0, grass=0x7DAA45, foliage=0x5E9A35, water=TURQ)
 
 OWN = ["subalpine_forest", "alpine_meadow", "alpine_tundra", "scree_slopes", "glacier", "volcanic_slopes"]
 ids = [f"tcw:{b}" for b in OWN]
-NEW = ["tcw:volcanic_island", "tcw:polar_sea", "tcw:ice_mountain"]
+NEW = ["tcw:volcanic_island", "tcw:polar_sea", "tcw:ice_mountain", "tcw:sunken_forest", "tcw:pillar_forest", "tcw:cherry_pillar_forest",
+       "tcw:bamboo_pillar_forest", "tcw:canyon", "tcw:green_canyon"]
 dump({"replace": False, "values": ids + NEW}, "minecraft", "tags", "worldgen", "biome", "is_overworld.json")
 dump({"replace": False, "values": ids + ["tcw:ice_mountain"]}, "minecraft", "tags", "worldgen", "biome", "is_mountain.json")
 dump({"replace": False, "values": ids + ["tcw:ice_mountain"]}, "c", "tags", "worldgen", "biome", "is_mountain.json")
@@ -108,6 +118,12 @@ for tag in ["is_ocean", "has_structure/ocean_ruin_cold", "has_structure/shipwrec
 dump({"replace": False, "values": ["tcw:polar_sea"]}, "c", "tags", "worldgen", "biome", "is_ocean.json")
 dump({"replace": False, "values": ["tcw:polar_sea", "tcw:ice_mountain", "tcw:glacier"]}, "c", "tags", "worldgen", "biome", "is_icy.json")
 dump({"replace": False, "values": ["tcw:subalpine_forest"]}, "minecraft", "tags", "worldgen", "biome", "is_taiga.json")
+JUNG = ["tcw:sunken_forest", "tcw:pillar_forest", "tcw:bamboo_pillar_forest", "tcw:green_canyon"]
+dump({"replace": False, "values": JUNG}, "minecraft", "tags", "worldgen", "biome", "is_jungle.json")
+dump({"replace": False, "values": JUNG}, "c", "tags", "worldgen", "biome", "is_jungle.json")
+for tag in ["is_badlands", "has_structure/mineshaft_mesa"]:
+    dump({"replace": False, "values": ["tcw:canyon"]}, "minecraft", "tags", "worldgen", "biome", tag + ".json")
+dump({"replace": False, "values": ["tcw:canyon"]}, "c", "tags", "worldgen", "biome", "is_badlands.json")
 dump({"replace": False, "values": ["tcw:subalpine_forest"]}, "minecraft", "tags", "worldgen", "biome", "is_forest.json")
 
 def blk(name, **props):
@@ -190,6 +206,13 @@ r["initial_density_without_jaggedness"] = surface
 s = json.dumps(r)
 assert "overworld/" not in s, [x for x in s.split('"') if "overworld/" in x][:5]
 sr = ns["surface_rule"]["sequence"]
+def add_canyon(d):
+    if isinstance(d, dict) and d.get("type") == "minecraft:biome" and "minecraft:wooded_badlands" in d.get("biome_is", []):
+        d = dict(d, biome_is=d["biome_is"] + ["tcw:canyon"])
+    return d
+ns["surface_rule"] = walk(ns["surface_rule"], add_canyon)
+sr = ns["surface_rule"]["sequence"]
+assert "tcw:canyon" in json.dumps(ns["surface_rule"])
 above = next(r for r in sr if r.get("if_true", {}).get("type") == "minecraft:above_preliminary_surface")
 above["then_run"]["sequence"][0:0] = own_rules
 dump(ns, NS, "worldgen", "noise_settings", "telipailo.json")
@@ -244,18 +267,18 @@ for name, pr in [("telipailo", preset), ("islands", ep)]:
     dump(pr, NS, "worldgen", "world_preset", name + ".json")
 
 # --- фичи
-for f, step in [("sea", "local_modifications"), ("polar", "top_layer_modification"), ("end", "vegetal_decoration"), ("islands", "raw_generation"), ("caves", "lakes"), ("water", "lakes"), ("rock", "local_modifications"), ("snow", "top_layer_modification")]:
+for f, step in [("sea", "local_modifications"), ("land", "local_modifications"), ("polar", "top_layer_modification"), ("end", "vegetal_decoration"), ("islands", "raw_generation"), ("caves", "lakes"), ("water", "lakes"), ("rock", "local_modifications"), ("snow", "top_layer_modification")]:
     dump({"type": f"tcw:{f}", "config": {}}, NS, "worldgen", "configured_feature", f + ".json")
     dump({"feature": f"tcw:{f}", "placement": []}, NS, "worldgen", "placed_feature", f + ".json")
 dump({"type": "tcw:world", "dimension_type": "tcw:telipailo", "biomes": "#minecraft:is_overworld",
       "features": [{"step": "raw_generation", "feature": "tcw:islands"}, {"step": "lakes", "feature": "tcw:caves"}, {"step": "lakes", "feature": "tcw:water"}, {"step": "local_modifications", "feature": "tcw:rock"},
-                   {"step": "local_modifications", "feature": "tcw:sea"}, {"step": "top_layer_modification", "feature": "tcw:snow"}, {"step": "top_layer_modification", "feature": "tcw:polar"}],
+                   {"step": "local_modifications", "feature": "tcw:sea"}, {"step": "local_modifications", "feature": "tcw:land"}, {"step": "top_layer_modification", "feature": "tcw:snow"}, {"step": "top_layer_modification", "feature": "tcw:polar"}],
       "remove_carvers": ["bettercaves:better_cave", "bettercaves:surface_cave"]},
      NS, "neoforge", "biome_modifier", "world.json")
 # в TC Islands те же фичи, кроме небесных островов (там весь мир острова)
 dump({"type": "tcw:world", "dimension_type": "tcw:islands", "biomes": "#minecraft:is_overworld",
       "features": [{"step": "lakes", "feature": "tcw:caves"}, {"step": "lakes", "feature": "tcw:water"}, {"step": "local_modifications", "feature": "tcw:rock"},
-                   {"step": "local_modifications", "feature": "tcw:sea"}, {"step": "top_layer_modification", "feature": "tcw:snow"}, {"step": "top_layer_modification", "feature": "tcw:polar"}],
+                   {"step": "local_modifications", "feature": "tcw:sea"}, {"step": "local_modifications", "feature": "tcw:land"}, {"step": "top_layer_modification", "feature": "tcw:snow"}, {"step": "top_layer_modification", "feature": "tcw:polar"}],
       "remove_carvers": ["bettercaves:better_cave", "bettercaves:surface_cave"]},
      NS, "neoforge", "biome_modifier", "islands.json")
 # Край: тёмный низ островов, хорусовые леса, пурпурные шпили (фича сама проверяет, что Край наш)

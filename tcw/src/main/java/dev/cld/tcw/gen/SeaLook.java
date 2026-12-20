@@ -43,6 +43,12 @@ public final class SeaLook {
 
     // цвет 0xRRGGBB видимой поверхности особого места или -1. Поправляет c.height под видимый верх (лава, лёд, айсберг)
     // и снимает воду там, где море закрыто льдиной
+    // деревья на дальнем рельефе там, где цвет заменён: дно провала без озера, столбы и каньоны
+    public static boolean landTrees(Terrain.Column c) {
+        Lands.Hit lh = c.land;
+        return lh.pit != null ? lh.lake == Integer.MIN_VALUE : lh.kind != Lands.NONE;
+    }
+
     public static int apply(Terrain t, Terrain.Column c, double x, double z, Polar.Ice ice) {
         SeaIsles.Hit hit = c.sea;
         if (hit.isle != null && c.height > SEA - 2) {
@@ -84,6 +90,16 @@ public final class SeaLook {
             return -1;
         }
         if (c.temp < -0.35 && c.height > 200 && cap(t, c, x, z, c.height)) return 0x86ACEE;
+        // провальный лес: бирюзовое озеро и тёмная зелень на дне, сакура на столбах, светлый верх каньонов
+        Lands.Hit lh = c.land;
+        if (lh.pit != null && lh.pd < 1) {
+            if (lh.lake != Integer.MIN_VALUE && c.height < lh.lake) { c.height = lh.lake; return 0x3FC7C0; }
+            return lh.pit.var == 7 ? 0x55803A : 0x2F6A22;
+        }
+        if (c.waterKind != Terrain.WATER_NONE) return -1;
+        if (lh.kind == Lands.PILLAR && lh.var == 7 && lh.onPillar) return 0xE6A9C9;
+        if (lh.kind == Lands.CANYON && lh.var == 8 && c.height > SEA + 55 + 8 * N.noise(x / 200.0, z / 200.0)) return N.noise(x / 6.0, z / 6.0) > 0 ? 0xE6DCC8 : 0xD8C9A6;
+        if (lh.kind == Lands.CANYON && lh.var == 7 && c.slope < 0.6) return 0x5E9A35;
         return -1;
     }
 }

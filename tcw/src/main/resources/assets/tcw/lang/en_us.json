@@ -9,5 +9,11 @@
  "biome.tcw.volcanic_slopes": "Volcanic Slopes",
  "biome.tcw.volcanic_island": "Volcanic Island",
  "biome.tcw.polar_sea": "Polar Sea",
- "biome.tcw.ice_mountain": "Ice Mountain"
+ "biome.tcw.ice_mountain": "Ice Mountain",
+ "biome.tcw.sunken_forest": "Sunken Forest",
+ "biome.tcw.pillar_forest": "Pillar Forest",
+ "biome.tcw.cherry_pillar_forest": "Cherry Pillar Forest",
+ "biome.tcw.bamboo_pillar_forest": "Bamboo Pillar Forest",
+ "biome.tcw.canyon": "Canyonlands",
+ "biome.tcw.green_canyon": "Green Canyon"
 }
