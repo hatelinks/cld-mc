@@ -51,6 +51,7 @@ public final class TcwBiomeSource extends BiomeSource {
     private final MultiNoiseBiomeSource base;
     private final Holder<Biome> subalpine, meadow, tundra, scree, glacier, volcanic, frostCaves, sandCaves, volcIsland, polarSea, iceMount;
     private final Holder<Biome> sunken, pillars, cherryPillars, bambooPillars, canyon, greenCanyon;
+    private final Holder<Biome> river, frozenRiver, beach, snowyBeach;
     private final Options options;
     // биомы небесных островов по номеру из Islands.BIOMES (null, если биома нет)
     private final Holder<Biome>[] islandBiomes;
@@ -61,6 +62,7 @@ public final class TcwBiomeSource extends BiomeSource {
         glacier = o.glacier; volcanic = o.volcanic; frostCaves = o.frostCaves; sandCaves = o.sandCaves;
         volcIsland = o.volcIsland; polarSea = o.polarSea; iceMount = o.iceMount;
         sunken = o.sunken; pillars = o.pillars; cherryPillars = o.cherryPillars; bambooPillars = o.bambooPillars; canyon = o.canyon; greenCanyon = o.greenCanyon;
+        river = o.river; frozenRiver = o.frozenRiver; beach = o.beach; snowyBeach = o.snowyBeach;
         this.options = options;
     }
 
@@ -88,6 +90,10 @@ public final class TcwBiomeSource extends BiomeSource {
         bambooPillars = own(biomes, "bamboo_pillar_forest");
         canyon = own(biomes, "canyon");
         greenCanyon = own(biomes, "green_canyon");
+        river = optional(biomes, "minecraft", "river");
+        frozenRiver = optional(biomes, "minecraft", "frozen_river");
+        beach = optional(biomes, "minecraft", "beach");
+        snowyBeach = optional(biomes, "minecraft", "snowy_beach");
         boolean ycb = ModList.get() != null && ModList.get().isLoaded("yungscavebiomes");
         frostCaves = ycb ? optional(biomes, "yungscavebiomes", "frosted_caves") : null;
         sandCaves = ycb ? optional(biomes, "yungscavebiomes", "lost_caves") : null;
@@ -115,6 +121,7 @@ public final class TcwBiomeSource extends BiomeSource {
         List<Holder<Biome>> own = new ArrayList<>(List.of(subalpine, meadow, tundra, scree, glacier, volcanic, volcIsland, polarSea, iceMount,
                 sunken, pillars, cherryPillars, bambooPillars, canyon, greenCanyon));
         for (Holder<Biome> b : islandBiomes) if (b != null) own.add(b);
+        for (Holder<Biome> b : java.util.Arrays.asList(river, frozenRiver, beach, snowyBeach)) if (b != null) own.add(b);
         if (frostCaves != null) own.add(frostCaves);
         if (sandCaves != null) own.add(sandCaves);
         return Stream.concat(base.possibleBiomes().stream(), own.stream()).distinct();
@@ -145,6 +152,13 @@ public final class TcwBiomeSource extends BiomeSource {
         // провальный лес, лес столбов, каньоны (и над водой в них)
         dev.cld.tcw.gen.Lands.Hit lh = c.land;
         if (lh.pit != null && lh.pd < 1.05 && y > lh.pit.floor - 14) return sunken;
+        // в русле реки только река, на низком берегу рядом только пляж (холодные варианты в мороз)
+        int sh = Terrain.shore(c);
+        if (sh != Terrain.SHORE_NONE && y > h - 16) {
+            boolean cold = c.temp < -0.45;
+            Holder<Biome> b = sh == Terrain.SHORE_RIVER ? (cold ? frozenRiver : river) : (cold ? snowyBeach : beach);
+            if (b != null) return b;
+        }
         // вода в каньонах и между столбами (море, залитые низины, реки, озёра) остаётся ванильной: океан и река,
         // иначе сухопутные постройки встают на воду
         boolean sea = c.waterKind != Terrain.WATER_NONE;

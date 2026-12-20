@@ -87,6 +87,8 @@ public final class Terrain {
 
     public static final class Column {
         public double height, macroHeight, water, temp, humid, mountain, coast, riverDist, slope;
+        // расстояние от края русла ближайшей реки (внутри русла меньше нуля) и уровень воды в ней
+        public double riverGap, riverLevel;
         public int waterKind;
         // высота, выше которой столбец выше всех соседей (тонкий пик), считается лениво
         public double peakBase = Double.NaN;
@@ -233,6 +235,8 @@ public final class Terrain {
         c.water = Double.NaN;
         c.waterKind = WATER_NONE;
         c.riverDist = Double.POSITIVE_INFINITY;
+        c.riverGap = Double.POSITIVE_INFINITY;
+        c.riverLevel = Double.NaN;
         Hydro hy = s.cont.landCell ? hydro(s.cont.ci, s.cont.cj) : null;
         double hPre = h, bed = Double.NaN;
         c.iceTop = Double.NaN;
@@ -256,11 +260,13 @@ public final class Terrain {
                     double ba = hy.sba[si], bb = hy.sbb[si];
                     double b = ba - bb > 3 ? (t < 0.7 ? ba : t > 0.78 ? bb : ba + (bb - ba) * Macro.ss(0.7, 0.78, t)) : ba + (bb - ba) * t;
                     double wch = hy.sw[si], relief = h - b;
+                    if (d - wch < c.riverGap) { c.riverGap = d - wch; c.riverLevel = b - 0.5; }
                     double hc;
                     if (d <= wch) {
                         hc = b - hy.sdep[si] * (1 - (d / wch) * (d / wch));
                         if (d < c.riverDist) c.riverDist = d;
-                        if (hc < b - 0.6 && (c.waterKind != WATER_RIVER || b - 0.5 > c.water)) {
+                        // где русла перекрываются (слияние, водопад), вода нижнего: иначе верхняя висит над его руслом
+                        if (hc < b - 0.6 && (c.waterKind != WATER_RIVER || b - 0.5 < c.water)) {
                             c.water = b - 0.5;
                             c.waterKind = WATER_RIVER;
                         }
@@ -279,6 +285,9 @@ public final class Terrain {
                     if (hc < hmin) { hmin = hc; bed = b; }
                 }
                 h = hmin;
+                // земля здесь уже ниже воды (низины между столбами): река висела бы в воздухе, её нет,
+                // вода стекает сюда с края русла водопадом
+                if (c.waterKind == WATER_RIVER && hPre < c.water - 2) { c.waterKind = WATER_NONE; c.water = Double.NaN; }
             }
             double ll = hy.lakeLevel(x, z);
             // глубже самого озера — это соседняя долина, а не дно озера: воды там нет
@@ -292,6 +301,7 @@ public final class Terrain {
             double top = Math.min(hPre - 1, bed + 12 + 14 * Macro.ss(800, 5000, s.coast));
             if (top > h + 0.5) {
                 c.iceTop = Math.floor(top);
+                c.riverGap = Double.POSITIVE_INFINITY;
                 if (c.waterKind == WATER_RIVER) { c.waterKind = WATER_NONE; c.water = Double.NaN; }
             }
         }
@@ -341,7 +351,7 @@ public final class Terrain {
                 double ba = hy.sba[si], bb = hy.sbb[si];
                 double b = ba - bb > 3 ? (t < 0.7 ? ba : t > 0.78 ? bb : ba + (bb - ba) * Macro.ss(0.7, 0.78, t)) : ba + (bb - ba) * t;
                 double bottom = b - hy.sdep[si] * (1 - (d / wch) * (d / wch));
-                if (kind != WATER_RIVER || b - 0.5 > out[0]) {
+                if (kind != WATER_RIVER || b - 0.5 < out[0]) {
                     out[0] = b - 0.5;
                     out[1] = bottom;
                     kind = WATER_RIVER;
@@ -424,6 +434,18 @@ public final class Terrain {
                 }
             }
         return any;
+    }
+
+    // река и её берег для биомов: SHORE_RIVER в русле и у самой воды, SHORE_BEACH на низком берегу рядом, иначе SHORE_NONE.
+    // Только реки на суше, озёра и море не трогаем
+    public static final int SHORE_NONE = 0, SHORE_RIVER = 1, SHORE_BEACH = 2;
+
+    public static int shore(Column c) {
+        if (c.waterKind == WATER_OCEAN || c.waterKind == WATER_LAKE || !Double.isNaN(c.iceTop)) return SHORE_NONE;
+        if (c.waterKind == WATER_RIVER) return SHORE_RIVER;
+        double g = c.riverGap, up = c.height - c.riverLevel;
+        if (!(g < 7) || up > 3) return SHORE_NONE;
+        return g < 2 && up < 1.5 ? SHORE_RIVER : SHORE_BEACH;
     }
 
     public static final int P_CONTINENTS = 0, P_EROSION = 1, P_RIDGES = 2, P_TEMPERATURE = 3, P_VEGETATION = 4, P_DEPTH = 5;

@@ -37,7 +37,8 @@ final class BiomePalette implements TileMesh.Palette {
             scree = tcw("scree_slopes"), glacier = tcw("glacier"), volcanic = tcw("volcanic_slopes"),
             volcIsland = tcw("volcanic_island"), iceMount = tcw("ice_mountain"), polarSea = tcw("polar_sea"), sunken = tcw("sunken_forest"),
             pillars = tcw("pillar_forest"), cherryPillars = tcw("cherry_pillar_forest"), bambooPillars = tcw("bamboo_pillar_forest"),
-            canyon = tcw("canyon"), greenCanyon = tcw("green_canyon");
+            canyon = tcw("canyon"), greenCanyon = tcw("green_canyon"),
+            river = mc("river"), frozenRiver = mc("frozen_river"), beach = mc("beach"), snowyBeach = mc("snowy_beach");
 
     private BiomePalette(Climate.ParameterList<ResourceKey<Biome>> params, Registry<Biome> biomes) {
         this.params = params;
@@ -57,6 +58,10 @@ final class BiomePalette implements TileMesh.Palette {
             LOG.warn("Дальний рельеф: таблица биомов недоступна, цвета по модели рельефа", e);
             return null;
         }
+    }
+
+    private static ResourceKey<Biome> mc(String name) {
+        return ResourceKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace(name));
     }
 
     private static ResourceKey<Biome> tcw(String name) {
@@ -136,6 +141,12 @@ final class BiomePalette implements TileMesh.Palette {
         if (!Double.isNaN(c.iceTop)) return glacier;
         dev.cld.tcw.gen.Lands.Hit lh = c.land;
         if (lh.pit != null && lh.pd < 1.05) return sunken;
+        // русло реки и низкий берег, как в tcw 0.10.3
+        int sh = Terrain.shore(c);
+        if (sh != Terrain.SHORE_NONE) {
+            boolean cold = c.temp < -0.45;
+            return sh == Terrain.SHORE_RIVER ? (cold ? frozenRiver : river) : (cold ? snowyBeach : beach);
+        }
         // вода в каньонах и между столбами ванильная, как в tcw
         boolean sea = c.waterKind != Terrain.WATER_NONE;
         if (lh.kind == dev.cld.tcw.gen.Lands.PILLAR && !sea) return lh.var == 7 ? cherryPillars : lh.var == 8 ? bambooPillars : pillars;
