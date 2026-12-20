@@ -1,0 +1,25 @@
+# Клиентские моды: на сервер не ставить. Начало имени jar, по одному на строку.
+# Проверено 20.12 (docs/server_arm.md). Эти валят запуск сервера:
+sodium-
+atmospherics-
+cirrus-
+cld_test_panel-
+# Эти сервер не валят, но там не нужны:
+BadOptimizations-
+Controlling-
+Searchables-
+configured-
+dynamic-fps-
+enchdesc-
+entityculling-
+ImmediatelyFast-
+keybindbundles-
+lambdynamiclights-
+MouseTweaks-
+cld_earlywindow-
+cld_menu-
+cld_perf-
+cld_pregen-
+cld_questjei-
+cld_tunnel-
+cld_autotest-
