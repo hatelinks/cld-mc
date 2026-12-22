@@ -1,0 +1,20 @@
+schema: spec-driven
+
+context: |
+  Language: ru
+  All artifacts must be written in ru.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+
+  Проект: сборка Minecraft 1.21.1 на NeoForge 21.1.248 и наши моды без Gradle (javac в build.sh против libs).
+  Сначала читать CLAUDE.md в корне, потом карту мода docs/<мод>.md. В OpenSpec пока описаны только tcw и cld_far:
+  specs/tcw-architecture, specs/far-architecture, specs/tcw-far-contract. Проверка правил: python3 -I openspec/check_deps.py --base origin/main.
+  Правила владельца: комментарии в коде только однострочные //, коротко, без длинных тире и стрелок;
+  версия мода поднимается в build.sh, новая версия выходит только пререлизом; в коммитах и PR нет ссылок на сессии Claude.
+  В игре проверяет владелец; изменения генерации видны только в новых чанках.
+
+rules:
+  proposal:
+    - Назвать затронутые моды и проверить, не меняется ли договор tcw-far-contract
+  tasks:
+    - Последние шаги всегда такие - поднять VERSION, обновить docs/<мод>.md, прогнать openspec/check_deps.py, собрать jar
+    - Для изменений генерации tcw добавить шаг сверки мира или замера qa/bench, если это ускорение
