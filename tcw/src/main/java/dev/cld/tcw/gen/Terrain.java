@@ -9,7 +9,7 @@ public final class Terrain {
     public static final int WATER_NONE = 0, WATER_OCEAN = 1, WATER_RIVER = 2, WATER_LAKE = 3;
 
     /** Насколько дно у берега может быть ниже, чем крупный рельеф под озером. */
-    static final double LAKE_SLACK = 8;
+    static final double LAKE_SLACK = 8, BROOK_UP = 5, BROOK_CUT = 20, BROOK_DOWN = 30;
     static final int CACHE = Integer.getInteger("tcw.hydroCache", 6);
     public final Macro macro;
     public final Caves caves;
@@ -90,6 +90,8 @@ public final class Terrain {
         // расстояние от края русла ближайшей реки (внутри русла меньше нуля) и уровень воды в ней
         public double riverGap, riverLevel;
         public int waterKind;
+        // вода в столбце от ручья (waterKind тогда WATER_RIVER)
+        public boolean brook;
         // высота, выше которой столбец выше всех соседей (тонкий пик), считается лениво
         public double peakBase = Double.NaN;
         // End Sea: низ острова в этом столбце, +бесконечность над пустотой, NaN пока не считали
@@ -242,6 +244,7 @@ public final class Terrain {
         c.iceTop = Double.NaN;
         c.polarVar = -1;
         c.islet = false;
+        c.brook = false;
         if (hy != null) {
             int[] bk = hy.bucket(x, z);
             if (bk != null) {
@@ -251,7 +254,21 @@ public final class Terrain {
                 double ck = 0.45 + cwide;
                 double hmin = h;
                 hPre = h;
+                double bq = -1, bhi = 0, blo = 0, bst = 2, bm = x + 5 * meanderA.noise(x / 36 + 50, z / 36), bn = z + 5 * meanderB.noise(x / 36 + 50, z / 36);
                 for (int si : bk) {
+                    if (hy.sBrook[si]) {
+                        // ручей: только запоминаем, насколько близко к его середине
+                        double ax = hy.sax[si], az = hy.saz[si], ex = hy.sbx[si] - ax, ez = hy.sbz[si] - az;
+                        double l2 = ex * ex + ez * ez;
+                        double t = l2 > 0 ? Macro.clamp(((bm - ax) * ex + (bn - az) * ez) / l2, 0, 1) : 0;
+                        double px = ax + ex * t - bm, pz = az + ez * t - bn, d = Math.sqrt(px * px + pz * pz);
+                        double wch = hy.sw[si];
+                        if (d <= wch) {
+                            double q = 1 - (d / wch) * (d / wch);
+                            if (q > bq) { bq = q; bhi = Math.max(hy.sba[si], hy.sbb[si]); blo = Math.min(hy.sba[si], hy.sbb[si]); bst = 2 + (si * 7 & 1); }
+                        }
+                        continue;
+                    }
                     double ax = hy.sax[si], az = hy.saz[si], ex = hy.sbx[si] - ax, ez = hy.sbz[si] - az;
                     double l2 = ex * ex + ez * ez;
                     double t = l2 > 0 ? Macro.clamp(((mx - ax) * ex + (mz - az) * ez) / l2, 0, 1) : 0;
@@ -285,6 +302,21 @@ public final class Terrain {
                     if (hc < hmin) { hmin = hc; bed = b; }
                 }
                 h = hmin;
+                // ручей прорезает в склоне узкое русло в пару блоков и идёт по нему ступенями, своей долины у него нет
+                // уровень не выше верхнего конца отрезка по крупному рельефу плюс BROOK_UP: так ручей не лезет на бугры,
+                // а прорезает их узкой щелью. Если резать глубже BROOK_CUT или земля намного ниже нижнего конца (чужая долина),
+                // ручья в этом месте нет: вода сама стекает туда с конца русла
+                double lvl = Math.min(h - 0.5, bhi + BROOK_UP);
+                // уровень ступенями по 2-3 блока: на пологом плёсы, на крутом частые порожки, на обрыве водопад
+                // у моря ручей доходит до самой воды: уровень не ниже верхнего слоя моря
+                lvl = Math.max(Math.floor(lvl / bst) * bst + 0.5, Math.min(lvl, Macro.SEA - 0.5));
+                if (bq >= 0 && c.waterKind == WATER_NONE && lvl >= Macro.SEA - 0.5 && h - 0.5 - lvl < BROOK_CUT && lvl > blo - BROOK_DOWN) {
+                    h = lvl - 0.3 - 1.3 * bq;
+                    c.water = lvl;
+                    c.waterKind = WATER_RIVER;
+                    c.brook = true;
+                    c.riverDist = Math.min(c.riverDist, 0);
+                }
                 // земля здесь уже ниже воды (низины между столбами): река висела бы в воздухе, её нет,
                 // вода стекает сюда с края русла водопадом
                 if (c.waterKind == WATER_RIVER && hPre < c.water - 2) { c.waterKind = WATER_NONE; c.water = Double.NaN; }
@@ -342,6 +374,7 @@ public final class Terrain {
         if (bk != null) {
             double mx = x + 16 * meanderA.noise(x / 120, z / 120), mz = z + 16 * meanderB.noise(x / 120, z / 120);
             for (int si : bk) {
+                if (hy.sBrook[si]) continue; // ручьи берутся из столбца рельефа
                 double ax = hy.sax[si], az = hy.saz[si], ex = hy.sbx[si] - ax, ez = hy.sbz[si] - az;
                 double l2 = ex * ex + ez * ez;
                 double t = l2 > 0 ? Macro.clamp(((mx - ax) * ex + (mz - az) * ez) / l2, 0, 1) : 0;
@@ -442,7 +475,8 @@ public final class Terrain {
 
     public static int shore(Column c) {
         if (c.waterKind == WATER_OCEAN || c.waterKind == WATER_LAKE || !Double.isNaN(c.iceTop)) return SHORE_NONE;
-        if (c.waterKind == WATER_RIVER) return SHORE_RIVER;
+        // ручей узкий, биом реки ему не ставим, как и Streams Reflowing по умолчанию
+        if (c.waterKind == WATER_RIVER) return c.brook ? SHORE_NONE : SHORE_RIVER;
         double g = c.riverGap, up = c.height - c.riverLevel;
         if (!(g < 7) || up > 3) return SHORE_NONE;
         return g < 2 && up < 1.5 ? SHORE_RIVER : SHORE_BEACH;

@@ -3,6 +3,7 @@
 # qa/bench/server_pregen.sh <имя прогона> <tcw.jar> ["доп. ключи JVM"]
 # Сервер должен быть установлен в $BASE (java -jar neoforge-21.1.248-installer.jar --installServer $BASE).
 # Мир tcw:telipailo, сид 12345: разогрев 21×21 чанк у -200 -200, затем замер 65×65 чанков у 2048 5968 (чанк 128 373).
+# Центр замера можно сменить: CX=144 CZ=-131 (в чанках).
 # Итог — строка «QABENCH done …» (сек, чанки/с, MSPT, TPS, heap после GC); JFR-профиль в <прогон>/b.jfr.
 # Сверка блоков двух миров: python3 -I qa/bench/cmpregion.py <прогон1>/world <прогон2>/world 128 373 32
 set -u
@@ -19,7 +20,7 @@ rm -f in; mkfifo in; sleep 100000 > in & SL=$!
 until grep -q 'Done (' console.log; do sleep 5; kill -0 $SRV 2>/dev/null || { echo "СЕРВЕР УПАЛ"; exit 1; }; done
 echo "qabench -200 -200 10 64" > in
 until grep -q 'QABENCH done' console.log; do sleep 5; done
-echo "qabench 128 373 ${SIZE:-32} 64" > in
+echo "qabench ${CX:-128} ${CZ:-373} ${SIZE:-32} 64" > in
 until [ "$(grep -c 'QABENCH done' console.log)" -ge 2 ]; do sleep 5; done
 echo "save-all flush" > in; sleep 10; echo stop > in
 wait $SRV; kill $SL 2>/dev/null

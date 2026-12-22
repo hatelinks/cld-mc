@@ -90,7 +90,9 @@ public final class WaterFeature extends Feature<NoneFeatureConfiguration> {
                     }
                     p.set(x, floor, z);
                     BlockState bed = level.getBlockState(p);
-                    if (bed.is(BlockTags.DIRT) || bed.is(Blocks.GRASS_BLOCK)) level.setBlock(p, (x * 31 + z * 17 & 3) == 0 ? Blocks.SAND.defaultBlockState() : Blocks.GRAVEL.defaultBlockState(), 2);
+                    // под дном пещера или навес: без пола вода висит над пустотой и стекает вниз струёй
+                    if (bed.isAir()) level.setBlock(p, STONE, 2);
+                    else if (bed.is(BlockTags.DIRT) || bed.is(Blocks.GRASS_BLOCK)) level.setBlock(p, (x * 31 + z * 17 & 3) == 0 ? Blocks.SAND.defaultBlockState() : Blocks.GRAVEL.defaultBlockState(), 2);
                     for (int y = floor + 1; y <= wl; y++) {
                         p.set(x, y, z);
                         if (!level.getBlockState(p).is(Blocks.WATER)) level.setBlock(p, WATER, 2);
@@ -113,7 +115,14 @@ public final class WaterFeature extends Feature<NoneFeatureConfiguration> {
     // вода в столбце, но река только там, где её оставил и сам рельеф (над низиной между столбами её нет)
     private static int river(Terrain t, int x, int z, double[] out) {
         int k = t.water(x, z, out);
-        if (k == Terrain.WATER_RIVER && Worlds.column(t, x, z).waterKind != Terrain.WATER_RIVER && out[1] >= Worlds.column(t, x, z).height + 2) return Terrain.WATER_NONE;
+        Terrain.Column c = Worlds.column(t, x, z);
+        if (k == Terrain.WATER_RIVER && c.waterKind != Terrain.WATER_RIVER && out[1] >= c.height + 2) return Terrain.WATER_NONE;
+        // ручей есть только в столбце рельефа: он идёт по настоящему склону
+        if (k == Terrain.WATER_NONE && c.brook) {
+            out[0] = c.water;
+            out[1] = c.height;
+            return Terrain.WATER_RIVER;
+        }
         return k;
     }
 

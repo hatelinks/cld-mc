@@ -238,6 +238,7 @@ public final class TileMesh {
                     if (e > 0) bot[id] = (float) t.arch.bottom(gx, gz, c.height, e);
                 }
                 mac[id] = (float) c.macroHeight;
+                dropBrook(c, step);
                 // среднее крупного рельефа по клетке нужно только для сглаживания вдали (шаг больше 12)
                 mac5[id] = Float.NaN;
                 if (step > 12 && c.waterKind == Terrain.WATER_NONE && c.height > Macro.SEA + 2) {
@@ -718,6 +719,7 @@ public final class TileMesh {
                 double x = x0 + (i - 1) * b, z = z0 + (j - 1) * b;
                 t.column(x, z, c);
                 int ov = SeaLook.apply(t, c, x, z, iceTmp);
+                dropBrook(c, b);
                 if (low != null) {
                     double e = t.arch.edge(x + b * 0.5, z + b * 0.5, c.height);
                     low[id] = e > 0 ? (float) Math.floor(t.arch.bottom(x + b * 0.5, z + b * 0.5, c.height, e)) : Float.NaN;
@@ -931,5 +933,13 @@ public final class TileMesh {
 
     private static int darker(int c) {
         return 0xFF000000 | (((c >> 16) & 255) * 3 / 4) << 16 | (((c >> 8) & 255) * 3 / 4) << 8 | (c & 255) * 3 / 4;
+    }
+
+    // ручей tcw шириной 3-4 блока: при шаге сетки больше 2 блоков он рассыпался бы на отдельные точки воды
+    private static void dropBrook(Terrain.Column c, double step) {
+        if (c.brook && step > 2) {
+            c.waterKind = Terrain.WATER_NONE;
+            c.water = Double.NaN;
+        }
     }
 }
