@@ -47,6 +47,11 @@ public class CompatMixinPlugin implements IMixinConfigPlugin {
             LOG.info("cld_compat: War 'n Taxes без 5 секунд сна при старте мира {}", apply ? "включено" : "не нужно");
             return apply;
         }
+        if (mixinClassName.endsWith(".AtmosphericsCaveFogMixin")) {
+            boolean apply = modLoaded("atmospherics");
+            LOG.info("cld_compat: Atmospherics без цветного тумана в пещерных биомах {}", apply ? "включено" : "не нужно");
+            return apply;
+        }
         return true;
     }
 

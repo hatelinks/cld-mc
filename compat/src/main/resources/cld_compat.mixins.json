@@ -6,5 +6,6 @@
   "compatibilityLevel": "JAVA_21",
   "mixinPriority": 500,
   "mixins": ["PropulsionThrusterStubMixin", "WntNoSleepMixin"],
+  "client": ["AtmosphericsCaveFogMixin"],
   "injectors": {"defaultRequire": 1}
 }
