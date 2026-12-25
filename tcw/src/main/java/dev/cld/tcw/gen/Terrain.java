@@ -489,6 +489,25 @@ public final class Terrain {
         return any;
     }
 
+    // Биом стоячей воды (море, заливы, залитые низины, озёра), номер в WATER_BIOMES или -1, если столбец не такой.
+    // Ванильная таблица делила воду на полосы по температуре через каждые 0.35, и граница холодного и обычного
+    // океана резала заливы. При смешивании биомов 0 каждая граница видна сеткой квадратов другого цвета воды,
+    // поэтому граница цвета воды у нас одна: тёплый океан там, где на суше пустыни, саванны и джунгли.
+    // Холоднее -0.45 полярное море (Polar), cold_ocean только там, где его нет. Озёра всегда река.
+    public static final String[] WATER_BIOMES = { "river", "frozen_river", "ocean", "deep_ocean", "cold_ocean", "deep_cold_ocean", "warm_ocean" };
+    public static final double WATER_WARM = 0.55;
+
+    public static int waterBiome(Column c) {
+        if (c.waterKind == WATER_LAKE) return c.temp < Polar.COLD ? 1 : 0;
+        if (c.waterKind != WATER_OCEAN) return -1;
+        boolean deep = c.height < 25;
+        double t = c.temp;
+        if (t < Polar.COLD) return deep ? 5 : 4;
+        if (t < WATER_WARM) return deep ? 3 : 2;
+        // у тёплого океана нет глубокого варианта с тем же цветом воды, поэтому один биом на любую глубину
+        return 6;
+    }
+
     // река и её берег для биомов: SHORE_RIVER в русле и у самой воды, SHORE_BEACH на низком берегу рядом, иначе SHORE_NONE.
     // Только реки на суше, озёра и море не трогаем
     public static final int SHORE_NONE = 0, SHORE_RIVER = 1, SHORE_BEACH = 2;
