@@ -267,11 +267,11 @@ for name, pr in [("telipailo", preset), ("islands", ep)]:
     dump(pr, NS, "worldgen", "world_preset", name + ".json")
 
 # --- фичи
-for f, step in [("sea", "local_modifications"), ("land", "local_modifications"), ("polar", "top_layer_modification"), ("end", "vegetal_decoration"), ("islands", "raw_generation"), ("caves", "lakes"), ("water", "lakes"), ("rock", "local_modifications"), ("snow", "top_layer_modification")]:
+for f, step in [("sea", "local_modifications"), ("land", "local_modifications"), ("polar", "top_layer_modification"), ("end", "vegetal_decoration"), ("islands", "raw_generation"), ("float", "raw_generation"), ("caves", "lakes"), ("water", "lakes"), ("rock", "local_modifications"), ("snow", "top_layer_modification")]:
     dump({"type": f"tcw:{f}", "config": {}}, NS, "worldgen", "configured_feature", f + ".json")
     dump({"feature": f"tcw:{f}", "placement": []}, NS, "worldgen", "placed_feature", f + ".json")
 dump({"type": "tcw:world", "dimension_type": "tcw:telipailo", "biomes": "#minecraft:is_overworld",
-      "features": [{"step": "raw_generation", "feature": "tcw:islands"}, {"step": "lakes", "feature": "tcw:caves"}, {"step": "lakes", "feature": "tcw:water"}, {"step": "local_modifications", "feature": "tcw:rock"},
+      "features": [{"step": "raw_generation", "feature": "tcw:float"}, {"step": "raw_generation", "feature": "tcw:islands"}, {"step": "lakes", "feature": "tcw:caves"}, {"step": "lakes", "feature": "tcw:water"}, {"step": "local_modifications", "feature": "tcw:rock"},
                    {"step": "local_modifications", "feature": "tcw:sea"}, {"step": "local_modifications", "feature": "tcw:land"}, {"step": "top_layer_modification", "feature": "tcw:snow"}, {"step": "top_layer_modification", "feature": "tcw:polar"}],
       "remove_carvers": ["bettercaves:better_cave", "bettercaves:surface_cave"]},
      NS, "neoforge", "biome_modifier", "world.json")
