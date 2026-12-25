@@ -9,6 +9,8 @@ import java.util.stream.IntStream;
  */
 public final class Hydro {
     public static final int G = 40, A_MIN = 50, B = 128;
+    // ручьи: сток меньше реки, но больше A_BROOK. Идут по настоящему склону без долины, ступенями
+    public static final int A_BROOK = Integer.getInteger("tcw.brook", 4);
     static final float EPS = 0.002f, BREACH = 45;
 
     public final int ci, cj, nx, nz;
@@ -20,6 +22,7 @@ public final class Hydro {
     // отрезки рек
     int segN;
     float[] sax, saz, sbx, sbz, sba, sbb, sw, sdep, sR, sAcc;
+    boolean[] sBrook;
     // индекс отрезков по корзинам B×B
     final int bnx, bnz;
     int[][] buckets;
@@ -119,11 +122,13 @@ public final class Hydro {
             int r = recv[id];
             bed[id] = r >= 0 ? Math.max(b, bed[r] + EPS) : b;
         }
+        bedTmp = bed;
         // отрезки
         int cnt = 0;
         for (int id = 0; id < n; id++) if (isRiver(id)) cnt++;
         sax = new float[cnt]; saz = new float[cnt]; sbx = new float[cnt]; sbz = new float[cnt];
         sba = new float[cnt]; sbb = new float[cnt]; sw = new float[cnt]; sdep = new float[cnt]; sR = new float[cnt]; sAcc = new float[cnt];
+        sBrook = new boolean[cnt];
         bnx = (int) Math.ceil((double) nx * G / B) + 1;
         bnz = bnx;
         int[] bc = new int[bnx * bnz];
@@ -137,17 +142,22 @@ public final class Hydro {
             sbb[s] = kind[r] == 1 ? Math.min(Macro.SEA - 3, bed[r]) : bed[r];
             float a = acc[id];
             sAcc[s] = a;
-            sw[s] = (float) Math.min(40, 1.5 + 0.55 * Math.sqrt(a));
-            sdep[s] = (float) Math.min(9, 1.2 + 0.18 * Math.sqrt(a));
-            float mx = 0;
-            int i0 = id % nx, k0 = id / nx;
-            for (int dk = -6; dk <= 6; dk++)
-                for (int di = -6; di <= 6; di++) {
-                    int i = i0 + di, k = k0 + dk;
-                    if (i < 0 || k < 0 || i >= nx || k >= nz) continue;
-                    mx = Math.max(mx, h[k * nx + i]);
+            if (a < A_MIN) {
+                // ручей: узкий и мелкий, без своей долины
+                sBrook[s] = true;
+                sw[s] = (float) (1.0 + 0.12 * Math.sqrt(a));
+                sdep[s] = 1.3f;
+                sR[s] = sw[s] + 8;
+                // последний отрезок до моря тянем дальше: узел моря по крупному рельефу бывает ещё на пляже
+                if (kind[r] == 1) {
+                    float ex = sbx[s] - sax[s], ez = sbz[s] - saz[s], len = (float) Math.sqrt(ex * ex + ez * ez);
+                    if (len > 1) { sbx[s] += ex / len * 30; sbz[s] += ez / len * 30; }
                 }
-            sR[s] = (float) Math.min(480, sw[s] + 30 + 1.9 * Math.max(0, mx + 40 - bed[id]));
+            } else {
+                sw[s] = (float) Math.min(40, 1.5 + 0.55 * Math.sqrt(a));
+                sdep[s] = (float) Math.min(9, 1.2 + 0.18 * Math.sqrt(a));
+                sR[s] = valleyR(id, s);
+            }
             int b0 = (int) Math.floor((Math.min(sax[s], sbx[s]) - sR[s] - ox) / B), b1 = (int) Math.floor((Math.max(sax[s], sbx[s]) + sR[s] - ox) / B);
             int c0 = (int) Math.floor((Math.min(saz[s], sbz[s]) - sR[s] - oz) / B), c1 = (int) Math.floor((Math.max(saz[s], sbz[s]) + sR[s] - oz) / B);
             for (int bk = Math.max(0, c0); bk <= Math.min(bnz - 1, c1); bk++)
@@ -159,13 +169,31 @@ public final class Hydro {
                     arr[bc[bid]++] = s;
                 }
         }
+        bedTmp = null;
         buckets = new int[bnx * bnz][];
         for (int b = 0; b < tmpB.length; b++) if (tmpB[b] != null) buckets[b] = Arrays.copyOf(tmpB[b], bc[b]);
     }
 
+    private float[] bedTmp;
+
+    // радиус долины реки: чем выше горы вокруг, тем шире
+    private float valleyR(int id, int s) {
+        float mx = 0;
+        int i0 = id % nx, k0 = id / nx;
+        for (int dk = -6; dk <= 6; dk++)
+            for (int di = -6; di <= 6; di++) {
+                int i = i0 + di, k = k0 + dk;
+                if (i < 0 || k < 0 || i >= nx || k >= nz) continue;
+                mx = Math.max(mx, h[k * nx + i]);
+            }
+        return (float) Math.min(480, sw[s] + 30 + 1.9 * Math.max(0, mx + 40 - bedTmp[id]));
+    }
+
     private boolean isRiver(int id) {
         int r = recv[id];
-        if (r < 0 || acc[id] < A_MIN || kind[id] == 1 || kind[id] == 2) return false;
+        if (r < 0 || kind[id] == 1 || kind[id] == 2) return false;
+        // ручей только на суше и только если он куда-то впадает
+        if (acc[id] < A_MIN && (acc[id] < A_BROOK || kind[id] != 0)) return false;
         return !(kind[id] == 3 && kind[r] == 3);
     }
 
@@ -225,7 +253,8 @@ public final class Hydro {
     }
 
     public boolean big(int s) { return sAcc[s] > 400; }
-    public boolean step(int s) { return sba[s] - sbb[s] > 3 && sAcc[s] > 80; }
+    public boolean brook(int s) { return sBrook[s]; }
+    public boolean step(int s) { return !sBrook[s] && sba[s] - sbb[s] > 3 && sAcc[s] > 80; }
 
     /** Ближайший узел озера: {x, z, уровень} или null. */
     public double[] nearestLake(double x, double z) {

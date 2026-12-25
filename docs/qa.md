@@ -11,8 +11,11 @@
 | `log_report.py <latest.log> [crash-reports]` | Разбор лога: время запуска, ошибки по модам, краши; безвредный шум (IDAS, CSA) отдельно. | нет |
 | `jfr_top.py` | Сводка JFR по потокам, методам и пакетам. Вход: `jfr print --stack-depth 64 --events jdk.ExecutionSample rec.jfr`. | нет |
 | `bench/tcw.sh [сид] [чанков] [потоков]` | Генератор tcw без игры (`TcwChunkBench.java` + пакет `tcw/gen`), контрольная сумма рельефа; `JFR=1` профиль. | нет |
-| `bench/server_pregen.sh <прогон> <tcw.jar> ["-Dключи"]` | Настоящий сервер (`BASE`, по умолчанию `~/qa-server/base`; полная сборка `BASE=~/qa-server/full`), сид 12345, разогрев 21x21 у -200 -200, замер `SIZE` (32, то есть 65x65 чанков) у 2048 5968. Итог `QABENCH done` (сек, чанки/с, MSPT, TPS, heap) и `<прогон>/b.jfr`. | нет, если сервер установлен |
+| `bench/server_pregen.sh <прогон> <tcw.jar> ["-Dключи"]` | Центр замера меняется `CX=` `CZ=` (чанки). Настоящий сервер (`BASE`, по умолчанию `~/qa-server/base`; полная сборка `BASE=~/qa-server/full`), сид 12345, разогрев 21x21 у -200 -200, замер `SIZE` (32, то есть 65x65 чанков) у 2048 5968. Итог `QABENCH done` (сек, чанки/с, MSPT, TPS, heap) и `<прогон>/b.jfr`. | нет, если сервер установлен |
 | `bench/cmpregion.py <мир A> <мир B> <cx> <cz> <r>` | Сравнить блоки и биомы двух миров по region-файлам. | нет |
+| `bench/waterscan.py <мир> <cx> <cz> <r> [minY]` | Вода выше minY (64) в квадрате чанков: сколько источников, сколько висят над воздухом, сколько с краем в воздух. | нет |
+| `bench/topview.py <мир> <x0> <z0> <размер> <out.png>` | Вид сверху на сгенерированный мир по region-файлам (вода синим). | нет |
+| `bench/isoview.py <мир> <x0> <z0> <размер> <out.png>` | Объёмный вид участка (до 64 на 64), видно ступени и водопады. | нет |
 
 ## cld_qabench (`qa/bench/cldbench/`)
 Служебный мод для `server_pregen.sh`, в игру не ставить. Собирается `qa/bench/cldbench/build.sh` -> `dist/cld_qabench-1.0.0.jar` (по умолчанию `LIBS=../../../../libs`, лучше задать явно).
