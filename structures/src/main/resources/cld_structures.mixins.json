@@ -3,6 +3,18 @@
   "minVersion": "0.8",
   "package": "dev.cld.structures.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["ChunkGeneratorMixin", "StructureStateAccessor", "RingCandidatesMixin", "RingNearSpawnMixin"],
-  "injectors": {"defaultRequire": 1}
+  "mixins": [
+    "ChunkGeneratorMixin",
+    "StructureStateAccessor",
+    "RingCandidatesMixin",
+    "RingNearSpawnMixin",
+    "BeardifierAccessor",
+    "BeardifierMixin",
+    "NoiseChunkContextMixin",
+    "StructureBoxMixin",
+    "DryPieceMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
 }
