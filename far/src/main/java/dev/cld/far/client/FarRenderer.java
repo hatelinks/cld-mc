@@ -10,6 +10,8 @@ import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.cld.far.FarConfig;
 import dev.cld.far.SeedPayload;
+import dev.cld.far.gen.ColumnTile;
+import dev.cld.far.gen.Seen;
 import dev.cld.far.gen.LodTree;
 import dev.cld.far.gen.TileMesh;
 import dev.cld.tcw.gen.Terrain;
@@ -43,11 +45,12 @@ final class FarRenderer {
     // lo, hi: высоты по сетке 8x8 частей тайла (для выбора блочных тайлов рядом).
     // look: версия настроек вида, с которой тайл собран (при смене вида тайл рисуется, пока не готов новый). bytes: видеопамять.
     private record Tile(long key, VertexBuffer vb, VertexBuffer water, double x0, double z0, double x1, double z1, float y0, float y1, float[] lo, float[] hi,
-            int look, long bytes) {
+            int look, long bytes, int cell, int seen) {
         // drop: насколько тайл может уйти вниз из-за кривизны земли
         boolean visible(FrustumIntersection f, Vec3 cam, float drop) {
-            return f.testAab((float) (x0 - cam.x) - 1, (float) (y0 - cam.y) - 1 - drop, (float) (z0 - cam.z) - 1,
-                    (float) (x1 - cam.x) + 1, (float) (y1 - cam.y) + 1, (float) (z1 - cam.z) + 1);
+            // запас 4 блока: кроны деревьев выходят за край тайла
+            return f.testAab((float) (x0 - cam.x) - 4, (float) (y0 - cam.y) - 1 - drop, (float) (z0 - cam.z) - 4,
+                    (float) (x1 - cam.x) + 4, (float) (y1 - cam.y) + 1, (float) (z1 - cam.z) + 4);
         }
 
         void close() {
@@ -84,7 +87,7 @@ final class FarRenderer {
             return new Part(md, buf);
         }
     }
-    private record Built(long key, int gen, int look, double x0, double z0, double size, float y0, float y1, float[] lo, float[] hi, Part ground, Part water, long bytes) {}
+    private record Built(long key, int gen, int look, double x0, double z0, double size, float y0, float y1, float[] lo, float[] hi, Part ground, Part water, long bytes, int cell, int seen) {}
     static final int SUB = 8;
 
     // Ключи тайлов long. В HashMap<Long> они давали много коллизий (Long.hashCode склеивает половины ключа),
@@ -110,6 +113,19 @@ final class FarRenderer {
     // версия вида: растёт при смене настроек, которые меняют только сетку (рельеф берётся из кэша выборок)
     private volatile int look;
     private final TileCache cache = new TileCache();
+    // пост-режимы: столбцы вместо сетки с шагом. Свой кэш, чтобы ключи не пересекались со старыми выборками
+    private final TileCache pcache = new TileCache();
+    private boolean post;
+    private volatile ColumnTile.Opts popts;
+    private double selBase;
+    // посещённые чанки. dirtyChunks: только что выгруженные, stale: тайлы, которые надо пересобрать с ними
+    private final Seen seen = new Seen();
+    private volatile boolean useSeen;
+    private final LongOpenHashSet dirtyChunks = new LongOpenHashSet(), stale = new LongOpenHashSet();
+    private volatile int seenVer;
+    private String seenId, seenOpen;
+    // загруженные сейчас чанки игры: при выходе из мира они запоминаются последним видом
+    private final Long2ObjectOpenHashMap<net.minecraft.world.level.chunk.LevelChunk> loaded = new Long2ObjectOpenHashMap<>();
     private String worldId;
     private long vram;
     private long lastFrameNs;
@@ -126,7 +142,11 @@ final class FarRenderer {
     // Пересчитать всё (команда); disk: заодно удалить кэш мира на диске.
     void reload(boolean disk) {
         cache.clear();
-        if (disk) cache.clearDisk();
+        pcache.clear();
+        if (disk) {
+            cache.clearDisk();
+            pcache.clearDisk();
+        }
         reset();
     }
 
@@ -139,13 +159,75 @@ final class FarRenderer {
         // рельеф задают сид, настройки мира и версия генератора
         String tcw = net.neoforged.fml.ModList.get().getModContainerById("tcw").map(c -> c.getModInfo().getVersion().toString()).orElse("?");
         worldId = p == null ? null : Long.toHexString(p.seed()) + "/" + p.options() + "/" + tcw;
+        // посещённые места от версии генератора не зависят
+        seenId = p == null ? null : Long.toHexString(p.seed()) + "/" + p.options();
         cache.clear();
+        pcache.clear();
         reset();
+        syncSeen();
         if (p == null) mask.close();
+    }
+
+    // Открыть хранилище посещённых чанков этого мира или закрыть его (со записью на диск).
+    private void syncSeen() {
+        boolean on = seenId != null && FarConfig.POST.get() && FarConfig.POST_SEEN.get();
+        String want = on ? seenId : null;
+        useSeen = on;
+        if (java.util.Objects.equals(want, seenOpen)) return;
+        seenOpen = want;
+        seen.open(on ? new java.io.File(new java.io.File(Minecraft.getInstance().gameDirectory, "cld_far_cache"), "seen-" + Integer.toHexString(seenId.hashCode())) : null);
+    }
+
+    // Чанк игры загружен или выгружается: запомнить его верх. После выгрузки тайлы под ним пересобираются.
+    void seenChunk(net.minecraft.client.multiplayer.ClientLevel level, net.minecraft.world.level.chunk.LevelChunk chunk, boolean unloaded) {
+        long pos = chunk.getPos().toLong();
+        if (unloaded) loaded.remove(pos);
+        else loaded.put(pos, chunk);
+        if (!useSeen || terrain == null) return;
+        Seen.Chunk c = SeenCapture.capture(level, chunk);
+        if (c == null) return;
+        seen.put(chunk.getPos().x, chunk.getPos().z, c);
+        if (unloaded) dirtyChunks.add(pos);
+    }
+
+    // Выход из мира: чанки вокруг игрока запоминаются такими, какими он их оставил.
+    void leaving(net.minecraft.client.multiplayer.ClientLevel level) {
+        if (useSeen && terrain != null && level != null)
+            for (var c : loaded.values()) {
+                Seen.Chunk sc = SeenCapture.capture(level, c);
+                if (sc != null) seen.put(c.getPos().x, c.getPos().z, sc);
+            }
+        loaded.clear();
+    }
+
+    // Тайлы всех уровней, которые задевают выгруженные чанки, помечаются на пересборку.
+    private void flushDirty(double tile0, double dist) {
+        seenVer++;
+        int max = LodTree.maxLevel(tile0, dist);
+        for (var it = dirtyChunks.iterator(); it.hasNext(); ) {
+            long cp = it.nextLong();
+            int bx = net.minecraft.world.level.ChunkPos.getX(cp) << 4, bz = net.minecraft.world.level.ChunkPos.getZ(cp) << 4;
+            for (int l = 0; l <= max; l++) {
+                double s = tile0 * (1L << l);
+                // с запасом в столбец: у тайла поле в один столбец за краем
+                int pad = 1 << l;
+                int ax = (int) Math.floor((bx - pad) / s), bx2 = (int) Math.floor((bx + 15 + pad) / s);
+                int az = (int) Math.floor((bz - pad) / s), bz2 = (int) Math.floor((bz + 15 + pad) / s);
+                for (int tz = az; tz <= bz2; tz++)
+                    for (int tx = ax; tx <= bx2; tx++) {
+                        long key = LodTree.key(l, tx, tz);
+                        if (tiles.containsKey(key)) stale.add(key);
+                    }
+            }
+        }
+        dirtyChunks.clear();
+        selX = Double.NaN;
     }
 
     private void reset() {
         gen++;
+        stale.clear();
+        dirtyChunks.clear();
         tiles.values().forEach(Tile::close);
         tiles.clear();
         vram = 0;
@@ -176,18 +258,26 @@ final class FarRenderer {
                 FarConfig.PILLARS.get(), FarConfig.PEAKS.get(), FarConfig.VALLEY_SHADE.get(), FarConfig.COLOR_NOISE.get(),
                 FarConfig.BLOCK_SIDES.get(), FarConfig.MESA_BANDS.get(), FarConfig.TREES.get(), FarConfig.ICE.get(), FarConfig.SHORE.get(),
                 FarConfig.RIVERS.get());
-        if (st != step || bs != blockSize || style == null || sty.mountains() != style.mountains()) {
+        boolean po = FarConfig.POST.get();
+        ColumnTile.Opts pop = !po ? null : new ColumnTile.Opts(FarConfig.CLEAR_WATER.get(), FarConfig.BLOCK_SIDES.get(), FarConfig.MESA_BANDS.get(),
+                FarConfig.ICE.get(), FarConfig.POST_TREES.get(), FarConfig.POST_CANOPY.get(), FarConfig.POST_TREE_DENSITY.get(), FarConfig.POST_MERGE.get());
+        boolean seenWas = useSeen;
+        syncSeen();
+        if (st != step || bs != blockSize || style == null || sty.mountains() != style.mountains() || po != post) {
             step = st;
             style = sty;
             blockSize = bs;
+            post = po;
+            popts = pop;
             reset();
-        } else if (!sty.equals(style)) {
+        } else if (!sty.equals(style) || po && (!pop.equals(popts) || seenWas != useSeen)) {
             // только вид: старые тайлы остаются на экране, новые собираются из кэша выборок без расчёта рельефа
             style = sty;
+            popts = pop;
             look++;
             selX = Double.NaN;
         }
-        cache.configure(worldId, FarConfig.SAMPLE_CACHE.get(), FarConfig.DISK_CACHE.get(), FarConfig.DISK_CACHE_MB.get());
+        (po ? pcache : cache).configure(worldId, FarConfig.SAMPLE_CACHE.get(), FarConfig.DISK_CACHE.get(), FarConfig.DISK_CACHE_MB.get());
         long now = System.nanoTime();
         if (lastFrameNs != 0) frameMs = frameMs * 0.9 + (now - lastFrameNs) / 1e6 * 0.1;
         lastFrameNs = now;
@@ -209,17 +299,28 @@ final class FarRenderer {
         // внутри прорисовки игры тайлы тоже выбираются (рисуется только то, что игра не нарисовала: см. ChunkMask),
         // но считаются после всех остальных
         double clip = Math.max(0, rd - 16);
-        double tile0 = TileMesh.N * step;
+        // пост-режим: тайл 64 столбца, столбцы по 1 блоку до postRadius, дальше крупнее
+        double tile0 = po ? ColumnTile.N : TileMesh.N * step;
         int g = gen;
-        double detail = FarConfig.DETAIL.get();
-        boolean scoping = FarConfig.SCOPE.get() && mc.player != null && mc.player.isScoping();
+        double detail = po ? FarConfig.POST_RADIUS.get() / (2.0 * ColumnTile.N) : FarConfig.DETAIL.get();
+        double base = po ? FarConfig.POST_FALLOFF.get() : 2;
+        if (po && !dirtyChunks.isEmpty() && frame % 40 == 0) flushDirty(tile0, dist);
+        // раз в полминуты посещённые чанки пишутся на диск
+        if (useSeen && frame % 1800 == 0) {
+            Thread th = new Thread(seen::save, "cld_far-seen");
+            th.setDaemon(true);
+            th.setPriority(Thread.MIN_PRIORITY);
+            th.start();
+        }
+        // в пост-режиме рядом и так каждый блок: блочные тайлы трубы и скал не нужны
+        boolean scoping = !po && FarConfig.SCOPE.get() && mc.player != null && mc.player.isScoping();
         // Sodium не рисует секции дальше прорисовки и по высоте: там нужен свой рельеф и над чанками
         double vert = ChunkMask.sodium() ? Math.max(16, rd - 16) : 1e9;
-        boolean near = FarConfig.NEAR_BLOCKS.get() && vert < 1e8;
+        boolean near = !po && FarConfig.NEAR_BLOCKS.get() && vert < 1e8;
         Matrix4f proj = withDepth(e.getProjectionMatrix(), 4, (float) (dist * 1.5 + 1024));
         FrustumIntersection fr = new FrustumIntersection(new Matrix4f(proj).mul(e.getModelViewMatrix()), false);
         double mx = cam.x - selX, my = cam.y - selY, mz = cam.z - selZ;
-        if (!scoping && selVer == tilesVer && clip == selClip && dist == selDist && detail == selDetail && mx * mx + my * my + mz * mz < 16) {
+        if (!scoping && selVer == tilesVer && clip == selClip && dist == selDist && detail == selDetail && base == selBase && mx * mx + my * my + mz * mz < 16) {
             if (frame % 120 == 0) evict();
             if (lastDraw.isEmpty() && lastBlocky.isEmpty()) return;
             active = true;
@@ -230,14 +331,14 @@ final class FarRenderer {
         LongOpenHashSet want = new LongOpenHashSet();
         boolean lookAhead = FarConfig.LOOK_AHEAD.get();
         double fx = -Math.sin(Math.toRadians(e.getCamera().getYRot())), fz = Math.cos(Math.toRadians(e.getCamera().getYRot()));
-        LodTree.select(cam.x, cam.y, cam.z, dist, clip, detail, tile0, new LodTree.Sink() {
+        LodTree.select(cam.x, cam.y, cam.z, dist, clip, detail, tile0, base, new LodTree.Sink() {
             @Override
             public boolean ready(long key) {
                 Tile tile = tiles.get(key);
                 if (tile == null) return false;
                 lastUsed.put(key, frame);
-                // собран со старым видом: рисуется, пока не готов новый
-                if (tile.look != look) {
+                // собран со старым видом или до выгрузки чанков над ним: рисуется, пока не готов новый
+                if (tile.look != look || !stale.isEmpty() && stale.contains(key)) {
                     want.add(key);
                     int l = LodTree.level(key);
                     if (pending.add(key)) pool.execute(new Job(key, g, t, pal, l, LodTree.tx(key), LodTree.tz(key), 1e8 + tileDist(tile, cam), tile0, sty, bs));
@@ -276,6 +377,7 @@ final class FarRenderer {
         selClip = clip;
         selDist = dist;
         selDetail = detail;
+        selBase = base;
         selVer = tilesVer;
         if (scoping) selX = Double.NaN; // с трубой выбор каждый кадр, поле зрения зависит от взгляда
         if (frame % 120 == 0) evict();
@@ -384,6 +486,10 @@ final class FarRenderer {
         if (mo != null) mo.set((float) (mask.originX * 16 - cam.x), (float) (mask.originZ * 16 - cam.z));
         set(sh, "VertRange", (float) vert);
         set(sh, "Pass", 0);
+        // пестрота пост-режимов считается в шейдере по блокам, иначе грани разного цвета не склеить
+        set(sh, "Speck", FarConfig.COLOR_NOISE.get().floatValue());
+        set(sh, "Cell", 0);
+        cellU = sh.getUniform("Cell");
         lighting(mc, sh, cam, partial, rain);
         atmosphere(mc, sh, cam, partial, dist);
         sh.apply();
@@ -492,7 +598,7 @@ final class FarRenderer {
         set(sh, "MistTop", (float) (dev.cld.tcw.gen.Macro.SEA + 22 - cam.y));
     }
 
-    private static Uniform lodTint;
+    private static Uniform lodTint, cellU;
 
     private static void drawTile(Uniform off, Tile t, VertexBuffer vb, Vec3 cam) {
         if (lodTint != null) {
@@ -501,6 +607,10 @@ final class FarRenderer {
             if (l == SCOPE_LEVEL) lodTint.set(0.2f, 0.4f, 1f);
             else lodTint.set(Math.min(1, l / 5f), Math.max(0, 1 - l / 5f), 0.1f);
             lodTint.upload();
+        }
+        if (cellU != null) {
+            cellU.set((float) t.cell);
+            cellU.upload();
         }
         if (off != null) {
             off.set((float) (t.x0 - cam.x), (float) -cam.y, (float) (t.z0 - cam.z));
@@ -559,7 +669,7 @@ final class FarRenderer {
             if (b.ground == null) continue; // задача снята или тайл пустой
             i++;
             Tile old = tiles.get(b.key);
-            if (b.gen != gen || old != null && old.look >= b.look) {
+            if (b.gen != gen || old != null && old.look >= b.look && old.seen >= b.seen) {
                 free(b);
                 continue;
             }
@@ -569,7 +679,8 @@ final class FarRenderer {
             }
             tilesVer++;
             tiles.put(b.key, new Tile(b.key, b.ground.upload(), b.water != null ? b.water.upload() : null, b.x0, b.z0, b.x0 + b.size, b.z0 + b.size, b.y0, b.y1, b.lo, b.hi,
-                    b.look, b.bytes));
+                    b.look, b.bytes, b.cell, b.seen));
+            if (b.seen == seenVer) stale.remove(b.key);
             vram += b.bytes;
             lastUsed.put(b.key, frame);
         }
@@ -612,7 +723,12 @@ final class FarRenderer {
         if (terrain == null) return;
         out.add(String.format("cld_far: тайлов %d, в очереди %d, видеопамять %d МБ", tiles.size(), pending.size(), vram >> 20));
         int h = cache.hits, m = cache.misses;
-        out.add(String.format("cld_far: кэш рельефа %d МБ, попаданий %d%%, потоков %d", cache.memBytes() >> 20, h + m == 0 ? 0 : h * 100 / (h + m), poolThreads));
+        if (post) {
+            h = pcache.hits;
+            m = pcache.misses;
+        }
+        out.add(String.format("cld_far: кэш рельефа %d МБ, попаданий %d%%, потоков %d", (post ? pcache : cache).memBytes() >> 20, h + m == 0 ? 0 : h * 100 / (h + m), poolThreads));
+        if (post) out.add(String.format("cld_far: пост-режим, поблочно до %d, посещённых областей %d", FarConfig.POST_RADIUS.get(), seen.regions()));
     }
 
     private void ensurePool(int threads) {
@@ -637,7 +753,10 @@ final class FarRenderer {
         final TileMesh.Palette pal;
         final double priority, tile0;
         final TileMesh.Style style;
-        final int blockSize, myLook = look;
+        final int blockSize, myLook = look, mySeen = seenVer;
+        // настройки пост-режима на момент заказа; null, старые режимы и блочные тайлы
+        final ColumnTile.Opts post = popts;
+        final boolean withSeen = useSeen;
 
         // tile0: сторона тайла нижнего уровня (у блочного тайла, его сторона), blockSize: размер блока блочного тайла
         Job(long key, int gen, Terrain t, TileMesh.Palette pal, int level, int tx, int tz, double priority, double tile0, TileMesh.Style style, int blockSize) {
@@ -649,7 +768,7 @@ final class FarRenderer {
         @Override
         public int compareTo(Job o) { return Double.compare(priority, o.priority); }
 
-        private void drop() { done.add(new Built(key, gen, look, 0, 0, 0, 0, 0, null, null, null, null, 0)); }
+        private void drop() { done.add(new Built(key, gen, look, 0, 0, 0, 0, 0, null, null, null, null, 0, 0, 0)); }
 
         private boolean stale() { return gen != FarRenderer.this.gen || !wanted.contains(key) && !wanted.isEmpty(); }
 
@@ -671,11 +790,21 @@ final class FarRenderer {
                 double size = level == SCOPE_LEVEL ? tile0 : tile0 * (1L << level), x0 = tx * size, z0 = tz * size;
                 TileMesh m;
                 if (level == SCOPE_LEVEL) m = TileMesh.buildBlocky(t, pal, x0, z0, SCOPE_TILE, blockSize, style, this::stale);
-                else {
+                else if (post != null) {
+                    // столбцы из кэша (память или диск), иначе считаются; посещённые чанки накладываются при сборке сетки
+                    long ck = TileCache.key(key, tile0, 0);
+                    String name = "p_" + level + "_" + tx + "_" + tz + ".bin";
+                    ColumnTile.Cols cs = pcache.get(ck, name, ColumnTile.Cols::read);
+                    if (cs == null) {
+                        cs = ColumnTile.sample(t, pal, x0, z0, 1 << level, this::stale);
+                        if (cs != null) pcache.put(ck, cs, name);
+                    }
+                    m = cs == null ? null : ColumnTile.mesh(cs, post, withSeen ? seen : null);
+                } else {
                     // выборка рельефа из кэша (память или диск), иначе считается и кладётся в кэш
                     long ck = TileCache.key(key, tile0, style.mountains());
                     String name = (long) tile0 + "_" + style.mountains() + "_" + level + "_" + tx + "_" + tz + ".bin";
-                    TileMesh.Samples sm = cache.get(ck, name);
+                    TileMesh.Samples sm = cache.get(ck, name, TileMesh.Samples::read);
                     if (sm == null) {
                         sm = TileMesh.sample(t, pal, x0, z0, size, style.mountains(), this::stale);
                         if (sm != null) cache.put(ck, sm, name);
@@ -704,7 +833,7 @@ final class FarRenderer {
                     y1 = Math.max(y1, m.waterPos[v * 3 + 1]);
                 }
                 done.add(new Built(key, gen, myLook, x0, z0, size, y0, y1, lo, hi, ground, Part.of(m.waterPos, m.waterArgb, m.waterVertices()),
-                        (long) (m.vertices() + m.waterVertices()) * DefaultVertexFormat.POSITION_COLOR.getVertexSize()));
+                        (long) (m.vertices() + m.waterVertices()) * DefaultVertexFormat.POSITION_COLOR.getVertexSize(), post != null ? 1 << level : 0, mySeen));
             } catch (Throwable ex) {
                 drop();
                 if (!failed) LOG.error("Дальний рельеф: ошибка расчёта тайла, отключаюсь до перезахода", ex);

@@ -26,7 +26,7 @@ public final class TileMesh {
     public final int[] waterArgb;
     public final int waterQuads;
 
-    private TileMesh(double x0, double z0, double step, Quads ground, Quads water) {
+    TileMesh(double x0, double z0, double step, Quads ground, Quads water) {
         this.x0 = x0; this.z0 = z0; this.step = step;
         this.pos = ground.pos(); this.argb = ground.argb(); this.quads = ground.quads();
         this.waterPos = water != null ? water.pos() : null;
@@ -125,6 +125,10 @@ public final class TileMesh {
         }
 
         int quads() { return v / 4; }
+        // сколько вершин уже записано
+        int count() { return v; }
+        // подвинуть вершину: так удлиняется склеенная грань
+        void moveXZ(int i, float x, float z) { p[i * 3] = x; p[i * 3 + 2] = z; }
         float[] pos() { return java.util.Arrays.copyOf(p, v * 3); }
         int[] argb() { return java.util.Arrays.copyOf(c, v); }
     }
@@ -145,12 +149,16 @@ public final class TileMesh {
         default double trees(Terrain t, Terrain.Column c, double x, double z) { return 0; }
         // Вода здесь замерзает (холодный биом).
         default boolean frozen(Terrain t, Terrain.Column c, double x, double z) { return false; }
+        // Пост-режимы: цвет земли под отдельными деревьями (в лесу трава, а не листва).
+        default int floor(Terrain t, Terrain.Column c, double x, double z) { return ground(t, c, x, z); }
+        // Пост-режимы: дерево биома, вид (ColumnTile.OAK и другие) в старшем байте и цвет листвы.
+        default int tree(Terrain t, Terrain.Column c, double x, double z) { return 0x4E8B34; }
     }
 
     // Выборка рельефа для тайла: всё, что считается генератором и палитрой (дорого), без настроек вида.
     // Из неё сетка строится за миллисекунды (mesh), поэтому смена вида не пересчитывает рельеф, а выборку можно
     // держать в памяти и на диске (TileCache).
-    public static final class Samples {
+    public static final class Samples implements Cached {
         public final double x0, z0, size, step;
         public final int n, m;
         // высота, крупный рельеф, среднее крупного рельефа по клетке (только вдали, иначе NaN), вода, климат,
@@ -172,8 +180,10 @@ public final class TileMesh {
             this.pillars = pillars;
         }
 
+        @Override
         public long bytes() { return (long) m * m * (12 * 4 + 3 + 8) + pillars.size() * 64L + 64; }
 
+        @Override
         public void write(java.io.DataOutputStream out) throws java.io.IOException {
             out.writeDouble(x0); out.writeDouble(z0); out.writeDouble(size); out.writeInt(n);
             for (float[] a : new float[][] { h, mac, mac5, wl, tmp, hum, mnt, river, slope, dens, isle, bot }) for (float v : a) out.writeFloat(v);
@@ -807,7 +817,7 @@ public final class TileMesh {
         q.vertex(bx, hi, bz, c);
     }
 
-    private static int shadeRgb(int c, double k) {
+    static int shadeRgb(int c, double k) {
         return 0xFF000000 | MapRender.rgb(((c >> 16) & 255) * k, ((c >> 8) & 255) * k, (c & 255) * k);
     }
 
@@ -936,7 +946,7 @@ public final class TileMesh {
     }
 
     // ручей tcw шириной 3-4 блока: при шаге сетки больше 2 блоков он рассыпался бы на отдельные точки воды
-    private static void dropBrook(Terrain.Column c, double step) {
+    static void dropBrook(Terrain.Column c, double step) {
         if (c.brook && step > 2) {
             c.waterKind = Terrain.WATER_NONE;
             c.water = Double.NaN;

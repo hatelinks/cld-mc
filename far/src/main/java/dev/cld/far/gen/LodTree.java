@@ -28,10 +28,11 @@ public final class LodTree {
     }
 
     final static class Q {
-        final double cx, cz, dist, clip, split, tile0, dy;
+        final double cx, cz, dist, clip, split, tile0, dy, base;
         final int maxLevel;
         final Sink sink;
-        Q(double cx, double cy, double cz, double dist, double clip, double split, double tile0, Sink sink) {
+        Q(double cx, double cy, double cz, double dist, double clip, double split, double tile0, double base, Sink sink) {
+            this.base = base;
             // высоко над землёй мелкая сетка не нужна: деление считается по расстоянию с учётом высоты
             this.dy = Math.max(0, cy - 320);
             this.cx = cx; this.cz = cz; this.dist = dist; this.clip = clip; this.split = split; this.tile0 = tile0; this.sink = sink;
@@ -53,7 +54,13 @@ public final class LodTree {
             double fx = Math.max(Math.abs(x0 - cx), Math.abs(x0 + s - cx)), fz = Math.max(Math.abs(z0 - cz), Math.abs(z0 + s - cz));
             return fx * fx + fz * fz < clip * clip;
         }
-        boolean wantsSplit(int l, double d) { return l > 0 && Math.sqrt(d * d + dy * dy) < split * size(l); }
+        // base 2: каждый уровень вдвое дальше прошлого (старые режимы). Другое значение у пост-режимов:
+        // меньше 2, детальность падает быстрее, больше, медленнее
+        boolean wantsSplit(int l, double d) {
+            if (l <= 0) return false;
+            double far = base == 2 ? split * size(l) : split * size(1) * Math.pow(base, l - 1);
+            return Math.sqrt(d * d + dy * dy) < far;
+        }
 
         boolean covered(int l, int tx, int tz) {
             double d = near(l, tx, tz);
@@ -98,7 +105,12 @@ public final class LodTree {
     // clip: радиус, внутри которого рисует сама игра (тайлы целиком внутри считаются последними)
     // cy: высота камеры: высоко над землёй тайлы грубее
     public static void select(double cx, double cy, double cz, double dist, double clip, double split, double tile0, Sink sink) {
-        Q q = new Q(cx, cy, cz, dist, clip, split, tile0, sink);
+        select(cx, cy, cz, dist, clip, split, tile0, 2, sink);
+    }
+
+    // base: во сколько раз дальше работает каждый следующий уровень
+    public static void select(double cx, double cy, double cz, double dist, double clip, double split, double tile0, double base, Sink sink) {
+        Q q = new Q(cx, cy, cz, dist, clip, split, tile0, base, sink);
         double s = q.size(q.maxLevel);
         int ax = (int) Math.floor((cx - dist) / s), bx = (int) Math.floor((cx + dist) / s);
         int az = (int) Math.floor((cz - dist) / s), bz = (int) Math.floor((cz + dist) / s);
