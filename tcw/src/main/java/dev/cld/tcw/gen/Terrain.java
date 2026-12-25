@@ -106,7 +106,27 @@ public final class Terrain {
         public boolean islet;
         // провал, лес столбов или каньон в точке
         public final Lands.Hit land = new Lands.Hit();
-        final Macro.Sample s = new Macro.Sample(), sx = new Macro.Sample(), sz = new Macro.Sample();
+        final Macro.Sample s, sx, sz;
+
+        public Column() { s = new Macro.Sample(); sx = new Macro.Sample(); sz = new Macro.Sample(); }
+
+        private Column(Column o) { s = sx = sz = null; copyFrom(o); }
+
+        // лёгкая копия только с результатом, без рабочих образцов: для общего кэша, в column() её не передавать
+        public static Column snapshot(Column o) { return new Column(o); }
+
+        // копия всех полей результата (без рабочих образцов s, sx, sz), для общего кэша столбцов
+        public void copyFrom(Column o) {
+            height = o.height; macroHeight = o.macroHeight; water = o.water; temp = o.temp; humid = o.humid;
+            mountain = o.mountain; coast = o.coast; riverDist = o.riverDist; slope = o.slope;
+            riverGap = o.riverGap; riverLevel = o.riverLevel; waterKind = o.waterKind; brook = o.brook;
+            peakBase = o.peakBase; isle = o.isle; iceTop = o.iceTop; polarVar = o.polarVar; islet = o.islet;
+            System.arraycopy(o.style, 0, style, 0, style.length);
+            sea.isle = o.sea.isle; sea.cone = o.sea.cone; sea.d = o.sea.d; sea.t = o.sea.t; sea.crater = o.sea.crater;
+            land.kind = o.land.kind; land.var = o.land.var; land.pit = o.land.pit; land.pd = o.land.pd; land.rim = o.land.rim;
+            land.lake = o.land.lake; land.onPillar = o.land.onPillar;
+        }
+
         public Macro.Style dominant() {
             int b = 0;
             for (int i = 1; i < style.length; i++) if (style[i] > style[b]) b = i;
