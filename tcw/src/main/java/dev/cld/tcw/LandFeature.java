@@ -27,7 +27,7 @@ public final class LandFeature extends Feature<NoneFeatureConfiguration> {
     private static final BlockState WATER = Blocks.WATER.defaultBlockState(), GRASS = Blocks.GRASS_BLOCK.defaultBlockState(),
             DIRT = Blocks.DIRT.defaultBlockState(), STONE = Blocks.STONE.defaultBlockState(), MOSS = Blocks.MOSS_BLOCK.defaultBlockState(),
             CARPET = Blocks.MOSS_CARPET.defaultBlockState(), AZALEA = Blocks.AZALEA.defaultBlockState(), FAZALEA = Blocks.FLOWERING_AZALEA.defaultBlockState(),
-            MOSSY = Blocks.MOSSY_COBBLESTONE.defaultBlockState(), ANDESITE = Blocks.ANDESITE.defaultBlockState(),
+            ANDESITE = Blocks.ANDESITE.defaultBlockState(),
             WTC = Blocks.WHITE_TERRACOTTA.defaultBlockState(), SANDSTONE = Blocks.SANDSTONE.defaultBlockState(),
             SMOOTH = Blocks.SMOOTH_SANDSTONE.defaultBlockState(), LGTC = Blocks.LIGHT_GRAY_TERRACOTTA.defaultBlockState(), SAND = Blocks.SAND.defaultBlockState();
     private static final Direction[] SIDES = { Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST };
@@ -97,7 +97,7 @@ public final class LandFeature extends Feature<NoneFeatureConfiguration> {
                     if (pd <= 0.62 + 0.38 * (rimTop - y) / 14.0) continue;
                     p.set(x, y, z);
                     if (!level.getBlockState(p).isAir()) continue;
-                    level.setBlock(p, y == rimTop ? GRASS : y >= rimTop - 2 ? DIRT : N.noise(x / 5.0 + y / 7.0, z / 5.0) > 0.3 ? MOSSY : STONE, 2);
+                    level.setBlock(p, y == rimTop ? GRASS : y >= rimTop - 2 ? DIRT : N.noise(x / 5.0 + y / 7.0, z / 5.0) > 0.3 ? ANDESITE : STONE, 2);
                 }
             // лианы по стенам
             if (pd > 0.8 && rnd(seed, x, 3, z) < 0.55) {
@@ -175,7 +175,7 @@ public final class LandFeature extends Feature<NoneFeatureConfiguration> {
         for (int k = 0; k <= th; k++) {
             p.set(x, y - k, z);
             if (!level.getBlockState(p).isAir()) continue;
-            level.setBlock(p, k == 0 ? GRASS : k == 1 ? DIRT : rnd(seed, x, y - k, z) < 0.3 ? ANDESITE : rnd(seed, x, y - k + 1, z) < 0.3 ? MOSSY : STONE, 2);
+            level.setBlock(p, k == 0 ? GRASS : k == 1 ? DIRT : rnd(seed, x, y - k, z) < 0.3 ? ANDESITE : STONE, 2);
         }
     }
 

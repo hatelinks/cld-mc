@@ -17,7 +17,7 @@ final class Palette {
         ROCK[Macro.Style.MESA.ordinal()] = new Block[] { Blocks.TERRACOTTA, Blocks.ORANGE_TERRACOTTA, Blocks.RED_TERRACOTTA, Blocks.YELLOW_TERRACOTTA,
                 Blocks.WHITE_TERRACOTTA, Blocks.BROWN_TERRACOTTA, Blocks.LIGHT_GRAY_TERRACOTTA };
         ROCK[Macro.Style.PLATEAU.ordinal()] = new Block[] { Blocks.STONE, Blocks.ANDESITE, Blocks.TUFF, Blocks.STONE };
-        ROCK[Macro.Style.KARST.ordinal()] = new Block[] { Blocks.STONE, Blocks.ANDESITE, Blocks.CALCITE, Blocks.STONE, Blocks.MOSSY_COBBLESTONE };
+        ROCK[Macro.Style.KARST.ordinal()] = new Block[] { Blocks.STONE, Blocks.ANDESITE, Blocks.CALCITE, Blocks.STONE, Blocks.TUFF };
     }
 
     private Palette() {}
