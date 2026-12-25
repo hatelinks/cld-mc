@@ -153,6 +153,11 @@ public final class TileMesh {
         default int floor(Terrain t, Terrain.Column c, double x, double z) { return ground(t, c, x, z); }
         // Пост-режимы: дерево биома, вид (ColumnTile.OAK и другие) в старшем байте и цвет листвы.
         default int tree(Terrain t, Terrain.Column c, double x, double z) { return 0x4E8B34; }
+        // Пост-режимы: цвет открытой земли (в игре по текстурам блоков); по умолчанию как ground.
+        default int surface(Terrain t, Terrain.Column c, double x, double z) { return ground(t, c, x, z); }
+        // Пост-режимы: цвет породы скалы (стиль и номер в RockLook.BLOCKS) и блока по имени.
+        default int rock(int style, int idx) { return block(RockLook.BLOCKS[style][idx]); }
+        default int block(String name) { return RockLook.color(name); }
     }
 
     // Выборка рельефа для тайла: всё, что считается генератором и палитрой (дорого), без настроек вида.

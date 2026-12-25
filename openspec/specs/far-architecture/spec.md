@@ -4,7 +4,7 @@
 Слои мода cld_far (дальний рельеф по сиду tcw) и что от чего может зависеть. Карта классов в `docs/cld_far.md`. Проверка: `python3 -I openspec/check_deps.py`.
 
 Слои:
-- `dev.cld.far.gen`: выбор тайлов (`LodTree`), выборка и сетка тайла (`TileMesh`), столбы (`Pillars`). Чистая Java поверх `dev.cld.tcw.gen`.
+- `dev.cld.far.gen`: выбор тайлов (`LodTree`), выборка и сетка тайла (`TileMesh`, пост-режимы `ColumnTile`), столбы (`Pillars`), породы скал (`RockLook`), посещённые чанки (`Seen`). Чистая Java поверх `dev.cld.tcw.gen`.
 - `dev.cld.far`: общий код (точка входа `FarMod`, пакет с сидом `SeedPayload`, настройки `FarConfig`). Работает и на сервере.
 - `dev.cld.far.client`: рендер, маска чанков, кэш тайлов, палитра биомов, клавиши и команды. Только клиент.
 - `shaders/core/far_terrain.*`: шейдер.

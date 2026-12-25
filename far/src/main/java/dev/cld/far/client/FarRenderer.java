@@ -11,6 +11,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.cld.far.FarConfig;
 import dev.cld.far.SeedPayload;
 import dev.cld.far.gen.ColumnTile;
+import dev.cld.far.gen.RockLook;
 import dev.cld.far.gen.Seen;
 import dev.cld.far.gen.LodTree;
 import dev.cld.far.gen.TileMesh;
@@ -102,6 +103,9 @@ final class FarRenderer {
     // Прошлый выбор тайлов: пока камера почти на месте и набор тайлов не менялся, дерево не обходится заново.
     private List<Tile> lastDraw = List.of(), lastBlocky = List.of();
     private final ChunkMask mask = new ChunkMask();
+    private final RockTex rock = new RockTex();
+    private boolean texOn = true;
+    private volatile boolean texDirty;
     private double selX = Double.NaN, selY, selZ, selClip, selDist, selDetail;
     private int tilesVer, selVer;
     private volatile int gen;
@@ -150,6 +154,9 @@ final class FarRenderer {
         reset();
     }
 
+    // Ресурсы игры перезагружены: цвета из текстур считаются заново.
+    void resourcesChanged() { texDirty = true; }
+
     // Кадр без дальнего рельефа: туман игры остаётся обычным.
     void idle() { active = false; }
 
@@ -165,7 +172,10 @@ final class FarRenderer {
         pcache.clear();
         reset();
         syncSeen();
-        if (p == null) mask.close();
+        if (p == null) {
+            mask.close();
+            rock.close();
+        }
     }
 
     // Открыть хранилище посещённых чанков этого мира или закрыть его (со записью на диск).
@@ -184,7 +194,7 @@ final class FarRenderer {
         if (unloaded) loaded.remove(pos);
         else loaded.put(pos, chunk);
         if (!useSeen || terrain == null) return;
-        Seen.Chunk c = SeenCapture.capture(level, chunk);
+        Seen.Chunk c = SeenCapture.capture(level, chunk, FarConfig.POST_TEXTURES.get());
         if (c == null) return;
         seen.put(chunk.getPos().x, chunk.getPos().z, c);
         if (unloaded) dirtyChunks.add(pos);
@@ -194,7 +204,7 @@ final class FarRenderer {
     void leaving(net.minecraft.client.multiplayer.ClientLevel level) {
         if (useSeen && terrain != null && level != null)
             for (var c : loaded.values()) {
-                Seen.Chunk sc = SeenCapture.capture(level, c);
+                Seen.Chunk sc = SeenCapture.capture(level, c, FarConfig.POST_TEXTURES.get());
                 if (sc != null) seen.put(c.getPos().x, c.getPos().z, sc);
             }
         loaded.clear();
@@ -260,7 +270,16 @@ final class FarRenderer {
                 FarConfig.RIVERS.get());
         boolean po = FarConfig.POST.get();
         ColumnTile.Opts pop = !po ? null : new ColumnTile.Opts(FarConfig.CLEAR_WATER.get(), FarConfig.BLOCK_SIDES.get(), FarConfig.MESA_BANDS.get(),
-                FarConfig.ICE.get(), FarConfig.POST_TREES.get(), FarConfig.POST_CANOPY.get(), FarConfig.POST_TREE_DENSITY.get(), FarConfig.POST_MERGE.get());
+                FarConfig.ICE.get(), FarConfig.POST_TREES.get(), FarConfig.POST_CANOPY.get(), FarConfig.POST_TREE_DENSITY.get(), FarConfig.POST_MERGE.get(),
+                FarConfig.POST_HANG.get(), FarConfig.POST_SIDE_SHADE.get());
+        // цвета из текстур меняют расчёт столбцов: другой кэш и всё заново
+        boolean tex = FarConfig.POST_TEXTURES.get();
+        if (tex != texOn || texDirty) {
+            texOn = tex;
+            texDirty = false;
+            pcache.clear();
+            style = null;
+        }
         boolean seenWas = useSeen;
         syncSeen();
         if (st != step || bs != blockSize || style == null || sty.mountains() != style.mountains() || po != post) {
@@ -277,14 +296,21 @@ final class FarRenderer {
             look++;
             selX = Double.NaN;
         }
-        (po ? pcache : cache).configure(worldId, FarConfig.SAMPLE_CACHE.get(), FarConfig.DISK_CACHE.get(), FarConfig.DISK_CACHE_MB.get());
+        (po ? pcache : cache).configure(po && worldId != null && !tex ? worldId + "/map" : worldId, FarConfig.SAMPLE_CACHE.get(), FarConfig.DISK_CACHE.get(), FarConfig.DISK_CACHE_MB.get());
         long now = System.nanoTime();
         if (lastFrameNs != 0) frameMs = frameMs * 0.9 + (now - lastFrameNs) / 1e6 * 0.1;
         lastFrameNs = now;
         ensurePool(threads());
         if (palette == null) {
-            TileMesh.Palette p = BiomePalette.create(mc.level.registryAccess());
+            TileMesh.Palette p = BiomePalette.create(mc.level.registryAccess(), tex);
             palette = p != null ? p : TileMesh.Palette.MODEL;
+            // таблица пород для шейдера: цвета тех же блоков, что у верха скал
+            int[][] rc = new int[RockLook.BLOCKS.length][];
+            for (int a = 0; a < rc.length; a++) {
+                rc[a] = new int[RockLook.BLOCKS[a].length];
+                for (int k = 0; k < rc[a].length; k++) rc[a][k] = palette.rock(a, k);
+            }
+            rock.set(RockLook.table(t.seed(), rc));
         }
         TileMesh.Palette pal = palette;
         frame++;
@@ -479,6 +505,8 @@ final class FarRenderer {
         RenderSystem.disableCull();
 
         sh.setSampler("Mask", maskTex);
+        int rockTex = rock.upload();
+        if (rockTex >= 0) sh.setSampler("Rock", rockTex);
         sh.setDefaultUniforms(VertexFormat.Mode.QUADS, e.getModelViewMatrix(), proj, mc.getWindow());
         set(sh, "ClipRadius", (float) clip);
         set(sh, "MaskSize", mask.size);

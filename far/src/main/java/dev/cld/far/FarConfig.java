@@ -21,12 +21,12 @@ public final class FarConfig {
     public static final ModConfigSpec.EnumValue<Preset> PRESET;
     public static final ModConfigSpec.BooleanValue HIDE_UNDERGROUND, HINTS, PAUSE_BUTTON, DEBUG_LOD;
     public static final ModConfigSpec.BooleanValue ENABLED, CLEAR_WATER, SCOPE, PILLARS, PEAKS, NEAR_BLOCKS, BLOCK_SIDES, MESA_BANDS, SKY_HAZE, SUNSET, WEATHER,
-            TREES, ICE, SHORE, RIVERS, WAVES,
+            TREES, ICE, SHORE, RIVERS, WAVES, POST_HANG, POST_TEXTURES,
             DISK_CACHE, ADAPTIVE_UPLOADS, LOOK_AHEAD, PAUSE, POST, POST_CANOPY, POST_MERGE, POST_SEEN;
     public static final ModConfigSpec.IntValue DISTANCE, STEP, MOUNTAINS, THREADS, SCOPE_RANGE, PIXEL, BLOCK_SIZE, UPLOADS,
             SAMPLE_CACHE, DISK_CACHE_MB, MAX_VRAM, POST_RADIUS, POST_TREES;
     public static final ModConfigSpec.DoubleValue DETAIL, FOG, SMOOTH, SUN_SHADE, VALLEY_SHADE, COLOR_NOISE, BRIGHTNESS, SATURATION, HAZE,
-            GLINT, REFLECT, CLOUD_SHADOWS, MIST, CURVATURE, POST_FALLOFF, POST_TREE_DENSITY;
+            GLINT, REFLECT, CLOUD_SHADOWS, MIST, CURVATURE, POST_FALLOFF, POST_TREE_DENSITY, POST_SIDE_SHADE;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -105,6 +105,11 @@ public final class FarConfig {
         POST_TREE_DENSITY = b.comment("Густота деревьев (1, как в обычном лесу)").defineInRange("postTreeDensity", 1.0, 0.0, 2.0);
         POST_CANOPY = b.comment("Лес вдали: за отдельными деревьями столбцы леса поднимаются и красятся листвой").define("postCanopy", true);
         POST_SEEN = b.comment("Запоминать посещённые места: где вы были, вдали рисуются настоящие постройки и деревья (папка cld_far_cache)").define("postSeen", true);
+        POST_HANG = b.comment("Висящее в воздухе отдельно: воздушные шары, корабли, кроны и навесы в посещённых местах парят над землёй. Выкл, их не видно (низкие кроны стоят столбцом)")
+                .define("postHang", true);
+        POST_TEXTURES = b.comment("Цвета из текстур блоков, как в Distant Horizons: посещённые места, трава, листва и скалы цветом настоящих блоков. Выкл, цвета с карты")
+                .define("postTextures", true);
+        POST_SIDE_SHADE = b.comment("Затенение боков блоков: 1, как у блоков в игре, 0, бока той же яркости, что верх").defineInRange("postSideShade", 1.0, 0.0, 1.0);
         POST_MERGE = b.comment("Склейка граней: одинаковые соседние грани рисуются одним прямоугольником (меньше видеопамяти)").define("postMerge", true);
         b.pop();
 
@@ -178,9 +183,16 @@ public final class FarConfig {
         POST_TREE_DENSITY.set(1.0);
         POST_CANOPY.set(true);
         POST_MERGE.set(true);
+        POST_SEEN.set(true);
+        POST_HANG.set(true);
+        POST_TEXTURES.set(true);
+        POST_SIDE_SHADE.set(1.0);
+        BLOCK_SIDES.set(true);
+        MESA_BANDS.set(true);
         CLEAR_WATER.set(water);
         WAVES.set(water);
-        SUN_SHADE.set(0.35);
+        // свет граней как у блоков игры и в Distant Horizons: без своей тени от солнца стык с чанками не виден
+        SUN_SHADE.set(0.0);
         CLOUD_SHADOWS.set(clouds);
         MIST.set(mist);
     }

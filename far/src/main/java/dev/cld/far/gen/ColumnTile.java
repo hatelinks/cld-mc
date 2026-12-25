@@ -24,9 +24,15 @@ public final class ColumnTile {
 
     // Настройки вида. treeCell: до какого размера столбца деревья стоят отдельно (0, нигде, 1 или 2).
     // canopy: дальше лес рисуется поднятыми столбцами. merge: склейка граней.
+    // hang: висящее в воздухе из посещённых чанков рисуется отдельно от земли. sideShade: затенение боков (1, как у блоков в игре).
     public record Opts(boolean clearWater, boolean blockSides, boolean mesaBands, boolean ice, int treeCell, boolean canopy, double treeDensity,
-            boolean merge) {
-        public static final Opts DEFAULT = new Opts(true, true, true, true, 2, true, 1, true);
+            boolean merge, boolean hang, double sideShade) {
+        public static final Opts DEFAULT = new Opts(true, true, true, true, 2, true, 1, true, true, 1);
+
+        // яркость граней: запад и восток, север и юг, низ
+        double we() { return 1 - 0.4 * sideShade; }
+        double ns() { return 1 - 0.2 * sideShade; }
+        double down() { return 1 - 0.5 * sideShade; }
     }
 
     // Столбцы тайла с полем в один столбец вокруг: всё, что дорого считать. Сетка из них собирается быстро.
@@ -37,8 +43,8 @@ public final class ColumnTile {
         public final short[] h, w;
         // цвет земли, оттенок воды, дерево биома (вид в старшем байте и цвет листвы, 0, деревьев нет)
         public final int[] ground, wcol, tree;
-        // стиль рельефа, флаги (1 вода замерзает), густота леса в сотых
-        public final byte[] st, fl, dens;
+        // стиль рельефа, флаги (1 вода замерзает), густота леса в сотых, порода скалы на боку (RockLook.code, 0, не скала)
+        public final byte[] st, fl, dens, rk;
         // мир TC Islands: низ острова, NaN над пустотой. В обычном мире null
         public final float[] low;
 
@@ -47,12 +53,12 @@ public final class ColumnTile {
             int k = m * m;
             h = new short[k]; w = new short[k];
             ground = new int[k]; wcol = new int[k]; tree = new int[k];
-            st = new byte[k]; fl = new byte[k]; dens = new byte[k];
+            st = new byte[k]; fl = new byte[k]; dens = new byte[k]; rk = new byte[k];
             low = isles ? new float[k] : null;
         }
 
         @Override
-        public long bytes() { return (long) m * m * (19 + (low != null ? 4 : 0)) + 64; }
+        public long bytes() { return (long) m * m * (20 + (low != null ? 4 : 0)) + 64; }
 
         @Override
         public void write(java.io.DataOutputStream out) throws java.io.IOException {
@@ -62,7 +68,7 @@ public final class ColumnTile {
             for (int v : ground) out.writeInt(v);
             for (int v : wcol) out.writeInt(v);
             for (int v : tree) out.writeInt(v);
-            out.write(st); out.write(fl); out.write(dens);
+            out.write(st); out.write(fl); out.write(dens); out.write(rk);
             if (low != null) for (float v : low) out.writeFloat(v);
         }
 
@@ -76,7 +82,7 @@ public final class ColumnTile {
             for (int i = 0; i < s.ground.length; i++) s.ground[i] = in.readInt();
             for (int i = 0; i < s.wcol.length; i++) s.wcol[i] = in.readInt();
             for (int i = 0; i < s.tree.length; i++) s.tree[i] = in.readInt();
-            in.readFully(s.st); in.readFully(s.fl); in.readFully(s.dens);
+            in.readFully(s.st); in.readFully(s.fl); in.readFully(s.dens); in.readFully(s.rk);
             if (s.low != null) for (int i = 0; i < s.low.length; i++) s.low[i] = in.readFloat();
             return s;
         }
@@ -90,6 +96,13 @@ public final class ColumnTile {
         Polar.Ice iceTmp = new Polar.Ice();
         // крупный столбец берётся по своей середине
         double mid = cell > 1 ? cell * 0.5 : 0;
+        // скалы как в игре: стиль столбца и сдвиг слоёв (cand), ближе к снегу скала начинается с меньшего уклона (high)
+        byte[] cand = new byte[m * m];
+        boolean[] high = new boolean[m * m], snowy = new boolean[m * m];
+        Macro.Sample ms = new Macro.Sample();
+        long seed = t.seed();
+        int lastCx = Integer.MIN_VALUE, lastCz = 0;
+        double snow = 0;
         for (int j = 0; j < m; j++) {
             if (cancelled.getAsBoolean()) return null;
             for (int i = 0; i < m; i++) {
@@ -119,14 +132,88 @@ public final class ColumnTile {
                     s.tree[id] = palette.tree(t, c, x, z);
                 }
                 // под отдельными деревьями трава, а не цвет листвы
-                int g = ov >= 0 ? ov : dens > 0 ? palette.floor(t, c, x, z) : palette.ground(t, c, x, z);
-                double[] rgb = g >= 0 ? TileMesh.land(t, x, z, c.height, c.temp, c.dominant().ordinal(), c.slope, g)
-                        : MapRender.color(t, x, z, c.height, c.water, c.waterKind, c.temp, c.humid, c.mountain, c.dominant().ordinal(), c.slope);
-                s.ground[id] = TileMesh.pack(rgb);
+                int g = ov >= 0 ? ov : dens > 0 ? palette.floor(t, c, x, z) : palette.surface(t, c, x, z);
+                if (g < 0) {
+                    s.ground[id] = TileMesh.pack(MapRender.color(t, x, z, c.height, c.water, c.waterKind, c.temp, c.humid, c.mountain, c.dominant().ordinal(), c.slope));
+                } else {
+                    // снег выше снеговой линии; камень на склонах ставится ниже по настоящему уклону, как в игре
+                    snowy[id] = c.height > t.snowLine(x, z, c.temp) && c.slope < 1.1;
+                    s.ground[id] = snowy[id] ? 0xF5F8FC : g;
+                }
+                if (ov >= 0 || s.h[id] - 1 < 62) continue;
+                // веса стилей и снеговая линия берутся в середине чанка, как в RockFeature
+                long bx = (long) Math.floor(x), bz = (long) Math.floor(z);
+                int ccx = (int) (bx >> 4), ccz = (int) (bz >> 4);
+                if (ccx != lastCx || ccz != lastCz) {
+                    t.macro.sample(ccx * 16 + 8, ccz * 16 + 8, ms);
+                    snow = t.snowLine(ccx * 16 + 8, ccz * 16 + 8, ms.temp);
+                    lastCx = ccx;
+                    lastCz = ccz;
+                }
+                cand[id] = (byte) RockLook.code(RockLook.pick(ms.style, seed, bx, bz), RockLook.wobble(bx, bz));
+                high[id] = s.h[id] - 1 > snow - 60;
             }
         }
+        rocks(s, palette, seed, cand, high, snowy);
+        blendWater(s);
         return s;
     }
+
+    // Скалы и осыпи по уклону к соседям, как RockFeature в tcw: перепад 3 блока и больше (у снега 2) это голая порода
+    // слоями по высоте, под уступом в 4 блока местами гравий и булыжник. У крупных столбцов перепад на блок.
+    private static void rocks(Cols s, TileMesh.Palette palette, long seed, byte[] cand, boolean[] high, boolean[] snowy) {
+        int m = s.m, b = s.cell;
+        for (int j = 0; j < m; j++)
+            for (int i = 0; i < m; i++) {
+                int id = j * m + i;
+                if (cand[id] == 0) continue;
+                int h = s.h[id], lo = h, hi = h;
+                if (i > 0) { lo = Math.min(lo, s.h[id - 1]); hi = Math.max(hi, s.h[id - 1]); }
+                if (i < m - 1) { lo = Math.min(lo, s.h[id + 1]); hi = Math.max(hi, s.h[id + 1]); }
+                if (j > 0) { lo = Math.min(lo, s.h[id - m]); hi = Math.max(hi, s.h[id - m]); }
+                if (j < m - 1) { lo = Math.min(lo, s.h[id + m]); hi = Math.max(hi, s.h[id + m]); }
+                int slope = Math.max(h - lo, hi - h);
+                if (slope >= (high[id] ? 2 : 3) * b * STEEP[Math.min(STEEP.length - 1, Integer.numberOfTrailingZeros(b))]) {
+                    s.rk[id] = cand[id];
+                    int style = RockLook.codeStyle(cand[id]), wob = RockLook.codeWob(cand[id]);
+                    if (!snowy[id]) s.ground[id] = palette.rock(style, RockLook.index(seed, style, RockLook.band(h - 1, wob)));
+                } else if (!snowy[id] && slope >= b && hi >= h + 4 * b) {
+                    long bx = (long) Math.floor(s.x0) + (long) (i - 1) * b, bz = (long) Math.floor(s.z0) + (long) (j - 1) * b;
+                    int sc = RockLook.scree(bx, bz);
+                    if (sc != 0) s.ground[id] = palette.block(sc == 2 ? "cobblestone" : "gravel");
+                }
+            }
+    }
+
+    // Оттенок воды плавно переходит между биомами, как в игре (смешивание биомов 5 на 5 блоков): без этого река
+    // на стыке биомов делилась на куски разного цвета с резкой границей по блоку.
+    private static void blendWater(Cols s) {
+        int m = s.m, r = s.cell == 1 ? 2 : s.cell == 2 ? 1 : 0;
+        if (r == 0) return;
+        int[] src = s.wcol.clone();
+        for (int j = 0; j < m; j++)
+            for (int i = 0; i < m; i++) {
+                int id = j * m + i, c0 = src[id];
+                if (c0 == 0) continue;
+                boolean same = true;
+                int rr = 0, gg = 0, bb = 0, cnt = 0;
+                for (int dj = -r; dj <= r; dj++)
+                    for (int di = -r; di <= r; di++) {
+                        int a = i + di, b = j + dj;
+                        if (a < 0 || b < 0 || a >= m || b >= m) continue;
+                        int c = src[b * m + a];
+                        if (c == 0) continue;
+                        same &= c == c0;
+                        rr += (c >> 16) & 255; gg += (c >> 8) & 255; bb += c & 255;
+                        cnt++;
+                    }
+                if (!same) s.wcol[id] = Math.max(1, (rr / cnt) << 16 | (gg / cnt) << 8 | bb / cnt);
+            }
+    }
+
+    // Во сколько раз меньше перепад на блок у крупных столбцов (1, 2, 4...) считается скалой: середина крупного
+    // столбца сглаживает уступы, без поправки вдали скал меньше, чем вблизи. Подобрано по доле скал на горе мезы.
+    static final double[] STEEP = { 1, 0.8, 0.82, 0.76, 0.57, 0.48, 0.4, 0.35 };
 
     private static long mix(long x, long z, long salt) {
         long k = x * 0x632BE59BD9B4E019L ^ z * 0x9E3779B97F4A7C15L ^ salt * 0xD1B54A32D192ED03L;
@@ -149,6 +236,10 @@ public final class ColumnTile {
         float[] lowv = s.low;
         boolean[] real = null;
         int[] rc = null;
+        // висящее над землёй: до Seen.LAYERS кусков на столбец (верх, низ, цвет), hn сколько их
+        float[] ht = null, hb = null;
+        int[] hc = null;
+        byte[] hn = null;
         if (seen != null) {
             long bx0 = (long) Math.floor(s.x0) - b + (b > 1 ? b / 2 : 0), bz0 = (long) Math.floor(s.z0) - b + (b > 1 ? b / 2 : 0);
             int lcx = Integer.MIN_VALUE, lcz = 0;
@@ -165,6 +256,32 @@ public final class ColumnTile {
                     if (ch == null) continue;
                     int k = (int) (bz & 15) << 4 | (int) (bx & 15);
                     if ((ch.c[k] & Seen.HAVE) == 0) continue;
+                    int id = j * m + i;
+                    int gy = ch.y[k], gc = ch.c[k];
+                    boolean ground = (gc & Seen.NOGROUND) == 0;
+                    for (int at = ch.first(k); at >= 0 && at < ch.hang.length && Seen.spanCol(ch.hang[at]) == k; at++) {
+                        long sp = ch.hang[at];
+                        if (!o.hang()) {
+                            // без висящего: низкая крона сливается с землёй столбцом, как раньше, высокое не рисуется
+                            if (ground && Seen.spanBottom(sp) - gy <= 8 && Seen.spanTop(sp) > gy) {
+                                gy = Seen.spanTop(sp);
+                                gc = Seen.HAVE | Seen.PLAIN | Seen.spanRgb(sp);
+                            }
+                            continue;
+                        }
+                        if (hn == null) {
+                            hn = new byte[m * m];
+                            ht = new float[Seen.LAYERS * m * m];
+                            hb = new float[Seen.LAYERS * m * m];
+                            hc = new int[Seen.LAYERS * m * m];
+                        }
+                        if (hn[id] >= Seen.LAYERS) break;
+                        int at2 = hn[id]++ * m * m + id;
+                        ht[at2] = Seen.spanTop(sp);
+                        hb[at2] = Seen.spanBottom(sp);
+                        hc[at2] = Seen.spanRgb(sp);
+                    }
+                    if (!ground) continue;
                     if (real == null) {
                         real = new boolean[m * m];
                         rc = new int[m * m];
@@ -172,17 +289,20 @@ public final class ColumnTile {
                         ww = s.w.clone();
                         if (lowv != null) lowv = lowv.clone();
                     }
-                    int id = j * m + i;
                     real[id] = true;
-                    rc[id] = ch.c[k];
-                    hh[id] = ch.y[k];
+                    rc[id] = gc;
+                    // земля не тронута: бока остаются расчётными (трава и земля, слои скалы)
+                    if (gy == s.h[id] && ch.w[k] == s.w[id] && (gc & Seen.PLAIN) != 0 && s.rk[id] != 0) rc[id] |= KEEP;
+                    hh[id] = (short) gy;
                     ww[id] = ch.w[k];
                     // постройка над пустотой: тонкая плита
-                    if (lowv != null && Float.isNaN(lowv[id])) lowv[id] = ch.y[k] - 1;
+                    if (lowv != null && Float.isNaN(lowv[id])) lowv[id] = gy - 1;
                 }
         }
         float[] ty = new float[m * m];
         int[] tc = new int[m * m], rock = new int[m * m];
+        // порода на боку столбца (RockLook.code): слои красит шейдер
+        byte[] rk = real == null ? s.rk : new byte[m * m];
         byte[] kd = new byte[m * m];
         // 0 суша, 1 вода, 2 лёд, 3 лес столбцом
         byte[] what = new byte[m * m];
@@ -223,9 +343,11 @@ public final class ColumnTile {
                     ty[id] = hh[id];
                     tc[id] = rc[id] & q5;
                     kd[id] = (byte) (!o.blockSides() || (rc[id] & Seen.PLAIN) != 0 ? TileMesh.PLAIN : TileMesh.kind(rc[id] & 0xFFFFFF, s.st[id], false));
+                    if ((rc[id] & KEEP) != 0) rk[id] = s.rk[id];
                     what[id] = 4;
                     continue;
                 }
+                if (real != null) rk[id] = s.rk[id];
                 ty[id] = hh[id];
                 tc[id] = s.ground[id] & q5;
                 kd[id] = (byte) (o.blockSides() ? TileMesh.kind(s.ground[id], s.st[id], o.mesaBands()) : TileMesh.PLAIN);
@@ -245,14 +367,20 @@ public final class ColumnTile {
         TileMesh.Quads q = new TileMesh.Quads();
         tops(q, n, m, b, ty, tc, gone, o.merge());
         if (water != null) waterTops(water, s, hh, ww, what, gone, o.merge());
-        sides(q, s, o, ty, tc, kd, rock, gone);
-        if (lowv != null) under(q, s, lowv, ty, gone);
+        sides(q, s, o, ty, tc, kd, rock, rk, gone);
+        if (lowv != null) under(q, s, o, lowv, ty, gone);
         if (single && o.treeDensity() > 0) trees(q, s, o, ty, what, gone);
+        if (hn != null) hanging(q, s, o, ty, gone, ht, hb, hc, hn, q5);
         return new TileMesh(s.x0, s.z0, b, q, water);
     }
 
     // Верхние грани: соседние столбцы одной высоты и цвета сливаются в прямоугольник.
     private static void tops(TileMesh.Quads q, int n, int m, int b, float[] ty, int[] tc, boolean[] gone, boolean merge) {
+        tops(q, n, m, b, ty, tc, gone, merge, false);
+    }
+
+    // flip: грань смотрит вниз (низ висящего куска).
+    private static void tops(TileMesh.Quads q, int n, int m, int b, float[] ty, int[] tc, boolean[] gone, boolean merge, boolean flip) {
         boolean[] used = new boolean[m * m];
         for (int j = 1; j <= n; j++)
             for (int i = 1; i <= n; i++) {
@@ -275,11 +403,94 @@ public final class ColumnTile {
                     for (int di = 0; di < w; di++) used[id + dj * m + di] = true;
                 float x = (i - 1) * b, z = (j - 1) * b;
                 int ct = 0xFF000000 | c;
+                if (flip) {
+                    q.vertex(x + w * b, y, z, ct);
+                    q.vertex(x + w * b, y, z + d * b, ct);
+                    q.vertex(x, y, z + d * b, ct);
+                    q.vertex(x, y, z, ct);
+                    continue;
+                }
                 q.vertex(x, y, z, ct);
                 q.vertex(x, y, z + d * b, ct);
                 q.vertex(x + w * b, y, z + d * b, ct);
                 q.vertex(x + w * b, y, z, ct);
             }
+    }
+
+    // Висящее в воздухе: у каждого куска верх, низ и бока там, где их не закрывает сосед. Земля под ним рисуется как обычно.
+    private static void hanging(TileMesh.Quads q, Cols s, Opts o, float[] ty, boolean[] gone, float[] ht, float[] hb, int[] hc, byte[] hn, int q5) {
+        int n = s.n, m = s.m, b = s.cell, mm = m * m;
+        boolean[] none = new boolean[mm];
+        int[] col = new int[mm];
+        float[] y = new float[mm];
+        for (int l = 0; l < Seen.LAYERS; l++) {
+            boolean any = false;
+            for (int id = 0; id < mm; id++) {
+                none[id] = hn[id] <= l;
+                any |= !none[id];
+                col[id] = hc[l * mm + id] & q5;
+            }
+            if (!any) break;
+            System.arraycopy(ht, l * mm, y, 0, mm);
+            tops(q, n, m, b, y, col, none, o.merge(), false);
+            System.arraycopy(hb, l * mm, y, 0, mm);
+            for (int id = 0; id < mm; id++) col[id] = TileMesh.shadeRgb(col[id], o.down()) & 0xFFFFFF;
+            tops(q, n, m, b, y, col, none, o.merge(), true);
+        }
+        Run run = new Run(q, o.merge());
+        // видимые части бока: от куска отнимается земля соседа и его висящие куски
+        float[] lo = new float[8], hi = new float[8];
+        for (int dir = 0; dir < 4; dir++) {
+            int step = dir == 0 ? -1 : dir == 1 ? 1 : dir == 2 ? -m : m;
+            double shade = dir < 2 ? o.we() : o.ns();
+            for (int a = 1; a <= n; a++) {
+                run.reset();
+                for (int r = 1; r <= n; r++) {
+                    int i = dir < 2 ? a : r, j = dir < 2 ? r : a, id = j * m + i, nb = id + step;
+                    float x = (i - 1) * b, z = (j - 1) * b;
+                    if (dir == 0) run.next(x, z, x, z + b);
+                    else if (dir == 1) run.next(x + b, z, x + b, z + b);
+                    else if (dir == 2) run.next(x, z, x + b, z);
+                    else run.next(x, z + b, x + b, z + b);
+                    for (int l = 0; l < hn[id]; l++) {
+                        int cnt = 1;
+                        lo[0] = hb[l * mm + id];
+                        hi[0] = ht[l * mm + id];
+                        if (!gone[nb]) cnt = cut(lo, hi, cnt, Float.NEGATIVE_INFINITY, ty[nb]);
+                        for (int k = 0; k < hn[nb]; k++) cnt = cut(lo, hi, cnt, hb[k * mm + nb], ht[k * mm + nb]);
+                        int c = TileMesh.shadeRgb(hc[l * mm + id] & q5, shade);
+                        for (int k = 0; k < cnt; k++) run.seg(lo[k], hi[k], c);
+                    }
+                }
+            }
+        }
+    }
+
+    // Отнять от отрезков отрезок от a до b; возвращает, сколько их осталось (не больше 8).
+    private static int cut(float[] lo, float[] hi, int cnt, float a, float b) {
+        int out = cnt;
+        for (int k = 0; k < cnt; k++) {
+            if (b <= lo[k] || a >= hi[k]) continue;
+            float l = lo[k], h = hi[k];
+            if (a > l && b < h) {
+                // середина закрыта: остаются низ и верх
+                hi[k] = a;
+                if (out < lo.length) {
+                    lo[out] = b;
+                    hi[out++] = h;
+                }
+            } else if (a > l) hi[k] = a;
+            else if (b < h) lo[k] = b;
+            else hi[k] = l;
+        }
+        // пустые отрезки убираются
+        int w = 0;
+        for (int k = 0; k < out; k++)
+            if (hi[k] > lo[k]) {
+                lo[w] = lo[k];
+                hi[w++] = hi[k];
+            }
+        return w;
     }
 
     // Прозрачная вода отдельным слоем над дном.
@@ -370,7 +581,17 @@ public final class ColumnTile {
         }
 
         // Бок от lo до hi, как TileMesh.sideFaces: у травы полоска травы и земля ниже, у снега камень, у мезы слои.
-        void side(float lo, float hi, int top, int kind, int rock, double shade, float strip) {
+        // code: порода скалы (RockLook.code) или 0. У скалы цвет вершины это только яркость грани, а код уходит в альфу:
+        // слои по высоте красит шейдер из таблицы пород, поэтому бок любой высоты остаётся одним квадом.
+        void side(float lo, float hi, int top, int kind, int rock, double shade, float strip, int code) {
+            if (code != 0) {
+                int grey = (int) Math.round(255 * shade);
+                int col = (255 - code) << 24 | grey << 16 | grey << 8 | grey;
+                float st = kind == TileMesh.SNOW ? Math.min(hi - lo, strip) : 0;
+                if (st > 0) seg(hi - st, hi, TileMesh.shadeRgb(top, shade));
+                if (hi - st > lo) seg(lo, hi - st, col);
+                return;
+            }
             if (kind == TileMesh.PLAIN || kind == TileMesh.MESA && hi - lo < 3) {
                 seg(lo, hi, TileMesh.shadeRgb(top, shade));
                 return;
@@ -395,14 +616,14 @@ public final class ColumnTile {
 
     // Бока столбцов к более низким соседям. На краю тайла бок всегда уходит вниз хотя бы на столбец:
     // у соседнего тайла столбцы могут быть другого размера, без запаса между тайлами видно небо.
-    private static void sides(TileMesh.Quads q, Cols s, Opts o, float[] ty, int[] tc, byte[] kd, int[] rock, boolean[] gone) {
+    private static void sides(TileMesh.Quads q, Cols s, Opts o, float[] ty, int[] tc, byte[] kd, int[] rock, byte[] rk, boolean[] gone) {
         int n = s.n, m = s.m, b = s.cell;
         float strip = 0.2f * b;
         Run run = new Run(q, o.merge());
         // dir: 0 запад, 1 восток (ряд идёт по z), 2 север, 3 юг (ряд идёт по x)
         for (int dir = 0; dir < 4; dir++) {
             int step = dir == 0 ? -1 : dir == 1 ? 1 : dir == 2 ? -m : m;
-            double shade = dir < 2 ? 0.6 : 0.8;
+            double shade = dir < 2 ? o.we() : o.ns();
             for (int a = 1; a <= n; a++) {
                 run.reset();
                 for (int r = 1; r <= n; r++) {
@@ -420,18 +641,22 @@ public final class ColumnTile {
                     if (edge && !gone[nb]) low = Math.min(low, top - b);
                     // вдали полоска травы на боку не видна, а квадов от неё вдвое больше
                     int kind = b >= 4 && kd[id] != TileMesh.MESA ? TileMesh.PLAIN : kd[id];
-                    if (low < top) run.side(low, top, tc[id], kind, rock[id], shade, strip);
+                    // вдали заснеженный склон остаётся белым: полоска снега на боку там не видна
+                    int code = b >= 4 && kd[id] == TileMesh.SNOW ? 0 : rk[id];
+                    if (low < top) run.side(low, top, tc[id], kind, rock[id], shade, strip, code);
                 }
             }
         }
     }
 
     static final int ISLE_ROCK = 0x6F6A64;
+    // пометка в цвете посещённого столбца: бока расчётные
+    private static final int KEEP = 0x40000000;
 
     // Мир TC Islands: дно острова и каменные бока к пустоте.
-    private static void under(TileMesh.Quads q, Cols s, float[] low, float[] ty, boolean[] gone) {
+    private static void under(TileMesh.Quads q, Cols s, Opts o, float[] low, float[] ty, boolean[] gone) {
         int n = s.n, m = s.m, b = s.cell;
-        int bottom = TileMesh.shadeRgb(ISLE_ROCK, 0.55);
+        int bottom = TileMesh.shadeRgb(ISLE_ROCK, o.down());
         for (int j = 1; j <= n; j++)
             for (int i = 1; i <= n; i++) {
                 int id = j * m + i;
@@ -446,7 +671,7 @@ public final class ColumnTile {
                     int a = nb[d];
                     float to = gone[a] ? Math.min(y, y - 4) : Math.min(y, Math.min(ty[a], low[a]));
                     if (to <= lo) continue;
-                    int sc = TileMesh.shadeRgb(ISLE_ROCK, d < 2 ? 0.6 : 0.8);
+                    int sc = TileMesh.shadeRgb(ISLE_ROCK, d < 2 ? o.we() : o.ns());
                     if (d == 0) quad(q, x, z, x, z + b, lo, to, sc);
                     else if (d == 1) quad(q, x + b, z, x + b, z + b, lo, to, sc);
                     else if (d == 2) quad(q, x, z, x + b, z, lo, to, sc);
@@ -463,8 +688,8 @@ public final class ColumnTile {
     }
 
     // Коробка: верх, четыре бока и низ, если нужен. Свет граней как у блоков в игре.
-    private static void box(TileMesh.Quads q, float x0, float z0, float x1, float z1, float y0, float y1, int rgb, boolean bottom) {
-        int top = 0xFF000000 | rgb, we = TileMesh.shadeRgb(rgb, 0.6), ns = TileMesh.shadeRgb(rgb, 0.8);
+    private static void box(TileMesh.Quads q, Opts o, float x0, float z0, float x1, float z1, float y0, float y1, int rgb, boolean bottom) {
+        int top = 0xFF000000 | rgb, we = TileMesh.shadeRgb(rgb, o.we()), ns = TileMesh.shadeRgb(rgb, o.ns());
         q.vertex(x0, y1, z0, top);
         q.vertex(x0, y1, z1, top);
         q.vertex(x1, y1, z1, top);
@@ -474,7 +699,7 @@ public final class ColumnTile {
         quad(q, x0, z0, x1, z0, y0, y1, ns);
         quad(q, x0, z1, x1, z1, y0, y1, ns);
         if (bottom) {
-            int bt = TileMesh.shadeRgb(rgb, 0.5);
+            int bt = TileMesh.shadeRgb(rgb, o.down());
             q.vertex(x1, y0, z0, bt);
             q.vertex(x1, y0, z1, bt);
             q.vertex(x0, y0, z1, bt);
@@ -503,12 +728,12 @@ public final class ColumnTile {
                 int kind = Math.min(SWAMP, s.tree[id] >>> 24);
                 int leaf = TileMesh.scale(s.tree[id] & 0xFFFFFF, LEAF * (0.88 + 0.24 * unit(k, 24)));
                 float x = b == 1 ? bx - wx : (i - 1) * b, z = b == 1 ? bz - wz : (j - 1) * b;
-                tree(q, x, ty[id], z, b, kind, leaf, k >>> 40);
+                tree(q, o, x, ty[id], z, b, kind, leaf, k >>> 40);
             }
     }
 
     // Одно дерево: ствол и крона из одной или двух коробок. При блоке 2 всё вдвое грубее.
-    private static void tree(TileMesh.Quads q, float x, float y, float z, int b, int kind, int leaf, long rnd) {
+    private static void tree(TileMesh.Quads q, Opts o, float x, float y, float z, int b, int kind, int leaf, long rnd) {
         int r1 = (int) (rnd & 7), r2 = (int) ((rnd >>> 3) & 7);
         // h высота ствола, tw его толщина, ra и rb вылет нижней и верхней коробки кроны, a0 a1 b1 их высоты от конца ствола
         int h, tw = 1, ra = 2, rb = 1, a0 = -2, a1 = 0, b1 = 2;
@@ -530,21 +755,22 @@ public final class ColumnTile {
         // ствол без верха: его закрывает крона
         float t1 = y + h + a0;
         if (t1 > y) {
-            int we = TileMesh.shadeRgb(trunk, 0.6), ns = TileMesh.shadeRgb(trunk, 0.8);
+            int we = TileMesh.shadeRgb(trunk, o.we()), ns = TileMesh.shadeRgb(trunk, o.ns());
             quad(q, x, z, x, z + w, y, t1, we);
             quad(q, x + w, z, x + w, z + w, y, t1, we);
             quad(q, x, z, x + w, z, y, t1, ns);
             quad(q, x, z + w, x + w, z + w, y, t1, ns);
         }
         if (b > 1) {
-            // вдали крона одной коробкой
-            float r = ra >= 3 ? b : b * 0.5f;
-            box(q, x - r, z - r, x + w + r, z + w + r, t1, y + h + b1, leaf, false);
+            // вдали крона грубее: широкий низ и макушка в один столбец, а не одна высокая коробка
+            float r = ra >= 3 ? b : b * 0.5f, mid = Math.max(t1 + 1, y + h + Math.min(a1, b1 - 1));
+            box(q, o, x - r, z - r, x + w + r, z + w + r, t1, mid, leaf, true);
+            box(q, o, x, z, x + w, z + w, mid, y + h + b1, leaf, false);
             return;
         }
-        box(q, x - ra, z - ra, x + w + ra, z + w + ra, t1, y + h + a1, leaf, true);
-        box(q, x - rb, z - rb, x + w + rb, z + w + rb, y + h + a1, y + h + b1, leaf, false);
+        box(q, o, x - ra, z - ra, x + w + ra, z + w + ra, t1, y + h + a1, leaf, true);
+        box(q, o, x - rb, z - rb, x + w + rb, z + w + rb, y + h + a1, y + h + b1, leaf, false);
         // ель: острая макушка
-        if (kind == SPRUCE) box(q, x, z, x + w, z + w, y + h + b1, y + h + b1 + 1, leaf, false);
+        if (kind == SPRUCE) box(q, o, x, z, x + w, z + w, y + h + b1, y + h + b1 + 1, leaf, false);
     }
 }
