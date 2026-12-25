@@ -153,14 +153,26 @@ public final class Overlap {
         p.setProperty("max_radius_chunks", "8");
         p.setProperty("size_factor", "0.6");
         p.setProperty("ignored_sets", "");
+        Terra.defaults(p);
         try {
+            Properties fromFile = new Properties();
             if (Files.exists(file)) {
-                try (Reader r = Files.newBufferedReader(file)) { p.load(r); }
-            } else {
+                try (Reader r = Files.newBufferedReader(file)) { fromFile.load(r); }
+            }
+            boolean missing = !fromFile.keySet().containsAll(p.keySet());
+            p.putAll(fromFile);
+            if (missing) {
+                // новые ключи дописываем, старые значения владельца сохраняются
                 try (Writer w = Files.newBufferedWriter(file)) {
                     p.store(w, " cld_structures: max_radius_chunks - наибольшее расстояние проверки (чанки);"
                             + " size_factor - доля max_distance_from_center пазловых структур, считаемая их радиусом;"
-                            + " ignored_sets - наборы через запятую, которые не трогаем (например minecraft:mineshafts)");
+                            + " ignored_sets - наборы через запятую, которые не трогаем (например minecraft:mineshafts);"
+                            + " terrain - холм под структурами и кратер вокруг утопленных (true/false);"
+                            + " hill_depth - на сколько блоков вниз досыпается холм; hill_slope - на сколько блоков холм"
+                            + " расходится в сторону на каждый блок вниз; crater_margin - на сколько блоков кратер шире структуры;"
+                            + " crater_slope - крутизна стенки кратера; max_float и max_bury - выше или глубже этого структура"
+                            + " стоит так нарочно (дирижабли, подземелья), землю не трогаем; terrain_ignored - структуры через"
+                            + " запятую без холма и кратера; dry_templates - начала имен шаблонов, блоки которых не пропитываются водой");
                 }
             }
             maxRadius = Integer.parseInt(p.getProperty("max_radius_chunks").trim());
@@ -168,6 +180,7 @@ public final class Overlap {
             Set<String> ign = new HashSet<>();
             for (String s : p.getProperty("ignored_sets").split(",")) if (!s.isBlank()) ign.add(s.trim());
             ignored = Set.copyOf(ign);
+            Terra.configure(p);
         } catch (IOException | RuntimeException e) {
             LOG.warn("cld_structures: не удалось прочитать {}, беру значения по умолчанию", file, e);
         }
