@@ -69,26 +69,63 @@ def keys():
 
 
 def book():
-    # 16x16: книга с латунной шестерёнкой на обложке
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    # 32x32 под Faithful 32x: та же книга с латунной шестерёнкой, но со светом и тенью
+    import math
+    img = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
     p = img.load()
-    cover, dark, page, brass, brass2 = (120, 72, 40, 255), (70, 40, 22, 255), (235, 225, 200, 255), (232, 188, 80, 255), (170, 120, 40, 255)
-    for y in range(2, 15):
-        for x in range(3, 14):
-            p[x, y] = cover
-        p[2, y] = dark
-        p[14, y] = page
-    for x in range(3, 15):
-        p[x, 14] = page
-        p[x, 1] = dark
-    p[2, 1] = (0, 0, 0, 0)
-    gear = ["..#.#..", ".#####.", "###.###", "##...##", "###.###", ".#####.", "..#.#.."]
-    for gy, row in enumerate(gear):
-        for gx, ch in enumerate(row):
-            if ch == "#":
-                p[5 + gx, 4 + gy] = brass if (gx + gy) % 3 else brass2
-    for x in range(4, 13):
-        p[x, 12] = dark
+    out = (46, 26, 14, 255)
+    spine, spine2 = (88, 50, 26, 255), (110, 64, 34, 255)
+    pages, pline = (238, 228, 204, 255), (196, 182, 150, 255)
+    # обложка: свет слева сверху, тень справа снизу
+    for y in range(3, 28):
+        for x in range(7, 27):
+            t = (x - 7) / 19 * 0.5 + (y - 3) / 24 * 0.5
+            c = (int(150 - 50 * t), int(92 - 34 * t), int(52 - 20 * t), 255)
+            if (x * 7 + y * 13) % 11 == 0:
+                c = (c[0] - 10, c[1] - 7, c[2] - 4, 255)
+            p[x, y] = c
+    # корешок с полосками
+    for y in range(3, 28):
+        for x in range(4, 7):
+            p[x, y] = spine2 if x == 5 else spine
+    for y in (6, 24):
+        for x in range(4, 7):
+            p[x, y] = (200, 156, 60, 255)
+    # страницы справа и снизу
+    for y in range(4, 30):
+        for x in (27, 28):
+            p[x, y] = pline if y % 2 else pages
+    for x in range(7, 29):
+        for y in (28, 29):
+            p[x, y] = pline if x % 2 else pages
+    # контур
+    for x in range(4, 29):
+        p[x, 2] = out
+        p[x, 30] = out
+    for y in range(2, 31):
+        p[3, y] = out
+        p[29, y] = out
+    for x, y in ((3, 2), (29, 2), (3, 30), (29, 30)):
+        p[x, y] = (0, 0, 0, 0)
+    # латунная шестерёнка в центре обложки
+    cx, cy = 16.5, 14.5
+    for y in range(5, 25):
+        for x in range(8, 26):
+            dx, dy = x + 0.5 - cx, y + 0.5 - cy
+            r = math.hypot(dx, dy)
+            a = math.atan2(dy, dx)
+            rim = 6.2 + (1.6 if math.cos(a * 8) > 0.3 else 0)
+            if 2.2 < r <= rim:
+                lit = (-dx - dy) / (r + 0.01)
+                k = 0.5 + 0.5 * lit
+                c = (int(150 + 100 * k), int(100 + 95 * k), int(30 + 70 * k), 255)
+                if r > rim - 0.9 or r < 3.1:
+                    c = (int(c[0] * 0.7), int(c[1] * 0.7), int(c[2] * 0.7), 255)
+                p[x, y] = c
+    # тиснёная строка под шестерёнкой
+    for x in range(10, 24):
+        p[x, 25] = (78, 44, 22, 255)
+        p[x, 26] = (168, 110, 64, 255)
     img.save(os.path.join(B, "book.png"))
 
 
