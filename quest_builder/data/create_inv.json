@@ -2,14 +2,14 @@
  "key": "create_inv",
  "id": "",
  "title": "Мастерская изобретателя",
- "subtitle": "Аддоны Create: Dragons Plus, Aquatic Ambitions, Things and Misc, Power Loader",
+ "subtitle": "Полезные мелкие аддоны Create",
  "group": "Эра механизмов",
  "icon": "create_things_and_misc:radar",
  "order": 8.5,
  "quests": [
   {
    "k": "intro",
-   "title": "&bМастерская изобретателя",
+   "title": "Мастерская изобретателя",
    "sub": "Маленькие, но полезные аддоны",
    "desc": [
     "Здесь собраны небольшие аддоны Create: окраска вентилятором, подводные машины, загрузчики чанков и множество гаджетов."
@@ -30,9 +30,9 @@
      "amount": 10
     }
    ],
-   "deps": [],
-   "shape": "square",
-   "size": 2.0
+   "deps": [
+    "create_brass/finale"
+   ]
   },
   {
    "k": "fluid_hatch",
@@ -58,7 +58,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -87,7 +96,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -120,12 +134,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:brass_ingot",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -156,11 +179,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -195,7 +223,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -228,7 +261,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -262,12 +304,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:zinc_ingot",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -295,7 +346,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -328,7 +384,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -358,7 +423,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -366,12 +436,9 @@
     }
    ],
    "deps": [
-    "create_inv/andesite_chunk_loader",
-    "56239D98E7831D04"
+    "create_inv/andesite_chunk_loader"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "radar",
@@ -395,12 +462,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
     },
     {
      "type": "item",
      "id": "create:copper_sheet",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -429,11 +505,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -461,7 +542,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -469,8 +555,7 @@
     }
    ],
    "deps": [
-    "create_inv/vibration_mechanism",
-    "create_brass/polished_rose_quartz"
+    "create_inv/vibration_mechanism"
    ]
   },
   {
@@ -494,7 +579,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -524,21 +618,28 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
     },
     {
      "type": "item",
      "id": "create:brass_ingot",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "create_inv/rose_quartz_sheet",
-    "create_inv/experience_sheet"
+    "create_inv/experience_sheet",
+    "create_inv/rose_quartz_sheet"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "spout_gun",
@@ -562,7 +663,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -571,9 +677,7 @@
    ],
    "deps": [
     "create_inv/mending_rune",
-    "63B86FA0C25B7639",
-    "36A573B8F77EE4EC",
-    "0AAF27D578857371"
+    "36A573B8F77EE4EC"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -599,7 +703,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -635,7 +748,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -643,8 +761,7 @@
     }
    ],
    "deps": [
-    "create_inv/mending_rune",
-    "27D0961A37A6E0CB"
+    "create_inv/mending_rune"
    ]
   },
   {
@@ -668,21 +785,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
     },
     {
      "type": "item",
      "id": "create:zinc_ingot",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "create_inv/mending_rune",
-    "722FF84B978AB3C4",
-    "4D1D7873774CA66B"
-   ],
-   "shape": "gear",
-   "size": 1.5
+    "create_inv/mending_rune"
+   ]
   },
   {
    "k": "card_reader",
@@ -706,16 +828,20 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "create_inv/card_press",
-    "0C03B415D50A44C3"
+    "create_inv/card_press"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -745,7 +871,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -778,12 +909,20 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "create_inv/card_press",
-    "661D00C466179724"
+    "create_inv/card_press"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -808,7 +947,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
     }
    ],
    "deps": [
@@ -836,19 +975,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
     },
     {
      "type": "item",
      "id": "create:copper_sheet",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
     "create_inv/card_press"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "train_stop",
@@ -871,7 +1017,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -880,8 +1031,8 @@
    ],
    "deps": [
     "create_inv/train_buffer",
-    "create_andesite/metal_girder",
-    "24619BF54C5E12ED"
+    "24619BF54C5E12ED",
+    "create_andesite/metal_girder"
    ]
   },
   {
@@ -912,7 +1063,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
     }
    ],
    "deps": [
@@ -940,7 +1091,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -968,7 +1128,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -1001,20 +1166,27 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
     },
     {
      "type": "item",
      "id": "create:brass_ingot",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
     "create_inv/train_buffer"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "blaze_ballon",
@@ -1037,12 +1209,11 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
     }
    ],
    "deps": [
     "create_inv/sticky_boots_boots",
-    "293E9B8D6EA8FD5D",
     "3351EFE6BEA86D5B"
    ]
   },
@@ -1067,12 +1238,11 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
     }
    ],
    "deps": [
-    "create_inv/sticky_boots_boots",
-    "49A87F51BFFBB1C4"
+    "create_inv/sticky_boots_boots"
    ]
   },
   {
@@ -1096,7 +1266,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
     }
    ],
    "deps": [
@@ -1133,12 +1303,11 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
     }
    ],
    "deps": [
-    "create_inv/sticky_boots_boots",
-    "33627C656E58AF04"
+    "create_inv/sticky_boots_boots"
    ]
   },
   {
@@ -1163,7 +1332,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
     }
    ],
    "deps": [
@@ -1191,12 +1360,11 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
     }
    ],
    "deps": [
-    "create_inv/sticky_boots_boots",
-    "create_fluids/blaze_cake_base"
+    "create_inv/sticky_boots_boots"
    ]
   },
   {
@@ -1220,7 +1388,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
     }
    ],
    "deps": [
@@ -1249,12 +1417,11 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
     }
    ],
    "deps": [
-    "create_inv/sticky_boots_boots",
-    "024258E95184EEE4"
+    "create_inv/sticky_boots_boots"
    ]
   },
   {
@@ -1284,12 +1451,11 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
     }
    ],
    "deps": [
-    "create_inv/sticky_boots_boots",
-    "7BF2AA99A5A1C7CD"
+    "create_inv/sticky_boots_boots"
    ]
   },
   {
@@ -1313,7 +1479,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 200
+     "amount": 300
     },
     {
      "type": "item",
@@ -1328,6 +1494,11 @@
     {
      "type": "choice",
      "table": "choice_tech"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 16
     }
    ],
    "deps": [
@@ -1336,19 +1507,9 @@
     "create_inv/sticky_boots_boots",
     "create_inv/card_reader"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
  "color": "&6",
- "deco": [
-  [
-   "create:textures/item/precision_mechanism.png",
-   -2.6,
-   0,
-   1.8,
-   1.8
-  ]
- ]
+ "no_bg": true
 }

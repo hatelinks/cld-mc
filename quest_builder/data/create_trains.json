@@ -2,14 +2,14 @@
  "key": "create_trains",
  "id": "781B1E4F3D70C1DB",
  "title": "Эпоха поездов",
- "subtitle": "Стальные пути. Рельсы, станции, расписания и информационные панели",
- "group": "Эра механизмов",
+ "subtitle": "Шаг 4. Рельсы, станции, поезда и расписания",
+ "group": "Основной путь",
  "icon": "create:track",
- "order": 2.5,
+ "order": 4,
  "quests": [
   {
    "k": "welcome",
-   "title": "&bДобро пожаловать: Эпоха поездов",
+   "title": "Добро пожаловать: Эпоха поездов",
    "sub": "Стальные пути. Рельсы, станции, расписания и информационные панели",
    "x": 0,
    "y": 0,
@@ -33,9 +33,7 @@
    ],
    "deps": [
     "4D1D7873774CA66B"
-   ],
-   "shape": "square",
-   "size": 2.0
+   ]
   },
   {
    "id": "3B6917DA1CFEF16E",
@@ -58,11 +56,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "create_trains/welcome"
+    "create_trains/welcome",
+    "08A98D564978AF80"
    ]
   },
   {
@@ -87,7 +95,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -95,10 +108,9 @@
     }
    ],
    "deps": [
-    "3B6917DA1CFEF16E"
-   ],
-   "shape": "gear",
-   "size": 1.5
+    "3B6917DA1CFEF16E",
+    "create_andesite/nuggets"
+   ]
   },
   {
    "id": "731DBE26F6069AEE",
@@ -121,11 +133,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -153,7 +170,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
@@ -187,12 +204,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:track",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -220,7 +246,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -229,7 +260,8 @@
    ],
    "deps": [
     "5B7555DD21115C50",
-    "731DBE26F6069AEE"
+    "731DBE26F6069AEE",
+    "63B86FA0C25B7639"
    ]
   },
   {
@@ -253,7 +285,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -281,12 +322,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:brass_casing",
      "count": 2
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -314,7 +364,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -342,7 +392,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -370,7 +420,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -398,7 +448,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
@@ -432,7 +482,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -461,7 +511,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -493,7 +548,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -526,6 +581,15 @@
      "type": "item",
      "id": "create:brass_casing",
      "count": 2
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -555,17 +619,25 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:brass_casing",
      "count": 2
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "3B6917DA1CFEF16E",
-    "49A87F51BFFBB1C4"
+    "3B6917DA1CFEF16E"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -590,7 +662,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 200
+     "amount": 300
     },
     {
      "type": "item",
@@ -605,6 +677,11 @@
     {
      "type": "choice",
      "table": "choice_tech"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 16
     }
    ],
    "deps": [
@@ -612,19 +689,9 @@
     "2256B71788516C06",
     "create_trains/controller_rail"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
  "color": "&3",
- "deco": [
-  [
-   "create:textures/item/schedule.png",
-   -2.6,
-   0,
-   1.8,
-   1.8
-  ]
- ]
+ "no_bg": true
 }

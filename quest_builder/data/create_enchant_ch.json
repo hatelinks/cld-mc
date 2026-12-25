@@ -2,14 +2,14 @@
  "key": "create_enchant_ch",
  "id": "3AFC3EA429A2F9DC",
  "title": "Золото знаний",
- "subtitle": "Create: Enchantment Industry — жидкий опыт, зачарование и печать книг",
+ "subtitle": "Жидкий опыт и зачарование машинами",
  "group": "Эра механизмов",
  "icon": "create_enchantment_industry:blaze_enchanter",
  "order": 8,
  "quests": [
   {
    "k": "welcome",
-   "title": "&bДобро пожаловать: Золото знаний",
+   "title": "Добро пожаловать: Золото знаний",
    "sub": "Create: Enchantment Industry — жидкий опыт, зачарование и печать книг",
    "x": 0,
    "y": 0,
@@ -31,10 +31,9 @@
     }
    ],
    "deps": [
-    "33627C656E58AF04"
-   ],
-   "shape": "square",
-   "size": 2.0
+    "33627C656E58AF04",
+    "create_fluids/finale"
+   ]
   },
   {
    "id": "762DEABF97F9A868",
@@ -57,7 +56,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -86,7 +94,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -95,7 +108,7 @@
    ],
    "deps": [
     "762DEABF97F9A868",
-    "727F09E229C92364"
+    "08A98D564978AF80"
    ]
   },
   {
@@ -119,11 +132,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -151,7 +169,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 60
     },
     {
      "type": "item",
@@ -184,17 +202,25 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 60
     },
     {
      "type": "item",
      "id": "minecraft:experience_bottle",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "51FD7382DFC8C714",
-    "0528BC2DA69E662B"
+    "51FD7382DFC8C714"
    ]
   },
   {
@@ -218,7 +244,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -226,8 +257,7 @@
     }
    ],
    "deps": [
-    "3FAE0DCF7A818B23",
-    "293E9B8D6EA8FD5D"
+    "3FAE0DCF7A818B23"
    ]
   },
   {
@@ -251,7 +281,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -279,7 +318,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 60
     },
     {
      "type": "item",
@@ -312,7 +351,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -345,12 +389,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 60
     },
     {
      "type": "item",
      "id": "minecraft:lapis_lazuli",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -379,11 +432,19 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "25385F994C28D4F2",
     "create_enchant_ch/welcome"
    ]
   },
@@ -408,17 +469,25 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 60
     },
     {
      "type": "item",
      "id": "minecraft:experience_bottle",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "37F76A026EFC87C5",
-    "727F09E229C92364"
+    "37F76A026EFC87C5"
    ]
   },
   {
@@ -441,7 +510,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 30
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -475,11 +549,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -508,7 +587,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 60
     }
    ],
    "deps": [
@@ -536,7 +615,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 60
     },
     {
      "type": "item",
@@ -569,7 +648,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 60
     }
    ],
    "deps": [
@@ -597,7 +676,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 60
     }
    ],
    "deps": [
@@ -625,7 +704,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 60
     }
    ],
    "deps": [
@@ -653,7 +732,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 200
+     "amount": 300
     },
     {
      "type": "item",
@@ -663,6 +742,11 @@
     {
      "type": "choice",
      "table": "choice_tech"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 16
     }
    ],
    "deps": [
@@ -671,10 +755,9 @@
     "1DC5F329A32BBC2E",
     "0981AFBDDDC9FD9F"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
- "color": "&a"
+ "color": "&a",
+ "no_bg": true
 }

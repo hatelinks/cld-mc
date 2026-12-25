@@ -2,14 +2,14 @@
  "key": "ma_gear",
  "id": "",
  "title": "Ступени мастерства",
- "subtitle": "Mystical Agriculture — снаряжение всех ступеней",
+ "subtitle": "Снаряжение из эссенций всех ступеней",
  "group": "Мистическое земледелие",
  "icon": "mysticalagriculture:supremium_chestplate",
  "order": 10.2,
  "quests": [
   {
    "k": "welcome",
-   "title": "&bДобро пожаловать: Ступени мастерства",
+   "title": "Добро пожаловать: Ступени мастерства",
    "sub": "Mystical Agriculture — снаряжение всех ступеней",
    "x": 0,
    "y": 0,
@@ -31,10 +31,8 @@
     }
    ],
    "deps": [
-    "549472105094A59C"
-   ],
-   "shape": "square",
-   "size": 2.0
+    "ma_farm/finale"
+   ]
   },
   {
    "k": "inferium_mat",
@@ -64,7 +62,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -100,7 +103,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -108,7 +116,7 @@
     }
    ],
    "deps": [
-    "inferium_mat"
+    "ma_gear/inferium_mat"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -135,15 +143,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "mystic"
     }
    ],
    "deps": [
-    "inferium_farm"
+    "ma_gear/inferium_farm",
+    "5FB6CBBA78AFFED8"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -170,16 +184,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "mysticalagriculture:inferium_essence",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
-    "inferium_upg"
+    "ma_gear/inferium_upg",
+    "ma_farm/watering_can"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -211,7 +235,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -219,7 +248,8 @@
     }
    ],
    "deps": [
-    "inferium_can"
+    "ma_gear/inferium_can",
+    "ma_farm/diamond_harvest"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -266,16 +296,25 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "mysticalagriculture:inferium_essence",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
-    "inferium_har"
+    "ma_gear/inferium_har"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -317,11 +356,20 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
-    "inferium_tool"
+    "ma_gear/inferium_tool"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -363,16 +411,25 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "mysticalagriculture:inferium_essence",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
-    "inferium_rng"
+    "ma_gear/inferium_rng"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -399,11 +456,11 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
-    "inferium_arm"
+    "ma_gear/inferium_arm"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -435,7 +492,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -444,7 +506,7 @@
    ],
    "deps": [
     "3C1DBE2D71FEE0D6",
-    "inferium_mat"
+    "ma_gear/inferium_mat"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -476,16 +538,25 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "mysticalagriculture:prosperity_shard",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
-    "prudentium_mat"
+    "ma_gear/prudentium_mat"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -512,11 +583,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
-    "prudentium_farm"
+    "ma_gear/prudentium_farm",
+    "ma_gear/inferium_upg"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -543,7 +624,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -551,7 +637,8 @@
     }
    ],
    "deps": [
-    "prudentium_upg"
+    "ma_gear/prudentium_upg",
+    "ma_gear/inferium_can"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -583,15 +670,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "mystic"
     }
    ],
    "deps": [
-    "prudentium_can"
+    "ma_gear/prudentium_can",
+    "ma_gear/inferium_har"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -638,16 +731,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "mysticalagriculture:prudentium_essence",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
-    "prudentium_har"
+    "ma_gear/prudentium_har",
+    "ma_gear/inferium_tool"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -689,16 +792,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "mysticalagriculture:inferium_essence",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
-    "prudentium_tool"
+    "ma_gear/prudentium_tool",
+    "ma_gear/inferium_rng"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -740,16 +853,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "mysticalagriculture:prudentium_essence",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
-    "prudentium_rng"
+    "ma_gear/prudentium_rng",
+    "ma_gear/inferium_arm"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -776,11 +899,11 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
     }
    ],
    "deps": [
-    "prudentium_arm"
+    "ma_gear/prudentium_arm"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -812,7 +935,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -821,7 +949,7 @@
    ],
    "deps": [
     "6F8AD82D0D28B68B",
-    "prudentium_mat"
+    "ma_gear/prudentium_mat"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -853,11 +981,20 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
-    "tertium_mat"
+    "ma_gear/tertium_mat"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -884,7 +1021,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -892,7 +1034,8 @@
     }
    ],
    "deps": [
-    "tertium_farm"
+    "ma_gear/tertium_farm",
+    "ma_gear/prudentium_upg"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -919,16 +1062,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
     },
     {
      "type": "item",
      "id": "mysticalagriculture:prosperity_shard",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
-    "tertium_upg"
+    "ma_gear/tertium_upg",
+    "ma_gear/prudentium_can"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -960,11 +1113,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
-    "tertium_can"
+    "ma_gear/tertium_can",
+    "ma_gear/prudentium_har"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -1011,16 +1174,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
     },
     {
      "type": "item",
      "id": "mysticalagriculture:tertium_essence",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
-    "tertium_har"
+    "ma_gear/tertium_har",
+    "ma_gear/prudentium_tool"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -1062,7 +1235,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -1070,7 +1248,8 @@
     }
    ],
    "deps": [
-    "tertium_tool"
+    "ma_gear/tertium_tool",
+    "ma_gear/prudentium_rng"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -1112,16 +1291,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
     },
     {
      "type": "item",
      "id": "mysticalagriculture:tertium_essence",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
-    "tertium_rng"
+    "ma_gear/tertium_rng",
+    "ma_gear/prudentium_arm"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -1148,11 +1337,11 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
     }
    ],
    "deps": [
-    "tertium_arm"
+    "ma_gear/tertium_arm"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -1184,16 +1373,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "mystic"
     }
    ],
    "deps": [
     "3A24838EF6D12015",
-    "tertium_mat"
+    "ma_gear/tertium_mat"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -1225,16 +1419,25 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
     },
     {
      "type": "item",
      "id": "mysticalagriculture:inferium_essence",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
-    "imperium_mat"
+    "ma_gear/imperium_mat"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -1261,7 +1464,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -1269,7 +1477,8 @@
     }
    ],
    "deps": [
-    "imperium_farm"
+    "ma_gear/imperium_farm",
+    "ma_gear/tertium_upg"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -1296,11 +1505,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
-    "imperium_upg"
+    "ma_gear/imperium_upg",
+    "ma_gear/tertium_can"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -1332,7 +1551,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -1340,7 +1564,8 @@
     }
    ],
    "deps": [
-    "imperium_can"
+    "ma_gear/imperium_can",
+    "ma_gear/tertium_har"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -1387,16 +1612,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
     },
     {
      "type": "item",
      "id": "mysticalagriculture:imperium_essence",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
-    "imperium_har"
+    "ma_gear/imperium_har",
+    "ma_gear/tertium_tool"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -1438,16 +1673,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
     },
     {
      "type": "item",
      "id": "mysticalagriculture:prosperity_shard",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
-    "imperium_tool"
+    "ma_gear/imperium_tool",
+    "ma_gear/tertium_rng"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -1489,16 +1734,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
     },
     {
      "type": "item",
      "id": "mysticalagriculture:imperium_essence",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
-    "imperium_rng"
+    "ma_gear/imperium_rng",
+    "ma_gear/tertium_arm"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -1525,11 +1780,11 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
     }
    ],
    "deps": [
-    "imperium_arm"
+    "ma_gear/imperium_arm"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -1561,12 +1816,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 30
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
     "20A4C0B01C02F7EC",
-    "imperium_mat"
+    "ma_gear/imperium_mat"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -1598,7 +1862,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 30
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -1606,7 +1875,7 @@
     }
    ],
    "deps": [
-    "supremium_mat"
+    "ma_gear/supremium_mat"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -1633,15 +1902,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 30
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "mystic"
     }
    ],
    "deps": [
-    "supremium_farm"
+    "ma_gear/supremium_farm",
+    "ma_gear/imperium_upg"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -1668,16 +1943,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 30
+     "amount": 40
     },
     {
      "type": "item",
      "id": "mysticalagriculture:inferium_essence",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
-    "supremium_upg"
+    "ma_gear/supremium_upg",
+    "ma_gear/imperium_can"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -1709,7 +1994,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 30
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -1717,7 +2007,8 @@
     }
    ],
    "deps": [
-    "supremium_can"
+    "ma_gear/supremium_can",
+    "ma_gear/imperium_har"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -1764,16 +2055,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 30
+     "amount": 60
     },
     {
      "type": "item",
      "id": "mysticalagriculture:supremium_essence",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
-    "supremium_har"
+    "ma_gear/supremium_har",
+    "ma_gear/imperium_tool"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -1815,11 +2116,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 30
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
-    "supremium_tool"
+    "ma_gear/supremium_tool",
+    "ma_gear/imperium_rng"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -1861,16 +2172,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 30
+     "amount": 60
     },
     {
      "type": "item",
      "id": "mysticalagriculture:supremium_essence",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
-    "supremium_rng"
+    "ma_gear/supremium_rng",
+    "ma_gear/imperium_arm"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -1897,11 +2218,11 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 30
+     "amount": 60
     }
    ],
    "deps": [
-    "supremium_arm"
+    "ma_gear/supremium_arm"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -1933,7 +2254,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 35
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -1942,7 +2268,7 @@
    ],
    "deps": [
     "2CC6F6B609EE5C4A",
-    "supremium_mat"
+    "ma_gear/supremium_mat"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -1969,16 +2295,25 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 35
+     "amount": 40
     },
     {
      "type": "item",
      "id": "mysticalagriculture:prosperity_shard",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
-    "awakened_supremium_mat"
+    "ma_gear/awakened_supremium_mat"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -2005,11 +2340,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 35
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
-    "awakened_supremium_farm"
+    "ma_gear/awakened_supremium_farm",
+    "ma_gear/supremium_upg"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -2036,7 +2381,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 35
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -2044,7 +2394,8 @@
     }
    ],
    "deps": [
-    "awakened_supremium_upg"
+    "ma_gear/awakened_supremium_upg",
+    "ma_gear/supremium_can"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -2076,15 +2427,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 35
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "mystic"
     }
    ],
    "deps": [
-    "awakened_supremium_can"
+    "ma_gear/awakened_supremium_can",
+    "ma_gear/supremium_har"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -2131,16 +2488,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 35
+     "amount": 60
     },
     {
      "type": "item",
      "id": "mysticalagriculture:awakened_supremium_essence",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
-    "awakened_supremium_har"
+    "ma_gear/awakened_supremium_har",
+    "ma_gear/supremium_tool"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -2182,16 +2549,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 35
+     "amount": 60
     },
     {
      "type": "item",
      "id": "mysticalagriculture:inferium_essence",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
-    "awakened_supremium_tool"
+    "ma_gear/awakened_supremium_tool",
+    "ma_gear/supremium_rng"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -2233,16 +2610,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 35
+     "amount": 60
     },
     {
      "type": "item",
      "id": "mysticalagriculture:awakened_supremium_essence",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
-    "awakened_supremium_rng"
+    "ma_gear/awakened_supremium_rng",
+    "ma_gear/supremium_arm"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -2269,11 +2656,11 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 35
+     "amount": 60
     }
    ],
    "deps": [
-    "awakened_supremium_arm"
+    "ma_gear/awakened_supremium_arm"
    ],
    "note": "Описание по общим знаниям о моде, свериться в игре"
   },
@@ -2301,14 +2688,20 @@
      "amount": 100
     },
     {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
      "type": "random",
      "table": "mystic"
     }
    ],
    "deps": [
-    "awakened_supremium_arm"
+    "ma_gear/awakened_supremium_arm"
    ]
   }
  ],
- "color": "&d"
+ "color": "&d",
+ "no_bg": true
 }

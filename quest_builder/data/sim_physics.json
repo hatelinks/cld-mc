@@ -2,14 +2,14 @@
  "key": "sim_physics",
  "id": "",
  "title": "Законы полёта",
- "subtitle": "Create Simulated — физические штуковины",
+ "subtitle": "Физические постройки, которые летают и плавают",
  "group": "Небо и техника",
  "icon": "simulated:physics_assembler",
  "order": 9,
  "quests": [
   {
    "k": "intro",
-   "title": "&bДа пребудет с вами физика",
+   "title": "Да пребудет с вами физика",
    "sub": "Основа авиации и транспорта",
    "desc": [
     "Create Simulated превращает собранную конструкцию в &eфизическое тело&r: она падает, катится, качается и сталкивается.",
@@ -32,9 +32,9 @@
      "amount": 10
     }
    ],
-   "deps": [],
-   "shape": "square",
-   "size": 2.0
+   "deps": [
+    "63B86FA0C25B7639"
+   ]
   },
   {
    "k": "physics_assembler",
@@ -59,12 +59,20 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
-    "sim_physics/intro",
-    "25385F994C28D4F2"
+    "sim_physics/intro"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -88,7 +96,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -121,17 +134,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:andesite_casing",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
     "sim_physics/intro",
-    "024258E95184EEE4"
+    "0AAF27D578857371"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -155,7 +177,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
     }
    ],
    "deps": [
@@ -185,11 +207,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "sky"
     }
    ],
    "deps": [
@@ -217,7 +244,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -269,12 +301,11 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
-    "sim_physics/intro",
-    "7BF2AA99A5A1C7CD"
+    "sim_physics/intro"
    ]
   },
   {
@@ -321,7 +352,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
@@ -349,19 +389,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:iron_sheet",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
     "sim_physics/handle"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "steering_wheel",
@@ -385,7 +432,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -393,9 +445,7 @@
     }
    ],
    "deps": [
-    "sim_physics/adv_get_a_grip",
-    "50EE13560C3B6D6C",
-    "25385F994C28D4F2"
+    "sim_physics/adv_get_a_grip"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -421,7 +471,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
@@ -450,7 +509,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
     }
    ],
    "deps": [
@@ -479,7 +538,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -512,7 +576,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
     }
    ],
    "deps": [
@@ -545,17 +609,25 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "simulated:honey_glue",
      "count": 1
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
-    "sim_physics/adv_get_a_grip",
-    "024258E95184EEE4"
+    "sim_physics/adv_get_a_grip"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -581,19 +653,22 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "sky"
     }
    ],
    "deps": [
     "sim_physics/spring"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "ropes",
@@ -628,7 +703,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -660,7 +740,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
@@ -689,19 +778,27 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:andesite_casing",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
     "sim_physics/torsion_spring",
-    "49A87F51BFFBB1C4",
-    "4D1D7873774CA66B",
-    "5E476C1ED8B02443"
+    "5E476C1ED8B02443",
+    "687BB901F267E6D0"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -725,7 +822,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
     }
    ],
    "deps": [
@@ -755,7 +852,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -763,8 +865,7 @@
     }
    ],
    "deps": [
-    "sim_physics/torsion_spring",
-    "024258E95184EEE4"
+    "sim_physics/torsion_spring"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -808,7 +909,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
@@ -836,7 +946,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -845,9 +960,7 @@
    ],
    "deps": [
     "sim_physics/portable_engine"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "gyroscopic_mechanism",
@@ -872,19 +985,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:iron_sheet",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
     "sim_physics/adv_steamless_engine",
-    "56239D98E7831D04",
-    "create_andesite/nuggets",
-    "024258E95184EEE4"
+    "create_andesite/nuggets"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -911,17 +1031,22 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "sky"
     }
    ],
    "deps": [
     "sim_physics/gyroscopic_mechanism",
-    "520494043376DA40",
-    "4D1D7873774CA66B"
+    "4D1D7873774CA66B",
+    "520494043376DA40"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -947,7 +1072,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -955,8 +1085,7 @@
     }
    ],
    "deps": [
-    "sim_physics/adv_steamless_engine",
-    "024258E95184EEE4"
+    "sim_physics/adv_steamless_engine"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -982,7 +1111,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
@@ -1013,12 +1151,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "simulated:honey_glue",
      "count": 1
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
@@ -1026,9 +1173,7 @@
     "49A87F51BFFBB1C4",
     "4D1D7873774CA66B"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "lasers",
@@ -1057,7 +1202,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -1065,8 +1215,7 @@
     }
    ],
    "deps": [
-    "sim_physics/optical_sensor",
-    "25385F994C28D4F2"
+    "sim_physics/optical_sensor"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -1092,13 +1241,20 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
-    "sim_physics/optical_sensor",
-    "63B86FA0C25B7639",
-    "4D1D7873774CA66B"
+    "sim_physics/optical_sensor"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -1124,7 +1280,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -1133,8 +1294,8 @@
    ],
    "deps": [
     "sim_physics/optical_sensor",
-    "create_misc/iron_blocks",
-    "27D0961A37A6E0CB"
+    "27D0961A37A6E0CB",
+    "create_misc/iron_blocks"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -1164,21 +1325,27 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
     },
     {
      "type": "item",
      "id": "create:andesite_casing",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
     "sim_physics/optical_sensor",
-    "0C03B415D50A44C3",
-    "create_brass/polished_rose_quartz"
-   ],
-   "shape": "gear",
-   "size": 1.5
+    "27D0961A37A6E0CB"
+   ]
   },
   {
    "k": "receivers",
@@ -1206,17 +1373,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "sky"
     }
    ],
    "deps": [
     "sim_physics/redstone_sim",
-    "create_logistics/transmitter",
-    "024258E95184EEE4"
+    "create_logistics/transmitter"
    ]
   },
   {
@@ -1244,7 +1415,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -1253,8 +1429,8 @@
    ],
    "deps": [
     "sim_physics/redstone_sim",
-    "63B86FA0C25B7639",
-    "create_logistics/transmitter"
+    "create_logistics/transmitter",
+    "687BB901F267E6D0"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -1284,13 +1460,20 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
-    "sim_physics/redstone_sim",
-    "49A87F51BFFBB1C4",
-    "4D1D7873774CA66B"
+    "sim_physics/redstone_sim"
    ]
   },
   {
@@ -1321,12 +1504,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
     },
     {
      "type": "item",
      "id": "create:iron_sheet",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
@@ -1359,7 +1551,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -1368,8 +1565,8 @@
    ],
    "deps": [
     "sim_physics/ropes",
-    "63B86FA0C25B7639",
-    "727F09E229C92364"
+    "727F09E229C92364",
+    "687BB901F267E6D0"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -1396,7 +1593,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
@@ -1428,7 +1634,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 100
+     "amount": 300
     },
     {
      "type": "item",
@@ -1438,19 +1644,22 @@
     {
      "type": "choice",
      "table": "choice_tech"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 16
     }
    ],
    "deps": [
     "sim_physics/lasers",
     "sim_physics/navigation_table",
-    "sim_physics/portable_engine",
     "sim_physics/docking_connector"
    ],
    "finale": true,
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "hexagon",
-   "size": 2.0
+   "note": "Ручное описание по общим знаниям о моде"
   }
  ],
- "color": "&3"
+ "color": "&3",
+ "no_bg": true
 }

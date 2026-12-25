@@ -2,14 +2,14 @@
  "key": "supp",
  "id": "",
  "title": "Мелочи жизни",
- "subtitle": "Supplementaries — полезные мелочи и уют",
+ "subtitle": "Полезные мелочи и уют",
  "group": "Хозяйство и путешествия",
  "icon": "supplementaries:sack",
  "order": 18,
  "quests": [
   {
    "k": "intro",
-   "title": "&bМелочи жизни",
+   "title": "Мелочи жизни",
    "sub": "Полезное и красивое",
    "desc": [
     "Supplementaries добавляет десятки предметов, которых не хватает в обычной игре: верёвки, мешки, баночки, флюгеры, пушки, фонари и многое другое.",
@@ -31,9 +31,7 @@
      "amount": 10
     }
    ],
-   "deps": [],
-   "shape": "square",
-   "size": 2.0
+   "deps": []
   },
   {
    "k": "flax_seeds",
@@ -58,14 +56,17 @@
     {
      "type": "xp",
      "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
     "supp/intro"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "flax",
@@ -93,16 +94,15 @@
      "amount": 15
     },
     {
-     "type": "random",
-     "table": "food"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
     "supp/flax_seeds"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "rope",
@@ -133,6 +133,11 @@
      "type": "item",
      "id": "supplementaries:rope",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -165,8 +170,13 @@
      "amount": 15
     },
     {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
      "type": "random",
-     "table": "xp"
+     "table": "food"
     }
    ],
    "deps": [
@@ -199,8 +209,9 @@
      "amount": 15
     },
     {
-     "type": "random",
-     "table": "food"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -232,6 +243,11 @@
     {
      "type": "xp",
      "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -267,14 +283,17 @@
      "type": "item",
      "id": "supplementaries:flax",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
     "supp/flax_seeds"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "item_shelf",
@@ -299,6 +318,11 @@
     {
      "type": "xp",
      "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -428,14 +452,17 @@
     {
      "type": "xp",
      "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
     "supp/cage"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "sweets_s",
@@ -464,7 +491,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     }
    ],
    "deps": [
@@ -497,8 +524,9 @@
      "amount": 15
     },
     {
-     "type": "random",
-     "table": "food"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -540,6 +568,11 @@
      "type": "item",
      "id": "minecraft:candle",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -602,11 +635,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "food"
     }
    ],
    "deps": [
@@ -642,19 +680,18 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     },
     {
-     "type": "random",
-     "table": "food"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
     "supp/soap"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "altimeter",
@@ -679,7 +716,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
@@ -709,12 +755,17 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     },
     {
      "type": "item",
      "id": "supplementaries:rope",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -744,7 +795,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -778,15 +834,18 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
     "supp/globe"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "boards",
@@ -815,7 +874,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -849,7 +913,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     }
    ],
    "deps": [
@@ -883,12 +947,17 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     },
     {
      "type": "item",
      "id": "supplementaries:flax",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -917,19 +986,22 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "food"
     }
    ],
    "deps": [
     "supp/hourglass"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "faucet",
@@ -953,11 +1025,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     },
     {
-     "type": "random",
-     "table": "food"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -992,7 +1065,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
@@ -1022,12 +1104,17 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     },
     {
      "type": "item",
      "id": "minecraft:candle",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1061,7 +1148,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -1070,9 +1162,7 @@
    ],
    "deps": [
     "supp/bellows"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "slidy_block",
@@ -1095,7 +1185,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     }
    ],
    "deps": [
@@ -1128,7 +1218,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1157,7 +1252,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -1195,12 +1295,17 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     },
     {
      "type": "item",
      "id": "supplementaries:rope",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1231,19 +1336,22 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "food"
     }
    ],
    "deps": [
     "supp/wrench"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "bomb",
@@ -1267,11 +1375,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     },
     {
-     "type": "random",
-     "table": "food"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1302,11 +1411,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
-    "supp/slingshot"
+    "supp/slingshot",
+    "69EE87B4A98A7E97"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -1331,12 +1450,17 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     },
     {
      "type": "item",
      "id": "supplementaries:flax",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1365,7 +1489,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -1375,9 +1504,7 @@
    "deps": [
     "supp/slingshot"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "flute",
@@ -1401,7 +1528,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1430,7 +1562,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     }
    ],
    "deps": [
@@ -1458,7 +1590,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     }
    ],
    "deps": [
@@ -1519,7 +1651,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     }
    ],
    "deps": [
@@ -1548,7 +1680,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -1556,7 +1693,8 @@
     }
    ],
    "deps": [
-    "supp/flute"
+    "supp/flute",
+    "102C27CB1DF6B087"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -1591,19 +1729,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "minecraft:candle",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
     "supp/flute"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "candle_holders",
@@ -1627,7 +1772,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -1662,7 +1807,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -1691,7 +1836,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -1753,7 +1898,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -1790,7 +1935,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -1830,7 +1975,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -1869,7 +2014,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -1905,7 +2050,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -1933,7 +2078,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -1962,7 +2107,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -1993,8 +2138,13 @@
      "amount": 15
     },
     {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
      "type": "random",
-     "table": "xp"
+     "table": "food"
     }
    ],
    "deps": [
@@ -2022,7 +2172,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 200
+     "amount": 250
     },
     {
      "type": "item",
@@ -2032,6 +2182,11 @@
     {
      "type": "choice",
      "table": "choice_home"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 12
     }
    ],
    "deps": [
@@ -2040,10 +2195,9 @@
     "supp/bomb",
     "supp/cannon"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
- "color": "&2"
+ "color": "&2",
+ "no_bg": true
 }

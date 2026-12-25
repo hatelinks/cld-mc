@@ -2,14 +2,14 @@
  "key": "create_contraptions",
  "id": "4E58F60330ABD4A8",
  "title": "Ожившая механика",
- "subtitle": "Подшипники, поршни, лебёдки и шасси",
+ "subtitle": "Подвижные механизмы: подшипники, поршни и шасси",
  "group": "Эра механизмов",
  "icon": "create:mechanical_bearing",
  "order": 5,
  "quests": [
   {
    "id": "49B7E4AD354FB33E",
-   "title": "&bСклейте конструкцию",
+   "title": "Склейте конструкцию",
    "sub": "Первый шаг к подвижным конструкциям",
    "desc": [
     "Суперклей скрепляет блоки так, чтобы они двигались как единое целое."
@@ -32,9 +32,7 @@
    ],
    "deps": [
     "3CA72296F5FEE9B4"
-   ],
-   "shape": "square",
-   "size": 2.0
+   ]
   },
   {
    "id": "0097B87D1AE72AD0",
@@ -58,7 +56,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -87,7 +90,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -96,9 +104,7 @@
    ],
    "deps": [
     "49B7E4AD354FB33E"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "id": "31BFFAA8A4157437",
@@ -121,12 +127,17 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
      "type": "item",
      "id": "create:andesite_casing",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -154,7 +165,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     }
    ],
    "deps": [
@@ -183,12 +194,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
      "type": "item",
      "id": "create:andesite_casing",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -216,7 +236,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     }
    ],
    "deps": [
@@ -249,11 +269,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
      "type": "item",
      "id": "create:super_glue",
+     "count": 1
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
      "count": 1
     }
    ],
@@ -282,11 +307,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -314,11 +344,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
-     "type": "random",
-     "table": "create_mid"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -346,7 +377,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     }
    ],
    "deps": [
@@ -374,7 +405,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
@@ -408,7 +439,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -437,7 +477,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     }
    ],
    "deps": [
@@ -465,17 +505,27 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:super_glue",
      "count": 1
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
     "0097B87D1AE72AD0",
-    "1D49B046C9FD5317"
+    "1D49B046C9FD5317",
+    "49A87F51BFFBB1C4"
    ]
   },
   {
@@ -499,7 +549,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
@@ -533,7 +583,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -565,7 +620,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     }
    ],
    "deps": [
@@ -593,6 +648,11 @@
     {
      "type": "xp",
      "amount": 30
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -623,7 +683,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -659,18 +724,25 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:andesite_casing",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "create_contraptions/clockwork_bearing",
-    "4D1D7873774CA66B",
-    "024258E95184EEE4"
+    "create_contraptions/clockwork_bearing"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -698,12 +770,11 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
-    "create_contraptions/clockwork_bearing",
-    "61F3DD348420C73D"
+    "create_contraptions/clockwork_bearing"
    ]
   },
   {
@@ -747,11 +818,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -780,7 +856,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 200
+     "amount": 250
     },
     {
      "type": "item",
@@ -795,6 +871,11 @@
     {
      "type": "choice",
      "table": "choice_tech"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 12
     }
    ],
    "deps": [
@@ -803,19 +884,9 @@
     "6A012942FF641C6A",
     "19D2B9116B401A62"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
  "color": "&3",
- "deco": [
-  [
-   "create:textures/item/super_glue.png",
-   -2.6,
-   0,
-   1.8,
-   1.8
-  ]
- ]
+ "no_bg": true
 }

@@ -2,14 +2,14 @@
  "key": "food_sweets",
  "id": "",
  "title": "Сладости и напитки",
- "subtitle": "Confectionery, Cafe, Winery",
+ "subtitle": "Шоколад, кофе, вино и десерты",
  "group": "Хозяйство и путешествия",
  "icon": "create_confectionery:full_chocolate_bar",
  "order": 11.3,
  "quests": [
   {
    "k": "intro",
-   "title": "&bСладости и напитки",
+   "title": "Сладости и напитки",
    "sub": "Шоколад, кофе и вино",
    "desc": [
     "&6Create Confectionery&r: какао, шоколад трёх видов, карамель, зефир и пряники. Шоколад течёт по трубам и разливается в формы.",
@@ -32,9 +32,9 @@
      "amount": 10
     }
    ],
-   "deps": [],
-   "shape": "square",
-   "size": 2.0
+   "deps": [
+    "create_fluids/finale"
+   ]
   },
   {
    "k": "crushed_cocoa",
@@ -58,7 +58,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
@@ -87,7 +96,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -120,11 +134,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "food"
     }
    ],
    "deps": [
@@ -152,7 +171,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -185,7 +209,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
@@ -214,7 +247,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -246,7 +284,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
@@ -274,7 +321,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -307,7 +359,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
     }
    ],
    "deps": [
@@ -335,7 +387,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
     }
    ],
    "deps": [
@@ -365,11 +417,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "food"
     }
    ],
    "deps": [
@@ -399,7 +456,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -431,14 +493,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
     "food_sweets/roasted_coffee_beans"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "black_coffee",
@@ -459,7 +528,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -491,7 +565,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
@@ -520,7 +603,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -553,7 +641,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
     }
    ],
    "deps": [
@@ -581,7 +669,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
     }
    ],
    "deps": [
@@ -611,19 +699,22 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "food"
     }
    ],
    "deps": [
     "food_sweets/intro"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "grape_juice",
@@ -646,7 +737,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -678,7 +774,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
@@ -706,7 +811,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -738,7 +848,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
@@ -766,7 +885,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
     }
    ],
    "deps": [
@@ -794,7 +913,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
     }
    ],
    "deps": [
@@ -822,11 +941,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 200
+     "amount": 300
     },
     {
      "type": "choice",
      "table": "choice_home"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 16
     }
    ],
    "deps": [
@@ -834,19 +958,9 @@
     "food_sweets/wine_cellar",
     "food_sweets/apple_juice"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
  "color": "&d",
- "deco": [
-  [
-   "create_confectionery:textures/item/full_chocolate_bar.png",
-   -2.6,
-   0,
-   1.8,
-   1.8
-  ]
- ]
+ "no_bg": true
 }
