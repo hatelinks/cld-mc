@@ -19,8 +19,13 @@ public final class Terrain {
     public final Archipelago arch;
     // острова Края (свой Край в обоих типах мира)
     public final EndLands end;
+    // острова в открытом океане и полярное море
+    public final SeaIsles sea;
+    public final Polar polar;
+    // провальный лес, лес столбов, каньоны
+    public final Lands lands;
     final long seed;
-    final Simplex fine, rough, meanderA, meanderB, snowN;
+    final Simplex fine, rough, meanderA, meanderB, snowN, glacN;
     private final Map<Long, CompletableFuture<Hydro>> hydros = new LinkedHashMap<>(16, 0.75f, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<Long, CompletableFuture<Hydro>> e) { return size() > cacheSize; }
@@ -40,11 +45,15 @@ public final class Terrain {
         long s = seed * 0xD1B54A32D192ED03L;
         fine = new Simplex(s + 1); rough = new Simplex(s + 2); meanderA = new Simplex(s + 3); meanderB = new Simplex(s + 4);
         snowN = new Simplex(s + 5);
+        glacN = new Simplex(s + 6);
         caves = new Caves(this);
         rocks = new Rocks(this);
         islands = new Islands(this);
         arch = opt.endSea() ? new Archipelago(seed) : null;
         end = new EndLands(seed);
+        sea = new SeaIsles(macro, seed);
+        polar = new Polar(seed);
+        lands = new Lands(seed, this);
     }
 
     public long seed() { return seed; }
@@ -54,6 +63,8 @@ public final class Terrain {
         double b = c.isle;
         if (Double.isNaN(b)) {
             double e = arch.edge(x, z, c.height);
+            // острова в океане и полярные островки висят целиком, без маски архипелага
+            if ((c.sea.isle != null || c.islet) && c.height > Macro.SEA + 3) e = Math.max(e, (c.height - Macro.SEA - 3) * 0.01);
             c.isle = b = e > 0 ? arch.bottom(x, z, c.height, e) : Double.POSITIVE_INFINITY;
         }
         return b;
@@ -76,12 +87,23 @@ public final class Terrain {
 
     public static final class Column {
         public double height, macroHeight, water, temp, humid, mountain, coast, riverDist, slope;
+        // расстояние от края русла ближайшей реки (внутри русла меньше нуля) и уровень воды в ней
+        public double riverGap, riverLevel;
         public int waterKind;
         // высота, выше которой столбец выше всех соседей (тонкий пик), считается лениво
         public double peakBase = Double.NaN;
         // End Sea: низ острова в этом столбце, +бесконечность над пустотой, NaN пока не считали
         public double isle = Double.NaN;
         public final double[] style = new double[Macro.STYLES.length];
+        // остров в море (вулкан или ледяная гора), точка на нём
+        public final SeaIsles.Hit sea = new SeaIsles.Hit();
+        // ледниковый язык: верх льда над руслом или NaN
+        public double iceTop = Double.NaN;
+        // полярное море: вариант района или -1, скалистый островок
+        public int polarVar = -1;
+        public boolean islet;
+        // провал, лес столбов или каньон в точке
+        public final Lands.Hit land = new Lands.Hit();
         final Macro.Sample s = new Macro.Sample(), sx = new Macro.Sample(), sz = new Macro.Sample();
         public Macro.Style dominant() {
             int b = 0;
@@ -180,7 +202,32 @@ public final class Terrain {
         h += Macro.fbm(fine, x / 170, z / 170, 2) * 4 * land;
 
         // карстовые столбы и доломитовые шпили
-        if (w[KARST] > 0.05 && s.coast > 80) h = Math.max(h, pillars(x, z, h, 30, 0.2, 6, 11, 35, 110, w[KARST] * Macro.ss(80, 400, s.coast), 0xA1L));
+        Lands.Hit lh = c.land;
+        lh.clear();
+        if (w[KARST] > 0.05 && s.coast > 80) {
+            lh.var = lands.pillarVar(x, z);
+            if (w[KARST] > 0.4) lh.kind = Lands.PILLAR;
+            h = lands.pillars(x, z, h, w[KARST] * Macro.ss(80, 400, s.coast), lh);
+        }
+        // каньоны: варианты районами внутри мезы
+        double cwide = 0;
+        if (w[MESA] > 0.05) {
+            double[] reg = lands.region(x, z, 20);
+            int cv = Lands.CANY[(int) reg[0] % Lands.CANY.length];
+            double kf = w[MESA] * Macro.ss(0, 150, reg[1]);
+            // каньон только на суше: стиль мезы заходит и в океан у берега
+            if (w[MESA] > 0.4 && s.coast > 60 && lh.kind == Lands.NONE) { lh.kind = Lands.CANYON; lh.var = cv; }
+            switch (cv) {
+                case 2 -> h = Math.max(h, pillars(x, z, h, 16, 0.55, 1.6, 3.2, 8, 26, kf, 0xB2L));
+                case 4 -> { h += 35 * kf; cwide = 1.3 * kf; }
+                case 6 -> {
+                    double plain = Macro.SEA + 14 + 5 * Macro.fbm(fine, x / 300, z / 300, 2);
+                    if (plain < h) h += (plain - h) * 0.92 * kf;
+                    h = lands.buttes(x, z, h, kf);
+                }
+                default -> { }
+            }
+        }
         if (w[DOLO] > 0.05 && s.mountain > 0.25) h = Math.max(h, pillars(x, z, h, 70, 0.12, 7, 14, 30, 90, w[DOLO] * Macro.ss(0.25, 0.6, s.mountain), 0xA2L));
         if (w[PATA] > 0.05 && s.mountain > 0.4) h = Math.max(h, pillars(x, z, h, 90, 0.07, 6, 10, 40, 120, w[PATA] * Macro.ss(0.4, 0.8, s.mountain), 0xA3L));
 
@@ -188,14 +235,22 @@ public final class Terrain {
         c.water = Double.NaN;
         c.waterKind = WATER_NONE;
         c.riverDist = Double.POSITIVE_INFINITY;
+        c.riverGap = Double.POSITIVE_INFINITY;
+        c.riverLevel = Double.NaN;
         Hydro hy = s.cont.landCell ? hydro(s.cont.ci, s.cont.cj) : null;
+        double hPre = h, bed = Double.NaN;
+        c.iceTop = Double.NaN;
+        c.polarVar = -1;
+        c.islet = false;
         if (hy != null) {
             int[] bk = hy.bucket(x, z);
             if (bk != null) {
                 double mx = x + 16 * meanderA.noise(x / 120, z / 120), mz = z + 16 * meanderB.noise(x / 120, z / 120);
                 double cold = Macro.ss(-0.2, -0.5, s.temp) * Macro.ss(0.1, 0.4, s.mountain + 0.3 * Macro.ss(1500, 300, s.coast));
                 double canyon = w[MESA] * Macro.ss(0.4, 0.8, w[MESA]);
+                double ck = 0.45 + cwide;
                 double hmin = h;
+                hPre = h;
                 for (int si : bk) {
                     double ax = hy.sax[si], az = hy.saz[si], ex = hy.sbx[si] - ax, ez = hy.sbz[si] - az;
                     double l2 = ex * ex + ez * ez;
@@ -205,17 +260,19 @@ public final class Terrain {
                     double ba = hy.sba[si], bb = hy.sbb[si];
                     double b = ba - bb > 3 ? (t < 0.7 ? ba : t > 0.78 ? bb : ba + (bb - ba) * Macro.ss(0.7, 0.78, t)) : ba + (bb - ba) * t;
                     double wch = hy.sw[si], relief = h - b;
+                    if (d - wch < c.riverGap) { c.riverGap = d - wch; c.riverLevel = b - 0.5; }
                     double hc;
                     if (d <= wch) {
                         hc = b - hy.sdep[si] * (1 - (d / wch) * (d / wch));
                         if (d < c.riverDist) c.riverDist = d;
-                        if (hc < b - 0.6 && (c.waterKind != WATER_RIVER || b - 0.5 > c.water)) {
+                        // где русла перекрываются (слияние, водопад), вода нижнего: иначе верхняя висит над его руслом
+                        if (hc < b - 0.6 && (c.waterKind != WATER_RIVER || b - 0.5 < c.water)) {
                             c.water = b - 0.5;
                             c.waterKind = WATER_RIVER;
                         }
                     } else {
                         if (relief <= 0) continue;
-                        double k = 2.3 * (1 - cold - canyon) + 1.3 * cold + 0.45 * canyon;
+                        double k = 2.3 * (1 - cold - canyon) + 1.3 * cold + ck * canyon;
                         double reff = Math.min(hy.sR[si], wch + Math.max(5, relief * k) + 12 * cold);
                         if (d >= reff) continue;
                         double tt = (d - wch) / (reff - wch);
@@ -225,9 +282,12 @@ public final class Terrain {
                         double prof = pv * (1 - cold - canyon) + pu * cold + pc * canyon;
                         hc = b + relief * prof;
                     }
-                    if (hc < hmin) hmin = hc;
+                    if (hc < hmin) { hmin = hc; bed = b; }
                 }
                 h = hmin;
+                // земля здесь уже ниже воды (низины между столбами): река висела бы в воздухе, её нет,
+                // вода стекает сюда с края русла водопадом
+                if (c.waterKind == WATER_RIVER && hPre < c.water - 2) { c.waterKind = WATER_NONE; c.water = Double.NaN; }
             }
             double ll = hy.lakeLevel(x, z);
             // глубже самого озера — это соседняя долина, а не дно озера: воды там нет
@@ -236,6 +296,27 @@ public final class Terrain {
                 c.waterKind = WATER_LAKE;
             }
         }
+        // ледниковый язык вместо реки в холодных краях у моря
+        if (!Double.isNaN(bed) && c.waterKind != WATER_LAKE && glacier(x, z, s.coast)) {
+            double top = Math.min(hPre - 1, bed + 12 + 14 * Macro.ss(800, 5000, s.coast));
+            if (top > h + 0.5) {
+                c.iceTop = Math.floor(top);
+                c.riverGap = Double.POSITIVE_INFINITY;
+                if (c.waterKind == WATER_RIVER) { c.waterKind = WATER_NONE; c.water = Double.NaN; }
+            }
+        }
+        // провалы в тёплых влажных низинах и в карсте
+        if (s.coast > 250 && c.waterKind == WATER_NONE) h = lands.applyPit(x, z, h, lh);
+        if (s.coast < -150) h = sea.apply(x, z, h, c.sea);
+        else c.sea.clear();
+        if (c.sea.isle == null && s.temp < Polar.COLD && h < Macro.SEA - 0.3 && c.waterKind == WATER_NONE) {
+            double[] reg = polar.region(x, z);
+            c.polarVar = (int) reg[0];
+            double il = polar.islet(x, z, reg);
+            if (!Double.isNaN(il) && il > h) { h = il; c.islet = true; }
+        }
+        // бирюзовая вода между столбами: реки там уходят в залитую низину
+        if (lh.var == 2 && lh.kind == Lands.PILLAR && h < Macro.SEA - 0.3 && c.waterKind == WATER_RIVER) { c.waterKind = WATER_NONE; c.water = Double.NaN; }
         if (h < Macro.SEA - 0.3 && c.waterKind == WATER_NONE) {
             c.water = Macro.SEA;
             c.waterKind = WATER_OCEAN;
@@ -270,13 +351,14 @@ public final class Terrain {
                 double ba = hy.sba[si], bb = hy.sbb[si];
                 double b = ba - bb > 3 ? (t < 0.7 ? ba : t > 0.78 ? bb : ba + (bb - ba) * Macro.ss(0.7, 0.78, t)) : ba + (bb - ba) * t;
                 double bottom = b - hy.sdep[si] * (1 - (d / wch) * (d / wch));
-                if (kind != WATER_RIVER || b - 0.5 > out[0]) {
+                if (kind != WATER_RIVER || b - 0.5 < out[0]) {
                     out[0] = b - 0.5;
                     out[1] = bottom;
                     kind = WATER_RIVER;
                 }
             }
         }
+        if (kind == WATER_RIVER && glacier(x, z, c.coast)) { kind = WATER_NONE; out[0] = out[1] = Double.NaN; }
         double ll = hy.lakeLevel(x, z);
         if (!Double.isNaN(ll) && (kind == WATER_NONE || ll > out[0] && ll - out[0] <= hy.lakeDepth(x, z) + LAKE_SLACK)) {
             out[0] = Math.floor(ll);
@@ -354,6 +436,18 @@ public final class Terrain {
         return any;
     }
 
+    // река и её берег для биомов: SHORE_RIVER в русле и у самой воды, SHORE_BEACH на низком берегу рядом, иначе SHORE_NONE.
+    // Только реки на суше, озёра и море не трогаем
+    public static final int SHORE_NONE = 0, SHORE_RIVER = 1, SHORE_BEACH = 2;
+
+    public static int shore(Column c) {
+        if (c.waterKind == WATER_OCEAN || c.waterKind == WATER_LAKE || !Double.isNaN(c.iceTop)) return SHORE_NONE;
+        if (c.waterKind == WATER_RIVER) return SHORE_RIVER;
+        double g = c.riverGap, up = c.height - c.riverLevel;
+        if (!(g < 7) || up > 3) return SHORE_NONE;
+        return g < 2 && up < 1.5 ? SHORE_RIVER : SHORE_BEACH;
+    }
+
     public static final int P_CONTINENTS = 0, P_EROSION = 1, P_RIDGES = 2, P_TEMPERATURE = 3, P_VEGETATION = 4, P_DEPTH = 5;
 
     /** Параметры климата для ванильного выбора биомов, согласованные с нашим рельефом. */
@@ -429,6 +523,13 @@ public final class Terrain {
                 best = Math.max(best, top);
             }
         return best;
+    }
+
+    // ледниковые языки: реки в холодных краях недалеко от моря, примерно в половине таких мест
+    public boolean glacier(double x, double z, double coast) {
+        if (coast > 7000 || coast < -60) return false;
+        if (glacN.noise(x / 2600, z / 2600) < -0.1) return false;
+        return macro.temperature(x, z) < Polar.COLD;
     }
 
     /** Снеговая линия по температуре. */

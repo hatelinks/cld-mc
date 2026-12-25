@@ -3,6 +3,8 @@ package dev.cld.far.gen;
 import dev.cld.tcw.gen.Macro;
 import dev.cld.tcw.gen.MapRender;
 import dev.cld.tcw.gen.Terrain;
+import dev.cld.tcw.gen.Polar;
+import dev.cld.tcw.gen.SeaLook;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -210,6 +212,7 @@ public final class TileMesh {
         int m = n + 3;
         double[] pillarW = new double[3];
         Terrain.Column c = new Terrain.Column();
+        Polar.Ice iceTmp = new Polar.Ice();
         Macro.Sample ms = new Macro.Sample();
         float[] h = new float[m * m], mac = new float[m * m], mac5 = new float[m * m], wl = new float[m * m], tmp = new float[m * m],
                 hum = new float[m * m], mnt = new float[m * m], river = new float[m * m], slope = new float[m * m], dens = new float[m * m],
@@ -222,6 +225,8 @@ public final class TileMesh {
                 int id = j * m + i;
                 double gx = x0 + (i - 1) * step, gz = z0 + (j - 1) * step;
                 t.column(gx, gz, c);
+                // острова в море, льдины, ледниковые языки tcw: свой цвет и видимый верх
+                int ov = SeaLook.apply(t, c, gx, gz, iceTmp);
                 for (int k = 0; k < 3; k++) pillarW[k] = Math.max(pillarW[k], Pillars.weight(k, c));
                 h[id] = (float) c.height;
                 // TC Islands: тот же разрез на острова, что у генератора (Archipelago), и низ острова
@@ -254,8 +259,8 @@ public final class TileMesh {
                     wcol[id] = w >= 0 ? w : WATER;
                     if (palette.frozen(t, c, gx, gz)) fl[id] |= 1;
                 }
-                ground[id] = palette.ground(t, c, gx, gz);
-                if (!wet && c.slope < 0.9) dens[id] = (float) palette.trees(t, c, gx, gz);
+                ground[id] = ov >= 0 ? ov : palette.ground(t, c, gx, gz);
+                if (!wet && c.slope < 0.9 && (ov < 0 || c.sea.isle != null && SeaLook.green(c.sea, gx, gz) || SeaLook.landTrees(c))) dens[id] = (float) palette.trees(t, c, gx, gz);
             }
         }
         // столбы генератора: рисуются отдельно. Вдали (шаг больше 64) их уже не различить
@@ -705,12 +710,14 @@ public final class TileMesh {
         // TC Islands: низ острова в столбике, NaN над пустотой (в обычном мире не нужен)
         float[] low = t.arch != null ? new float[m * m] : null;
         Terrain.Column c = new Terrain.Column();
+        Polar.Ice iceTmp = new Polar.Ice();
         for (int j = 0; j < m; j++) {
             if (cancelled.getAsBoolean()) return null;
             for (int i = 0; i < m; i++) {
                 int id = j * m + i;
                 double x = x0 + (i - 1) * b, z = z0 + (j - 1) * b;
                 t.column(x, z, c);
+                int ov = SeaLook.apply(t, c, x, z, iceTmp);
                 if (low != null) {
                     double e = t.arch.edge(x + b * 0.5, z + b * 0.5, c.height);
                     low[id] = e > 0 ? (float) Math.floor(t.arch.bottom(x + b * 0.5, z + b * 0.5, c.height, e)) : Float.NaN;
@@ -731,7 +738,7 @@ public final class TileMesh {
                     int tint = palette.water(t, c, x, z);
                     rgb = waterOver(seabed(c.water - c.height), tint >= 0 ? tint : WATER, c.water - c.height);
                 } else {
-                    int g = palette.ground(t, c, x, z);
+                    int g = ov >= 0 ? ov : palette.ground(t, c, x, z);
                     rgb = g >= 0 ? land(t, x, z, c.height, c.temp, c.dominant().ordinal(), slope, g)
                             : MapRender.color(t, x, z, c.height, c.water, c.waterKind, c.temp, c.humid, c.mountain, c.dominant().ordinal(), slope);
                 }

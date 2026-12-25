@@ -8,6 +8,10 @@ import dev.cld.tcw.gen.Hydro;
 import dev.cld.tcw.gen.Islands;
 import dev.cld.tcw.gen.Macro;
 import dev.cld.tcw.gen.Terrain;
+import dev.cld.tcw.gen.SeaIsles;
+import dev.cld.tcw.gen.Polar;
+import dev.cld.tcw.gen.Lands;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import java.util.function.BiPredicate;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -66,6 +70,17 @@ public final class LocateCommand {
         }));
         tcw.then(Commands.literal("sky_island").executes(c -> skyIsland(c.getSource())));
         tcw.then(Commands.literal("ice_cave").executes(c -> iceCave(c.getSource())));
+        tcw.then(Commands.literal("volcanic_island").executes(c -> seaIsle(c.getSource(), SeaIsles.VOLCANO)));
+        tcw.then(Commands.literal("ice_mountain").executes(c -> seaIsle(c.getSource(), SeaIsles.ICE)));
+        tcw.then(Commands.literal("polar_sea").executes(c -> grid(c.getSource(), "полярное море", (t, s) -> s.temp < Polar.COLD && s.coast < -300)));
+        tcw.then(Commands.literal("glacier_tongue").executes(c -> tongue(c.getSource())));
+        // биомы выпуска 2, по желанию с номером варианта из анкеты
+        tcw.then(Commands.literal("sunken_forest").executes(c -> sunken(c.getSource(), -1))
+                .then(Commands.argument("variant", IntegerArgumentType.integer(1, 10)).executes(c -> sunken(c.getSource(), IntegerArgumentType.getInteger(c, "variant") - 1))));
+        tcw.then(Commands.literal("pillar_forest").executes(c -> region(c.getSource(), false, -1))
+                .then(Commands.argument("variant", IntegerArgumentType.integer(1, 10)).executes(c -> region(c.getSource(), false, IntegerArgumentType.getInteger(c, "variant") - 1))));
+        tcw.then(Commands.literal("canyon").executes(c -> region(c.getSource(), true, -1))
+                .then(Commands.argument("variant", IntegerArgumentType.integer(1, 10)).executes(c -> region(c.getSource(), true, IntegerArgumentType.getInteger(c, "variant") - 1))));
         d.register(Commands.literal("locate").requires(s -> s.hasPermission(2)).then(tcw));
     }
 
@@ -323,6 +338,129 @@ public final class LocateCommand {
         }
         return report(src, t, "небесный остров", best == null ? null : new double[] { best.x + 0.5, best.z + 0.5 },
                 best == null ? Double.NaN : best.top + 3);
+    }
+
+    // ледниковый язык: по кольцам ищем холодный берег, где они бывают, потом столбцы рядом
+    private static int tongue(CommandSourceStack src) {
+        Terrain t = terrain(src);
+        if (t == null) return 0;
+        double x0 = src.getPosition().x, z0 = src.getPosition().z;
+        Macro.Sample s = new Macro.Sample();
+        Terrain.Column c = new Terrain.Column();
+        int budget = 60000;
+        for (int r = 0; r <= RADIUS; r += 200) {
+            int n = Math.max(1, r / 200);
+            for (int i = -n; i <= n; i++)
+                for (int j = -n; j <= n; j++) {
+                    if (Math.max(Math.abs(i), Math.abs(j)) != n) continue;
+                    double x = x0 + i * 200, z = z0 + j * 200;
+                    t.macro.sample(x, z, s);
+                    if (s.temp > Polar.COLD || s.coast < 300 || s.coast > 5000 || !t.glacier(x, z, s.coast)) continue;
+                    for (int a = -100; a < 100; a += 8)
+                        for (int b = -100; b < 100; b += 8) {
+                            if (--budget < 0) return report(src, t, "ледниковый язык", null, Double.NaN);
+                            t.column(x + a, z + b, c);
+                            if (c.iceTop > c.height + 3) return report(src, t, "ледниковый язык", new double[] { x + a, z + b }, c.iceTop + 1);
+                        }
+                }
+        }
+        return report(src, t, "ледниковый язык", null, Double.NaN);
+    }
+
+    static String sunkenName(int v) {
+        return "провальный лес (" + switch (v) { case 1 -> "цепочка провалов"; case 3 -> "столб-остров"; case 4 -> "горлышко"; case 7 -> "пышный"; case 8 -> "много водопадов"; default -> "как в видео"; } + ")";
+    }
+
+    static String landName(boolean canyon, int v) {
+        if (canyon) return "каньон (" + switch (v) { case 2 -> "поле худу"; case 4 -> "большой каньон"; case 6 -> "долина монументов"; case 7 -> "зелёный"; case 8 -> "светлый верх"; default -> "как в видео"; } + ")";
+        return "лес столбов (" + switch (v) { case 2 -> "бирюзовая вода"; case 4 -> "с мостиками"; case 7 -> "сакуровый"; case 8 -> "с бамбуком"; default -> "как было"; } + ")";
+    }
+
+    // ближайший провал (нужного варианта): клетки по кольцам
+    private static int sunken(CommandSourceStack src, int var) {
+        Terrain t = terrain(src);
+        if (t == null) return 0;
+        double x0 = src.getPosition().x, z0 = src.getPosition().z;
+        int ci = Math.floorDiv((int) Math.floor(x0), Lands.PIT_CELL), cj = Math.floorDiv((int) Math.floor(z0), Lands.PIT_CELL);
+        Lands.Pit best = null;
+        double bd = Double.MAX_VALUE;
+        int maxR = RADIUS / Lands.PIT_CELL;
+        for (int r = 0; r <= maxR; r++) {
+            if (best != null && (r - 1) * (double) Lands.PIT_CELL > Math.sqrt(bd)) break;
+            for (int i = -r; i <= r; i++)
+                for (int j = -r; j <= r; j++) {
+                    if (Math.max(Math.abs(i), Math.abs(j)) != r) continue;
+                    Lands.Pit p = t.lands.pit(ci + i, cj + j);
+                    if (p == null || (var >= 0 && p.var != var)) continue;
+                    double d = (p.x - x0) * (p.x - x0) + (p.z - z0) * (p.z - z0);
+                    if (d < bd) { bd = d; best = p; }
+                }
+        }
+        if (best == null) return report(src, t, var >= 0 ? sunkenName(var) : "провальный лес", null, Double.NaN);
+        // точка на краю провала, чтобы видеть его сверху
+        double a = best.angle + 2, rr = best.r * 1.12;
+        return report(src, t, sunkenName(best.var), new double[] { best.x + rr * Math.cos(a), best.z + rr * Math.sin(a) }, Double.NaN);
+    }
+
+    // лес столбов или каньон (нужного варианта): кольца по макро-рельефу
+    private static int region(CommandSourceStack src, boolean canyon, int var) {
+        Terrain t = terrain(src);
+        if (t == null) return 0;
+        double x0 = src.getPosition().x, z0 = src.getPosition().z;
+        int st = (canyon ? Macro.Style.MESA : Macro.Style.KARST).ordinal();
+        Macro.Sample s = new Macro.Sample();
+        for (int r = 0; r <= RADIUS; r += 96) {
+            double best = Double.MAX_VALUE;
+            double[] hit = null;
+            int n = Math.max(1, r / 96);
+            for (int i = -n; i <= n; i++)
+                for (int j = -n; j <= n; j++) {
+                    if (Math.max(Math.abs(i), Math.abs(j)) != n) continue;
+                    double x = x0 + i * 96, z = z0 + j * 96;
+                    t.macro.sample(x, z, s);
+                    if (s.style[st] < 0.6 || s.coast < 400) continue;
+                    int v = canyon ? t.lands.canyonVar(x, z) : t.lands.pillarVar(x, z);
+                    if (var >= 0 && v != var) continue;
+                    double d = (x - x0) * (x - x0) + (z - z0) * (z - z0);
+                    if (d < best) { best = d; hit = new double[] { x, z, v }; }
+                }
+            if (hit != null) return report(src, t, landName(canyon, (int) hit[2]), hit, Double.NaN);
+        }
+        return report(src, t, var >= 0 ? landName(canyon, var) : canyon ? "каньон" : "лес столбов", null, Double.NaN);
+    }
+
+    static String isleName(SeaIsles.Isle is) {
+        if (is.kind == SeaIsles.ICE) return "ледяная гора (" + switch (is.var) { case 4 -> "ледяной вулкан"; case 5 -> "с ходами"; case 9 -> "хребет"; default -> "как в видео"; } + ")";
+        return "вулканический остров (" + switch (is.var) { case 2 -> "архипелаг"; case 3 -> "кальдера"; case 4 -> "чёрные пляжи"; case 5 -> "действующий";
+            case 6 -> "спящий"; case 7 -> "пепельный"; case 8 -> "стратовулкан"; default -> "как в видео"; } + ")";
+    }
+
+    // ближайший остров в море нужного вида: клетки по кольцам вокруг игрока
+    private static int seaIsle(CommandSourceStack src, int kind) {
+        Terrain t = terrain(src);
+        if (t == null) return 0;
+        double x0 = src.getPosition().x, z0 = src.getPosition().z;
+        int ci = Math.floorDiv((int) Math.floor(x0), SeaIsles.CELL), cj = Math.floorDiv((int) Math.floor(z0), SeaIsles.CELL);
+        SeaIsles.Isle best = null;
+        double bd = Double.MAX_VALUE;
+        int maxR = RADIUS / SeaIsles.CELL;
+        for (int r = 0; r <= maxR; r++) {
+            if (best != null && (r - 1) * (double) SeaIsles.CELL > Math.sqrt(bd)) break;
+            for (int i = -r; i <= r; i++)
+                for (int j = -r; j <= r; j++) {
+                    if (Math.max(Math.abs(i), Math.abs(j)) != r) continue;
+                    SeaIsles.Isle is = t.sea.cell(ci + i, cj + j);
+                    if (is == null || is.kind != kind) continue;
+                    double d = (is.x - x0) * (is.x - x0) + (is.z - z0) * (is.z - z0);
+                    if (d < bd) { bd = d; best = is; }
+                }
+        }
+        if (best == null) return report(src, t, kind == SeaIsles.ICE ? "ледяная гора" : "вулканический остров", null, Double.NaN);
+        // точка на склоне у моря, чтобы не попасть в лаву кратера
+        double r0 = best.cones.length > 0 ? best.cones[0].r * 0.6 : 40;
+        if (best.kind == SeaIsles.ICE && best.var == 9) r0 = 10;
+        double ax = best.x + r0 * Math.cos(best.angle + 1), az = best.z + r0 * Math.sin(best.angle + 1);
+        return report(src, t, isleName(best), new double[] { ax, az }, Double.NaN);
     }
 
     private static int report(CommandSourceStack src, Terrain t, String what, double[] hit, double y) {
