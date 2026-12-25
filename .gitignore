@@ -37,3 +37,7 @@ compat/dist/
 compat/build/
 structures/dist/
 resourcepack/dist/
+erosion/build/
+erosion/dist/
+erosion/test/ticker/build/
+erosion/test/ticker/dist/

@@ -1,0 +1,53 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="GPL-3.0-only"
+
+[[mods]]
+modId="cld_erosion"
+version="${version}"
+displayName="Размыв водой"
+authors="D, Claude"
+credits="Основано на моде Water Erosion, автор 13rac1 (https://github.com/13rac1/Minecraft-Water-Erosion, GPL-3.0). Порт под 1.21.1 сверялся с Water Erosion Continued (MisterY3515)."
+displayURL="https://github.com/hatelinks/cld-mc/tree/main/erosion"
+# серверный мод: клиент без него может зайти на сервер с ним и наоборот
+displayTest="IGNORE_ALL_VERSION"
+description='''Текущая вода со временем размывает землю, песок и гравий: подмывает края уступов, пробивает стенки по течению, дно русла мельчает. Колонии MineColonies, реки, ручьи и водопады TelipailoCraft не трогает. Тикает только текущая вода, океаны и озёра не нагружают сервер. Основано на Water Erosion (13rac1).'''
+
+[[mixins]]
+config="cld_erosion.mixins.json"
+
+[[dependencies.cld_erosion]]
+modId="neoforge"
+type="required"
+versionRange="[21.1,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.cld_erosion]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.cld_erosion]]
+modId="tcw"
+type="optional"
+versionRange="[0.11,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.cld_erosion]]
+modId="minecolonies"
+type="optional"
+versionRange="*"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.cld_erosion]]
+modId="watererosion"
+type="incompatible"
+reason="Это тот же размыв водой: оставьте только Размыв водой (cld_erosion)"
+versionRange="*"
+ordering="NONE"
+side="BOTH"

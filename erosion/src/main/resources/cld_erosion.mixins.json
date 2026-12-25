@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.cld.erosion.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["LiquidBlockMixin"],
+  "injectors": {"defaultRequire": 1}
+}
