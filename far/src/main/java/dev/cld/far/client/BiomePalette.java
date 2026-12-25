@@ -33,6 +33,7 @@ final class BiomePalette implements TileMesh.Palette {
     private final Registry<Biome> biomes;
     private final Map<ResourceKey<Biome>, Integer> look = new ConcurrentHashMap<>();
     private final Map<ResourceKey<Biome>, Double> forest = new ConcurrentHashMap<>();
+    private final Map<ResourceKey<Biome>, Integer> floors = new ConcurrentHashMap<>(), woods = new ConcurrentHashMap<>();
     private final ResourceKey<Biome> subalpine = tcw("subalpine_forest"), meadow = tcw("alpine_meadow"), tundra = tcw("alpine_tundra"),
             scree = tcw("scree_slopes"), glacier = tcw("glacier"), volcanic = tcw("volcanic_slopes"),
             volcIsland = tcw("volcanic_island"), iceMount = tcw("ice_mountain"), polarSea = tcw("polar_sea"), sunken = tcw("sunken_forest"),
@@ -82,6 +83,45 @@ final class BiomePalette implements TileMesh.Palette {
     @Override
     public double trees(Terrain t, Terrain.Column c, double x, double z) {
         return forest.computeIfAbsent(biome(t, c, x, z), BiomePalette::density);
+    }
+
+    @Override
+    public int floor(Terrain t, Terrain.Column c, double x, double z) {
+        return floors.computeIfAbsent(biome(t, c, x, z), this::floorLook);
+    }
+
+    @Override
+    public int tree(Terrain t, Terrain.Column c, double x, double z) {
+        return woods.computeIfAbsent(biome(t, c, x, z), this::wood);
+    }
+
+    // Земля под отдельными деревьями: в лесных биомах трава, а не листва, как у крон старых режимов.
+    private int floorLook(ResourceKey<Biome> k) {
+        String p = k.location().getPath();
+        if (p.contains("snowy") || p.contains("frozen") || p.contains("grove") || p.contains("badlands")) return look(k);
+        if (p.contains("forest") || p.contains("jungle") || p.contains("taiga") || p.contains("swamp")) {
+            Biome b = biomes.get(k);
+            return scale(b != null ? b.getGrassColor(0, 0) : 0x79C05A, 0.78);
+        }
+        return look(k);
+    }
+
+    // Дерево биома по имени: вид в старшем байте (ColumnTile.OAK и другие), ниже цвет листвы.
+    private int wood(ResourceKey<Biome> k) {
+        String p = k.location().getPath();
+        Biome b = biomes.get(k);
+        int leaves = b != null ? b.getFoliageColor() : 0x59AE30;
+        int kind = dev.cld.far.gen.ColumnTile.OAK;
+        if (p.contains("cherry")) { kind = dev.cld.far.gen.ColumnTile.CHERRY; leaves = 0xF2B8D8; }
+        else if (p.contains("birch")) { kind = dev.cld.far.gen.ColumnTile.BIRCH; leaves = net.minecraft.world.level.FoliageColor.getBirchColor(); }
+        else if (p.contains("taiga") || p.contains("grove") || p.contains("subalpine") || p.contains("spruce") || p.contains("pine") || p.contains("windswept")) {
+            kind = dev.cld.far.gen.ColumnTile.SPRUCE;
+            leaves = net.minecraft.world.level.FoliageColor.getEvergreenColor();
+        } else if (p.contains("jungle") || p.contains("bamboo") || p.contains("sunken")) kind = dev.cld.far.gen.ColumnTile.JUNGLE;
+        else if (p.contains("savanna")) kind = dev.cld.far.gen.ColumnTile.ACACIA;
+        else if (p.contains("dark_forest")) kind = dev.cld.far.gen.ColumnTile.DARK_OAK;
+        else if (p.contains("swamp") || p.contains("mangrove")) kind = dev.cld.far.gen.ColumnTile.SWAMP;
+        return kind << 24 | leaves & 0xFFFFFF;
     }
 
     @Override

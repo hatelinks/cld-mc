@@ -83,7 +83,11 @@ public final class FarClient {
                     mc.player.displayClientMessage(net.minecraft.network.chat.Component.translatable(on ? "cld_far.toggle.on" : "cld_far.toggle.off"), true);
             }
         });
+        // пост-режимы запоминают верх чанков, где игрок был
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Load e) -> seen(e, false));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Unload e) -> seen(e, true));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
+            RENDERER.leaving(Minecraft.getInstance().level);
             RENDERER.setWorld(null);
             joinTicks = -1;
         });
@@ -151,6 +155,11 @@ public final class FarClient {
         if (++joinTicks < 200) return;
         joinTicks = -1;
         if (m.level.dimension() == Level.OVERWORLD) m.player.displayClientMessage(net.minecraft.network.chat.Component.translatable("cld_far.hint.noseed"), false);
+    }
+
+    private static void seen(net.neoforged.neoforge.event.level.ChunkEvent e, boolean unloaded) {
+        if (e.getLevel() instanceof net.minecraft.client.multiplayer.ClientLevel cl && cl.dimension() == Level.OVERWORLD
+                && e.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk lc) RENDERER.seenChunk(cl, lc, unloaded);
     }
 
     private static void distance(Minecraft m, double k) {

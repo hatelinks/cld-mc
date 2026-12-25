@@ -1,6 +1,6 @@
 package dev.cld.far.client;
 
-import dev.cld.far.gen.TileMesh;
+import dev.cld.far.gen.Cached;
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.DataInputStream;
@@ -23,7 +23,7 @@ final class TileCache {
     // поднимать при изменении формата Samples или того, что в них пишется
     private static final int FORMAT = 9;
 
-    private final LinkedHashMap<Long, TileMesh.Samples> mem = new LinkedHashMap<>(256, 0.75f, true);
+    private final LinkedHashMap<Long, Cached> mem = new LinkedHashMap<>(256, 0.75f, true);
     private long memBytes, memLimit;
     private volatile File dir;
     private long diskLimit;
@@ -60,12 +60,18 @@ final class TileCache {
         return tile * 31 + (long) (tile0 * 16) * 7 + mountains;
     }
 
-    TileMesh.Samples get(long key, String name) {
+    // как прочитать запись с диска
+    interface Reader<T> {
+        T read(DataInputStream in) throws java.io.IOException;
+    }
+
+    @SuppressWarnings("unchecked")
+    <T extends Cached> T get(long key, String name, Reader<T> reader) {
         synchronized (this) {
-            TileMesh.Samples s = mem.get(key);
+            Cached s = mem.get(key);
             if (s != null) {
                 hits++;
-                return s;
+                return (T) s;
             }
         }
         File d = dir;
@@ -73,7 +79,7 @@ final class TileCache {
             File f = new File(d, name);
             if (f.isFile()) {
                 try (DataInputStream in = new DataInputStream(new BufferedInputStream(new GZIPInputStream(new java.io.FileInputStream(f))))) {
-                    TileMesh.Samples s = TileMesh.Samples.read(in);
+                    T s = reader.read(in);
                     put(key, s, null);
                     hits++;
                     return s;
@@ -86,9 +92,9 @@ final class TileCache {
         return null;
     }
 
-    void put(long key, TileMesh.Samples s, String name) {
+    void put(long key, Cached s, String name) {
         synchronized (this) {
-            TileMesh.Samples old = mem.put(key, s);
+            Cached old = mem.put(key, s);
             if (old != null) memBytes -= old.bytes();
             memBytes += s.bytes();
             trim();
@@ -108,7 +114,7 @@ final class TileCache {
     private void trim() {
         var it = mem.entrySet().iterator();
         while (memBytes > memLimit && it.hasNext()) {
-            Map.Entry<Long, TileMesh.Samples> e = it.next();
+            Map.Entry<Long, Cached> e = it.next();
             memBytes -= e.getValue().bytes();
             it.remove();
         }

@@ -31,6 +31,8 @@
         { "name": "CloudOffset", "type": "float", "count": 2, "values": [ 0.0, 0.0 ] },
         { "name": "Mist", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "MistTop", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "Cell", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "Speck", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "LodTint", "type": "float", "count": 3, "values": [ -1.0, -1.0, -1.0 ] }
     ]
 }

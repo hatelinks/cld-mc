@@ -30,6 +30,8 @@ uniform vec2 CloudOffset;
 uniform float Mist;
 uniform float MistTop;
 uniform vec3 LodTint;
+uniform float Cell;
+uniform float Speck;
 
 float hash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -101,6 +103,14 @@ void main() {
     }
     // мировые координаты (по модулю, чтобы хватало точности): для волн и теней облаков
     vec2 wp = relPos.xz + WorldXZ;
+    // пост-режимы (Cell, размер столбца): пестрота по блокам, у верха по клетке, у бока по клетке и высоте
+    if (Cell > 0.5 && Speck > 0.0 && abs(Pass - 2.0) > 0.5) {
+        vec2 k;
+        if (abs(fn.y) > 0.5) k = floor(wp / Cell);
+        else if (abs(fn.x) > 0.5) k = vec2(floor(wp.y / Cell) + 31.0 * floor(wp.x / Cell + 0.5), floor(worldY / Cell) + 17.0);
+        else k = vec2(floor(wp.x / Cell) + 57.0 * floor(wp.y / Cell + 0.5), floor(worldY / Cell) + 29.0);
+        c *= 1.0 + Speck * 0.14 * (hash(k) - 0.5);
+    }
     if (abs(Pass - 2.0) < 0.5) {
         // вода (Pass 2): рябь, отражение неба под острым углом, блик солнца
         vec3 n = vec3(0.0, 1.0, 0.0);

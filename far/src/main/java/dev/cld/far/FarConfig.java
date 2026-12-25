@@ -9,7 +9,7 @@ public final class FarConfig {
 
     // Готовые наборы настроек. CUSTOM: свои, остальные при выборе выставляют главные настройки разом.
     public enum Preset implements net.neoforged.neoforge.common.TranslatableEnum {
-        CUSTOM, LOW, MEDIUM, HIGH, ULTRA;
+        CUSTOM, LOW, MEDIUM, HIGH, ULTRA, POST_LOW, POST_MEDIUM, POST_HIGH, POST_ULTRA;
 
         @Override
         public net.minecraft.network.chat.Component getTranslatedName() {
@@ -22,17 +22,17 @@ public final class FarConfig {
     public static final ModConfigSpec.BooleanValue HIDE_UNDERGROUND, HINTS, PAUSE_BUTTON, DEBUG_LOD;
     public static final ModConfigSpec.BooleanValue ENABLED, CLEAR_WATER, SCOPE, PILLARS, PEAKS, NEAR_BLOCKS, BLOCK_SIDES, MESA_BANDS, SKY_HAZE, SUNSET, WEATHER,
             TREES, ICE, SHORE, RIVERS, WAVES,
-            DISK_CACHE, ADAPTIVE_UPLOADS, LOOK_AHEAD, PAUSE;
+            DISK_CACHE, ADAPTIVE_UPLOADS, LOOK_AHEAD, PAUSE, POST, POST_CANOPY, POST_MERGE, POST_SEEN;
     public static final ModConfigSpec.IntValue DISTANCE, STEP, MOUNTAINS, THREADS, SCOPE_RANGE, PIXEL, BLOCK_SIZE, UPLOADS,
-            SAMPLE_CACHE, DISK_CACHE_MB, MAX_VRAM;
+            SAMPLE_CACHE, DISK_CACHE_MB, MAX_VRAM, POST_RADIUS, POST_TREES;
     public static final ModConfigSpec.DoubleValue DETAIL, FOG, SMOOTH, SUN_SHADE, VALLEY_SHADE, COLOR_NOISE, BRIGHTNESS, SATURATION, HAZE,
-            GLINT, REFLECT, CLOUD_SHADOWS, MIST, CURVATURE;
+            GLINT, REFLECT, CLOUD_SHADOWS, MIST, CURVATURE, POST_FALLOFF, POST_TREE_DENSITY;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
         b.comment("Основное: включение, дальность, туман").push("general");
         ENABLED = b.comment("Рисовать дальний рельеф").define("enabled", !ANDROID);
-        PRESET = b.comment("Готовый набор: LOW, MEDIUM, HIGH, ULTRA выставляют главные настройки разом, CUSTOM, свои").defineEnum("preset", Preset.CUSTOM);
+        PRESET = b.comment("Готовый набор: LOW, MEDIUM, HIGH, ULTRA и POST_LOW, POST_MEDIUM, POST_HIGH, POST_ULTRA (каждый блок, как в Distant Horizons) выставляют главные настройки разом, CUSTOM, свои").defineEnum("preset", Preset.CUSTOM);
         DISTANCE = b.comment("Дальность, блоков").defineInRange("distance", ANDROID ? 2048 : 8192, 512, 32768);
         FOG = b.comment("Начало тумана, доля дальности").defineInRange("fog", 0.55, 0.0, 0.95);
         b.pop();
@@ -96,6 +96,18 @@ public final class FarConfig {
         BLOCK_SIZE = b.comment("Размер блока у блочного рельефа: 1, как в игре, 2, вдвое крупнее и вчетверо дешевле").defineInRange("blockSize", 1, 1, 2);
         b.pop();
 
+        b.comment("Пост-режимы: каждый блок и каждое дерево, как в Distant Horizons").push("post");
+        POST = b.comment("Рельеф столбцами: рядом каждый блок отдельно, дальше блок удваивается. Выкл, старые режимы (сетка с шагом)").define("post", false);
+        POST_RADIUS = b.comment("Поблочно до, блоков: ближе рисуется каждый блок, дальше столбцы по 2, 4, 8 блоков").defineInRange("postRadius", 384, 64, 2048);
+        POST_FALLOFF = b.comment("Спад детальности: во сколько раз дальше работает каждый следующий размер столбца (2, как в DH; больше, подробнее вдали и тяжелее)")
+                .defineInRange("postFalloff", 2.0, 1.5, 3.0);
+        POST_TREES = b.comment("Отдельные деревья: 0, нет, 1, там, где столбцы по 1 блоку, 2, и там, где по 2 блока").defineInRange("postTrees", 2, 0, 2);
+        POST_TREE_DENSITY = b.comment("Густота деревьев (1, как в обычном лесу)").defineInRange("postTreeDensity", 1.0, 0.0, 2.0);
+        POST_CANOPY = b.comment("Лес вдали: за отдельными деревьями столбцы леса поднимаются и красятся листвой").define("postCanopy", true);
+        POST_SEEN = b.comment("Запоминать посещённые места: где вы были, вдали рисуются настоящие постройки и деревья (папка cld_far_cache)").define("postSeen", true);
+        POST_MERGE = b.comment("Склейка граней: одинаковые соседние грани рисуются одним прямоугольником (меньше видеопамяти)").define("postMerge", true);
+        b.pop();
+
         b.comment("Производительность").push("performance");
         THREADS = b.comment("Фоновых потоков для расчёта рельефа (0, по числу ядер)").defineInRange("threads", ANDROID ? 1 : 0, 0, 8);
         PAUSE = b.comment("На паузе и в свёрнутом окне расчёт рельефа ждёт").define("pauseInMenu", true);
@@ -127,8 +139,14 @@ public final class FarConfig {
             case MEDIUM -> set(4096, 12, 1, 2.0, 2, true, true, false, true, 0.35, 0.0, 0.3, 1);
             case HIGH -> set(8192, 8, 2, 2.5, 2, true, true, true, true, 0.35, 0.3, 0.4, 1);
             case ULTRA -> set(16384, 6, 3, 3.5, 2, true, true, true, true, 0.35, 0.3, 0.4, 1);
+            case POST_LOW -> post(4096, 128, 1, false, 0.0, 0.0);
+            case POST_MEDIUM -> post(8192, 256, 1, true, 0.3, 0.3);
+            case POST_HIGH -> post(8192, 384, 2, true, 0.3, 0.4);
+            case POST_ULTRA -> post(16384, 512, 2, true, 0.3, 0.4);
             default -> { return; }
         }
+        // старые наборы выключают столбцы, вид у них прежний
+        POST.set(p.ordinal() >= Preset.POST_LOW.ordinal());
         SPEC.save();
     }
 
@@ -149,6 +167,22 @@ public final class FarConfig {
         MIST.set(mist);
         BLOCK_SIZE.set(block);
         if (dist >= 16384) SCOPE_RANGE.set(2048);
+    }
+
+    // Набор пост-режима: дальность, поблочный радиус, деревья. Остальной вид (вода, свет) общий со старыми режимами.
+    private static void post(int dist, int radius, int trees, boolean water, double clouds, double mist) {
+        DISTANCE.set(dist);
+        POST_RADIUS.set(radius);
+        POST_FALLOFF.set(2.0);
+        POST_TREES.set(trees);
+        POST_TREE_DENSITY.set(1.0);
+        POST_CANOPY.set(true);
+        POST_MERGE.set(true);
+        CLEAR_WATER.set(water);
+        WAVES.set(water);
+        SUN_SHADE.set(0.35);
+        CLOUD_SHADOWS.set(clouds);
+        MIST.set(mist);
     }
 
     private FarConfig() {}
