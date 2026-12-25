@@ -25,7 +25,11 @@ public final class Worlds {
         if (t != null && t.seed() == seed && t.opt.equals(opt)) return t;
         synchronized (Worlds.class) {
             t = last;
-            if (t == null || t.seed() != seed || !t.opt.equals(opt)) last = t = new Terrain(seed, opt);
+            if (t == null || t.seed() != seed || !t.opt.equals(opt)) {
+                last = t = new Terrain(seed, opt);
+                // старый генератор больше не нужен, не держим его в общем кэше
+                if (SHARED != null) java.util.Arrays.fill(SHARED, null);
+            }
             return t;
         }
     }
@@ -96,10 +100,47 @@ public final class Worlds {
         if (c.keys[slot] == key && c.owners[slot] == t) return c.cols[slot];
         Terrain.Column col = c.cols[slot];
         if (col == null) c.cols[slot] = col = new Terrain.Column();
-        t.column(x, z, col);
+        Shared[] shared = SHARED;
+        if (shared == null) {
+            t.column(x, z, col);
+        } else {
+            int s2 = (int) ((mix(key) >>> 24) & (shared.length - 1));
+            Shared e = shared[s2];
+            if (e != null && e.key == key && e.owner == t) {
+                col.copyFrom(e.col);
+            } else {
+                t.column(x, z, col);
+                shared[s2] = new Shared(key, t, Terrain.Column.snapshot(col));
+            }
+        }
         c.keys[slot] = key;
         c.owners[slot] = t;
         return col;
+    }
+
+    // Общий кэш столбцов для всех потоков, второй уровень за кэшем потока (из tcw 0.8.2).
+    // Один и тот же столбец нужен на нескольких шагах генерации чанка (шум, поверхность, биомы, фичи),
+    // шаги идут в разных потоках и в разное время, и без общего кэша большая часть расчетов повторная.
+    // Размер в столбцах: -Dtcw.sharedColumns=N, 0 выключает.
+    private static final Shared[] SHARED = sharedSize() == 0 ? null : new Shared[sharedSize()];
+
+    private static int sharedSize() {
+        int n = Integer.getInteger("tcw.sharedColumns", 1 << 17);
+        return n <= 0 ? 0 : Integer.highestOneBit(Math.max(1024, n));
+    }
+
+    // Запись общего кэша. Столбец после записи больше не меняется, поля final: другой поток
+    // без блокировок видит либо старую запись, либо новую целиком
+    private static final class Shared {
+        final long key;
+        final Terrain owner;
+        final Terrain.Column col;
+
+        Shared(long key, Terrain owner, Terrain.Column col) {
+            this.key = key;
+            this.owner = owner;
+            this.col = col;
+        }
     }
 
     private static long mix(long h) {
