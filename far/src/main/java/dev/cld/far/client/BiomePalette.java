@@ -40,6 +40,8 @@ final class BiomePalette implements TileMesh.Palette {
             pillars = tcw("pillar_forest"), cherryPillars = tcw("cherry_pillar_forest"), bambooPillars = tcw("bamboo_pillar_forest"),
             canyon = tcw("canyon"), greenCanyon = tcw("green_canyon"),
             river = mc("river"), frozenRiver = mc("frozen_river"), beach = mc("beach"), snowyBeach = mc("snowy_beach");
+    // биомы моря и озёр по номеру из Terrain.WATER_BIOMES (tcw 0.11.4)
+    private static final List<ResourceKey<Biome>> WATER = java.util.Arrays.stream(Terrain.WATER_BIOMES).map(BiomePalette::mc).toList();
 
     private BiomePalette(Climate.ParameterList<ResourceKey<Biome>> params, Registry<Biome> biomes) {
         this.params = params;
@@ -187,6 +189,9 @@ final class BiomePalette implements TileMesh.Palette {
             boolean cold = c.temp < -0.45;
             return sh == Terrain.SHORE_RIVER ? (cold ? frozenRiver : river) : (cold ? snowyBeach : beach);
         }
+        // море, заливы и озёра одним биомом по климату, как в tcw 0.11.4
+        int wb = Terrain.waterBiome(c);
+        if (wb >= 0) return WATER.get(wb);
         // вода в каньонах и между столбами ванильная, как в tcw
         boolean sea = c.waterKind != Terrain.WATER_NONE;
         if (lh.kind == dev.cld.tcw.gen.Lands.PILLAR && !sea) return lh.var == 7 ? cherryPillars : lh.var == 8 ? bambooPillars : pillars;
