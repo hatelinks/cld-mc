@@ -2,14 +2,14 @@
  "key": "submarine",
  "id": "",
  "title": "Под водой и на волнах",
- "subtitle": "Create Submarine и High Seas",
+ "subtitle": "Подводные лодки и морские суда",
  "group": "Небо и техника",
  "icon": "create_submarine:submarine_propeller",
  "order": 10.7,
  "quests": [
   {
    "k": "intro",
-   "title": "&bПод водой и на волнах",
+   "title": "Под водой и на волнах",
    "sub": "Корабли, которые плавают и ныряют",
    "desc": [
     "&6Create Submarine&r: балластные цистерны набирают воду и корабль погружается, гребной винт и водомёт двигают его, кислород подаётся диффузором, сонар показывает дно.",
@@ -33,10 +33,9 @@
     }
    ],
    "deps": [
-    "sim_physics/intro"
-   ],
-   "shape": "square",
-   "size": 2.0
+    "sim_physics/intro",
+    "create_fluids/finale"
+   ]
   },
   {
    "k": "ballast_tank",
@@ -59,7 +58,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
@@ -87,7 +95,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -120,11 +133,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "sky"
     }
    ],
    "deps": [
@@ -154,7 +172,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -165,9 +188,7 @@
     "submarine/intro",
     "create_andesite/propeller",
     "3311659D6E2742B8"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "copper_pressurizer",
@@ -190,7 +211,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
@@ -218,7 +248,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -227,8 +262,8 @@
    ],
    "deps": [
     "submarine/water_thruster",
-    "49A87F51BFFBB1C4",
-    "sim_physics/spring"
+    "sim_physics/spring",
+    "49A87F51BFFBB1C4"
    ]
   },
   {
@@ -252,14 +287,22 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
     "submarine/water_thruster",
-    "create_andesite/propeller",
-    "49A87F51BFFBB1C4",
-    "01732AB44FE34758"
+    "01732AB44FE34758",
+    "49A87F51BFFBB1C4"
    ]
   },
   {
@@ -283,7 +326,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -292,11 +340,8 @@
    ],
    "deps": [
     "submarine/water_thruster",
-    "63B86FA0C25B7639",
     "create_logistics/transmitter"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "floater",
@@ -320,11 +365,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "sky"
     }
    ],
    "deps": [
@@ -352,7 +402,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -385,13 +440,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
     }
    ],
    "deps": [
     "submarine/sonar",
-    "49A87F51BFFBB1C4",
-    "024258E95184EEE4"
+    "49A87F51BFFBB1C4"
    ]
   },
   {
@@ -415,7 +469,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
     }
    ],
    "deps": [
@@ -445,11 +499,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
-    "submarine/intro"
+    "submarine/intro",
+    "3351EFE6BEA86D5B"
    ]
   },
   {
@@ -473,7 +537,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -482,9 +551,7 @@
    ],
    "deps": [
     "submarine/white_sail"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "anchor",
@@ -505,7 +572,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
@@ -533,7 +609,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -566,7 +647,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
     }
    ],
    "deps": [
@@ -594,7 +675,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
     }
    ],
    "deps": [
@@ -623,24 +704,27 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 200
+     "amount": 300
     },
     {
      "type": "choice",
      "table": "choice_tech"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 16
     }
    ],
    "deps": [
     "submarine/oxygene_diffuser",
-    "submarine/sonar",
     "submarine/floater",
     "submarine/anchor",
     "submarine/boat_engine"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
- "color": "&9"
+ "color": "&9",
+ "no_bg": true
 }

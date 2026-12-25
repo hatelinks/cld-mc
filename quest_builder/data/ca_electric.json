@@ -2,14 +2,14 @@
  "key": "ca_electric",
  "id": "69D2DBDDA8D2E182",
  "title": "Искра и проводник",
- "subtitle": "Create Crafts & Additions — электричество, провода и биотопливо",
+ "subtitle": "Электричество: генераторы, провода и аккумуляторы",
  "group": "Эра механизмов",
  "icon": "createaddition:electric_motor",
  "order": 8.2,
  "quests": [
   {
    "id": "056E1AE2F7C173F8",
-   "title": "&bПервая искра",
+   "title": "Первая искра",
    "sub": "Электричество на службе у механики",
    "desc": [
     "Аддон добавляет электричество к Create: энергию FE можно вырабатывать, хранить и превращать обратно во вращение.",
@@ -31,9 +31,9 @@
      "amount": 10
     }
    ],
-   "deps": [],
-   "shape": "square",
-   "size": 2.0
+   "deps": [
+    "create_brass/finale"
+   ]
   },
   {
    "id": "7752651586C834E0",
@@ -56,7 +56,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -84,7 +93,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -112,7 +121,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
@@ -145,7 +154,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -153,11 +167,8 @@
     }
    ],
    "deps": [
-    "4D1D7873774CA66B",
-    "722FF84B978AB3C4"
-   ],
-   "shape": "gear",
-   "size": 1.5
+    "4D1D7873774CA66B"
+   ]
   },
   {
    "id": "237EF72C6EFAA2E9",
@@ -180,12 +191,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "createaddition:copper_wire",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -213,11 +233,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -245,7 +270,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
@@ -278,7 +303,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -306,7 +331,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -314,7 +344,8 @@
     }
    ],
    "deps": [
-    "29A262F3CE867D3F"
+    "29A262F3CE867D3F",
+    "27D0961A37A6E0CB"
    ]
   },
   {
@@ -338,11 +369,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "0854B95D555C7849"
+    "0854B95D555C7849",
+    "237EF72C6EFAA2E9"
    ]
   },
   {
@@ -366,12 +407,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "createaddition:copper_wire",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -399,7 +449,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -428,17 +478,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:copper_sheet",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
     "342B831505C1A155",
-    "4D1D7873774CA66B"
+    "687BB901F267E6D0"
    ]
   },
   {
@@ -462,7 +521,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -471,7 +535,8 @@
    ],
    "deps": [
     "342B831505C1A155",
-    "4D1D7873774CA66B"
+    "687BB901F267E6D0",
+    "56669D55CF268D4E"
    ]
   },
   {
@@ -495,7 +560,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
@@ -528,14 +593,22 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "0854B95D555C7849"
-   ],
-   "shape": "gear",
-   "size": 1.5
+    "0854B95D555C7849",
+    "3F44D95CD60CC10A"
+   ]
   },
   {
    "id": "664B2C4D188313D0",
@@ -558,7 +631,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -586,7 +659,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -618,19 +696,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "createaddition:copper_wire",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
     "56669D55CF268D4E"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "id": "3E56005255731224",
@@ -653,7 +738,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -681,7 +766,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -709,7 +794,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -737,7 +822,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     },
     {
      "type": "item",
@@ -770,16 +855,22 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
      "type": "item",
      "id": "createaddition:copper_wire",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
-    "5DB4DDC1B68290C6"
+    "5DB4DDC1B68290C6",
+    "726EE956CAD7B225"
    ]
   },
   {
@@ -803,11 +894,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -835,7 +931,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     }
    ],
    "deps": [
@@ -863,7 +959,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
      "type": "item",
@@ -896,7 +992,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     }
    ],
    "deps": [
@@ -925,7 +1021,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -953,7 +1049,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -982,7 +1078,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
@@ -1015,7 +1111,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -1043,7 +1139,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -1077,7 +1173,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -1086,7 +1187,7 @@
    ],
    "deps": [
     "056E1AE2F7C173F8",
-    "024258E95184EEE4"
+    "29A262F3CE867D3F"
    ]
   },
   {
@@ -1118,7 +1219,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -1151,7 +1261,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -1191,12 +1301,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:copper_sheet",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -1225,7 +1344,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -1261,7 +1385,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -1291,7 +1424,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     }
    ],
    "deps": [
@@ -1335,7 +1468,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -1364,7 +1497,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 200
+     "amount": 250
     },
     {
      "type": "item",
@@ -1379,6 +1512,11 @@
     {
      "type": "choice",
      "table": "choice_tech"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 12
     }
    ],
    "deps": [
@@ -1387,10 +1525,9 @@
     "7931CD974EAA82EE",
     "ca_electric/spools"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
- "color": "&e"
+ "color": "&e",
+ "no_bg": true
 }

@@ -2,19 +2,20 @@
  "key": "market",
  "id": "",
  "title": "Рынок и лавки",
- "subtitle": "Stock Market, Trading Floor, Tradeworks",
+ "subtitle": "Торговля с жителями и игроками, изумруды в деле",
  "group": "Хозяйство и путешествия",
  "icon": "stockmarket:market_terminal",
  "order": 16,
  "quests": [
   {
    "k": "intro",
-   "title": "&bРынок и лавки",
+   "title": "Рынок и лавки",
    "sub": "Торговля на машинах Create",
    "desc": [
     "&6Stock Market&r: биржевой терминал, где цены на товары меняются по спросу и предложению.",
     "&6Trading Floor&r: торговое депо, в которое ставится житель, и механика Create торгует с ним сама.",
-    "&6Tradeworks&r: стеллажи и скатерти для витрин, чтобы игроки могли покупать товары друг у друга."
+    "&6Tradeworks&r: стеллажи и скатерти для витрин, чтобы игроки могли покупать товары друг у друга.",
+    "&6Изумруды:&r это валюта колонии. Налог War 'n Taxes выдаётся изумрудами, их же дают квесты книги (чем глубже квест, тем больше), а тратятся они на торговлю с жителями, рынок и лавки."
    ],
    "x": 0,
    "y": 0,
@@ -32,9 +33,9 @@
      "amount": 10
     }
    ],
-   "deps": [],
-   "shape": "square",
-   "size": 2.0
+   "deps": [
+    "mc_found/finale"
+   ]
   },
   {
    "k": "trading_depot",
@@ -58,11 +59,22 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
-    "market/intro"
+    "market/intro",
+    "0688E350360B6779",
+    "49A87F51BFFBB1C4"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -89,7 +101,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -98,9 +115,9 @@
    ],
    "deps": [
     "market/intro",
+    "4D1D7873774CA66B",
     "63B86FA0C25B7639",
-    "create_misc/glass",
-    "4D1D7873774CA66B"
+    "create_misc/glass"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -126,11 +143,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "colony"
     }
    ],
    "deps": [
@@ -160,7 +182,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -193,7 +220,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
     }
    ],
    "deps": [
@@ -223,7 +250,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
     }
    ],
    "deps": [
@@ -251,31 +278,25 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 200
+     "amount": 250
     },
     {
      "type": "choice",
      "table": "choice_home"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 12
     }
    ],
    "deps": [
     "market/trading_depot",
-    "market/market_terminal",
     "market/market_remote"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
  "color": "&e",
- "deco": [
-  [
-   "stockmarket:textures/item/market_remote.png",
-   -2.6,
-   0,
-   1.8,
-   1.8
-  ]
- ]
+ "no_bg": true
 }

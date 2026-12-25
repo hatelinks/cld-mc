@@ -2,7 +2,7 @@
  "key": "vanilla_progress",
  "id": "0352D29FFBD29A21",
  "title": "Путь выжившего",
- "subtitle": "Стандартное прохождение Minecraft по достижениям",
+ "subtitle": "Обычный Minecraft от первого дерева до дракона Края",
  "group": "",
  "icon": "minecraft:grass_block",
  "order": 0,
@@ -29,7 +29,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": []
@@ -54,7 +59,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -81,11 +91,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     },
     {
-     "type": "random",
-     "table": "ingots"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -112,19 +123,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     },
     {
      "type": "item",
      "id": "minecraft:bread",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "ingots"
     }
    ],
    "deps": [
     "4BD21DA830FF08BA"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "id": "5E3E38D8D407304B",
@@ -152,6 +170,11 @@
      "type": "item",
      "id": "minecraft:bread",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -181,8 +204,9 @@
      "amount": 15
     },
     {
-     "type": "random",
-     "table": "xp"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -212,8 +236,9 @@
      "amount": 15
     },
     {
-     "type": "random",
-     "table": "ingots"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -240,12 +265,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     },
     {
      "type": "item",
      "id": "minecraft:iron_ingot",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "ingots"
     }
    ],
    "deps": [
@@ -273,13 +307,16 @@
     {
      "type": "xp",
      "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
     "5CCD05F7CE371A22"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "id": "495DC7E802186D7C",
@@ -307,6 +344,15 @@
      "type": "item",
      "id": "minecraft:iron_ingot",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "ingots"
     }
    ],
    "deps": [
@@ -334,11 +380,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
     },
     {
-     "type": "random",
-     "table": "ingots"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -365,12 +412,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
     },
     {
      "type": "item",
      "id": "minecraft:torch",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "ingots"
     }
    ],
    "deps": [
@@ -398,6 +454,11 @@
     {
      "type": "xp",
      "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -425,6 +486,11 @@
     {
      "type": "xp",
      "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -455,7 +521,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     }
    ],
    "deps": [
@@ -515,19 +581,22 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     },
     {
      "type": "item",
      "id": "minecraft:torch",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
     "3F7D9D88D7A8EC84"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "id": "3A7686CE769A8AE7",
@@ -549,11 +618,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "ingots"
     }
    ],
    "deps": [
@@ -580,11 +654,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     },
     {
-     "type": "random",
-     "table": "ingots"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -611,11 +686,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     },
     {
      "type": "item",
      "id": "minecraft:diamond",
+     "count": 1
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
      "count": 1
     }
    ],
@@ -643,7 +723,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -812,19 +897,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     },
     {
      "type": "item",
      "id": "minecraft:cooked_beef",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "ingots"
     }
    ],
    "deps": [
     "3F7D9D88D7A8EC84"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "id": "38BB3B7717185D39",
@@ -846,20 +938,23 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
      "type": "item",
      "id": "minecraft:bread",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
     "78E38D0087E1CEE2",
     "5E3E38D8D407304B"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "id": "4302069B6EAB8877",
@@ -881,11 +976,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     },
     {
-     "type": "random",
-     "table": "ingots"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -912,7 +1008,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -940,6 +1041,11 @@
     {
      "type": "xp",
      "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -1029,7 +1135,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
     }
    ],
    "deps": [
@@ -1116,7 +1222,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     }
    ],
    "deps": [
@@ -1171,19 +1277,22 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     },
     {
      "type": "item",
      "id": "minecraft:bread",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
     "495DC7E802186D7C"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "id": "2AD0CD9868BF9EA7",
@@ -1205,12 +1314,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
     },
     {
      "type": "item",
      "id": "minecraft:cooked_beef",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "ingots"
     }
    ],
    "deps": [
@@ -1237,11 +1355,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
     },
     {
-     "type": "random",
-     "table": "xp"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1268,7 +1387,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -1300,11 +1424,15 @@
     {
      "type": "xp",
      "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
-    "008C054E2BD5B91A",
-    "1D6383F46F1A2000"
+    "008C054E2BD5B91A"
    ]
   },
   {
@@ -1359,12 +1487,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
     },
     {
      "type": "item",
      "id": "minecraft:iron_ingot",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "ingots"
     }
    ],
    "deps": [
@@ -1391,7 +1528,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     }
    ],
    "deps": [
@@ -1445,7 +1582,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     },
     {
      "type": "item",
@@ -1509,7 +1646,6 @@
     }
    ],
    "deps": [
-    "1C31D1400CFC7C69",
     "029016AD3B188D79"
    ]
   },
@@ -1534,11 +1670,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
     },
     {
-     "type": "random",
-     "table": "ingots"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1571,13 +1708,20 @@
      "type": "item",
      "id": "minecraft:bread",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "ingots"
     }
    ],
    "deps": [
     "2F25FFB8F67B7823"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "id": "2B89BC6DB7745208",
@@ -1599,7 +1743,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1627,6 +1776,11 @@
     {
      "type": "xp",
      "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -1663,6 +1817,15 @@
      "type": "item",
      "id": "minecraft:torch",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "ingots"
     }
    ],
    "deps": [
@@ -1748,7 +1911,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
     }
    ],
    "deps": [
@@ -1775,7 +1938,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
     }
    ],
    "deps": [
@@ -1803,7 +1966,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 200
+     "amount": 250
     },
     {
      "type": "item",
@@ -1818,6 +1981,11 @@
     {
      "type": "choice",
      "table": "choice_home"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 12
     }
    ],
    "deps": [
@@ -1826,19 +1994,9 @@
     "1550F4511D952623",
     "294C263339C2A04A"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
  "color": "&f",
- "deco": [
-  [
-   "minecraft:textures/item/diamond_pickaxe.png",
-   -2.6,
-   0,
-   1.8,
-   1.8
-  ]
- ]
+ "no_bg": true
 }

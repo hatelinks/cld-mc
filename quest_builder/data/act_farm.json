@@ -2,14 +2,14 @@
  "key": "act_farm",
  "id": "",
  "title": "Щедрая земля",
- "subtitle": "Фермерство и кухня: достижения",
+ "subtitle": "Достижения фермера и повара",
  "group": "Хозяйство и путешествия",
  "icon": "minecraft:golden_hoe",
  "order": 21,
  "quests": [
   {
    "k": "intro",
-   "title": "&bЩедрая земля",
+   "title": "Щедрая земля",
    "sub": "Работа на земле и у плиты",
    "desc": [
     "Квесты на достижения Farmer's Delight, Veggies Delight и обычные хозяйственные дела."
@@ -30,9 +30,7 @@
      "amount": 10
     }
    ],
-   "deps": [],
-   "shape": "square",
-   "size": 2.0
+   "deps": []
   },
   {
    "k": "adv_main_get_fd_seed",
@@ -55,6 +53,11 @@
     {
      "type": "xp",
      "amount": 20
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -84,8 +87,9 @@
      "amount": 20
     },
     {
-     "type": "random",
-     "table": "food"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -118,6 +122,11 @@
      "type": "item",
      "id": "minecraft:bone_meal",
      "count": 32
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -147,15 +156,18 @@
      "amount": 20
     },
     {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
      "type": "random",
-     "table": "xp"
+     "table": "food"
     }
    ],
    "deps": [
     "act_farm/intro"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "adv_main_plant_rice",
@@ -180,8 +192,9 @@
      "amount": 20
     },
     {
-     "type": "random",
-     "table": "food"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -209,6 +222,11 @@
     {
      "type": "xp",
      "amount": 20
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -241,6 +259,11 @@
      "type": "item",
      "id": "farmersdelight:rich_soil",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -270,15 +293,18 @@
      "amount": 20
     },
     {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
      "type": "random",
      "table": "food"
     }
    ],
    "deps": [
     "act_farm/adv_main_harvest_straw"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "adv_main_harvest_ropelogged_tomato",
@@ -301,6 +327,11 @@
     {
      "type": "xp",
      "amount": 20
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -330,8 +361,9 @@
      "amount": 20
     },
     {
-     "type": "random",
-     "table": "food"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -364,6 +396,11 @@
      "type": "item",
      "id": "minecraft:wheat_seeds",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -393,15 +430,18 @@
      "amount": 20
     },
     {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
      "type": "random",
-     "table": "xp"
+     "table": "food"
     }
    ],
    "deps": [
     "act_farm/adv_main_get_mushroom_colony"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "adv_main_eat_nourishing_food",
@@ -426,8 +466,9 @@
      "amount": 20
     },
     {
-     "type": "random",
-     "table": "food"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -455,6 +496,11 @@
     {
      "type": "xp",
      "amount": 20
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -487,13 +533,16 @@
      "type": "item",
      "id": "minecraft:bone_meal",
      "count": 32
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
     "act_farm/adv_main_use_skillet"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "adv_main_hit_raider_with_rotten_tomato",
@@ -545,6 +594,11 @@
      "amount": 60
     },
     {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
      "type": "random",
      "table": "food"
     }
@@ -573,7 +627,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
     }
    ],
    "deps": [
@@ -601,6 +655,11 @@
     {
      "type": "xp",
      "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -627,7 +686,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -636,9 +700,7 @@
    ],
    "deps": [
     "act_farm/adv_main_get_ham"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "adv_main_r_fruit_veggie",
@@ -660,12 +722,17 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
     },
     {
      "type": "item",
      "id": "farmersdelight:rich_soil",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -692,11 +759,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "food"
     }
    ],
    "deps": [
@@ -723,11 +795,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
     },
     {
-     "type": "random",
-     "table": "food"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -754,14 +827,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
     "act_farm/adv_main_r_first_veggie"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "adv_main_vd_sweet_potato_master",
@@ -783,12 +863,17 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
     },
     {
      "type": "item",
      "id": "minecraft:wheat_seeds",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -815,7 +900,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -846,7 +936,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -873,7 +968,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -910,6 +1010,11 @@
      "type": "item",
      "id": "minecraft:bone_meal",
      "count": 32
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -950,8 +1055,13 @@
      "amount": 50
     },
     {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
      "type": "random",
-     "table": "xp"
+     "table": "food"
     }
    ],
    "deps": [
@@ -989,6 +1099,11 @@
     {
      "type": "choice",
      "table": "choice_home"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 8
     }
    ],
    "deps": [
@@ -997,19 +1112,9 @@
     "act_farm/adv_main_vd_sweet_potato_master",
     "act_farm/adv_main_vd_turnip_master"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
  "color": "&2",
- "deco": [
-  [
-   "minecraft:textures/item/wheat.png",
-   -2.6,
-   0,
-   1.8,
-   1.8
-  ]
- ]
+ "no_bg": true
 }

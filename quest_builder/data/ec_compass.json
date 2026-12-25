@@ -2,14 +2,14 @@
  "key": "ec_compass",
  "id": "6AC332C63E55C978",
  "title": "Путеводная стрелка",
- "subtitle": "Explorer's Compass — поиск структур по всему миру",
+ "subtitle": "Компасы, которые находят постройки и биомы",
  "group": "Хозяйство и путешествия",
  "icon": "explorerscompass:explorerscompass",
  "order": 15,
  "quests": [
   {
    "k": "welcome",
-   "title": "&bДобро пожаловать: Путеводная стрелка",
+   "title": "Добро пожаловать: Путеводная стрелка",
    "sub": "Explorer's Compass — поиск структур по всему миру",
    "x": 0,
    "y": 0,
@@ -30,9 +30,7 @@
      "amount": 10
     }
    ],
-   "deps": [],
-   "shape": "square",
-   "size": 2.0
+   "deps": []
   },
   {
    "id": "520494043376DA40",
@@ -56,11 +54,22 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "explore"
     }
    ],
    "deps": [
-    "ec_compass/welcome"
+    "ec_compass/welcome",
+    "49A87F51BFFBB1C4",
+    "661D00C466179724"
    ]
   },
   {
@@ -84,7 +93,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -115,18 +129,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "explore"
     }
    ],
    "deps": [
     "3C5338891F0D45A1"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "id": "6D813B2627681816",
@@ -148,12 +165,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "minecraft:compass",
      "count": 1
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "explore"
     }
    ],
    "deps": [
@@ -180,7 +206,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -207,7 +233,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -234,12 +260,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "minecraft:bread",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "explore"
     }
    ],
    "deps": [
@@ -266,7 +301,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
@@ -298,7 +333,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -325,7 +360,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -358,7 +393,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -393,15 +433,22 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "explore"
     }
    ],
    "deps": [
     "520494043376DA40"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "waystone",
@@ -435,7 +482,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -443,7 +495,7 @@
     }
    ],
    "deps": [
-    "ec_compass/warp_dust"
+    "ec_compass/warp_stone"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -470,12 +522,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "minecraft:ender_pearl",
      "count": 1
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "explore"
     }
    ],
    "deps": [
@@ -505,7 +566,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "explore"
     }
    ],
    "deps": [
@@ -539,7 +609,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -572,11 +647,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "explore"
     }
    ],
    "deps": [
@@ -610,7 +690,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -657,7 +737,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -705,7 +785,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -733,7 +813,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 200
+     "amount": 250
     },
     {
      "type": "item",
@@ -743,27 +823,21 @@
     {
      "type": "choice",
      "table": "choice_home"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 12
     }
    ],
    "deps": [
     "6D813B2627681816",
     "27FF642AA6A54ABE",
-    "ec_compass/waystone",
-    "ec_compass/warp_stone"
+    "ec_compass/waystone"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
  "color": "&2",
- "deco": [
-  [
-   "minecraft:textures/item/compass_00.png",
-   -2.6,
-   0,
-   1.8,
-   1.8
-  ]
- ]
+ "no_bg": true
 }

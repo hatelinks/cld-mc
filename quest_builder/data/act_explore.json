@@ -2,14 +2,14 @@
  "key": "act_explore",
  "id": "",
  "title": "Дальние горизонты",
- "subtitle": "Исследование мира: биомы, руины, города",
+ "subtitle": "Биомы, руины и города этого мира",
  "group": "Хозяйство и путешествия",
  "icon": "minecraft:filled_map",
  "order": 19,
  "quests": [
   {
    "k": "intro",
-   "title": "&bДальние горизонты",
+   "title": "Дальние горизонты",
    "sub": "Мир большой — посмотрите его",
    "desc": [
     "Здесь квесты на путешествия. Задачи засчитываются сами, когда вы входите в биом или постройку.",
@@ -31,9 +31,7 @@
      "amount": 10
     }
    ],
-   "deps": [],
-   "shape": "square",
-   "size": 2.0
+   "deps": []
   },
   {
    "k": "biomes_0",
@@ -73,6 +71,11 @@
     {
      "type": "xp",
      "amount": 30
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -129,8 +132,9 @@
      "amount": 30
     },
     {
-     "type": "random",
-     "table": "explore"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -185,6 +189,11 @@
      "type": "item",
      "id": "minecraft:cooked_beef",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -241,8 +250,13 @@
      "amount": 30
     },
     {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
      "type": "random",
-     "table": "xp"
+     "table": "explore"
     }
    ],
    "deps": [
@@ -294,8 +308,9 @@
      "amount": 30
     },
     {
-     "type": "random",
-     "table": "explore"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -345,6 +360,15 @@
     {
      "type": "xp",
      "amount": 30
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
     }
    ],
    "deps": [
@@ -378,13 +402,16 @@
      "type": "item",
      "id": "minecraft:golden_carrot",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
     "act_explore/intro"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "idas_castle",
@@ -409,6 +436,11 @@
     {
      "type": "xp",
      "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -442,6 +474,11 @@
     {
      "type": "xp",
      "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -473,8 +510,9 @@
      "amount": 40
     },
     {
-     "type": "random",
-     "table": "explore"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -509,6 +547,11 @@
      "type": "item",
      "id": "minecraft:ender_pearl",
      "count": 2
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -540,8 +583,13 @@
      "amount": 40
     },
     {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
      "type": "random",
-     "table": "xp"
+     "table": "explore"
     }
    ],
    "deps": [
@@ -573,8 +621,9 @@
      "amount": 40
     },
     {
-     "type": "random",
-     "table": "explore"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -604,6 +653,11 @@
     {
      "type": "xp",
      "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -638,6 +692,11 @@
      "type": "item",
      "id": "minecraft:cooked_beef",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1015,15 +1074,18 @@
      "amount": 20
     },
     {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
      "type": "random",
      "table": "explore"
     }
    ],
    "deps": [
     "act_explore/intro"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "rs_city_nether",
@@ -1047,6 +1109,11 @@
     {
      "type": "xp",
      "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1077,8 +1144,9 @@
      "amount": 40
     },
     {
-     "type": "random",
-     "table": "explore"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1112,6 +1180,11 @@
      "type": "item",
      "id": "minecraft:golden_carrot",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1142,8 +1215,13 @@
      "amount": 40
     },
     {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
      "type": "random",
-     "table": "xp"
+     "table": "explore"
     }
    ],
    "deps": [
@@ -1174,8 +1252,9 @@
      "amount": 40
     },
     {
-     "type": "random",
-     "table": "explore"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1343,13 +1422,16 @@
     {
      "type": "xp",
      "amount": 20
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
     "act_explore/intro"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "csa_windmill",
@@ -1375,6 +1457,11 @@
      "type": "item",
      "id": "minecraft:ender_pearl",
      "count": 2
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1400,6 +1487,11 @@
     {
      "type": "xp",
      "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -1429,6 +1521,11 @@
     {
      "type": "xp",
      "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1456,8 +1553,9 @@
      "amount": 40
     },
     {
-     "type": "random",
-     "table": "explore"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1488,6 +1586,11 @@
      "type": "item",
      "id": "minecraft:cooked_beef",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1515,8 +1618,13 @@
      "amount": 40
     },
     {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
      "type": "random",
-     "table": "xp"
+     "table": "explore"
     }
    ],
    "deps": [
@@ -1813,8 +1921,9 @@
      "amount": 60
     },
     {
-     "type": "random",
-     "table": "explore"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1841,7 +1950,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     }
    ],
    "deps": [
@@ -1871,13 +1980,16 @@
     {
      "type": "xp",
      "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
     "act_explore/intro"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "iv_tavern_village",
@@ -1907,6 +2019,11 @@
      "type": "item",
      "id": "minecraft:golden_carrot",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1936,6 +2053,11 @@
     {
      "type": "xp",
      "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -2201,6 +2323,11 @@
     {
      "type": "xp",
      "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -2243,6 +2370,11 @@
     {
      "type": "choice",
      "table": "choice_home"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 8
     }
    ],
    "deps": [
@@ -2251,19 +2383,9 @@
     "act_explore/idas_castle",
     "act_explore/idas_haunted_manor"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
  "color": "&2",
- "deco": [
-  [
-   "minecraft:textures/item/filled_map.png",
-   -2.6,
-   0,
-   1.8,
-   1.8
-  ]
- ]
+ "no_bg": true
 }

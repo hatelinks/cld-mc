@@ -2,14 +2,14 @@
  "key": "create_brass",
  "id": "348C996FBFCCB172",
  "title": "Эпоха латуни",
- "subtitle": "Латунный рассвет. Автоматика, точные механизмы и чертежи",
- "group": "Эра механизмов",
+ "subtitle": "Шаг 3. Латунь, механизмы точности, умные блоки и чертежи",
+ "group": "Основной путь",
  "icon": "create:brass_casing",
- "order": 2,
+ "order": 3,
  "quests": [
   {
    "k": "welcome",
-   "title": "&bДобро пожаловать: Эпоха латуни",
+   "title": "Добро пожаловать: Эпоха латуни",
    "sub": "Латунный рассвет. Автоматика, точные механизмы и чертежи",
    "x": 0,
    "y": 0,
@@ -35,9 +35,7 @@
     "61F3DD348420C73D",
     "726EE956CAD7B225",
     "293E9B8D6EA8FD5D"
-   ],
-   "shape": "square",
-   "size": 2.0
+   ]
   },
   {
    "id": "33627C656E58AF04",
@@ -61,14 +59,17 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
     "create_brass/welcome"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "id": "0C03B415D50A44C3",
@@ -91,7 +92,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -100,9 +106,7 @@
    ],
    "deps": [
     "33627C656E58AF04"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "id": "27D0961A37A6E0CB",
@@ -125,15 +129,15 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
-     "type": "random",
-     "table": "xp"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
-    "722FF84B978AB3C4",
     "create_brass/welcome"
    ]
   },
@@ -158,16 +162,24 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
      "type": "item",
      "id": "create:brass_ingot",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "722FF84B978AB3C4",
     "create_brass/welcome"
    ]
   },
@@ -192,20 +204,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:brass_ingot",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "0C03B415D50A44C3",
-    "25385F994C28D4F2"
-   ],
-   "shape": "gear",
-   "size": 1.5
+    "0C03B415D50A44C3"
+   ]
   },
   {
    "id": "6B1C78F7E8D37C21",
@@ -228,11 +246,10 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     }
    ],
    "deps": [
-    "0E718320D3288F39",
     "create_brass/welcome"
    ]
   },
@@ -258,7 +275,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -287,16 +304,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:electron_tube",
      "count": 2
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "0C03B415D50A44C3"
+    "0C03B415D50A44C3",
+    "create_brass/polished_rose_quartz"
    ]
   },
   {
@@ -321,7 +348,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -331,9 +363,7 @@
    "deps": [
     "661D00C466179724",
     "0C03B415D50A44C3"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "id": "590DB3C6FF1EAEE7",
@@ -356,7 +386,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -385,7 +424,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -394,7 +438,8 @@
    ],
    "deps": [
     "590DB3C6FF1EAEE7",
-    "4D1D7873774CA66B"
+    "4D1D7873774CA66B",
+    "49A87F51BFFBB1C4"
    ]
   },
   {
@@ -419,12 +464,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:precision_mechanism",
      "count": 1
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -453,16 +507,27 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:electron_tube",
      "count": 2
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "63B86FA0C25B7639"
+    "63B86FA0C25B7639",
+    "4D1D7873774CA66B",
+    "49A87F51BFFBB1C4"
    ]
   },
   {
@@ -486,12 +551,22 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
     "4D1D7873774CA66B",
-    "4AC419F72F9DBEA4"
+    "4AC419F72F9DBEA4",
+    "49A87F51BFFBB1C4"
    ]
   },
   {
@@ -515,7 +590,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -524,7 +604,8 @@
    ],
    "deps": [
     "4D1D7873774CA66B",
-    "5AC545B93EDFAC44"
+    "5AC545B93EDFAC44",
+    "49A87F51BFFBB1C4"
    ]
   },
   {
@@ -548,17 +629,27 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:brass_ingot",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
     "4D1D7873774CA66B",
-    "5E476C1ED8B02443"
+    "5E476C1ED8B02443",
+    "49A87F51BFFBB1C4"
    ]
   },
   {
@@ -583,11 +674,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -615,7 +711,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -644,12 +740,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:zinc_ingot",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -677,16 +782,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:electron_tube",
      "count": 2
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "4D1D7873774CA66B"
+    "4D1D7873774CA66B",
+    "49A87F51BFFBB1C4"
    ]
   },
   {
@@ -710,7 +825,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -718,8 +838,6 @@
     }
    ],
    "deps": [
-    "25385F994C28D4F2",
-    "56239D98E7831D04",
     "create_brass/welcome"
    ]
   },
@@ -744,7 +862,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -772,7 +899,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -804,17 +936,28 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:precision_mechanism",
      "count": 1
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
     "5D8CF4488B5C2679",
-    "63B86FA0C25B7639"
+    "63B86FA0C25B7639",
+    "4D1D7873774CA66B",
+    "49A87F51BFFBB1C4"
    ]
   },
   {
@@ -838,12 +981,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:brass_ingot",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -871,11 +1023,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "1CE9B60F0C48C2D6"
+    "1CE9B60F0C48C2D6",
+    "49A87F51BFFBB1C4"
    ]
   },
   {
@@ -899,7 +1061,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -932,12 +1099,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:brass_ingot",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -965,11 +1141,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -997,12 +1178,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:electron_tube",
      "count": 2
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -1031,7 +1221,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -1065,7 +1260,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -1095,7 +1299,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -1127,7 +1336,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -1156,7 +1365,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -1185,20 +1394,27 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:zinc_ingot",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
     "33627C656E58AF04"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "crafter_slot_cover",
@@ -1223,7 +1439,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -1254,7 +1479,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -1289,16 +1519,20 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "create_brass/crafting_blueprint",
-    "25385F994C28D4F2"
+    "create_brass/crafting_blueprint"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -1334,12 +1568,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:brass_ingot",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -1374,7 +1617,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -1408,12 +1656,20 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "create_brass/crafting_blueprint",
-    "024258E95184EEE4"
+    "create_brass/crafting_blueprint"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -1438,7 +1694,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 200
+     "amount": 250
     },
     {
      "type": "item",
@@ -1453,6 +1709,11 @@
     {
      "type": "choice",
      "table": "choice_tech"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 12
     }
    ],
    "deps": [
@@ -1461,19 +1722,9 @@
     "34905A16E2C24FB0",
     "687BB901F267E6D0"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
  "color": "&e",
- "deco": [
-  [
-   "create:textures/item/brass_ingot.png",
-   -2.6,
-   0,
-   1.8,
-   1.8
-  ]
- ]
+ "no_bg": true
 }

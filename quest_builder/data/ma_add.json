@@ -2,14 +2,14 @@
  "key": "ma_add",
  "id": "",
  "title": "За гранью супремия",
- "subtitle": "Mystical Agradditions — шестой уровень и особые семена",
+ "subtitle": "Шестая ступень и особые семена",
  "group": "Мистическое земледелие",
  "icon": "mysticalagradditions:insanium_essence",
  "order": 10.5,
  "quests": [
   {
    "k": "intro",
-   "title": "&bЗа гранью супремия",
+   "title": "За гранью супремия",
    "sub": "Инсаний и особые основы",
    "desc": [
     "Mystical Agradditions добавляет шестую ступень — &5инсаний&r, особые основания для семян звезды Незера и яйца дракона, а также яблоки, уголь и паксели."
@@ -31,10 +31,9 @@
     }
    ],
    "deps": [
-    "ma_gear/supremium_mat"
-   ],
-   "shape": "square",
-   "size": 2.0
+    "ma_gear/supremium_mat",
+    "ma_altars/finale"
+   ]
   },
   {
    "k": "insanium_essence",
@@ -59,15 +58,22 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
     "ma_add/intro"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "insanium_mat",
@@ -96,7 +102,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -129,12 +140,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
     },
     {
      "type": "item",
      "id": "mysticalagriculture:supremium_essence",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
@@ -171,7 +191,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
     }
    ],
    "deps": [
@@ -209,11 +229,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "mystic"
     }
    ],
    "deps": [
@@ -253,7 +278,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -261,8 +291,7 @@
     }
    ],
    "deps": [
-    "ma_add/intro",
-    "549472105094A59C"
+    "ma_add/intro"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -298,7 +327,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
@@ -329,12 +367,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
     },
     {
      "type": "item",
      "id": "mysticalagriculture:imperium_essence",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
@@ -364,7 +411,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -397,7 +449,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
@@ -425,7 +486,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -464,7 +530,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
     }
    ],
    "deps": [
@@ -492,7 +558,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 200
+     "amount": 300
     },
     {
      "type": "item",
@@ -502,6 +568,11 @@
     {
      "type": "choice",
      "table": "choice_mystic"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 16
     }
    ],
    "deps": [
@@ -510,10 +581,9 @@
     "ma_add/nether_star_shard",
     "ma_add/nether_star_crux"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
- "color": "&d"
+ "color": "&d",
+ "no_bg": true
 }

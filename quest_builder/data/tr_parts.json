@@ -2,14 +2,14 @@
  "key": "tr_parts",
  "id": "",
  "title": "Вагоны и вокзалы",
- "subtitle": "Train Parts, Railways Navigator, Bells & Whistles",
+ "subtitle": "Вагоны, вокзалы и навигация поездов",
  "group": "Эра механизмов",
  "icon": "bellsandwhistles:headlight",
  "order": 6.2,
  "quests": [
   {
    "k": "intro",
-   "title": "&bВагоны и вокзалы",
+   "title": "Вагоны и вокзалы",
    "sub": "Поезд должен быть красивым",
    "desc": [
     "Три мода для поездов Create: &6Train Parts&r (ступени, трапы, сдвижные окна, шлагбаум), &6Bells & Whistles&r (прожекторы, путеочистители, поручни, двери метро, платформы) и &6Create Railways Navigator&r (навигатор маршрутов и табло на станциях).",
@@ -32,10 +32,8 @@
     }
    ],
    "deps": [
-    "3B6917DA1CFEF16E"
-   ],
-   "shape": "square",
-   "size": 2.0
+    "create_trains/finale"
+   ]
   },
   {
    "k": "train_step_andesite",
@@ -60,7 +58,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -90,7 +97,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -123,16 +135,20 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "tr_parts/intro",
-    "25385F994C28D4F2"
+    "tr_parts/intro"
    ]
   },
   {
@@ -157,7 +173,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -165,9 +186,7 @@
     }
    ],
    "deps": [
-    "tr_parts/intro",
-    "49A87F51BFFBB1C4",
-    "024258E95184EEE4"
+    "tr_parts/intro"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -192,14 +211,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
     "tr_parts/intro"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "andesite_pilot",
@@ -222,7 +248,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -230,8 +261,7 @@
     }
    ],
    "deps": [
-    "tr_parts/headlight",
-    "7BF2AA99A5A1C7CD"
+    "tr_parts/headlight"
    ]
   },
   {
@@ -255,12 +285,20 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "tr_parts/headlight",
-    "7BF2AA99A5A1C7CD"
+    "tr_parts/headlight"
    ]
   },
   {
@@ -284,7 +322,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -292,8 +335,7 @@
     }
    ],
    "deps": [
-    "tr_parts/headlight",
-    "7BF2AA99A5A1C7CD"
+    "tr_parts/headlight"
    ]
   },
   {
@@ -318,16 +360,20 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "tr_parts/headlight",
-    "024258E95184EEE4"
+    "tr_parts/headlight"
    ]
   },
   {
@@ -351,7 +397,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -360,9 +411,7 @@
    ],
    "deps": [
     "tr_parts/metro_casing"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "sliding_metro_door",
@@ -385,7 +434,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -414,7 +472,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -447,14 +510,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
     }
    ],
    "deps": [
     "tr_parts/metro_window",
-    "63B86FA0C25B7639",
-    "27D0961A37A6E0CB",
-    "024258E95184EEE4"
+    "27D0961A37A6E0CB"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -482,12 +543,11 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
     }
    ],
    "deps": [
-    "tr_parts/metro_window",
-    "7BF2AA99A5A1C7CD"
+    "tr_parts/metro_window"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -515,13 +575,11 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 60
     }
    ],
    "deps": [
-    "tr_parts/station_platform",
-    "63B86FA0C25B7639",
-    "024258E95184EEE4"
+    "tr_parts/station_platform"
    ]
   },
   {
@@ -545,11 +603,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 200
+     "amount": 300
     },
     {
      "type": "choice",
      "table": "choice_tech"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 16
     }
    ],
    "deps": [
@@ -558,10 +621,9 @@
     "tr_parts/navigator",
     "tr_parts/advanced_display"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
- "color": "&6"
+ "color": "&6",
+ "no_bg": true
 }
