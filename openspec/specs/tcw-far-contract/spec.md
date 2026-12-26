@@ -24,13 +24,18 @@ cld_far SHALL брать из tcw только пакет `dev.cld.tcw.gen` (Ter
 - **THEN** `check_deps.py` выдаёт ошибку `far-needs-tcw`
 
 ### Requirement: Копии логики tcw в cld_far
-Три места в cld_far повторяют tcw и SHALL меняться вместе с оригиналом:
+Четыре места в cld_far повторяют tcw и SHALL меняться вместе с оригиналом:
 - `far/gen/Pillars` повторяет `Terrain.pillars` (центр, радиус, высота из хеша ячейки);
 - `far/client/BiomePalette` повторяет выбор биома `TcwBiomeSource.pick` у поверхности;
+- `far/gen/RockLook` и `ColumnTile.rocks` повторяют `RockFeature` и `Palette` (скала по перепаду к соседям, стиль столбца по весам, порода по слою в 4 блока, осыпи);
 - `SeedPayload` передаёт все поля `Options` (при новом поле растёт версия канала в `FarMod.onPayloads`).
 
 #### Scenario: Поменяли столбы в tcw
 - **WHEN** `check_deps.py --base origin/main` видит изменение строк с `pillars` в `Terrain.java` без изменения `Pillars.java`
+- **THEN** печатается предупреждение
+
+#### Scenario: Поменяли скалы в tcw
+- **WHEN** изменён `RockFeature.java` или `Palette.java` без `RockLook.java`
 - **THEN** печатается предупреждение
 
 #### Scenario: Поменяли биомы или настройки

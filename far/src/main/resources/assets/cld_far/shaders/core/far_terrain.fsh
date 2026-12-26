@@ -5,6 +5,7 @@ in vec3 relPos;
 in float worldY;
 
 uniform sampler2D Mask;
+uniform sampler2D Rock;
 uniform vec4 ColorModulator;
 uniform float FogStart;
 uniform float FogEnd;
@@ -92,7 +93,20 @@ void main() {
     vec3 c = vertexColor.rgb;
     float alpha = vertexColor.a;
     // слои мезы на крутых склонах гладкой сетки: сила в альфе вершины (TileMesh.BAND_ALPHA = 60)
-    if (abs(Pass - 2.0) > 0.5) {
+    if (abs(Pass - 2.0) > 0.5 && Cell > 0.5) {
+        // пост-режимы: в альфе бока скалы код породы (RockLook.code: стиль гор и сдвиг слоёв), а цвет вершины это
+        // яркость грани. Порода по слою в 4 блока берётся из таблицы, как её ставит генератор
+        int code = int((1.0 - alpha) * 255.0 + 0.5);
+        if (code > 0) {
+            code -= 1;
+            float yb = floor(worldY - 0.001);
+            // вдали слой тоньше пикселя: высота округляется до столбца, иначе склон рябит
+            if (Cell > 4.5) yb = floor(yb / Cell) * Cell;
+            int band = int(floor((yb + float(code % 13 - 6)) / 4.0)) + 64;
+            c *= texelFetch(Rock, ivec2(clamp(band, 0, 255), min(code / 13, 7)), 0).rgb;
+        }
+        alpha = 1.0;
+    } else if (abs(Pass - 2.0) > 0.5) {
         float bw = clamp((1.0 - alpha) * 255.0 / 60.0, 0.0, 1.0);
         if (bw > 0.01) {
             // яркость вершины (отмывка) переносится на слой

@@ -63,6 +63,9 @@ public class FarPreview {
         render(meshes, cx, cy, cz, yaw, dist, clip, new File(a[9]));
     }
 
+    // таблица пород для пост-режимов (RockLook.table): бока скал красятся по высоте, как в шейдере
+    static int[] ROCK;
+
     static void render(TileMesh[] meshes, double cx, double cy, double cz, double yaw, double dist, double clip, File out) throws Exception {
         int W = 1600, H = 900;
         double focal = H / 2.0 / Math.tan(Math.toRadians(35)), pitch = Math.toRadians(8);
@@ -76,7 +79,7 @@ public class FarPreview {
             for (int x = 0; x < W; x++) img[y * W + x] = sky;
         }
         double sy = Math.sin(yaw), cyw = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch);
-        double[][] v = new double[4][4];
+        double[][] v = new double[4][5];
         int[] vc = new int[4];
         for (TileMesh m : meshes) {
             for (int q = 0; q < m.quads; q++) {
@@ -91,6 +94,7 @@ public class FarPreview {
                     v[k][0] = W / 2.0 + rx / fz * focal; v[k][1] = H / 2.0 - ry / fz * focal; v[k][2] = fz;
                     v[k][3] = Math.sqrt(wx * wx + wz * wz);
                     vc[k] = m.argb[id];
+                    v[k][4] = m.pos[id * 3 + 1];
                 }
                 if (cut) continue;
                 tri(img, zb, W, H, v[0], v[1], v[2], vc[0], vc[1], vc[2], dist, clip, fog);
@@ -127,6 +131,13 @@ public class FarPreview {
                 double r = ch(ca, 16) * p0 + ch(cb, 16) * p1 + ch(cc, 16) * p2;
                 double g = ch(ca, 8) * p0 + ch(cb, 8) * p1 + ch(cc, 8) * p2;
                 double bl = ch(ca, 0) * p0 + ch(cb, 0) * p1 + ch(cc, 0) * p2;
+                int code = 255 - (ca >>> 24);
+                if (ROCK != null && code > 0 && code <= 104) {
+                    int wy = (int) Math.floor(p0 * a[4] + p1 * b[4] + p2 * c[4] - 1e-4);
+                    int band = Math.max(0, Math.min(255, dev.cld.far.gen.RockLook.band(wy, dev.cld.far.gen.RockLook.codeWob(code)) + dev.cld.far.gen.RockLook.SHIFT));
+                    int rc = ROCK[dev.cld.far.gen.RockLook.codeStyle(code) * 256 + band];
+                    r = r * ch(rc, 16) / 255; g = g * ch(rc, 8) / 255; bl = bl * ch(rc, 0) / 255;
+                }
                 img[id] = rgb(r + (ch(fog, 16) - r) * f, g + (ch(fog, 8) - g) * f, bl + (ch(fog, 0) - bl) * f);
             }
     }
