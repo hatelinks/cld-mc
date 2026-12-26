@@ -11,7 +11,8 @@
     "BeardifierMixin",
     "NoiseChunkContextMixin",
     "StructureBoxMixin",
-    "DryPieceMixin"
+    "DryPieceMixin",
+    "ReliefMixin"
   ],
   "injectors": {
     "defaultRequire": 1

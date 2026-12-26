@@ -15,6 +15,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.block.state.BlockState;
@@ -37,7 +38,7 @@ import org.slf4j.Logger;
 // Земля вокруг наземных структур. Считается в шуме рельефа, как ванильная подсыпка (Beardifier),
 // поэтому на холме и в кратере потом сами появляются трава, земля и растения.
 // Под частью структуры холм: сплошная земля под полом и склон, расходящийся вниз (по нему можно залезть).
-// Вокруг части, ушедшей в землю, кратер: земля выше пола срезается в пределах crater_margin блоков от стен.
+// Вокруг части, ушедшей в землю, кратер: земля выше пола срезается склоном от стен до рельефа (не меньше crater_margin).
 public final class Terra {
     private Terra() {}
 
@@ -50,6 +51,8 @@ public final class Terra {
     static int maxBury = 24;
     static Set<String> ignored = Set.of();
     static List<String> dryTemplates = List.of("minecolonies:ships/");
+    static boolean reliefCheck = true;
+    static int maxRelief = 24;
 
     // сила, с которой холм и кратер перебивают рельеф
     private static final double FORCE = 64.0;
@@ -65,6 +68,8 @@ public final class Terra {
         p.setProperty("max_bury", "24");
         p.setProperty("terrain_ignored", "");
         p.setProperty("dry_templates", "minecolonies:ships/");
+        p.setProperty("relief_check", "true");
+        p.setProperty("max_relief", "24");
     }
 
     static void configure(Properties p) {
@@ -81,11 +86,13 @@ public final class Terra {
         List<String> dry = new ArrayList<>();
         for (String s : p.getProperty("dry_templates").split(",")) if (!s.isBlank()) dry.add(s.trim());
         dryTemplates = List.copyOf(dry);
+        reliefCheck = Boolean.parseBoolean(p.getProperty("relief_check").trim());
+        maxRelief = Math.max(4, Integer.parseInt(p.getProperty("max_relief").trim()));
     }
 
     // как далеко от части структуры может меняться земля
     public static int reach() {
-        return (int) Math.ceil(Math.max(hillDepth * hillSlope + 3, craterMargin + 3));
+        return (int) Math.ceil(Math.max(hillDepth * hillSlope + 3, Math.max(craterMargin, maxRelief / craterSlope + 2) + 3));
     }
 
     // наземная структура любого мода, которую можно подравнивать; нарочно закопанные (bury, encapsulate)
@@ -115,7 +122,8 @@ public final class Terra {
 
     // одна часть структуры: прямоугольник, высота пола, до какой глубины холм и до какой высоты срезать
     // crater = false: только холм снизу (части не из пазлов, у них пол по нижней грани рамки и может быть подвал)
-    public record Part(int minX, int maxX, int minZ, int maxZ, int floor, int yLo, int yHi, boolean crater) {
+    // craterR: докуда от стен срезается земля выше пола (стенка кратера идёт склоном до самого рельефа)
+    public record Part(int minX, int maxX, int minZ, int maxZ, int floor, int yLo, int yHi, boolean crater, double craterR) {
         boolean near(ChunkPos c, int r) {
             return maxX >= c.getMinBlockX() - r && minX <= c.getMaxBlockX() + r
                     && maxZ >= c.getMinBlockZ() - r && minZ <= c.getMaxBlockZ() + r;
@@ -204,7 +212,7 @@ public final class Terra {
             int minG = Integer.MAX_VALUE, maxG = Integer.MIN_VALUE;
             boolean wet = false, voidBelow = false;
             for (int i = 0; i < pts.length; i++) {
-                int[] g = ground(c, pts[i][0], pts[i][1]);
+                int[] g = ground(c.gen, c.random, c.height, pts[i][0], pts[i][1]);
                 if (i == 0 && g[1] >= 2) wet = true;
                 if (g[0] <= c.height.getMinBuildHeight()) voidBelow = true;
                 minG = Math.min(minG, g[0]);
@@ -218,8 +226,10 @@ public final class Terra {
             if (floor - maxG > maxFloat || minG - b.maxY() > maxBury) continue;
             if (onOtherPiece(piece, b, pieces, minG) || cellar(piece, b, pieces, minG)) continue;
             int hill = Math.max(3, Math.min(hillDepth, floor - minG + 3));
-            int top = jigsaw ? Math.max(maxG, floor) + (int) Math.ceil(craterMargin * craterSlope) + 6 : floor;
-            out.add(new Part(b.minX(), b.maxX(), b.minZ(), b.maxZ(), floor, floor - hill, top, jigsaw));
+            // кратер шире, чем глубже часть в склоне: стенка поднимается склоном до рельефа, а не обрывом в crater_margin
+            double craterR = Math.min(reach() - 2, Math.max(craterMargin, (maxG - floor) / craterSlope + 4));
+            int top = jigsaw ? Math.max(maxG, floor) + (int) Math.ceil(craterR * craterSlope) + 6 : floor;
+            out.add(new Part(b.minX(), b.maxX(), b.minZ(), b.maxZ(), floor, floor - hill, top, jigsaw, craterR));
             if (DEBUG) LOG.info("TERRA part {} ground {}..{} wet {}", out.get(out.size() - 1), minG, maxG, wet);
         }
         return out.toArray(NONE);
@@ -235,13 +245,16 @@ public final class Terra {
     }
 
     // часть, которая ставится целиком: жёсткая часть пазла или любая часть не из пазлов (дорожки по рельефу не считаем)
-    private static boolean solid(StructurePiece p) {
+    // совсем мелкие части (метки жителей и животных в деревнях, 1 блок) не в счёт
+    static boolean solid(StructurePiece p) {
+        BoundingBox b = p.getBoundingBox();
+        if (b.getXSpan() < 2 || b.getZSpan() < 2) return false;
         if (p instanceof PoolElementStructurePiece pe) return pe.getElement().getProjection() == StructureTemplatePool.Projection.RIGID;
         return true;
     }
 
     // стоит на другой части той же структуры, которая выше земли: опора уже есть
-    private static boolean onOtherPiece(StructurePiece self, BoundingBox b, List<StructurePiece> pieces, int ground) {
+    static boolean onOtherPiece(StructurePiece self, BoundingBox b, List<StructurePiece> pieces, int ground) {
         for (StructurePiece o : pieces) {
             if (o == self || !solid(o)) continue;
             BoundingBox ob = o.getBoundingBox();
@@ -251,7 +264,7 @@ public final class Terra {
     }
 
     // подвал: целиком под землёй, а над ним другая часть структуры
-    private static boolean cellar(StructurePiece self, BoundingBox b, List<StructurePiece> pieces, int ground) {
+    static boolean cellar(StructurePiece self, BoundingBox b, List<StructurePiece> pieces, int ground) {
         if (b.maxY() >= ground - 1) return false;
         for (StructurePiece o : pieces) {
             if (o == self || !solid(o)) continue;
@@ -262,16 +275,16 @@ public final class Terra {
     }
 
     // {первый свободный блок над твёрдой землёй, глубина воды над ней} по шуму генератора
-    private static int[] ground(Ctx c, int x, int z) {
-        NoiseColumn col = c.gen.getBaseColumn(x, z, c.height, c.random);
+    static int[] ground(ChunkGenerator gen, RandomState random, LevelHeightAccessor height, int x, int z) {
+        NoiseColumn col = gen.getBaseColumn(x, z, height, random);
         int water = 0;
-        for (int y = c.height.getMaxBuildHeight() - 1; y >= c.height.getMinBuildHeight(); y--) {
+        for (int y = height.getMaxBuildHeight() - 1; y >= height.getMinBuildHeight(); y--) {
             BlockState s = col.getBlock(y);
             if (s.isAir()) continue;
             if (s.blocksMotion()) return new int[] {y + 1, water};
             if (!s.getFluidState().isEmpty()) water++;
         }
-        return new int[] {c.height.getMinBuildHeight(), water};
+        return new int[] {height.getMinBuildHeight(), water};
     }
 
     // плотность от холмов и кратеров в точке: +FORCE земля, -FORCE воздух, 0 без изменений
@@ -293,7 +306,7 @@ public final class Terra {
                 // склон: на каждый блок вниз шире на hill_slope, верхнее кольцо в блок шириной
                 double rad = Math.max(0.5, (p.floor - y - 1) * hillSlope + 1.0 + jit);
                 if (d <= rad) return FORCE;
-            } else if (p.crater && d <= craterMargin + jit) {
+            } else if (p.crater && d <= p.craterR + jit) {
                 // у стен ровная площадка в 2 блока, дальше стенка кратера поднимается
                 double rim = Math.max(0.0, d - 2.0) * craterSlope;
                 if (y >= p.floor + rim) air = true;
