@@ -60,7 +60,7 @@ public final class Net {
     }
 
     // поселение для карты: вид и нация номерами, центр, радиус земли, названия
-    public record MapSite(int id, int type, int nation, int x, int z, int radius, String name, String kingdom) {
+    public record MapSite(int id, int type, int nation, int x, int z, int radius, String name, String kingdom, int[] outline) {
         public static final StreamCodec<RegistryFriendlyByteBuf, MapSite> CODEC = StreamCodec.of((b, m) -> {
             b.writeVarInt(m.id);
             b.writeByte(m.type);
@@ -70,7 +70,8 @@ public final class Net {
             b.writeVarInt(m.radius);
             b.writeUtf(m.name);
             b.writeUtf(m.kingdom);
-        }, b -> new MapSite(b.readVarInt(), b.readByte(), b.readByte(), b.readInt(), b.readInt(), b.readVarInt(), b.readUtf(), b.readUtf()));
+            b.writeVarIntArray(m.outline);
+        }, b -> new MapSite(b.readVarInt(), b.readByte(), b.readByte(), b.readInt(), b.readInt(), b.readVarInt(), b.readUtf(), b.readUtf(), b.readVarIntArray(256)));
     }
 
     // всё, что клиент рисует на карте JourneyMap
@@ -107,7 +108,8 @@ public final class Net {
             for (Site s : realm.sites) {
                 if (marks == Cfg.Marks.DISCOVERED && !s.discovered) continue;
                 var k = realm.kingdomOf(s);
-                out.add(new MapSite(s.id, s.type.ordinal(), k.nation.ordinal(), s.x, s.z, s.land(), s.name, k.name));
+                int[] outline = dev.cld.kingdoms.city.CityBuilder.outline(s.id);
+                out.add(new MapSite(s.id, s.type.ordinal(), k.nation.ordinal(), s.x, s.z, s.land(), s.name, k.name, outline == null ? new int[0] : outline));
             }
         }
         return new MapSites(Cfg.MAP_BORDERS.get(), out);

@@ -81,7 +81,13 @@ public final class CityBuilder {
         if (k == null) return null;
         Packs.Index idx = Packs.get(k.pack, level.registryAccess());
         if (idx == null) return null;
-        plan = new CityPlan(site, k, idx);
+        if (site.shape < 0) {
+            // начатые до 0.4.0 поселения остаются круглыми, новые получают форму по месту
+            if (site.stamp > 0 || site.state == Site.BUILT || site.colonyId >= 0) site.shape = Shape.LEGACY;
+            else site.shape = Shape.pick(k.nation, site.type, site.seed, site.port > 0, hill(level, site));
+            realm.setDirty();
+        }
+        plan = new CityPlan(site, k, idx, site.shape == Shape.TERRAIN ? terrainRadii(level, site) : null);
         PLANS.put(site.id, plan);
         STAMPS.put(site.id, new Stamp(level, plan));
         if (site.land != plan.land) {
@@ -97,6 +103,57 @@ public final class CityBuilder {
     }
 
     public static Stamp stamp(int siteId) { return STAMPS.get(siteId); }
+
+    // раскладку надо посчитать заново (сменили форму)
+    public static void forget(int siteId) {
+        PLANS.remove(siteId);
+        STAMPS.remove(siteId);
+        WORK.remove(siteId);
+    }
+
+    // контур земли для карты или null, если раскладка в этом запуске ещё не считалась
+    public static int[] outline(int siteId) {
+        CityPlan plan = PLANS.get(siteId);
+        return plan == null ? null : plan.outline();
+    }
+
+    private static int core(Site s) {
+        return (int) Math.round(s.radius * s.type.core * Cfg.SCALE.get());
+    }
+
+    // центр заметно выше окрестностей: место для цитадели
+    private static boolean hill(ServerLevel level, Site s) {
+        int r = core(s);
+        int h0 = dev.cld.kingdoms.world.Heights.base(level, s.x, s.z);
+        int sum = 0;
+        for (int i = 0; i < 8; i++) {
+            double a = i * Math.PI / 4;
+            sum += dev.cld.kingdoms.world.Heights.base(level, s.x + (int) (Math.cos(a) * r), s.z + (int) (Math.sin(a) * r));
+        }
+        return h0 - sum / 8 >= 5;
+    }
+
+    // контур по рельефу: в каждом из 16 направлений стена идёт там, где земля ближе всего к высоте центра и нет воды
+    private static double[] terrainRadii(ServerLevel level, Site s) {
+        int r = core(s), sea = level.getSeaLevel();
+        int h0 = dev.cld.kingdoms.world.Heights.base(level, s.x, s.z);
+        double[] out = new double[16];
+        double[] tries = {1.0, 0.9, 1.1, 0.8, 1.2};
+        for (int i = 0; i < 16; i++) {
+            double a = (i + 0.5) * Math.PI / 8;
+            int best = Integer.MAX_VALUE;
+            out[i] = 1;
+            for (double t : tries) {
+                int h = dev.cld.kingdoms.world.Heights.base(level, s.x + (int) (Math.cos(a) * r * t), s.z + (int) (Math.sin(a) * r * t));
+                int cost = Math.abs(h - h0) + (h < sea ? 100 : 0);
+                if (cost < best) {
+                    best = cost;
+                    out[i] = t;
+                }
+            }
+        }
+        return out;
+    }
 
     private static List<ChunkPos> chunks(CityPlan plan) {
         Site s = plan.site;

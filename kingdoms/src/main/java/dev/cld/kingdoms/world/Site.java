@@ -16,6 +16,8 @@ public final class Site {
     public int radius;
     // земля поселения: застройка с небольшим запасом. 0, пока раскладка не посчитана
     public int land;
+    // форма поселения (city/Shape), -1 пока не выбрана
+    public int shape = -1;
     public long seed;
     public String name = "";
     // город, которому подчинена деревня или замок, -1 у столицы и городов
@@ -59,6 +61,7 @@ public final class Site {
         t.putInt("z", z);
         t.putInt("radius", radius);
         t.putInt("land", land);
+        t.putInt("shape", shape + 1);
         t.putLong("seed", seed);
         t.putString("name", name);
         t.putInt("parent", parent);
@@ -92,6 +95,7 @@ public final class Site {
         s.z = t.getInt("z");
         s.radius = t.getInt("radius");
         s.land = t.getInt("land");
+        s.shape = t.getInt("shape") - 1;
         s.seed = t.getLong("seed");
         s.name = t.getString("name");
         s.parent = t.getInt("parent");

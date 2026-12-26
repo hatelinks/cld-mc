@@ -10,6 +10,9 @@ public final class Grade {
     private static final int STEP = 8;
     private final int n, half;
     private final float[] h;
+    // площадь ровная: на склоне из фонтана вытекала вода
+    private final int plaza;
+    private final double plazaY;
 
     public Grade(ServerLevel level, CityPlan plan) {
         int reach = plan.extent + 24;
@@ -46,10 +49,21 @@ public final class Grade {
             b = t;
         }
         this.h = a;
+        this.plaza = plan.plaza;
+        this.plazaY = Math.round(raw(0, 0));
     }
 
     // высота верхнего блока земли в местных координатах
     public double at(int lx, int lz) {
+        double v = raw(lx, lz);
+        int d = Math.max(Math.abs(lx), Math.abs(lz)) - plaza - 2;
+        if (d <= 0) return plazaY;
+        // за краем площади плавно возвращаемся к общему профилю
+        if (d < 12) return plazaY + (v - plazaY) * d / 12.0;
+        return v;
+    }
+
+    private double raw(int lx, int lz) {
         double fx = (double) lx / STEP + half, fz = (double) lz / STEP + half;
         int i = (int) Math.floor(fx), j = (int) Math.floor(fz);
         i = Math.max(0, Math.min(n - 2, i));

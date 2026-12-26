@@ -73,7 +73,7 @@ public final class JmPlugin implements IClientPlugin {
                 if (map.borders() && type != SiteType.RUIN) {
                     ShapeProperties shape = new ShapeProperties().setStrokeColor(color).setStrokeWidth(2f).setStrokeOpacity(0.9f)
                             .setFillColor(color).setFillOpacity(0.07f);
-                    PolygonOverlay border = new PolygonOverlay(KingdomsMod.NS, Level.OVERWORLD, shape, circle(s.x(), s.z(), s.radius()));
+                    PolygonOverlay border = new PolygonOverlay(KingdomsMod.NS, Level.OVERWORLD, shape, s.outline().length >= 6 ? contour(s.outline()) : circle(s.x(), s.z(), s.radius()));
                     border.setOverlayGroupName(group).setTitle(title);
                     api.show(border);
                 }
@@ -92,6 +92,13 @@ public final class JmPlugin implements IClientPlugin {
         } catch (Exception e) {
             KingdomsMod.LOG.warn("map marks failed", e);
         }
+    }
+
+    // контур по форме города: пары x, z с сервера, порядок как у круга ниже
+    private static MapPolygon contour(int[] xz) {
+        List<BlockPos> pts = new ArrayList<>(xz.length / 2);
+        for (int i = xz.length / 2 - 1; i >= 0; i--) pts.add(new BlockPos(xz[i * 2], 64, xz[i * 2 + 1]));
+        return new MapPolygon(pts);
     }
 
     // круг по границе земли, точки против часовой стрелки на карте

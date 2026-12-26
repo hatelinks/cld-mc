@@ -51,6 +51,11 @@ public final class Commands {
                         .then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(Commands::debug)))
                 .then(literal("light").requires(s -> s.hasPermission(2))
                         .then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(Commands::light)))
+                // форма ещё не начатого поселения: /kingdoms shape <форма> <поселение>
+                .then(literal("shape").requires(s -> s.hasPermission(2))
+                        .then(argument("shape", StringArgumentType.word())
+                                .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.Arrays.copyOf(dev.cld.kingdoms.city.Shape.KEYS, 12), b))
+                                .then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(Commands::shape))))
                 .then(literal("status").requires(s -> s.hasPermission(2)).executes(Commands::status))
                 // поставить поселение там, где стоит админ: вид, народ, и в какую державу (или new для новой)
                 .then(literal("place").requires(s -> s.hasPermission(2))
@@ -147,6 +152,7 @@ public final class Commands {
             src.sendSuccess(() -> cmd("/kingdoms build <название>", "help.build"), false);
             src.sendSuccess(() -> cmd("/kingdoms place <вид> [народ] [держава|new]", "help.place"), false);
             src.sendSuccess(() -> cmd("/kingdoms status", "help.status"), false);
+            src.sendSuccess(() -> cmd("/kingdoms shape ", "help.shape"), false);
             src.sendSuccess(() -> cmd("/kingdoms plan", "help.plan"), false);
         }
         return 1;
@@ -335,6 +341,25 @@ public final class Commands {
             if (++n >= 80) break;
         }
         return n;
+    }
+
+    private static int shape(CommandContext<CommandSourceStack> c) {
+        ServerLevel level = c.getSource().getServer().overworld();
+        Site s = site(c);
+        int kind = java.util.Arrays.asList(dev.cld.kingdoms.city.Shape.KEYS).indexOf(StringArgumentType.getString(c, "shape"));
+        if (s == null || kind < 0 || kind >= 12) {
+            c.getSource().sendFailure(tr("cmd.no_site"));
+            return 0;
+        }
+        if (s.stamp > 0 || s.state == Site.BUILT || s.colonyId >= 0) {
+            c.getSource().sendFailure(tr("cmd.shape_late", s.name));
+            return 0;
+        }
+        s.shape = kind;
+        Realm.get(level).setDirty();
+        dev.cld.kingdoms.city.CityBuilder.forget(s.id);
+        c.getSource().sendSuccess(() -> tr("cmd.shape", s.name, tr("shape." + dev.cld.kingdoms.city.Shape.KEYS[kind])), true);
+        return 1;
     }
 
     private static int light(CommandContext<CommandSourceStack> c) {

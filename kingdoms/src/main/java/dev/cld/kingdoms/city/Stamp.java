@@ -104,7 +104,7 @@ public final class Stamp {
 
     // до какой высоты ровнять столбец: внутри поселения по общему профилю, за краем плавный переход к природной земле
     private int target(int wx, int wz, int lx, int lz) {
-        double r = Math.hypot(lx, lz - plan.wcz);
+        double r = plan.rad(lx, lz);
         int in = clearRadius() + 3;
         if (r > in + 10) return NO_GRADE;
         int s = grade().y(lx, lz);
@@ -136,10 +136,11 @@ public final class Stamp {
         BlockState at = level.getBlockState(pos.set(wx, target, wz));
         if (g != target || !soil(at) || at.is(Blocks.SNOW_BLOCK) || at.is(Blocks.POWDER_SNOW) || !at.getFluidState().isEmpty()) {
             level.setBlock(pos.set(wx, target, wz), topSoil(), 2);
-            // в холодном биоме выровненная земля не остаётся зелёным пятном среди снега
-            if (level.getBiome(pos).value().coldEnoughToSnow(pos) && level.getBlockState(pos.set(wx, target + 1, wz)).isAir()) {
-                level.setBlock(pos, Blocks.SNOW.defaultBlockState(), 2);
-            }
+        }
+        // в холодном биоме выровненная земля не остаётся зелёным пятном среди снега
+        if (level.getBiome(pos.set(wx, target, wz)).value().coldEnoughToSnow(pos) && level.getBlockState(pos.set(wx, target + 1, wz)).isAir()
+                && Blocks.SNOW.defaultBlockState().canSurvive(level, pos)) {
+            level.setBlock(pos, Blocks.SNOW.defaultBlockState(), 2);
         }
         for (int y = target - 1; y >= target - 8; y--) {
             BlockState st = level.getBlockState(pos.set(wx, y, wz));
@@ -211,7 +212,7 @@ public final class Stamp {
     }
 
     private void ruinRoad(int wx, int wz, int lx, int lz, boolean plaza) {
-        if (Math.hypot(lx, lz - plan.wcz) > plan.wall + 8) return;
+        if (plan.rad(lx, lz) > plan.wall + 8) return;
         int y = ground(level, wx, wz);
         if (!level.getBlockState(pos.set(wx, y, wz)).getFluidState().isEmpty()) return;
         if (plaza && lx == 0 && lz == 0) well(wx, y, wz);
@@ -282,14 +283,14 @@ public final class Stamp {
         // внутри стен и между домами деревни лес сводим целиком: кроны не должны закрывать дома и улицы
         if (!ruin && kind != CityPlan.LOT) {
             // лес сводим и за стеной на десяток блоков, чтобы кроны не лежали на стене
-            if (Math.hypot(lx, lz - plan.wcz) <= clearRadius() + 9) fell(wx, wz);
+            if (plan.rad(lx, lz) <= clearRadius() + 9) fell(wx, wz);
             int t = target(wx, wz, lx, lz);
             if (t != NO_GRADE) shape(wx, wz, t);
         }
         switch (kind) {
             case CityPlan.ROAD, CityPlan.PLAZA -> { if (Cfg.ROADS.get()) road(wx, wz, lx, lz, kind == CityPlan.PLAZA); }
-            case CityPlan.WALL -> wall(wx, wz, lx, lz, WALL_H, plan.wall, plan.wcz);
-            case CityPlan.INNER_WALL -> wall(wx, wz, lx, lz, INNER_H, plan.inner, plan.icz);
+            case CityPlan.WALL -> wall(wx, wz, lx, lz, WALL_H, plan.wall, plan.wcz, plan.wallOff(lx, lz));
+            case CityPlan.INNER_WALL -> wall(wx, wz, lx, lz, INNER_H, plan.inner, plan.icz, plan.innerOff(lx, lz));
             case CityPlan.TOWER -> tower(wx, wz, lx, lz);
             case CityPlan.GATE -> gate(wx, wz, lx, lz, plan.gates, 6, GATE_H);
             case CityPlan.INNER_GATE -> gate(wx, wz, lx, lz, plan.innerGates, 5, INNER_H + 3);
@@ -391,11 +392,10 @@ public final class Stamp {
         }
     }
 
-    private void wall(int wx, int wz, int lx, int lz, int height, int radius, int cz) {
+    private void wall(int wx, int wz, int lx, int lz, int height, int radius, int cz, double off) {
         // верх стены идёт по сглаженному профилю, поэтому ступени редкие и ровные
         int base = wallBase(wx, wz);
         int top = base + height;
-        double r = Math.hypot(lx, lz - cz);
         if (ruin) {
             // у руин стена обвалилась: местами ниже, местами её нет
             int gap = hash(wx >> 2, wz >> 2, 10);
@@ -408,11 +408,11 @@ public final class Stamp {
         for (int y = g + 1; y <= top; y++) set(wx, y, wz, y <= base + 1 ? nation.base : brick(wx, y, wz));
         if (ruin) return;
         // зубцы по внешнему краю
-        if (r > radius + 0.6) {
+        if (off > 0.6) {
             double a = Math.atan2(lz - cz, lx);
             int step = (int) Math.floor(a * radius / 2.0);
             if ((step & 1) == 0) set(wx, top + 1, wz, nation.brick);
-        } else if (r >= radius - 0.6) {
+        } else if (off >= -0.6) {
             set(wx, top, wz, nation.cap);
         }
     }
@@ -539,7 +539,7 @@ public final class Stamp {
                 || (Math.floorMod(lz, 16) == 8 && (isRoad(lx - 1, lz) || isRoad(lx + 1, lz)));
         if (!spot) return;
         int reach = plan.wall > 0 ? plan.wall : plan.extent;
-        if (Math.hypot(lx, lz - plan.wcz) > reach + 40) return;
+        if (plan.rad(lx, lz) > reach + 40) return;
         int y = ground(level, wx, wz);
         if (!level.getBlockState(pos.set(wx, y, wz)).getFluidState().isEmpty()) return;
         clearAbove(level, wx, y + 1, wz, 12);

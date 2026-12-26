@@ -235,7 +235,19 @@ public final class Planner {
         s.parent = parent;
         s.name = Names.place(k.nation, s.seed);
         for (int tries = 0; tries < 40 && nameTaken(s.name); tries++) s.name = Names.place(k.nation, s.seed + tries + 1);
-        if (ports && (t == SiteType.CAPITAL || t == SiteType.CITY)) s.port = portSide(x, z, coreRadius(t));
+        if (ports && (t == SiteType.CAPITAL || t == SiteType.CITY)) {
+            s.port = portSide(x, z, coreRadius(t));
+            if (s.port == 0) {
+                // берег не дальше 150 блоков: двигаем город к воде, там он станет портом (ответ анкеты о формах)
+                int[] q = toShore(k, x, z, t);
+                if (q != null) {
+                    s.x = q[0];
+                    s.z = q[1];
+                    s.y = height(q[0], q[1]);
+                    s.port = q[2];
+                }
+            }
+        }
         sites.add(s);
         return s;
     }
@@ -248,6 +260,23 @@ public final class Planner {
     }
 
     // сторона, где сразу за стеной вода: 1 юг (+z), 2 запад (-x), 3 север (-z), 4 восток (+x)
+    private int[] toShore(Kingdom k, int x, int z, SiteType t) {
+        int core = coreRadius(t);
+        int[][] d = {{0, 1}, {-1, 0}, {0, -1}, {1, 0}};
+        for (int i = 0; i < 4; i++) {
+            for (int r = core + 72; r <= core + 12 + 150; r += 12) {
+                if (height(x + d[i][0] * r, z + d[i][1] * r) >= sea) continue;
+                int shift = r - core - 14;
+                int nx = x + d[i][0] * shift, nz = z + d[i][1] * shift;
+                if (!land(nx, nz) || relief(nx, nz, t) < 0 || !noOverlap(nx, nz, territory(t))) break;
+                if (!climateAround(k.nation, nx, nz, t, false)) break;
+                if (!foreignFar(k, nx, nz)) break;
+                return new int[]{nx, nz, i + 1};
+            }
+        }
+        return null;
+    }
+
     private int portSide(int x, int z, int core) {
         int[][] d = {{0, 1}, {-1, 0}, {0, -1}, {1, 0}};
         for (int i = 0; i < 4; i++) {

@@ -53,10 +53,16 @@ public final class CityPlan {
     // центр стены по z (у замка дворец стоит посередине стен, а площадь перед ним)
     public final int wcz;
     public final int inner, icz;
+    // контур внешней стены и внутренней (кольцо или прямоугольник цитадели)
+    public final Shape shape, innerShape;
+    // у цитадели вместо ворот проём в южной стене
+    private final boolean citadel;
     public final int plaza;
     public final int extent;
     // радиус земли: самая дальняя постройка, стена или поле и запас 16 блоков
     public final int land;
+    // то же в мерке формы: контур земли на карте повторяет форму города
+    public final double landGauge;
     public final int population;
     public final List<Lot> lots = new ArrayList<>();
     public final List<Field> fields = new ArrayList<>();
@@ -71,6 +77,11 @@ public final class CityPlan {
     private final Random rnd;
 
     public CityPlan(Site site, Kingdom kingdom, Packs.Index idx) {
+        this(site, kingdom, idx, null);
+    }
+
+    // radii: радиусы вершин для контура по рельефу или null
+    public CityPlan(Site site, Kingdom kingdom, Packs.Index idx, double[] radii) {
         this.site = site;
         this.kingdom = kingdom;
         this.rnd = new Random(site.seed);
@@ -99,44 +110,69 @@ public final class CityPlan {
             missing.add(hall);
         }
         this.wcz = t == SiteType.CASTLE ? -(plaza + 2 + palaceDepth / 2) : 0;
+        int kind = site.shape < 0 ? Shape.CIRCLE : site.shape;
+        this.shape = Shape.of(kind, site.seed, t, site.port, radii);
         int need = t == SiteType.CASTLE ? Math.max(core, palaceDepth / 2 + plaza + 22) : core;
+        boolean twoRings = walled && palace != null && t == SiteType.CAPITAL && (kind == Shape.LEGACY || kind == Shape.DOUBLE);
+        boolean box = walled && palace != null && (kind == Shape.CITADEL || (kind == Shape.DOUBLE && t == SiteType.CASTLE));
+        Shape in = Shape.of(Shape.CIRCLE, 0, t, 0, null);
+        int inR = 0, inZ = 0;
+        if (twoRings) {
+            // оба кольца стен и площадь с одним центром, дворец целиком внутри малого кольца
+            inR = Math.max((int) (need * 0.42), (int) Math.ceil(Math.hypot(plaza + 2 + palaceDepth, palace.w / 2.0)) + 8);
+        } else if (box) {
+            // цитадель: своя прямоугольная стена вокруг дворца, южная сторона идёт по краю площади
+            double south = -plaza - 0.5, north = palace.z0 - 5;
+            double a = palace.w / 2.0 + 5, b = (south - north) / 2;
+            inZ = (int) Math.round((south + north) / 2);
+            inR = (int) Math.ceil(Math.max(a, b));
+            in = Shape.box(a / inR, b / inR);
+            if (t == SiteType.CASTLE) need = Math.max(need, (int) Math.ceil(Math.hypot(a, b + Math.abs(inZ - wcz))) + 18);
+        }
+        this.inner = inR;
+        this.icz = inZ;
+        this.innerShape = in;
+        this.citadel = box;
         this.wall = walled ? need : 0;
         int reach = walled ? wall : core;
-        if (t == SiteType.CAPITAL && walled) {
-            // оба кольца стен и площадь с одним центром, дворец целиком внутри малого кольца
-            this.icz = 0;
-            this.inner = Math.max((int) (wall * 0.42), (int) Math.ceil(Math.hypot(plaza + 2 + palaceDepth, palace == null ? 0 : palace.w / 2.0)) + 8);
-        } else {
-            this.icz = 0;
-            this.inner = 0;
-        }
 
         if (walled) {
-            gates.add(new int[]{0, wcz + wall, 0});
-            if (t != SiteType.CASTLE) {
-                gates.add(new int[]{0, wcz - wall, 0});
-                int gx = (int) Math.round(Math.sqrt((double) wall * wall - (double) wcz * wcz));
-                gates.add(new int[]{gx, 0, 1});
-                gates.add(new int[]{-gx, 0, 1});
+            // ворота там, где главные улицы выходят к стене; со стороны воды ворот нет
+            double[] dirs = {Math.PI / 2, -Math.PI / 2, 0, Math.PI};
+            for (int i = 0; i < (t == SiteType.CASTLE ? 1 : 4); i++) {
+                if (shape.openDir(dirs[i])) continue;
+                double f = wall * shape.f(dirs[i]);
+                int gx = (int) Math.round(Math.cos(dirs[i]) * f), gz = wcz + (int) Math.round(Math.sin(dirs[i]) * f);
+                gates.add(new int[]{gx, gz, i < 2 ? 0 : 1});
             }
-            if (inner > 0) {
+            if (twoRings) {
                 innerGates.add(new int[]{0, icz + inner, 0});
                 innerGates.add(new int[]{0, icz - inner, 0});
-                int gx = (int) Math.round(Math.sqrt((double) inner * inner - (double) icz * icz));
-                innerGates.add(new int[]{gx, 0, 1});
-                innerGates.add(new int[]{-gx, 0, 1});
+                innerGates.add(new int[]{inner, 0, 1});
+                innerGates.add(new int[]{-inner, 0, 1});
             }
-            // башни по кругу примерно через 30 блоков, со сдвигом, чтобы ворота были между башнями
-            int n = Math.max(4, (int) Math.round(2 * Math.PI * wall / 30.0 / 4)) * 4;
+            // башни на углах, а на длинных и округлых участках примерно через 30 блоков
+            List<double[]> spots = new ArrayList<>();
+            for (double[] c : shape.corners) spots.add(new double[]{c[0] * wall, wcz + c[1] * wall});
+            for (double[] c : shape.horns()) spots.add(new double[]{c[0] * wall, wcz + c[1] * wall});
+            int n = Math.max(4, (int) Math.round(2 * Math.PI * wall * (1 + shape.max) / 2 / 30.0 / 4)) * 4;
             for (int i = 0; i < n; i++) {
                 double a = (i + 0.5) * 2 * Math.PI / n;
-                towers.add(new double[]{Math.cos(a) * wall, wcz + Math.sin(a) * wall});
+                if (shape.openDir(a)) continue;
+                double f = wall * shape.f(a);
+                spots.add(new double[]{Math.cos(a) * f, wcz + Math.sin(a) * f});
+            }
+            for (double[] s : spots) {
+                boolean ok = true;
+                for (int[] g : gates) if (Math.hypot(s[0] - g[0], s[1] - g[1]) < 11) ok = false;
+                for (double[] o : towers) if (Math.hypot(s[0] - o[0], s[1] - o[1]) < 14) ok = false;
+                if (ok) towers.add(s);
             }
         }
 
         // ряды участков вдоль улиц запад-восток, от центра наружу
         List<int[]> rows = new ArrayList<>();
-        int kMax = reach / S + 1, jMax = reach / C + 1;
+        int kMax = (int) (reach * shape.max) / S + 1, jMax = (int) (reach * shape.max) / C + 1;
         for (int k = -kMax; k <= kMax; k++) {
             for (int side = -1; side <= 1; side += 2) {
                 for (int j = -jMax; j < jMax; j++) {
@@ -227,7 +263,7 @@ public final class CityPlan {
         List<Lot> filled = new ArrayList<>(lots.subList(filledFrom, filledFrom + filledCount));
         lots.removeAll(filled);
         lots.addAll(filled);
-        int ext = reach + 40;
+        int ext = (int) (reach * shape.max) + 40;
         for (Lot l : lots) {
             ext = Math.max(ext, Math.max(Math.abs(l.x0), Math.abs(l.x0 + l.w)) + 4);
             ext = Math.max(ext, Math.max(Math.abs(l.z0), Math.abs(l.z0 + l.d)) + 4);
@@ -237,7 +273,11 @@ public final class CityPlan {
             ext = Math.max(ext, Math.max(Math.abs(f.z0), Math.abs(f.z0 + f.d)) + 2);
         }
         this.extent = Math.min(ext, site.radius - 2);
-        double far = reach + Math.abs(wcz) + 12;
+        double lg = reach + 12;
+        for (Lot l : lots) for (int i = 0; i < 4; i++) lg = Math.max(lg, shape.gauge((i & 1) == 0 ? l.x0 : l.x0 + l.w, ((i & 2) == 0 ? l.z0 : l.z0 + l.d) - wcz));
+        for (Field f : fields) for (int i = 0; i < 4; i++) lg = Math.max(lg, shape.gauge((i & 1) == 0 ? f.x0 : f.x0 + f.w, ((i & 2) == 0 ? f.z0 : f.z0 + f.d) - wcz));
+        this.landGauge = lg + 16;
+        double far = reach * shape.max + Math.abs(wcz) + 12;
         for (Lot l : lots) far = Math.max(far, Math.hypot(Math.max(Math.abs(l.x0), Math.abs(l.x0 + l.w)), Math.max(Math.abs(l.z0), Math.abs(l.z0 + l.d))));
         for (Field f : fields) far = Math.max(far, Math.hypot(Math.max(Math.abs(f.x0), Math.abs(f.x0 + f.w)), Math.max(Math.abs(f.z0), Math.abs(f.z0 + f.d))));
         this.land = Math.min(site.radius, (int) Math.ceil(far) + 16);
@@ -337,8 +377,8 @@ public final class CityPlan {
     private boolean likes(String zone, int[] row, int reach) {
         double z = row[0] * S + row[1] * 14.0;
         double x = row[2] * C + C / 2.0;
-        double r = Math.hypot(x, z - wcz);
-        boolean inInner = inner > 0 && Math.hypot(x, z - icz) < inner;
+        double r = rad((int) x, (int) z);
+        boolean inInner = inner > 0 && innerOff(x, z) < 0;
         switch (zone) {
             case "noble": return inner > 0 ? inInner : r < reach * 0.55;
             case "market": return r < reach * 0.7 && (inner == 0 || !inInner) && z <= S;
@@ -417,11 +457,11 @@ public final class CityPlan {
         int[][] corners = {{l.x0, l.z0}, {l.x0 + l.w, l.z0}, {l.x0, l.z0 + l.d}, {l.x0 + l.w, l.z0 + l.d}};
         int in = 0;
         for (int[] c : corners) {
-            if (Math.hypot(c[0], c[1] - wcz) > reach - (wall > 0 ? 7 : 0)) return false;
+            if (shape.off(c[0], c[1] - wcz, reach) > -(wall > 0 ? 7 : 0)) return false;
             if (inner > 0) {
-                double r = Math.hypot(c[0], c[1] - icz);
-                if (Math.abs(r - inner) < 6) return false;
-                if (r < inner) in++;
+                double o = innerOff(c[0], c[1]);
+                if (Math.abs(o) < 6) return false;
+                if (o < 0) in++;
             }
         }
         if (inner > 0 && in != 0 && in != 4) return false;
@@ -442,7 +482,9 @@ public final class CityPlan {
         // вход смотрит на город
         int front = Math.abs(cos) > Math.abs(sin) ? (cos > 0 ? 1 : 3) : (sin > 0 ? 2 : 0);
         Lot l = orient(bp, w.level, front, w.zone);
-        double r = ring + Math.max(l.w, l.d) / 2.0 + 2;
+        // со стороны воды посада нет
+        if (shape.openDir(a)) return false;
+        double r = ring * shape.f(a) + Math.max(l.w, l.d) / 2.0 + 2;
         int cx = (int) Math.round(cos * r), cz = wcz + (int) Math.round(sin * r);
         l.x0 = cx - l.w / 2;
         l.z0 = cz - l.d / 2;
@@ -627,7 +669,6 @@ public final class CityPlan {
     // что стоит в местной точке: дорога, стена, участок
     private int base(int lx, int lz) {
         if (wall > 0) {
-            double r = Math.hypot(lx, lz - wcz);
             for (int[] g : gates) {
                 if (Math.abs(lx - g[0]) <= 6 && Math.abs(lz - g[1]) <= 6) return GATE;
             }
@@ -635,14 +676,15 @@ public final class CityPlan {
                 double d = Math.hypot(lx - t[0], lz - t[1]);
                 if (d <= 4.6) return TOWER;
             }
-            if (Math.abs(r - wall) <= 1.6) return WALL;
+            if (Math.abs(wallOff(lx, lz)) <= 1.6 && !shape.openAt(lx, lz - wcz)) return WALL;
         }
         if (inner > 0) {
-            double r = Math.hypot(lx, lz - icz);
             for (int[] g : innerGates) {
                 if (Math.abs(lx - g[0]) <= 5 && Math.abs(lz - g[1]) <= 5) return INNER_GATE;
             }
-            if (Math.abs(r - inner) <= 1.1) return INNER_WALL;
+            // в южной стене цитадели проём к площади
+            boolean doorway = citadel && Math.abs(lx) <= 3 && lz > icz;
+            if (Math.abs(innerOff(lx, lz)) <= 1.1 && !doorway) return INNER_WALL;
         }
         for (Lot l : lots) if (l.hit(lx, lz, 0)) return LOT;
         if (Math.abs(lx) <= plaza && Math.abs(lz) <= plaza) return PLAZA;
@@ -652,26 +694,81 @@ public final class CityPlan {
 
     private boolean road(int lx, int lz) {
         int reach = wall > 0 ? wall : (int) Math.round(site.radius * site.type.core * Cfg.SCALE.get());
-        double r = Math.hypot(lx, lz - wcz);
+        double r = rad(lx, lz);
         int out = wall > 0 ? 44 : 14;
+        int south = (int) (reach * shape.f(Math.PI / 2)), north = (int) (reach * shape.f(-Math.PI / 2));
+        int east = (int) (reach * shape.f(0)), west = (int) (reach * shape.f(Math.PI));
         // проспект север-юг: на юг от площади за ворота, на север за дворцом
         if (Math.abs(lx) <= 2) {
             Lot palace = lots.isEmpty() ? null : lots.get(0);
             int northEnd = palace != null && "palace".equals(palace.zone) ? palace.z0 - 3 : -plaza;
-            if (lz > 0 && lz <= wcz + reach + out) return true;
-            if (site.type != SiteType.CASTLE && lz < northEnd && lz >= wcz - reach - out) return true;
+            if (lz > 0 && lz <= wcz + south + out) return true;
+            if (site.type != SiteType.CASTLE && lz < northEnd && lz >= wcz - north - out) return true;
         }
         if (site.type == SiteType.CASTLE) {
             // во дворе замка только улица перед дворцом
             return Math.abs(lz) <= 2 && r < reach - 4;
         }
         // главная улица запад-восток
-        if (Math.abs(lz) <= 2 && Math.abs(lx) <= Math.sqrt(Math.max(0, (double) reach * reach - (double) wcz * wcz)) + out) return true;
+        if (Math.abs(lz) <= 2 && lx <= east + out && lx >= -west - out) return true;
         if (r > reach - 6) return false;
+        if (shape.kind == Shape.MAZE) return lane(lx, lz);
         int kz = Math.floorMod(lz + S / 2, S) - S / 2;
         if (Math.abs(kz) <= 1) return true;
         int jx = Math.floorMod(lx + C / 2, C) - C / 2;
         return Math.abs(jx) <= 1;
+    }
+
+    private int mix(int a, int b, int salt) {
+        long h = site.seed ^ (a * 0x9E3779B97F4A7C15L) ^ (b * 0xC2B2AE3D27D4EB4FL) ^ (salt * 0x165667B19E3779F9L);
+        h ^= h >>> 29;
+        h *= 0xBF58476D1CE4E5B9L;
+        h ^= h >>> 32;
+        return (int) (h & 0x7fffffff);
+    }
+
+    // лабиринт: узкие переулки в два блока, каждый отрезок сдвинут вбок, часть отрезков обрывается тупиком
+    private boolean lane(int lx, int lz) {
+        int seg = 20;
+        int row = Math.floorDiv(lz + S / 2, S), cx = Math.floorDiv(lx, seg);
+        int shift = mix(row, cx, 1) % 9 - 4;
+        int kz = Math.floorMod(lz + S / 2, S) - S / 2 - shift;
+        if ((kz == 0 || kz == 1) && mix(row, cx, 2) % 5 != 0) return true;
+        // стык соседних отрезков, чтобы переулок не рвался на сдвиге
+        if (Math.floorMod(lx, seg) <= 1) {
+            int prev = mix(row, cx - 1, 1) % 9 - 4;
+            int z0 = Math.floorMod(lz + S / 2, S) - S / 2;
+            if (z0 >= Math.min(shift, prev) && z0 <= Math.max(shift, prev) + 1 && mix(row, cx, 2) % 5 != 0 && mix(row, cx - 1, 2) % 5 != 0) return true;
+        }
+        int col = Math.floorDiv(lx + C / 2, C), cz = Math.floorDiv(lz, seg);
+        int shiftX = mix(col, cz, 3) % 9 - 4;
+        int jx = Math.floorMod(lx + C / 2, C) - C / 2 - shiftX;
+        if ((jx == 0 || jx == 1) && mix(col, cz, 4) % 4 != 0) return true;
+        if (Math.floorMod(lz, seg) <= 1) {
+            int prev = mix(col, cz - 1, 3) % 9 - 4;
+            int x0 = Math.floorMod(lx + C / 2, C) - C / 2;
+            return x0 >= Math.min(shiftX, prev) && x0 <= Math.max(shiftX, prev) + 1 && mix(col, cz, 4) % 4 != 0 && mix(col, cz - 1, 4) % 4 != 0;
+        }
+        return false;
+    }
+
+    // радиус круга, на границе которого лежала бы точка: по нему считается, внутри стены она или снаружи
+    public double rad(int lx, int lz) { return shape.gauge(lx, lz - wcz); }
+
+    // расстояние в блоках до внешней и внутренней стены, внутри отрицательное
+    public double wallOff(double lx, double lz) { return shape.off(lx, lz - wcz, wall > 0 ? wall : Math.round(site.radius * site.type.core * Cfg.SCALE.get())); }
+
+    public double innerOff(double lx, double lz) { return innerShape.off(lx, lz - icz, inner); }
+
+    // контур земли поселения в мире: пары x, z
+    public int[] outline() {
+        List<double[]> pts = shape.outline(landGauge, 48);
+        int[] out = new int[pts.size() * 2];
+        for (int i = 0; i < pts.size(); i++) {
+            out[i * 2] = site.x + (int) Math.round(pts.get(i)[0]);
+            out[i * 2 + 1] = site.z + wcz + (int) Math.round(pts.get(i)[1]);
+        }
+        return out;
     }
 
     public int toLocalX(int wx) { return wx - site.x; }
