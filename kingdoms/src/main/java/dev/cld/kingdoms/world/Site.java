@@ -120,6 +120,11 @@ public final class Site {
     // radius остаётся запасом места при составлении плана мира
     public int land() {
         if (land > 0) return Math.min(land, radius);
+        return estLand();
+    }
+
+    // оценка земли до расчёта раскладки: по ней в плане мира проложены концы дорог
+    public int estLand() {
         return Math.min(radius, (int) Math.round(radius * type.core * dev.cld.kingdoms.Cfg.SCALE.get()) + 60);
     }
 }

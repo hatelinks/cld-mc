@@ -370,7 +370,7 @@ public final class Commands {
             return 0;
         }
         int[] r = dev.cld.kingdoms.city.CityBuilder.dark(level, Realm.get(level), s);
-        c.getSource().sendSuccess(() -> tr("cmd.light", s.name, r[0], r[1], r[2]), false);
+        c.getSource().sendSuccess(() -> tr("cmd.light", s.name, r[0], r[1], r[2], r[3], r[4]), false);
         return r[0];
     }
 

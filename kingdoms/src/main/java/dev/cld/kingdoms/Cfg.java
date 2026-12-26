@@ -34,7 +34,8 @@ public final class Cfg {
     public static final ModConfigSpec.IntValue ACTIVATE_DIST, PLOTS_PER_SECOND, COLUMNS_PER_TICK, PLACE_MS;
     public static final ModConfigSpec.BooleanValue WALLS, ROADS, LAMPS, BANNERS, FIELDS, LEVEL_GROUND;
     public static final ModConfigSpec.IntValue LEVEL_MAX, LIGHT_MIN;
-    public static final ModConfigSpec.BooleanValue LIGHT_FILL, LIGHT_RUINS;
+    public static final ModConfigSpec.BooleanValue LIGHT_FILL, LIGHT_RUINS, HIGHWAYS;
+    public static final ModConfigSpec.IntValue HIGHWAY_WIDTH;
 
     // рост
     public static final ModConfigSpec.BooleanValue GROWTH;
@@ -123,8 +124,10 @@ public final class Cfg {
         ROADS = b.comment("Мощёные улицы").define("roads", true);
         LAMPS = b.comment("Фонари вдоль улиц").define("lamps", true);
         BANNERS = b.comment("Знамёна королевства на башнях и воротах").define("banners", true);
+        HIGHWAYS = b.comment("Мощёные дороги между поселениями державы: столица с городами, города с замками и деревнями. Маршрут считается в плане мира, камень кладётся, когда чанк загружен").define("highways", true);
+        HIGHWAY_WIDTH = b.comment("Ширина дороги между поселениями в блоках").defineInRange("highway_width", 3, 1, 7);
         LIGHT_FILL = b.comment("Досветка: фонари везде на земле поселения и в постройках, где ночью мог бы появиться монстр").define("light_fill", true);
-        LIGHT_MIN = b.comment("Свет от блоков на полу не ниже этого (монстры появляются при 0)").defineInRange("light_min", 8, 1, 12);
+        LIGHT_MIN = b.comment("Свет от блоков на полу не ниже этого. Монстры появляются только при 0, поэтому хватает 1-2; чем больше число, тем гуще фонари").defineInRange("light_level", 2, 1, 12);
         LIGHT_RUINS = b.comment("Досвечивать и руины").define("light_ruins", true);
         FIELDS = b.comment("Поля за стенами").define("fields", true);
         LEVEL_GROUND = b.comment("Подсыпать и срезать землю под постройкой").define("level_ground", true);

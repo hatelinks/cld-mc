@@ -47,6 +47,7 @@ public final class KingdomsMod {
             Packs.clear();
             Law.clear();
             dev.cld.kingdoms.world.Heights.clear();
+            dev.cld.kingdoms.world.Roads.clear();
         });
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
             ServerLevel level = e.getServer().overworld();
@@ -55,6 +56,12 @@ public final class KingdomsMod {
             CityLife.tick(level, realm);
             Law.tick(level, realm);
             Talk.tick(level, realm);
+            dev.cld.kingdoms.world.Roads.tick(level, realm);
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Load e) -> {
+            if (e.getLevel() instanceof ServerLevel level && level.dimension() == net.minecraft.world.level.Level.OVERWORLD) {
+                dev.cld.kingdoms.world.Roads.onLoad(level, Realm.get(level), e.getChunk().getPos().x, e.getChunk().getPos().z);
+            }
         });
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> Commands.register(e.getDispatcher()));
         Law.init();

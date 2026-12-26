@@ -263,7 +263,7 @@ public final class CityPlan {
         List<Lot> filled = new ArrayList<>(lots.subList(filledFrom, filledFrom + filledCount));
         lots.removeAll(filled);
         lots.addAll(filled);
-        int ext = (int) (reach * shape.max) + 40;
+        int ext = Math.max((int) (reach * shape.max) + 40, Cfg.HIGHWAYS.get() ? site.estLand() + 6 : 0);
         for (Lot l : lots) {
             ext = Math.max(ext, Math.max(Math.abs(l.x0), Math.abs(l.x0 + l.w)) + 4);
             ext = Math.max(ext, Math.max(Math.abs(l.z0), Math.abs(l.z0 + l.d)) + 4);
@@ -696,21 +696,23 @@ public final class CityPlan {
         int reach = wall > 0 ? wall : (int) Math.round(site.radius * site.type.core * Cfg.SCALE.get());
         double r = rad(lx, lz);
         int out = wall > 0 ? 44 : 14;
+        // улицы от ворот идут до края земли поселения: там их встречает дорога из другого поселения
+        int edge = Cfg.HIGHWAYS.get() ? Math.min(site.radius, (int) Math.round(site.radius * site.type.core * Cfg.SCALE.get()) + 60) + 4 : 0;
         int south = (int) (reach * shape.f(Math.PI / 2)), north = (int) (reach * shape.f(-Math.PI / 2));
         int east = (int) (reach * shape.f(0)), west = (int) (reach * shape.f(Math.PI));
         // проспект север-юг: на юг от площади за ворота, на север за дворцом
         if (Math.abs(lx) <= 2) {
             Lot palace = lots.isEmpty() ? null : lots.get(0);
             int northEnd = palace != null && "palace".equals(palace.zone) ? palace.z0 - 3 : -plaza;
-            if (lz > 0 && lz <= wcz + south + out) return true;
-            if (site.type != SiteType.CASTLE && lz < northEnd && lz >= wcz - north - out) return true;
+            if (lz > 0 && lz <= Math.max(wcz + south + out, edge)) return true;
+            if (site.type != SiteType.CASTLE && lz < northEnd && lz >= Math.min(wcz - north - out, -edge)) return true;
         }
         if (site.type == SiteType.CASTLE) {
             // во дворе замка только улица перед дворцом
             return Math.abs(lz) <= 2 && r < reach - 4;
         }
         // главная улица запад-восток
-        if (Math.abs(lz) <= 2 && lx <= east + out && lx >= -west - out) return true;
+        if (Math.abs(lz) <= 2 && lx <= Math.max(east + out, edge) && lx >= Math.min(-west - out, -edge)) return true;
         if (r > reach - 6) return false;
         if (shape.kind == Shape.MAZE) return lane(lx, lz);
         int kz = Math.floorMod(lz + S / 2, S) - S / 2;

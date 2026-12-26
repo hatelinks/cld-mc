@@ -8,7 +8,12 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.NaturalSpawner;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LanternBlock;
+import dev.cld.kingdoms.world.Nation;
+import dev.cld.kingdoms.world.SiteType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
@@ -103,7 +108,7 @@ public final class Lights {
                     if (!place) continue;
                     BlockPos spot = spot(p, lx, lz);
                     if (spot == null) continue;
-                    level.setBlock(spot, LAMP, 2);
+                    spot = dress(spot);
                     placed.computeIfAbsent(cell(spot.getX(), spot.getY(), spot.getZ()), k -> new ArrayList<>()).add(spot);
                     torches++;
                 }
@@ -115,7 +120,7 @@ public final class Lights {
     private BlockPos spot(BlockPos p, int lx, int lz) {
         boolean here = free(p) && LAMP.canSurvive(level, p);
         if (here && !road(plan.kind(lx, lz))) return p.immutable();
-        for (int r = 1; r <= 2; r++) {
+        for (int r = 1; r <= 4; r++) {
             for (Direction d : Direction.Plane.HORIZONTAL) {
                 BlockPos q = p.relative(d, r);
                 if (road(plan.kind(lx + d.getStepX() * r, lz + d.getStepZ() * r))) continue;
@@ -126,6 +131,81 @@ public final class Lights {
         }
         // на цветок или ковёр фонарь не ставим: если рядом места нет, пропускаем
         return here ? p.immutable() : null;
+    }
+
+    // Оформление фонаря по месту. Под крышей он висит под потолком, на улице стоит на столбе в стиле народа,
+    // на стене и в руинах остаётся низким. Возвращает место самого фонаря.
+    private BlockPos dress(BlockPos spot) {
+        int room = 1;
+        BlockState over = Blocks.AIR.defaultBlockState();
+        for (; room <= 7; room++) {
+            over = level.getBlockState(spot.above(room));
+            if (!over.isAir()) break;
+        }
+        boolean open = room > 7 || over.is(BlockTags.LEAVES);
+        if (!open) {
+            // под потолком, если под фонарём остаётся проход в два блока
+            BlockPos top = spot.above(room - 1);
+            BlockState hang = LAMP.setValue(LanternBlock.HANGING, true);
+            if (room >= 3 && hang.canSurvive(level, top)) {
+                level.setBlock(top, hang, 2);
+                return top;
+            }
+            level.setBlock(spot, LAMP, 2);
+            return spot;
+        }
+        int kind = plan.kind(spot.getX() - plan.site.x, spot.getZ() - plan.site.z);
+        boolean onWall = kind == CityPlan.WALL || kind == CityPlan.TOWER || kind == CityPlan.GATE || kind == CityPlan.INNER_WALL || kind == CityPlan.INNER_GATE;
+        if (onWall || room < 4) {
+            level.setBlock(spot, LAMP, 2);
+            return spot;
+        }
+        Nation n = plan.kingdom.nation;
+        boolean low = plan.site.type == SiteType.RUIN || room < 5;
+        // вид столба зависит от места, чтобы одинаковые не шли подряд
+        int pick = Math.floorMod(spot.getX() * 31 + spot.getZ() * 17, 3);
+        if (n == Nation.DESERT) {
+            // тумба из песчаника с оградкой и фонарём наверху
+            put(spot, (pick == 0 ? Blocks.CHISELED_SANDSTONE : Blocks.CUT_SANDSTONE).defaultBlockState());
+            if (low) return lamp(spot.above());
+            put(spot.above(), Blocks.SANDSTONE_WALL.defaultBlockState());
+            return lamp(spot.above(2));
+        }
+        Block foot = n == Nation.NORTH ? Blocks.COBBLED_DEEPSLATE_WALL : Blocks.COBBLESTONE_WALL;
+        put(spot, foot.defaultBlockState());
+        if (low) return lamp(spot.above());
+        put(spot.above(), n.fence.defaultBlockState());
+        if (pick == 0 || room < 6) {
+            // прямой столб с фонарём наверху
+            put(spot.above(2), n.fence.defaultBlockState());
+            return lamp(spot.above(3));
+        }
+        // столб с перекладиной, фонарь висит сбоку на высоте головы всадника
+        Direction side = Direction.from2DDataValue(Math.floorMod(spot.getX() * 7 + spot.getZ() * 13, 4));
+        BlockPos arm = spot.above(3).relative(side);
+        BlockPos hung = arm.below();
+        if (!level.getBlockState(arm).isAir() || !level.getBlockState(hung).isAir() || !level.getBlockState(hung.below()).isAir()) {
+            put(spot.above(2), n.fence.defaultBlockState());
+            return lamp(spot.above(3));
+        }
+        put(spot.above(2), n.fence.defaultBlockState());
+        put(spot.above(3), n.fence.defaultBlockState());
+        put(arm, n.fence.defaultBlockState());
+        // забор сам соединяется с соседним
+        for (BlockPos q : new BlockPos[]{spot.above(3), arm}) {
+            level.setBlock(q, Block.updateFromNeighbourShapes(level.getBlockState(q), level, q), 2);
+        }
+        level.setBlock(hung, LAMP.setValue(LanternBlock.HANGING, true), 2);
+        return hung;
+    }
+
+    private void put(BlockPos p, BlockState st) {
+        level.setBlock(p, st, 2);
+    }
+
+    private BlockPos lamp(BlockPos p) {
+        level.setBlock(p, LAMP, 2);
+        return p;
     }
 
     // воздух, трава или снег: фонарь встанет вместо них

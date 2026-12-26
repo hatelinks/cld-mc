@@ -156,6 +156,14 @@ public final class Planner {
         }
         int maxWater = t == SiteType.CAPITAL || t == SiteType.CITY ? 3 : 1;
         if (water > maxWater) return -1;
+        // залив или озеро внутри стен: смотрим площадку сеткой, вода годится только у самого края
+        int grid = Math.max(8, core / 5);
+        for (int dx = -core; dx <= core; dx += grid) {
+            for (int dz = -core; dz <= core; dz += grid) {
+                if (dx * dx + dz * dz > core * core * 0.8) continue;
+                if (height(x + dx, z + dz) <= sea + 1) return -1;
+            }
+        }
         int limit = t == SiteType.CASTLE ? 46 : t == SiteType.VILLAGE ? 12 : t == SiteType.RUIN ? 24 : 18;
         if (hi - lo > limit) return -1;
         if (tcw != null) {
@@ -348,7 +356,139 @@ public final class Planner {
                 next.put(n, i);
             }
         }
+        if (Cfg.HIGHWAYS.get()) roads();
     }
+
+    // дороги: ломаные из пар x, z и номер державы каждой
+    public final List<int[]> roads = new ArrayList<>();
+    public final List<Integer> roadKingdom = new ArrayList<>();
+    public int roadFails;
+    // чем кончился последний неудачный поиск: -1 пути нет вовсе, 1 кончился запас шагов
+    private int lastSteps;
+    private static final int RC = 32;
+
+    // точка на оси у края земли поселения, обращённая к цели: туда выходит улица от ворот
+    private int[] roadEnd(Site s, int tx, int tz) {
+        int e = s.estLand();
+        if (s.type == SiteType.CASTLE) return new int[]{s.x, s.z + e};
+        int dx = tx - s.x, dz = tz - s.z;
+        if (Math.abs(dx) > Math.abs(dz)) return new int[]{s.x + (dx > 0 ? e : -e), s.z};
+        return new int[]{s.x, s.z + (dz > 0 ? e : -e)};
+    }
+
+    // дороги для мира, где план составлен до 0.5.0
+    public void roadsFor(List<Kingdom> ks, List<Site> ss) {
+        kingdoms.addAll(ks);
+        sites.addAll(ss);
+        roads();
+    }
+
+    // Мощёные дороги внутри державы: столица с городами, город с замками и деревнями.
+    private void roads() {
+        for (Site s : sites) {
+            if (s.type == SiteType.RUIN) continue;
+            Site to = null;
+            if (s.type == SiteType.CITY) to = sites.get(kingdoms.get(s.kingdom).capital);
+            else if (s.parent >= 0) to = sites.get(s.parent);
+            if (to == null || to == s) continue;
+            int[] a = roadEnd(s, to.x, to.z), b = roadEnd(to, s.x, s.z);
+            int[] path = route(a[0], a[1], b[0], b[1], s, to);
+            if (path == null) {
+                dev.cld.kingdoms.KingdomsMod.LOG.info("Нет дороги: {} {} до {}, {} блоков, шагов поиска {}", s.type.key, s.name, to.name, (int) s.dist(to.x, to.z), lastSteps);
+                roadFails++;
+                continue;
+            }
+            roads.add(path);
+            roadKingdom.add(s.kingdom);
+        }
+    }
+
+    private boolean nearOther(int x, int z, Site a, Site b) {
+        for (Site s : sites) {
+            if (s == a || s == b) continue;
+            if (s.dist(x, z) < s.land() + 24) return true;
+        }
+        return false;
+    }
+
+    // Поиск пути по сетке 32 блока: дорога обходит кручи и воду, через узкую воду идёт мостом.
+    private int[] route(int ax, int az, int bx, int bz, Site from, Site to) {
+        int sx = Math.floorDiv(ax, RC), sz = Math.floorDiv(az, RC), gx = Math.floorDiv(bx, RC), gz = Math.floorDiv(bz, RC);
+        Map<Long, Double> cost = new HashMap<>();
+        Map<Long, Long> prev = new HashMap<>();
+        java.util.PriorityQueue<double[]> open = new java.util.PriorityQueue<>(Comparator.comparingDouble(n -> n[0]));
+        long start = key(sx, sz), goal = key(gx, gz);
+        cost.put(start, 0.0);
+        open.add(new double[]{2.5 * Math.hypot(gx - sx, gz - sz), sx, sz, 0});
+        int limit = 6000 + (int) (Math.hypot(gx - sx, gz - sz) * 80);
+        boolean found = false;
+        while (!open.isEmpty() && limit-- > 0) {
+            double[] n = open.poll();
+            int cx = (int) n[1], cz = (int) n[2];
+            long k = key(cx, cz);
+            if (n[3] > cost.get(k) + 1e-6) continue;
+            if (k == goal) {
+                found = true;
+                break;
+            }
+            int h0 = height(cx * RC + RC / 2, cz * RC + RC / 2);
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    if (dx == 0 && dz == 0) continue;
+                    int nx = cx + dx, nz = cz + dz;
+                    int wx = nx * RC + RC / 2, wz = nz * RC + RC / 2;
+                    long nk = key(nx, nz);
+                    if (nk != goal && nearOther(wx, wz, from, to)) continue;
+                    int h = height(wx, wz);
+                    double d = dx != 0 && dz != 0 ? 1.4142 : 1;
+                    int dh = Math.abs(h - h0);
+                    // крутой подъём дорога берёт неохотно, но в горах иначе не пройти вовсе
+                    double c = d * (1 + Math.min(dh * dh / 24.0, 40));
+                    // через реку дорога идёт мостом, через море и глубокое озеро не идёт
+                    if (h < sea - 6) continue;
+                    if (h < sea) c += d * 14;
+                    double total = n[3] + c;
+                    Double old = cost.get(nk);
+                    if (old != null && old <= total) continue;
+                    cost.put(nk, total);
+                    prev.put(nk, k);
+                    // оценка с запасом: поиск идёт к цели, а не расползается по всей округе
+                    open.add(new double[]{total + 2.5 * Math.hypot(gx - nx, gz - nz), nx, nz, total});
+                }
+            }
+        }
+        lastSteps = found ? 0 : (open.isEmpty() ? -1 : 1);
+        if (!found) return null;
+        List<int[]> cells = new ArrayList<>();
+        long k = goal;
+        while (true) {
+            cells.add(new int[]{(int) (k >> 32), (int) k});
+            if (k == start) break;
+            k = prev.get(k);
+        }
+        Collections.reverse(cells);
+        // концы точно в точках выхода улиц, середина по центрам клеток, углы срезаны
+        List<double[]> pts = new ArrayList<>();
+        pts.add(new double[]{ax, az});
+        for (int i = 1; i < cells.size() - 1; i++) pts.add(new double[]{cells.get(i)[0] * RC + RC / 2.0, cells.get(i)[1] * RC + RC / 2.0});
+        pts.add(new double[]{bx, bz});
+        List<double[]> smooth = new ArrayList<>();
+        smooth.add(pts.get(0));
+        for (int i = 0; i < pts.size() - 1; i++) {
+            double[] p = pts.get(i), q = pts.get(i + 1);
+            smooth.add(new double[]{p[0] * 0.75 + q[0] * 0.25, p[1] * 0.75 + q[1] * 0.25});
+            smooth.add(new double[]{p[0] * 0.25 + q[0] * 0.75, p[1] * 0.25 + q[1] * 0.75});
+        }
+        smooth.add(pts.get(pts.size() - 1));
+        int[] out = new int[smooth.size() * 2];
+        for (int i = 0; i < smooth.size(); i++) {
+            out[i * 2] = (int) Math.round(smooth.get(i)[0]);
+            out[i * 2 + 1] = (int) Math.round(smooth.get(i)[1]);
+        }
+        return out;
+    }
+
+    private static long key(int x, int z) { return ((long) x << 32) | (z & 0xffffffffL); }
 
     private boolean capitalsFar(int x, int z) {
         for (Kingdom k : kingdoms) {
@@ -497,10 +637,16 @@ public final class Planner {
             return temp > 0.05f && here != Nation.DESERT;
         }
         if (here != Nation.MIDLAND) return false;
+        if (nation == Nation.NORTH) {
+            // северянам годится прохладный лес, но не тёплая равнина
+            Holder<Biome> b = biomes.getNoiseBiome(x >> 2, height(x, z) >> 2, z >> 2, rs.sampler());
+            return b.value().getBaseTemperature() <= 0.7f;
+        }
         // пустынным годится открытая тёплая земля, но не лес и не джунгли
         if (nation == Nation.DESERT) {
             Holder<Biome> b = biomes.getNoiseBiome(x >> 2, height(x, z) >> 2, z >> 2, rs.sampler());
-            return b.value().getBaseTemperature() >= 0.7f && !b.is(BiomeTags.IS_JUNGLE) && !b.is(BiomeTags.IS_FOREST);
+            // равнина для песчаника тоже чужая: только сухая жаркая земля (саванна, бесплодные земли)
+            return b.value().getBaseTemperature() >= 1.5f && !b.is(BiomeTags.IS_JUNGLE) && !b.is(BiomeTags.IS_FOREST);
         }
         return true;
     }

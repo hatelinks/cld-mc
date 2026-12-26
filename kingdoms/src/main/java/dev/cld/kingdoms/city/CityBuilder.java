@@ -104,6 +104,8 @@ public final class CityBuilder {
 
     public static Stamp stamp(int siteId) { return STAMPS.get(siteId); }
 
+    public static CityPlan planIfReady(int siteId) { return PLANS.get(siteId); }
+
     // раскладку надо посчитать заново (сменили форму)
     public static void forget(int siteId) {
         PLANS.remove(siteId);
@@ -223,7 +225,50 @@ public final class CityBuilder {
             seen++;
         }
         if (!lights.seen.isEmpty()) KingdomsMod.LOG.info("Тёмные места {}: {}", site.name, lights.seen);
-        return new int[] {lights.dark, seen, all.size()};
+        // вода и лава на земле внутри стен (фонтан на площади, поля и причал не в счёт)
+        Stamp stamper = STAMPS.get(site.id);
+        int water = 0;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (ChunkPos c : all) {
+            if (stamper == null || !loaded(level, c.x, c.z)) continue;
+            for (int x = c.getMinBlockX(); x <= c.getMaxBlockX(); x++) {
+                for (int z = c.getMinBlockZ(); z <= c.getMaxBlockZ(); z++) {
+                    int lx = x - site.x, lz = z - site.z;
+                    if (!stamper.dry(lx, lz)) continue;
+                    int kind = plan.kind(lx, lz);
+                    if (kind == CityPlan.LOT || kind == CityPlan.PLAZA || kind == CityPlan.FIELD || kind == CityPlan.PIER) continue;
+                    int g = Stamp.ground(level, x, z);
+                    if (!level.getBlockState(p.set(x, g, z)).getFluidState().isEmpty()) water++;
+                }
+            }
+        }
+        // дома не вровень с землёй: у стены дома ступенька выше одного блока
+        int steps = 0;
+        for (CityPlan.Lot lot : plan.lots) {
+            int wx0 = site.x + lot.x0, wz0 = site.z + lot.z0;
+            if (!loaded(level, wx0 >> 4, wz0 >> 4) || !loaded(level, (wx0 + lot.w) >> 4, (wz0 + lot.d) >> 4)) continue;
+            int worst = 0;
+            for (int i = 0; i <= 4; i++) {
+                int ax = wx0 + (lot.w - 1) * i / 4, az = wz0 + (lot.d - 1) * i / 4;
+                // точка у стены и направление от дома
+                int[][] rays = {{ax, wz0 - 1, 0, -1}, {ax, wz0 + lot.d, 0, 1}, {wx0 - 1, az, -1, 0}, {wx0 + lot.w, az, 1, 0}};
+                for (int[] q : rays) {
+                    int before = Stamp.ground(level, q[0], q[1]);
+                    for (int d = 1; d <= 3; d++) {
+                        int x = q[0] + q[2] * d, z = q[1] + q[3] * d;
+                        if (!loaded(level, x >> 4, z >> 4)) break;
+                        // сосед по улице и стена стоят на своём уровне
+                        int far = plan.kind(x - site.x, z - site.z);
+                        if (far == CityPlan.LOT || far == CityPlan.WALL || far == CityPlan.TOWER) break;
+                        int g = Stamp.ground(level, x, z);
+                        worst = Math.max(worst, Math.abs(g - before));
+                        before = g;
+                    }
+                }
+            }
+            if (worst > 1) steps++;
+        }
+        return new int[] {lights.dark, seen, all.size(), water, steps};
     }
 
     private static boolean loaded(ServerLevel level, int cx, int cz) {
@@ -404,6 +449,20 @@ public final class CityBuilder {
         int fz = lot.front == 0 ? wz0 + lot.d : lot.front == 2 ? wz0 - 1 : cz;
         int gy = Stamp.ground(level, fx, fz);
         if (!level.getBlockState(p.set(fx, gy, fz)).getFluidState().isEmpty()) gy = gc;
+        // Дом стоит вровень с землёй вокруг: берём срединную высоту по обходу участка, а не только у входа.
+        // Иначе на пологом склоне три стороны дома оказывались на тумбе или в яме.
+        List<Integer> around = new ArrayList<>();
+        for (int i = 0; i <= 4; i++) {
+            int ax = wx0 - 2 + (lot.w + 3) * i / 4, az = wz0 - 2 + (lot.d + 3) * i / 4;
+            for (int[] q : new int[][]{{ax, wz0 - 2}, {ax, wz0 + lot.d + 1}, {wx0 - 2, az}, {wx0 + lot.w + 1, az}}) {
+                int g = Stamp.ground(level, q[0], q[1]);
+                if (level.getBlockState(p.set(q[0], g, q[1])).getFluidState().isEmpty()) around.add(g);
+            }
+        }
+        if (around.size() >= 6) {
+            java.util.Collections.sort(around);
+            gy = around.get(around.size() / 2);
+        }
         int limit = Cfg.LEVEL_MAX.get();
         if (Math.abs(gy - gc) > limit) gy = gc + Integer.signum(gy - gc) * limit;
         int bottom = gy - bp.ground() + 1;
@@ -413,15 +472,16 @@ public final class CityBuilder {
         Integer landed = LANDED.get(site.id);
         boolean prepared = landed != null && landed == index;
         Stamp stamper = STAMPS.get(site.id);
-        // вокруг участка земля сходит к природной за четыре блока: дом не стоит на отдельной тумбе
-        for (int x = wx0 - 4; !prepared && levelGround && stamper != null && x <= wx0 + lot.w + 3; x++) {
-            for (int z = wz0 - 4; z <= wz0 + lot.d + 3; z++) {
+        // вокруг участка земля сходит к природной за шесть блоков: дом не стоит на отдельной тумбе
+        for (int x = wx0 - 6; !prepared && levelGround && stamper != null && x <= wx0 + lot.w + 5; x++) {
+            for (int z = wz0 - 6; z <= wz0 + lot.d + 5; z++) {
                 int d = Math.max(Math.max(wx0 - x, x - (wx0 + lot.w - 1)), Math.max(wz0 - z, z - (wz0 + lot.d - 1)));
                 if (d <= 0) continue;
                 int kind = plan.kind(x - site.x, z - site.z);
                 if (kind != CityPlan.NONE && kind != CityPlan.PATH) continue;
                 int g = Stamp.ground(level, x, z);
-                int target = (int) Math.round(gy + (g - gy) * (d - 1) / 4.0);
+                if (d > 6) continue;
+                int target = (int) Math.round(gy + (g - gy) * (d - 1) / 6.0);
                 if (target == g) continue;
                 stamper.shape(x, z, target);
                 if (kind == CityPlan.PATH) level.setBlock(p.set(x, target, z), stamper.pathBlock(), 2);

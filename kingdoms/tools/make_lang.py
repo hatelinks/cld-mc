@@ -37,7 +37,7 @@ T = {
     'cmd.nowhere': ('Вы на ничьей земле.', 'You are on no one\'s land.'),
     'cmd.here': ('%s %s, держава: %s (номер %s)', '%s %s, realm: %s (id %s)'),
     'cmd.locate': ('%s %s, держава: %s (%s) %s, до него %s блоков', '%s %s, realm: %s (%s) %s, %s blocks away'),
-    'cmd.light': ('%s: тёмных мест %s (проверено чанков %s из %s)', '%s: dark spots %s (chunks checked %s of %s)'),
+    'cmd.light': ('%s: тёмных мест %s (проверено чанков %s из %s), воды внутри стен %s, домов не вровень с землёй %s', '%s: dark spots %s (chunks checked %s of %s), water inside walls %s, houses off ground level %s'),
     'cmd.shape': ('%s: форма теперь %s', '%s: shape is now %s'),
     'cmd.shape_late': ('%s уже строится или построено, форму не сменить', '%s is already being built, its shape cannot change'),
     'help.shape': ('форма ещё не начатого поселения', 'shape of a settlement not yet started'),

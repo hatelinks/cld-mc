@@ -122,8 +122,11 @@ public final class Stamp {
     public void shape(int wx, int wz, int target) {
         int g = ground(level, wx, wz);
         BlockState top = level.getBlockState(pos.set(wx, g, wz));
-        // море и озеро не засыпаем
-        if (!top.getFluidState().isEmpty() && g <= sea) return;
+        // море и озеро за стеной не засыпаем, а внутри стен воды и лавы быть не должно: засыпаем до общего профиля
+        boolean wet = !top.getFluidState().isEmpty();
+        if (wet && g <= sea && !dry(wx - plan.site.x, wz - plan.site.z)) return;
+        // засыпанное место не ниже воды, иначе она натечёт обратно от соседей
+        if (wet && target < g) target = g;
         BlockState under = (nation == Nation.DESERT ? Blocks.SANDSTONE : Blocks.DIRT).defaultBlockState();
         if (g > target) {
             for (int y = target + 1; y <= g; y++) level.setBlock(pos.set(wx, y, wz), Blocks.AIR.defaultBlockState(), 2);
@@ -146,6 +149,12 @@ public final class Stamp {
             BlockState st = level.getBlockState(pos.set(wx, y, wz));
             if (!soil(st) || !st.getFluidState().isEmpty()) level.setBlock(pos, under, 2);
         }
+    }
+
+    // внутри стен (в деревне внутри застройки) земля сухая
+    public boolean dry(int lx, int lz) {
+        int reach = plan.wall > 0 ? plan.wall : clearRadius() - 6;
+        return plan.rad(lx, lz) <= reach + 2;
     }
 
     public BlockState pathBlock() {
@@ -286,6 +295,11 @@ public final class Stamp {
             if (plan.rad(lx, lz) <= clearRadius() + 9) fell(wx, wz);
             int t = target(wx, wz, lx, lz);
             if (t != NO_GRADE) shape(wx, wz, t);
+        }
+        // пруд на месте будущего дома внутри стен засыпаем заранее, иначе дом пропускался, а вода растекалась по улицам
+        if (!ruin && kind == CityPlan.LOT && dry(lx, lz)) {
+            int g = ground(level, wx, wz);
+            if (!level.getBlockState(pos.set(wx, g, wz)).getFluidState().isEmpty()) shape(wx, wz, Math.max(g, grade().y(lx, lz)));
         }
         switch (kind) {
             case CityPlan.ROAD, CityPlan.PLAZA -> { if (Cfg.ROADS.get()) road(wx, wz, lx, lz, kind == CityPlan.PLAZA); }

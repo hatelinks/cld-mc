@@ -22,6 +22,12 @@ public final class Realm extends SavedData {
     // мир был старым при первом запуске с модом, городов в нём нет
     public boolean oldWorld;
     public int spawnX, spawnZ;
+    // дороги между поселениями: ломаные из пар x, z, держава каждой и чанки, где камень уже уложен
+    public final List<int[]> roads = new ArrayList<>();
+    public final List<Integer> roadKingdom = new ArrayList<>();
+    public final java.util.Set<Long> roadDone = new java.util.HashSet<>();
+    // маршруты дорог посчитаны (в мирах до 0.5.0 считаются при первом запуске)
+    public boolean roadsPlanned;
     // долги игроков перед королевствами в изумрудах: игрок, номер королевства, сумма
     public final java.util.Map<java.util.UUID, java.util.Map<Integer, Integer>> debts = new java.util.HashMap<>();
     // кто сидит в камере: игрок, номер поселения и сколько тиков осталось
@@ -123,6 +129,12 @@ public final class Realm extends SavedData {
             js.add(t);
         }
         tag.put("jailed", js);
+        ListTag rs = new ListTag();
+        for (int[] r : roads) rs.add(new net.minecraft.nbt.IntArrayTag(r));
+        tag.put("roads", rs);
+        tag.putBoolean("roads_planned", roadsPlanned);
+        tag.putIntArray("road_kingdom", roadKingdom.stream().mapToInt(Integer::intValue).toArray());
+        tag.putLongArray("road_done", roadDone.stream().mapToLong(Long::longValue).toArray());
         return tag;
     }
 
@@ -146,6 +158,11 @@ public final class Realm extends SavedData {
             CompoundTag t = js.getCompound(i);
             r.jailed.put(t.getUUID("player"), new long[]{t.getInt("site"), t.getLong("left")});
         }
+        ListTag rs = tag.getList("roads", Tag.TAG_INT_ARRAY);
+        for (int i = 0; i < rs.size(); i++) r.roads.add(rs.getIntArray(i));
+        for (int v : tag.getIntArray("road_kingdom")) r.roadKingdom.add(v);
+        r.roadsPlanned = tag.getBoolean("roads_planned");
+        for (long v : tag.getLongArray("road_done")) r.roadDone.add(v);
         return r;
     }
 }

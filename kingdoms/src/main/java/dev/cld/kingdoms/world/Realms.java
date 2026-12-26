@@ -5,7 +5,9 @@ import dev.cld.kingdoms.KingdomsMod;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
@@ -55,6 +57,7 @@ public final class Realms {
             }
         }
         refresh(server);
+        planRoads(server);
     }
 
     public static boolean plan(MinecraftServer server, boolean force) {
@@ -76,6 +79,14 @@ public final class Realms {
             realm.sites.clear();
             realm.kingdoms.addAll(planner.kingdoms);
             realm.sites.addAll(planner.sites);
+            realm.roads.clear();
+            realm.roadKingdom.clear();
+            realm.roadDone.clear();
+            realm.roads.addAll(planner.roads);
+            realm.roadsPlanned = true;
+            realm.roadKingdom.addAll(planner.roadKingdom);
+            Roads.reindex(level, realm);
+            KingdomsMod.LOG.info("Дороги между поселениями: {}, не проложено {}", planner.roads.size(), planner.roadFails);
             realm.planned = true;
             realm.oldWorld = false;
             realm.spawnX = planner.spawnX();
@@ -90,6 +101,30 @@ public final class Realms {
             }
         }));
         return true;
+    }
+
+    // мир с планом без дорог: считаем маршруты в фоне, поселения при этом не меняются
+    private static void planRoads(MinecraftServer server) {
+        ServerLevel level = server.overworld();
+        Realm realm = Realm.get(level);
+        if (planning || realm.roadsPlanned || realm.sites.isEmpty() || !dev.cld.kingdoms.Cfg.HIGHWAYS.get()) return;
+        planning = true;
+        Planner planner = new Planner(level, level.getSeed());
+        List<Kingdom> ks = new ArrayList<>(realm.kingdoms);
+        List<Site> ss = new ArrayList<>(realm.sites);
+        CompletableFuture.runAsync(() -> planner.roadsFor(ks, ss)).whenComplete((v, err) -> server.execute(() -> {
+            planning = false;
+            if (err != null) {
+                KingdomsMod.LOG.error("Дороги не проложены", err);
+                return;
+            }
+            realm.roads.addAll(planner.roads);
+            realm.roadKingdom.addAll(planner.roadKingdom);
+            realm.roadsPlanned = true;
+            realm.setDirty();
+            Roads.reindex(level, realm);
+            KingdomsMod.LOG.info("Дороги между поселениями: {}, не проложено {}", planner.roads.size(), planner.roadFails);
+        }));
     }
 
     public static void onStop() {
