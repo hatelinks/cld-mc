@@ -1,0 +1,23 @@
+# Пример сценария: новый мир TelipailoCraft, команды, ожидания, скриншоты, клик по сущности, замер.
+# Положить в config/cld_autotest/smoke.txt, в config/cld_autotest.properties написать script=smoke.txt
+newworld name=autotest_smoke replace=true type=tcw mode=creative seed=12345
+mark spawn
+cmd time set 6000
+wait_reply ^Set the time
+cmd gamerule doMobSpawning false
+cmd title @s title {"text":"Проверка"}
+wait_title ^title: Проверка
+surface random 2000 dry=true up=30
+look 0 25
+shot vid_sverhu
+surface ~ ~ 
+shot vid_vblizi
+cmd summon minecraft:chest_minecart ~3 ~ ~
+use_entity chest_minecart
+wait_screen t=5 Container
+screen
+close
+mark idle
+wait 1m
+endmark
+save
