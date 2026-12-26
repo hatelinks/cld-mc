@@ -2,7 +2,6 @@ package dev.cld.autotest;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.Writer;
 import java.lang.management.ManagementFactory;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -38,6 +37,10 @@ public final class AutoTest {
     private long lastFrame, quitAt;
     private int ticks;
     boolean sparkUsed;
+    // папка прогона: отчёт, json, страница со скринами, сами скрины
+    Path runDir;
+    private boolean busy, hadLevel, stacksDumped;
+    private long leftAt;
 
     public AutoTest() {
         Path p = FMLPaths.CONFIGDIR.get().resolve("cld_autotest.properties");
@@ -50,7 +53,8 @@ public final class AutoTest {
         }
         if (!Boolean.parseBoolean(cfg.getProperty("enabled", "true"))) return;
         LOG.info("AUTOTEST включён: {}", cfg);
-        probe = new Probe(this, num("hang_ms", 250), Boolean.parseBoolean(cfg.getProperty("focus", "true")));
+        runDir = FMLPaths.GAMEDIR.get().resolve("cld_autotest").resolve("run-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date()));
+        probe = new Probe(this, num("hang_ms", 250), Boolean.parseBoolean(cfg.getProperty("focus", "false")));
         NeoForge.EVENT_BUS.addListener(this::tick);
         NeoForge.EVENT_BUS.addListener(this::frame);
         NeoForge.EVENT_BUS.addListener(this::chat);
@@ -82,8 +86,20 @@ public final class AutoTest {
     }
 
     private void tick(ClientTickEvent.Post e) {
+        // выход из мира (disconnect) сам крутит тики игры, пока ждёт сервер: вложенный тик пропускаем
+        if (busy) return;
+        busy = true;
+        try {
+            tickInner();
+        } finally {
+            busy = false;
+        }
+    }
+
+    private void tickInner() {
         Minecraft mc = Minecraft.getInstance();
         ticks++;
+        watchLeave(mc);
         probe.clientTick(mc, ticks);
         if (!started) {
             // первый запуск на чистой папке показывает окно специальных возможностей вместо меню
@@ -113,6 +129,33 @@ public final class AutoTest {
         quit();
     }
 
+    // мир закрывается дольше 30 с: пишем стеки потоков, чтобы было видно, кто держит сервер
+    private void watchLeave(Minecraft mc) {
+        if (mc.level != null) {
+            hadLevel = true;
+            leftAt = 0;
+            return;
+        }
+        if (!hadLevel || mc.getSingleplayerServer() == null) {
+            leftAt = 0;
+            return;
+        }
+        if (leftAt == 0) leftAt = System.nanoTime();
+        if (!stacksDumped && System.nanoTime() - leftAt > 30_000_000_000L) {
+            stacksDumped = true;
+            LOG.warn(stacks("AUTOTEST мир закрывается дольше 30 с, стеки потоков:\n"));
+        }
+    }
+
+    static String stacks(String head) {
+        StringBuilder sb = new StringBuilder(head);
+        for (var en : Thread.getAllStackTraces().entrySet()) {
+            sb.append(en.getKey().getName()).append(" ").append(en.getKey().getState()).append('\n');
+            for (StackTraceElement el : en.getValue()) sb.append("    at ").append(el).append('\n');
+        }
+        return sb.toString();
+    }
+
     void stats(String name, List<Long> f) {
         if (f.isEmpty()) {
             line(name + (name.contains(" ") ? " frames=0" : "_frames=0"));
@@ -133,15 +176,17 @@ public final class AutoTest {
         done = true;
         probe.close();
         if (script != null) script.summary();
-        Path p = FMLPaths.GAMEDIR.get().resolve("cld_autotest").resolve("result-" + System.currentTimeMillis() + ".txt");
+        // после сценария окно больше не держим в фокусе, игрок может играть дальше
+        probe.focus = false;
         try {
-            Files.createDirectories(p.getParent());
-            try (Writer w = Files.newBufferedWriter(p, StandardCharsets.UTF_8)) {
-                synchronized (this) {
-                    w.write(out.toString());
-                }
+            Files.createDirectories(runDir);
+            String text;
+            synchronized (this) {
+                text = out.toString();
             }
-            LOG.info("AUTOTEST результат: {}", p);
+            Files.writeString(runDir.resolve("report.txt"), text, StandardCharsets.UTF_8);
+            Report.write(runDir, text, script == null ? List.of() : script.results);
+            LOG.info("AUTOTEST результат: {}", runDir.resolve("index.html"));
         } catch (IOException ex) {
             LOG.error("не записать результат", ex);
         }
@@ -153,23 +198,25 @@ public final class AutoTest {
             try {
                 Thread.sleep(120_000);
             } catch (InterruptedException ignored) {}
-            StringBuilder sb = new StringBuilder("AUTOTEST игра не закрылась, стеки потоков:\n");
-            for (var en : Thread.getAllStackTraces().entrySet()) {
-                sb.append(en.getKey().getName()).append(" ").append(en.getKey().getState()).append('\n');
-                for (StackTraceElement el : en.getValue()) sb.append("    at ").append(el).append('\n');
-            }
-            LOG.warn(sb.toString());
+            LOG.warn(stacks("AUTOTEST игра не закрылась, стеки потоков:\n"));
             Runtime.getRuntime().halt(0);
         }, "cld_autotest-watchdog");
         dog.setDaemon(true);
         dog.start();
     }
 
-    // выход через System.exit: обычный выход из мира у нас зависал в ожидании встроенного сервера.
-    // Мир сохраняет только шаг save в сценарии.
+    // выход через System.exit (мир не сохраняется, для этого шаг save или quit_mode=leave)
     private void quit() {
         if (quitAt == 0 || System.nanoTime() < quitAt) return;
         quitAt = 0;
+        Minecraft mc = Minecraft.getInstance();
+        // quit_mode=leave: сначала обычный выход из мира с сохранением, потом закрыть игру
+        if ("leave".equals(cfg.getProperty("quit_mode", "exit").trim()) && mc.level != null) {
+            line("quit: выхожу из мира");
+            long t = System.nanoTime();
+            Script.leaveWorld(mc);
+            line("quit: мир закрыт за " + (System.nanoTime() - t) / 1_000_000 + " мс");
+        }
         line("quit: закрываю игру");
         Thread t = new Thread(() -> System.exit(0), "cld_autotest-exit");
         t.setDaemon(true);
