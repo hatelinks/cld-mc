@@ -151,8 +151,8 @@ public final class TileMesh {
         default boolean frozen(Terrain t, Terrain.Column c, double x, double z) { return false; }
         // Пост-режимы: цвет земли под отдельными деревьями (в лесу трава, а не листва).
         default int floor(Terrain t, Terrain.Column c, double x, double z) { return ground(t, c, x, z); }
-        // Пост-режимы: дерево биома, вид (ColumnTile.OAK и другие) в старшем байте и цвет листвы.
-        default int tree(Terrain t, Terrain.Column c, double x, double z) { return 0x4E8B34; }
+        // Пост-режимы: дерево биома, вид (ColumnTile.OAK и другие) в старшем байте и цвет листвы уже с яркостью текстуры.
+        default int tree(Terrain t, Terrain.Column c, double x, double z) { return 0x30561F; }
         // Пост-режимы: цвет открытой земли (в игре по текстурам блоков); по умолчанию как ground.
         default int surface(Terrain t, Terrain.Column c, double x, double z) { return ground(t, c, x, z); }
         // Пост-режимы: цвет породы скалы (стиль и номер в RockLook.BLOCKS) и блока по имени.

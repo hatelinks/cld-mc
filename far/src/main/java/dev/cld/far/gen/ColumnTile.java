@@ -18,7 +18,6 @@ public final class ColumnTile {
     public static final int OAK = 0, BIRCH = 1, SPRUCE = 2, JUNGLE = 3, ACACIA = 4, DARK_OAK = 5, CHERRY = 6, SWAMP = 7;
     static final int[] TRUNK = { 0x665130, 0xD8D6CE, 0x3A2510, 0x55431A, 0x676056, 0x3C2E1A, 0x36212B, 0x544329 };
     // доля яркости листвы от цвета биома, как у крон старых режимов
-    static final double LEAF = 0.62;
 
     private ColumnTile() {}
 
@@ -358,7 +357,7 @@ public final class ColumnTile {
                     double cover = Math.min(1, dens * o.treeDensity() * 0.8 * b * b / (GRID * GRID));
                     if (unit(k, 0) < cover) {
                         ty[id] += (float) Math.round((4 + 5 * unit(k, 16)) * Math.min(1.3, dens));
-                        tc[id] = TileMesh.scale(s.tree[id] & 0xFFFFFF, LEAF * (0.9 + 0.2 * unit(k, 32))) & q5;
+                        tc[id] = TileMesh.scale(s.tree[id] & 0xFFFFFF, 0.9 + 0.2 * unit(k, 32)) & q5;
                         kd[id] = TileMesh.PLAIN;
                         what[id] = 3;
                     }
@@ -726,7 +725,7 @@ public final class ColumnTile {
                 double dens = (s.dens[id] & 255) / 100.0;
                 if (unit(k, 8) >= Math.min(1, dens * o.treeDensity() * 0.8)) continue;
                 int kind = Math.min(SWAMP, s.tree[id] >>> 24);
-                int leaf = TileMesh.scale(s.tree[id] & 0xFFFFFF, LEAF * (0.88 + 0.24 * unit(k, 24)));
+                int leaf = TileMesh.scale(s.tree[id] & 0xFFFFFF, 0.88 + 0.24 * unit(k, 24));
                 float x = b == 1 ? bx - wx : (i - 1) * b, z = b == 1 ? bz - wz : (j - 1) * b;
                 tree(q, o, x, ty[id], z, b, kind, leaf, k >>> 40);
             }

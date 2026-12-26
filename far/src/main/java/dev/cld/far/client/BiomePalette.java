@@ -147,8 +147,9 @@ final class BiomePalette implements TileMesh.Palette {
         else if (p.contains("savanna")) kind = dev.cld.far.gen.ColumnTile.ACACIA;
         else if (p.contains("dark_forest")) kind = dev.cld.far.gen.ColumnTile.DARK_OAK;
         else if (p.contains("swamp") || p.contains("mangrove")) kind = dev.cld.far.gen.ColumnTile.SWAMP;
-        // ColumnTile умножает листву на 0.62: поправка до яркости текстуры листвы
-        return kind << 24 | scale(leaves, Math.min(1.6, leafK / 0.62)) & 0xFFFFFF;
+        // цвет биома на яркость текстуры листвы, как у блока вблизи. Раньше тут было умножение больше 1
+        // без ограничения, и зелёный переполнялся в красный: кроны выходили красными (1.5.1)
+        return kind << 24 | scale(leaves, leafK) & 0xFFFFFF;
     }
 
     @Override
