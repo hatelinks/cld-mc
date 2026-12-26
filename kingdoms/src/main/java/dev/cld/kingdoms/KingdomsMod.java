@@ -43,6 +43,7 @@ public final class KingdomsMod {
             CityLife.clear();
             Packs.clear();
             Law.clear();
+            dev.cld.kingdoms.world.Heights.clear();
         });
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
             ServerLevel level = e.getServer().overworld();

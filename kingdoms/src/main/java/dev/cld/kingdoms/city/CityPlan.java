@@ -171,6 +171,26 @@ public final class CityPlan {
                 if (placed) sorted.set(wi, null);
             }
         }
+        // вдоль улиц дома стоят в один ряд, а за ними пустыри: добираем жилыми домами вразброс, в ряд и во второй линии
+        int extra = !walled ? 0 : t == SiteType.CAPITAL ? 26 : t == SiteType.CITY ? 10 : 0;
+        int filledFrom = lots.size();
+        if (extra > 0) {
+            List<Integer> spread = new ArrayList<>();
+            for (int ri = 0; ri < rows.size(); ri++) spread.add(ri);
+            java.util.Collections.shuffle(spread, rnd);
+            for (int i = 0; i < extra; i++) {
+                Want w = new Want("blockhutcitizen", 1 + i % 3, "home");
+                Packs.Bp bp = idx.find(w.hut, w.level, variant + 100 + i);
+                if (bp == null) break;
+                for (int n = 0; n < spread.size(); n++) {
+                    // каждый следующий дом начинает со следующего ряда списка
+                    int ri = spread.get((i * 7 + n) % spread.size());
+                    if (!likes("home", rows.get(ri), reach)) continue;
+                    if (placeInRow(bp, w, rows.get(ri), cursor, ri, reach) || placeBehind(bp, w, rows.get(ri), reach)) break;
+                }
+            }
+        }
+        int filledCount = lots.size() - filledFrom;
         // кому не хватило места внутри стен, селится в посаде за стеной
         for (Want w : sorted) if (w != null) outside.add(w);
 
@@ -200,6 +220,10 @@ public final class CityPlan {
             }
             if (!placed) missing.add(w);
         }
+        // добавочные дома идут в конец списка: номера прежних участков в уже начатых городах не сдвигаются
+        List<Lot> filled = new ArrayList<>(lots.subList(filledFrom, filledFrom + filledCount));
+        lots.removeAll(filled);
+        lots.addAll(filled);
         int ext = reach + 40;
         for (Lot l : lots) {
             ext = Math.max(ext, Math.max(Math.abs(l.x0), Math.abs(l.x0 + l.w)) + 4);
@@ -273,6 +297,26 @@ public final class CityPlan {
                 return true;
             }
             used += 4;
+        }
+        return false;
+    }
+
+    // вторая линия: дом в глубине квартала, за домами у улицы
+    private boolean placeBehind(Packs.Bp bp, Want w, int[] row, int reach) {
+        int k = row[0], side = row[1], j = row[2];
+        Lot l = orient(bp, w.level, side < 0 ? 0 : 2, w.zone);
+        if (l.d > 14) return false;
+        int segLo = j * C + (j == 0 ? 4 : 3), segHi = (j + 1) * C - (j == -1 ? 4 : 3);
+        int zs = k * S;
+        l.z0 = side < 0 ? zs - 2 - ROW_DEPTH : zs + 2 + ROW_DEPTH - l.d;
+        int start = rnd.nextInt(5) * 4;
+        for (int used = start; used < C; used += 4) {
+            l.x0 = j >= 0 ? segLo + used : segHi - used - l.w;
+            if (l.x0 < segLo || l.x0 + l.w > segHi) return false;
+            if (fits(l, reach)) {
+                lots.add(l);
+                return true;
+            }
         }
         return false;
     }

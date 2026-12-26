@@ -217,7 +217,9 @@ public final class Talk {
             int now = s == null ? -1 : s.id;
             Integer was = WHERE.put(p.getUUID(), now);
             if (was == null) was = -1;
-            if (was == now) continue;
+            // место ещё не открыто, а игрок уже стоит на его земле (зашёл в мир здесь или его сюда перенесли)
+            boolean fresh = s != null && !s.discovered;
+            if (was == now && !fresh) continue;
             if (s != null) {
                 Kingdom k = realm.kingdomOf(s);
                 Law.sync(p, realm, k.id);

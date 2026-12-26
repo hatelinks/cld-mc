@@ -167,6 +167,14 @@ public final class Planner {
                     if (tcw.bad(x + dx, z + dz)) return -1;
                 }
             }
+            // место прошло грубую сетку: теперь плотно и с запасом за краем застройки, чтобы у домов не было шпиля или воронки
+            int wide = core + 28;
+            for (int dx = -wide; dx <= wide; dx += 5) {
+                for (int dz = -wide; dz <= wide; dz += 5) {
+                    if (dx * dx + dz * dz > wide * wide) continue;
+                    if (tcw.rough(x + dx, z + dz)) return -1;
+                }
+            }
         }
         return hi - lo;
     }

@@ -28,6 +28,12 @@ final class TcwHeights {
         return col.waterKind == Terrain.WATER_RIVER || col.waterKind == Terrain.WATER_LAKE;
     }
 
+    // столб, провал или каньон: их края уже шага грубой проверки, поэтому отдельный плотный проход
+    boolean rough(int x, int z) {
+        terrain.column(x, z, col);
+        return col.land.kind != 0;
+    }
+
     // первый свободный блок над землёй или дном, как OCEAN_FLOOR_WG у ванили
     int height(int x, int z) {
         terrain.column(x, z, col);

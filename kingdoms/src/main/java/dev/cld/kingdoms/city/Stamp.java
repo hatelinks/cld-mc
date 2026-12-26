@@ -92,7 +92,7 @@ public final class Stamp {
         Integer v = baseCache.get(key);
         if (v != null) return v;
         int cx = (wx >> 3 << 3) + 4, cz = (wz >> 3 << 3) + 4;
-        int h = level.getChunkSource().getGenerator().getBaseHeight(cx, cz, Heightmap.Types.OCEAN_FLOOR_WG, level, level.getChunkSource().randomState());
+        int h = dev.cld.kingdoms.world.Heights.base(level, cx, cz);
         h = Math.max(h, sea);
         baseCache.put(key, h);
         return h;
@@ -178,13 +178,11 @@ public final class Stamp {
         if (plan.port == 0 || ruin || !Cfg.PORTS.get()) return;
         pierDx = plan.port == 2 ? -1 : plan.port == 4 ? 1 : 0;
         pierDz = plan.port == 1 ? 1 : plan.port == 3 ? -1 : 0;
-        var gen = level.getChunkSource().getGenerator();
-        var rs = level.getChunkSource().randomState();
         int from = Math.max(plan.wall, 24) + 10;
         int water = 0;
         for (int r = from; r < plan.extent - 18; r += 2) {
             int lx = pierDx * r, lz = (pierDz != 0 ? plan.wcz : 0) + pierDz * r;
-            int h = gen.getBaseHeight(plan.site.x + lx, plan.site.z + lz, Heightmap.Types.OCEAN_FLOOR_WG, level, rs);
+            int h = dev.cld.kingdoms.world.Heights.base(level, plan.site.x + lx, plan.site.z + lz);
             water = h < sea - 1 ? water + 1 : 0;
             // три пробы подряд под водой: это берег, а не лужа
             if (water >= 3) {

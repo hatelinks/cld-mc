@@ -204,7 +204,9 @@ public final class CityBuilder {
                 ChunkPos c = w.chunks.get(site.stamp + ahead);
                 level.getChunkSource().addRegionTicket(TICKET, c, 1, c);
             }
-            while (budget > 0 && site.stamp < w.chunks.size()) {
+            long stampStart = System.nanoTime();
+            // кроме счёта столбцов держим и время: чанк с лесом или стеной бывает в разы дороже обычного
+            while (budget > 0 && site.stamp < w.chunks.size() && System.nanoTime() - stampStart < Cfg.PLACE_MS.get() * 1_000_000L) {
                 ChunkPos c = w.chunks.get(site.stamp);
                 // соседи нужны, чтобы блоки на краю чанка не грузили мир сами
                 if (!loaded(level, c.x, c.z) || !loaded(level, c.x + 1, c.z) || !loaded(level, c.x - 1, c.z) || !loaded(level, c.x, c.z + 1) || !loaded(level, c.x, c.z - 1)) break;
