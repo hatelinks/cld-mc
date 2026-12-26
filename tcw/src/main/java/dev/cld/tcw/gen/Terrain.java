@@ -9,7 +9,7 @@ public final class Terrain {
     public static final int WATER_NONE = 0, WATER_OCEAN = 1, WATER_RIVER = 2, WATER_LAKE = 3;
 
     /** Насколько дно у берега может быть ниже, чем крупный рельеф под озером. */
-    static final double LAKE_SLACK = 8, BROOK_UP = 5, BROOK_CUT = 20, BROOK_DOWN = 30;
+    static final double LAKE_SLACK = 8, BROOK_UP = 5, BROOK_CUT = 20, BROOK_DOWN = 30, LEVEE = 10;
     static final int CACHE = Integer.getInteger("tcw.hydroCache", 6);
     public final Macro macro;
     public final Caves caves;
@@ -272,7 +272,7 @@ public final class Terrain {
                 double cold = Macro.ss(-0.2, -0.5, s.temp) * Macro.ss(0.1, 0.4, s.mountain + 0.3 * Macro.ss(1500, 300, s.coast));
                 double canyon = w[MESA] * Macro.ss(0.4, 0.8, w[MESA]);
                 double ck = 0.45 + cwide;
-                double hmin = h;
+                double hmin = h, lev = Double.NEGATIVE_INFINITY;
                 hPre = h;
                 double bq = -1, bhi = 0, blo = 0, bst = 2, bm = x + 5 * meanderA.noise(x / 36 + 50, z / 36), bn = z + 5 * meanderB.noise(x / 36 + 50, z / 36);
                 for (int si : bk) {
@@ -291,12 +291,12 @@ public final class Terrain {
                     }
                     double ax = hy.sax[si], az = hy.saz[si], ex = hy.sbx[si] - ax, ez = hy.sbz[si] - az;
                     double l2 = ex * ex + ez * ez;
-                    double t = l2 > 0 ? Macro.clamp(((mx - ax) * ex + (mz - az) * ez) / l2, 0, 1) : 0;
+                    double t0 = l2 > 0 ? ((mx - ax) * ex + (mz - az) * ez) / l2 : 0, t = Macro.clamp(t0, 0, 1);
                     double px = ax + ex * t - mx, pz = az + ez * t - mz, d = Math.sqrt(px * px + pz * pz);
                     if (d >= hy.sR[si]) continue;
-                    double ba = hy.sba[si], bb = hy.sbb[si];
-                    double b = ba - bb > 3 ? (t < 0.7 ? ba : t > 0.78 ? bb : ba + (bb - ba) * Macro.ss(0.7, 0.78, t)) : ba + (bb - ba) * t;
+                    double b = bedAt(hy, si, t0, l2);
                     double wch = hy.sw[si], relief = h - b;
+                    if (d > wch) lev = Math.max(lev, b + 0.3 - 0.5 * Math.max(0, d - wch - 2));
                     if (d - wch < c.riverGap) { c.riverGap = d - wch; c.riverLevel = b - 0.5; }
                     double hc;
                     if (d <= wch) {
@@ -309,19 +309,15 @@ public final class Terrain {
                         }
                     } else {
                         if (relief <= 0) continue;
-                        double k = 2.3 * (1 - cold - canyon) + 1.3 * cold + ck * canyon;
-                        double reff = Math.min(hy.sR[si], wch + Math.max(5, relief * k) + 12 * cold);
-                        if (d >= reff) continue;
-                        double tt = (d - wch) / (reff - wch);
-                        double pv = Math.pow(tt, 0.9) * (0.4 + 0.6 * tt * (3 - 2 * tt));
-                        double pu = Math.pow(tt, 1.8);
-                        double pc = canyonProfile(tt, relief);
-                        double prof = pv * (1 - cold - canyon) + pu * cold + pc * canyon;
-                        hc = b + relief * prof;
+                        if (d >= valleyReach(relief, wch, hy.sR[si], cold, canyon, ck)) continue;
+                        hc = valley(h, b, d, wch, hy.sR[si], cold, canyon, ck);
                     }
                     if (hc < hmin) { hmin = hc; bed = b; }
                 }
                 h = hmin;
+                // берег не ниже воды: где земля у самого русла ниже уровня реки (мелкие борозды склона, край чужой долины),
+                // она поднимается до воды и дальше полого спускается. Иначе вода стоит выше берега стенкой
+                if (c.waterKind != WATER_RIVER && lev > h && lev - h < LEVEE) h = lev;
                 // ручей прорезает в склоне узкое русло в пару блоков и идёт по нему ступенями, своей долины у него нет
                 // уровень не выше верхнего конца отрезка по крупному рельефу плюс BROOK_UP: так ручей не лезет на бугры,
                 // а прорезает их узкой щелью. Если резать глубже BROOK_CUT или земля намного ниже нижнего конца (чужая долина),
@@ -330,6 +326,8 @@ public final class Terrain {
                 // уровень ступенями по 2-3 блока: на пологом плёсы, на крутом частые порожки, на обрыве водопад
                 // у моря ручей доходит до самой воды: уровень не ниже верхнего слоя моря
                 lvl = Math.max(Math.floor(lvl / bst) * bst + 0.5, Math.min(lvl, Macro.SEA - 0.5));
+                // у самой реки ручей уже на её уровне, а не ниже: иначе река стекала бы в его русло
+                if (c.riverGap < 4 && lvl < c.riverLevel) lvl = Math.min(h - 0.5, c.riverLevel);
                 if (bq >= 0 && c.waterKind == WATER_NONE && lvl >= Macro.SEA - 0.5 && h - 0.5 - lvl < BROOK_CUT && lvl > blo - BROOK_DOWN) {
                     h = lvl - 0.3 - 1.3 * bq;
                     c.water = lvl;
@@ -397,12 +395,11 @@ public final class Terrain {
                 if (hy.sBrook[si]) continue; // ручьи берутся из столбца рельефа
                 double ax = hy.sax[si], az = hy.saz[si], ex = hy.sbx[si] - ax, ez = hy.sbz[si] - az;
                 double l2 = ex * ex + ez * ez;
-                double t = l2 > 0 ? Macro.clamp(((mx - ax) * ex + (mz - az) * ez) / l2, 0, 1) : 0;
+                double t0 = l2 > 0 ? ((mx - ax) * ex + (mz - az) * ez) / l2 : 0, t = Macro.clamp(t0, 0, 1);
                 double px = ax + ex * t - mx, pz = az + ez * t - mz, d = Math.sqrt(px * px + pz * pz);
                 double wch = hy.sw[si];
                 if (d > wch) continue;
-                double ba = hy.sba[si], bb = hy.sbb[si];
-                double b = ba - bb > 3 ? (t < 0.7 ? ba : t > 0.78 ? bb : ba + (bb - ba) * Macro.ss(0.7, 0.78, t)) : ba + (bb - ba) * t;
+                double b = bedAt(hy, si, t0, l2);
                 double bottom = b - hy.sdep[si] * (1 - (d / wch) * (d / wch));
                 if (kind != WATER_RIVER || b - 0.5 < out[0]) {
                     out[0] = b - 0.5;
@@ -552,6 +549,41 @@ public final class Terrain {
             default:
                 return (h - y) / 128.0;
         }
+    }
+
+    // обрыв дна на одном отрезке выше этого остаётся водопадом (сток из озера), остальное ровный уклон
+    static final double FALL = 12;
+
+    // дно реки вдоль отрезка: t0 доля пути от начала (меньше нуля за верхним концом), l2 квадрат длины.
+    // Уклон ровный. За верхним концом дно поднимается дальше с уклоном реки выше, иначе круглый торец долины
+    // подрезал берега верхнего отрезка и вода там стояла выше берега
+    static double bedAt(Hydro hy, int si, double t0, double l2) {
+        double ba = hy.sba[si], bb = hy.sbb[si], t = Macro.clamp(t0, 0, 1);
+        if (ba - bb > Math.max(FALL, 0.3 * Math.sqrt(l2))) return t < 0.7 ? ba : t > 0.78 ? bb : ba + (bb - ba) * Macro.ss(0.7, 0.78, t);
+        double b = ba + (bb - ba) * Math.min(1, t / (1 - hy.sFlat[si]));
+        if (t0 < 0) b += hy.sUp[si] * Math.min(48, -t0 * Math.sqrt(l2));
+        return b;
+    }
+
+    // докуда от середины реки доходит склон её долины
+    static double valleyReach(double relief, double wch, double sR, double cold, double canyon, double ck) {
+        double k = 2.3 * (1 - cold - canyon) + 1.3 * cold + ck * canyon;
+        return Math.min(sR, wch + Math.max(5, relief * k) + 12 * cold);
+    }
+
+    // высота склона долины на расстоянии d от середины реки: h земля до реки, b дно русла, wch полуширина русла.
+    // Обычная долина клином, в холоде корытом, в мезе ступенями. Одна формула для рельефа и для сети рек (Hydro.settle)
+    static double valley(double h, double b, double d, double wch, double sR, double cold, double canyon, double ck) {
+        double relief = h - b;
+        if (relief <= 0) return h;
+        double reff = valleyReach(relief, wch, sR, cold, canyon, ck);
+        if (d >= reff) return h;
+        if (d <= wch) return b;
+        double tt = (d - wch) / (reff - wch);
+        double pv = Math.pow(tt, 0.9) * (0.4 + 0.6 * tt * (3 - 2 * tt));
+        double pu = Math.pow(tt, 1.8);
+        double pc = canyonProfile(tt, relief);
+        return b + relief * (pv * (1 - cold - canyon) + pu * cold + pc * canyon);
     }
 
     static double canyonProfile(double t, double relief) {

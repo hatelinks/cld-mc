@@ -22,6 +22,10 @@ public final class Hydro {
     // отрезки рек
     int segN;
     float[] sax, saz, sbx, sbz, sba, sbb, sw, sdep, sR, sAcc;
+    // уклон дна реки выше начала отрезка (блоков на блок): по нему дно долины продолжается за верхний конец
+    float[] sUp;
+    // доля отрезка в конце, где приток уже идёт на уровне большой реки (она шире притока)
+    float[] sFlat;
     boolean[] sBrook;
     // индекс отрезков по корзинам B×B
     final int bnx, bnz;
@@ -122,6 +126,7 @@ public final class Hydro {
             int r = recv[id];
             bed[id] = r >= 0 ? Math.max(b, bed[r] + EPS) : b;
         }
+        settle(m, bed, mnt, tmp, cst, order, on);
         bedTmp = bed;
         // отрезки
         int cnt = 0;
@@ -129,6 +134,15 @@ public final class Hydro {
         sax = new float[cnt]; saz = new float[cnt]; sbx = new float[cnt]; sbz = new float[cnt];
         sba = new float[cnt]; sbb = new float[cnt]; sw = new float[cnt]; sdep = new float[cnt]; sR = new float[cnt]; sAcc = new float[cnt];
         sBrook = new boolean[cnt];
+        sUp = new float[cnt];
+        sFlat = new float[cnt];
+        float[] up = new float[n];
+        for (int id = 0; id < n; id++) {
+            int r = recv[id];
+            if (r < 0 || !isRiver(id) || acc[id] < A_MIN) continue;
+            double dx = px(id) - px(r), dz = pz(id) - pz(r), len = Math.max(8, Math.sqrt(dx * dx + dz * dz));
+            up[r] = Math.max(up[r], (float) ((bed[id] - bed[r]) / len));
+        }
         bnx = (int) Math.ceil((double) nx * G / B) + 1;
         bnz = bnx;
         int[] bc = new int[bnx * bnz];
@@ -142,6 +156,11 @@ public final class Hydro {
             sbb[s] = kind[r] == 1 ? Math.min(Macro.SEA - 3, bed[r]) : bed[r];
             float a = acc[id];
             sAcc[s] = a;
+            sUp[s] = up[id];
+            if (a >= A_MIN && kind[r] == 0) {
+                double ex = sbx[s] - sax[s], ez = sbz[s] - saz[s];
+                sFlat[s] = (float) (flat(a, acc[r], Math.sqrt(ex * ex + ez * ez)) / Math.max(8, Math.sqrt(ex * ex + ez * ez)));
+            }
             if (a < A_MIN) {
                 // ручей: узкий и мелкий, без своей долины
                 sBrook[s] = true;
@@ -154,7 +173,7 @@ public final class Hydro {
                     if (len > 1) { sbx[s] += ex / len * 30; sbz[s] += ez / len * 30; }
                 }
             } else {
-                sw[s] = (float) Math.min(40, 1.5 + 0.55 * Math.sqrt(a));
+                sw[s] = (float) width(a);
                 sdep[s] = (float) Math.min(9, 1.2 + 0.18 * Math.sqrt(a));
                 sR[s] = valleyR(id, s);
             }
@@ -175,6 +194,155 @@ public final class Hydro {
     }
 
     private float[] bedTmp;
+
+    // самый крутой уклон дна реки: у малых рек пороги, большие текут полого
+    static double maxSlope(double a) { return 0.22 - 0.12 * Macro.ss(A_MIN, 1200, a); }
+
+    static double width(double a) { return Math.min(40, 1.5 + 0.55 * Math.sqrt(a)); }
+
+    // сколько блоков в конце отрезка приток идёт уже по руслу реки, в которую впадает: там его дно на её уровне
+    static double flat(double a, double ar, double len) { return Math.min(0.6 * len, Math.max(0, width(ar) - width(a))); }
+
+    // Согласование русел между собой. Раньше каждая река знала только своё дно: приток шёл по краю глубокой долины
+    // соседней реки на десятки блоков выше её склона, и вода стояла стеной. Теперь дно реки
+    // 1) не круче maxSlope: где склон круче, русло врезается в гору глубже, а не падает уступом;
+    // 2) не выше склона долины любой реки рядом;
+    //    и не выше земли между узлами сетки (берег моря, уступ посреди отрезка);
+    // 3) не ниже дна ниже по течению (оно тогда тоже опускается), но не ниже озера или моря, куда река впадает.
+    private void settle(Macro m, float[] bed, float[] mnt, float[] tmp, float[] cst, int[] order, int on) {
+        int n = nx * nz;
+        boolean[] riv = new boolean[n];
+        int cnt = 0;
+        for (int id = 0; id < n; id++) if (kind[id] == 0 && recv[id] >= 0 && acc[id] >= A_MIN) { riv[id] = true; cnt++; }
+        if (cnt == 0) return;
+        int[] list = new int[cnt];
+        cnt = 0;
+        // нижняя граница: уровень озера или моря ниже по течению
+        float[] low = new float[n];
+        float[] mxh = new float[n], px = new float[n], pz = new float[n], len = new float[n];
+        for (int o = 0; o < on; o++) {
+            int id = order[o], r = recv[id];
+            low[id] = r < 0 || kind[id] != 0 ? bed[id] : kind[r] != 0 ? bed[r] + EPS : low[r] + EPS;
+        }
+        for (int id = 0; id < n; id++) {
+            if (!riv[id]) continue;
+            list[cnt++] = id;
+            px[id] = (float) px(id); pz[id] = (float) pz(id);
+            int i0 = id % nx, k0 = id / nx;
+            float mx = 0;
+            for (int dk = -6; dk <= 6; dk++)
+                for (int di = -6; di <= 6; di++) {
+                    int i = i0 + di, k = k0 + dk;
+                    if (i < 0 || k < 0 || i >= nx || k >= nz) continue;
+                    mx = Math.max(mx, h[k * nx + i]);
+                }
+            mxh[id] = mx;
+        }
+        for (int id : list) {
+            int r = recv[id];
+            if (!riv[r]) { px[r] = (float) px(r); pz[r] = (float) pz(r); }
+        }
+        for (int id : list) {
+            int r = recv[id];
+            double dx = px[id] - px[r], dz = pz[id] - pz[r];
+            len[id] = (float) Math.max(8, Math.sqrt(dx * dx + dz * dz));
+            if (kind[r] == 0) len[id] -= (float) flat(acc[id], acc[r], len[id]);
+        }
+        // сток из озера: ниже озера русло не проваливается сразу на всю глубину, а уходит вниз тем же уклоном,
+        // пока не дойдёт до своей обычной глубины. Иначе у каждого озера был бы водопад
+        boolean[] lifted = new boolean[n];
+        for (int o = on - 1; o >= 0; o--) {
+            int id = order[o], r = recv[id];
+            if (r < 0 || kind[r] != 0 || !(kind[id] == 3 || lifted[id])) continue;
+            if (kind[id] == 3 && acc[id] < A_MIN) continue;
+            double dx = px(id) - px(r), dz = pz(id) - pz(r);
+            float want = (float) (bed[id] - maxSlope(acc[id]) * Math.max(8, Math.sqrt(dx * dx + dz * dz)));
+            float v = Math.min(want, filled[r] - 1.5f);
+            if (v > bed[r]) { bed[r] = v; lifted[r] = true; }
+        }
+        for (int o = 0; o < on; o++) {
+            int id = order[o], r = recv[id];
+            if (r >= 0 && kind[id] == 0 && bed[id] < bed[r] + EPS) bed[id] = bed[r] + EPS;
+        }
+        // земля по крупному рельефу в трёх точках каждого отрезка
+        float[] mid = new float[cnt * 3];
+        final int[] lst = list;
+        final int total = cnt;
+        IntStream.range(0, total).parallel().forEach(q -> {
+            int id = lst[q], r = recv[id];
+            Macro.Sample sm = new Macro.Sample();
+            for (int e = 0; e < 3; e++) {
+                double t = 0.25 * (e + 1);
+                mid[q * 3 + e] = (float) m.sample(px[id] + (px[r] - px[id]) * t, pz[id] + (pz[r] - pz[id]) * t, sm).height;
+            }
+        });
+        int[] slot = new int[n];
+        for (int q = 0; q < cnt; q++) slot[list[q]] = q;
+        final int rad = 12;
+        float[] next = new float[n];
+        for (int it = 0; it < 12; it++) {
+            float change = 0;
+            // 1) уклон: от устья вверх
+            for (int o = 0; o < on; o++) {
+                int id = order[o];
+                if (!riv[id]) continue;
+                float br = bed[recv[id]];
+                double top = br + maxSlope(acc[id]) * len[id];
+                // прямая дна от узла к узлу не выше земли посередине
+                for (int e = 0; e < 3; e++) {
+                    double t = 0.25 * (e + 1);
+                    top = Math.min(top, (mid[slot[id] * 3 + e] - 2 - br * t) / (1 - t));
+                }
+                float cap = (float) Math.max(low[id], top);
+                if (bed[id] > cap) { change = Math.max(change, bed[id] - cap); bed[id] = cap; }
+            }
+            // 2) склоны чужих долин
+            System.arraycopy(bed, 0, next, 0, n);
+            IntStream.range(0, cnt).parallel().forEach(q -> {
+                int id = list[q];
+                int i0 = id % nx, k0 = id / nx;
+                double cold = Macro.ss(-0.2, -0.5, tmp[id]) * Macro.ss(0.1, 0.4, mnt[id] + 0.3 * Macro.ss(1500, 300, cst[id]));
+                double wi = width(acc[id]) + 16;
+                float best = bed[id];
+                for (int dk = -rad; dk <= rad; dk++)
+                    for (int di = -rad; di <= rad; di++) {
+                        int i = i0 + di, k = k0 + dk;
+                        if (i < 0 || k < 0 || i >= nx || k >= nz) continue;
+                        int j = k * nx + i;
+                        if (!riv[j] || j == id || j == recv[id] || bed[recv[j]] >= best - 0.5f) continue;
+                        int rj = recv[j];
+                        double ex = px[rj] - px[j], ez = pz[rj] - pz[j], l2 = ex * ex + ez * ez;
+                        double t = l2 > 0 ? Macro.clamp(((px[id] - px[j]) * ex + (pz[id] - pz[j]) * ez) / l2, 0, 1) : 0;
+                        double qx = px[j] + ex * t - px[id], qz = pz[j] + ez * t - pz[id];
+                        double d = Math.max(0, Math.sqrt(qx * qx + qz * qz) - wi);
+                        double b = bed[j] + (bed[rj] - bed[j]) * t;
+                        if (b >= best - 0.5) continue;
+                        double wj = width(acc[j]);
+                        double sr = Math.min(480, wj + 30 + 1.9 * Math.max(0, mxh[j] + 40 - bed[j]));
+                        if (d >= sr) continue;
+                        double top = d <= wj ? b : Math.min(Terrain.valley(h[id], b, d, wj, sr, cold, 0, 0.45), Terrain.valley(h[id], b, d, wj, sr, cold, 1 - cold, 0.45));
+                        if (top - 0.5 < best) best = (float) (top - 0.5);
+                    }
+                next[id] = Math.max(low[id], best);
+            });
+            for (int id : list) if (next[id] < bed[id]) { change = Math.max(change, bed[id] - next[id]); bed[id] = next[id]; }
+            // 3) вниз по течению дно не поднимается
+            for (int o = on - 1; o >= 0; o--) {
+                int id = order[o], r = recv[id];
+                if (r < 0 || kind[r] != 0 || kind[id] != 0) continue;
+                if (bed[r] > bed[id] - EPS) {
+                    float v = Math.max(low[r], bed[id] - EPS);
+                    if (v < bed[r]) { change = Math.max(change, bed[r] - v); bed[r] = v; }
+                }
+            }
+            if (change < 0.3f) break;
+        }
+        // после опускания дно выше по течению не ниже дна ниже
+        for (int o = 0; o < on; o++) {
+            int id = order[o], r = recv[id];
+            if (r >= 0 && kind[id] == 0 && bed[id] < bed[r] + EPS) bed[id] = bed[r] + EPS;
+        }
+    }
 
     // радиус долины реки: чем выше горы вокруг, тем шире
     private float valleyR(int id, int s) {
@@ -254,7 +422,11 @@ public final class Hydro {
 
     public boolean big(int s) { return sAcc[s] > 400; }
     public boolean brook(int s) { return sBrook[s]; }
-    public boolean step(int s) { return !sBrook[s] && sba[s] - sbb[s] > 3 && sAcc[s] > 80; }
+    // водопад: обрыв дна круче, чем река может идти уклоном (так остаётся только сток из озера с обрыва)
+    public boolean step(int s) {
+        double ex = sbx[s] - sax[s], ez = sbz[s] - saz[s];
+        return !sBrook[s] && sba[s] - sbb[s] > Math.max(Terrain.FALL, 0.3 * Math.sqrt(ex * ex + ez * ez));
+    }
 
     /** Ближайший узел озера: {x, z, уровень} или null. */
     public double[] nearestLake(double x, double z) {
