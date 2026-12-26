@@ -1,5 +1,6 @@
 """Оформление в стиле aoa, запускается последним: группа «Небо и техника», эпохи Create, цвета глав,
-приветствия «Добро пожаловать», формы квестов, случайные награды из таблиц и награды на выбор в финалах."""
+приветствия «Добро пожаловать» и награды на выбор в финалах. С 26.12 оформление упрощено (владелец):
+без фонов, картинок у первого квеста и особых форм, все квесты одинаковые кружки."""
 import re
 
 SKY = ["sim_physics", "aero_fleet", "gizmos", "submarine", "off_road"]
@@ -34,25 +35,8 @@ WELCOME = {
     "ss_storage": ["Sophisticated Storage: сундуки и бочки с улучшениями. Их можно увеличивать, не выкладывая вещи."],
 }
 
-TABLE = {"create_andesite": "create_early", "vanilla_progress": "ingots", "tutorial": None, "to_know": None}
-GROUP_TABLE = {"Эра механизмов": "create_mid", "Небо и техника": "sky", "Хозяйство и путешествия": "food",
-               "Мистическое земледелие": "mystic", "Жизнь колонии": "colony"}
-KEY_TABLE = {"act_explore": "explore", "act_hunt": "explore", "ec_compass": "explore", "ss_storage": "storage",
-             "sd_drawers": "storage", "toms": "storage", "sb_backpacks": "explore", "market": "colony"}
 CHOICE = {"Эра механизмов": "choice_tech", "Небо и техника": "choice_tech", "Хозяйство и путешествия": "choice_home",
           "Мистическое земледелие": "choice_mystic", "Жизнь колонии": "choice_colony", "": "choice_home"}
-
-# крупная картинка слева от первого квеста главы, как тематические значки в aoa
-DECO = {"create_andesite": "create:textures/item/andesite_alloy.png", "create_fluids": "create:textures/block/copper_casing.png",
-        "create_brass": "create:textures/item/brass_ingot.png", "create_trains": "create:textures/item/schedule.png",
-        "create_logistics": "create:textures/item/cardboard.png", "create_contraptions": "create:textures/item/super_glue.png",
-        "create_misc": "create:textures/item/wrench.png", "create_inv": "create:textures/item/precision_mechanism.png",
-        "food_factory": "createfood:textures/item/hamburger.png", "food_sweets": "create_confectionery:textures/item/full_chocolate_bar.png",
-        "market": "stockmarket:textures/item/market_remote.png", "act_explore": "minecraft:textures/item/filled_map.png",
-        "ec_compass": "minecraft:textures/item/compass_00.png", "vanilla_progress": "minecraft:textures/item/diamond_pickaxe.png",
-        "fd_kitchen": "minecraft:textures/item/bread.png", "act_hunt": "minecraft:textures/item/bow.png",
-        "act_farm": "minecraft:textures/item/wheat.png", "sb_backpacks": "minecraft:textures/item/bundle.png"}
-LOGO = "cldquests:textures/quests/logo.png"
 
 KEYS_RE = re.compile(r"(?<![&\w])(ПКМ|ЛКМ|Shift|Ctrl|Alt|Tab|Esc)(?!\w)")
 
@@ -74,13 +58,6 @@ def run(b):
 
     for key, c in b.ch.items():
         c.setdefault("color", CH_COLOR.get(key, GROUP_COLOR.get(c["group"], "")))
-
-    for key, t in DECO.items():
-        if key in b.ch:
-            b.ch[key]["deco"] = [[t, -2.6, 0, 1.8, 1.8]]
-    # логотип над началом первой главы каждой эпохи
-    if "create_andesite" in b.ch:
-        b.ch["create_andesite"]["deco"].append([LOGO, -4.6, -2.8, 6.0, 0.86])
 
     # приветствия
     for key, lines in WELCOME.items():
@@ -113,37 +90,12 @@ def run(b):
             if t.get("id") in broken and not q.get("icon"):
                 q["icon"] = broken[t["id"]]
 
-    # формы, цвета в текстах, награды
+    # цвета в текстах, финалы с наградой на выбор (формы квестов и случайные награды теперь в 97_progression)
     for key, c in b.ch.items():
-        refs = [b.ref(c, q) for q in c["quests"]]
-        kids = {r: 0 for r in refs}
-        for r in refs:
-            for d in b.deps.get(r, []):
-                if d in kids:
-                    kids[d] += 1
-        table = TABLE.get(key, KEY_TABLE.get(key, GROUP_TABLE.get(c["group"])))
-        cnt = 0
-        for q, r in zip(c["quests"], refs):
-            first = q is c["quests"][0]
+        for q in c["quests"]:
             if q.get("finale"):
-                q["shape"], q["size"] = "hexagon", 2.0
                 if not q["title"].startswith("&"):
                     q["title"] = "&6&l" + q["title"]
                 if not any(x["type"] == "choice" for x in q["rewards"]):
                     q["rewards"].append({"type": "choice", "table": CHOICE.get(c["group"], "choice_home")})
-            elif first and q["tasks"][0]["type"] == "check" and c.get("layout", "auto") == "auto":
-                q["shape"], q["size"] = "square", 2.0
-                if not q["title"].startswith("&"):
-                    q["title"] = "&b" + q["title"]
-            elif kids[r] >= 4 and not q.get("shape"):
-                q["shape"], q["size"] = "gear", 1.5
             q["desc"] = [KEYS_RE.sub(r"&b\1&r", d) if not d.startswith("{image:") else d for d in q.get("desc", [])]
-            if not table or q.get("optional") or q.get("finale") or first:
-                continue
-            if any(x["type"] in ("item", "random", "choice") for x in q["rewards"]):
-                continue
-            cnt += 1
-            if cnt % 2 == 0:
-                q["rewards"].append({"type": "random", "table": table})
-            elif cnt % 6 == 3:
-                q["rewards"].append({"type": "random", "table": "xp"})

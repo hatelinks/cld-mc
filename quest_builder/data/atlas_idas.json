@@ -1,0 +1,2033 @@
+{
+ "key": "atlas_idas",
+ "id": "",
+ "title": "Атлас: постройки IDAS",
+ "subtitle": "Дома, башни, лагеря и руины Integrated Dungeons and Structures",
+ "group": "Хозяйство и путешествия",
+ "icon": "minecraft:lantern",
+ "order": 19.2,
+ "quests": [
+  {
+   "k": "intro",
+   "title": "Атлас: постройки IDAS",
+   "sub": "Integrated Dungeons and Structures",
+   "desc": [
+    "Здесь собраны постройки сборки, которых нет в «Дальних горизонтах». Задача засчитывается сама, когда вы входите в постройку.",
+    "Explorer's Compass из главы «Путеводная стрелка» ищет любую постройку по названию."
+   ],
+   "x": 0,
+   "y": 0,
+   "icon": "minecraft:lantern",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "check",
+     "title": "Прочитать вступление"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "deps": []
+  },
+  {
+   "k": "bearclaw_inn",
+   "title": "Трактир Медвежий коготь",
+   "sub": "Дома и мастерские",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Трактир Медвежий коготь» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:bearclaw_inn"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:bearclaw_inn",
+     "title": "Трактир Медвежий коготь"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/intro"
+   ]
+  },
+  {
+   "k": "apothecary_abode",
+   "title": "Дом аптекаря",
+   "sub": "Дома и мастерские",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Дом аптекаря» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:apothecary_abode"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:apothecary_abode",
+     "title": "Дом аптекаря"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/bearclaw_inn"
+   ]
+  },
+  {
+   "k": "beekeepers_house",
+   "title": "Дом пасечника",
+   "sub": "Дома и мастерские",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Дом пасечника» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:beekeepers_house"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:beekeepers_house",
+     "title": "Дом пасечника"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/bearclaw_inn"
+   ]
+  },
+  {
+   "k": "botanist",
+   "title": "Дом ботаника",
+   "sub": "Дома и мастерские",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Дом ботаника» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:botanist"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:botanist",
+     "title": "Дом ботаника"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_idas/bearclaw_inn"
+   ]
+  },
+  {
+   "k": "brickhouse",
+   "title": "Кирпичный дом",
+   "sub": "Дома и мастерские",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Кирпичный дом» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:brickhouse"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:brickhouse",
+     "title": "Кирпичный дом"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/bearclaw_inn"
+   ]
+  },
+  {
+   "k": "cottage",
+   "title": "Коттедж",
+   "sub": "Дома и мастерские",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Коттедж» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:cottage"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:cottage",
+     "title": "Коттедж"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/bearclaw_inn"
+   ]
+  },
+  {
+   "k": "farmhouse",
+   "title": "Фермерский дом",
+   "sub": "Дома и мастерские",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Фермерский дом» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:farmhouse"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:farmhouse",
+     "title": "Фермерский дом"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/bearclaw_inn"
+   ]
+  },
+  {
+   "k": "fishermans_lodge",
+   "title": "Домик рыбака",
+   "sub": "Дома и мастерские",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Домик рыбака» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:fishermans_lodge"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:fishermans_lodge",
+     "title": "Домик рыбака"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_idas/bearclaw_inn"
+   ]
+  },
+  {
+   "k": "hunters_cabin",
+   "title": "Хижина охотника",
+   "sub": "Дома и мастерские",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Хижина охотника» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:hunters_cabin"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:hunters_cabin",
+     "title": "Хижина охотника"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/bearclaw_inn"
+   ]
+  },
+  {
+   "k": "mason_house",
+   "title": "Дом каменщика",
+   "sub": "Дома и мастерские",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Дом каменщика» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:mason_house"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:mason_house",
+     "title": "Дом каменщика"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/bearclaw_inn"
+   ]
+  },
+  {
+   "k": "the_log",
+   "title": "Бревенчатый дом",
+   "sub": "Дома и мастерские",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Бревенчатый дом» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:the_log"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:the_log",
+     "title": "Бревенчатый дом"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/bearclaw_inn"
+   ]
+  },
+  {
+   "k": "tinkers_workshop",
+   "title": "Мастерская механика",
+   "sub": "Дома и мастерские",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Мастерская механика» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:tinkers_workshop"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:tinkers_workshop",
+     "title": "Мастерская механика"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_idas/bearclaw_inn"
+   ]
+  },
+  {
+   "k": "abandonedhouse",
+   "title": "Заброшенный дом",
+   "sub": "Дома и мастерские",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Заброшенный дом» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:abandonedhouse"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:abandonedhouse",
+     "title": "Заброшенный дом"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/bearclaw_inn"
+   ]
+  },
+  {
+   "k": "abandoned_vineyard",
+   "title": "Заброшенный виноградник",
+   "sub": "Дома и мастерские",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Заброшенный виноградник» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:abandoned_vineyard"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:abandoned_vineyard",
+     "title": "Заброшенный виноградник"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/bearclaw_inn"
+   ]
+  },
+  {
+   "k": "hermits_hollow",
+   "title": "Логово отшельника",
+   "sub": "Дома и мастерские",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Логово отшельника» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:hermits_hollow"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:hermits_hollow",
+     "title": "Логово отшельника"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/bearclaw_inn"
+   ]
+  },
+  {
+   "k": "witches_treestump",
+   "title": "Пень ведьмы",
+   "sub": "Дома и мастерские",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Пень ведьмы» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:witches_treestump"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:witches_treestump",
+     "title": "Пень ведьмы"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_idas/bearclaw_inn"
+   ]
+  },
+  {
+   "k": "enchantingtower",
+   "title": "Башня зачарований",
+   "sub": "Башни и святилища",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Башня зачарований» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:enchantingtower"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:enchantingtower",
+     "title": "Башня зачарований"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/intro"
+   ]
+  },
+  {
+   "k": "wizard_tower",
+   "title": "Башня волшебника",
+   "sub": "Башни и святилища",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Башня волшебника» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:wizard_tower"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:wizard_tower",
+     "title": "Башня волшебника"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/enchantingtower"
+   ]
+  },
+  {
+   "k": "nexus",
+   "title": "Нексус",
+   "sub": "Башни и святилища",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Нексус» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:nexus"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:nexus",
+     "title": "Нексус"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/enchantingtower"
+   ]
+  },
+  {
+   "k": "windswept_shrine",
+   "title": "Святилище на ветру",
+   "sub": "Башни и святилища",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Святилище на ветру» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:windswept_shrine"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:windswept_shrine",
+     "title": "Святилище на ветру"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_idas/enchantingtower"
+   ]
+  },
+  {
+   "k": "ancient_portal_ancient_portal",
+   "title": "Древний портал",
+   "sub": "Башни и святилища",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Древний портал» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:ancient_portal/ancient_portal"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:ancient_portal/ancient_portal",
+     "title": "Древний портал"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/enchantingtower"
+   ]
+  },
+  {
+   "k": "ancient_portal_nether_ancient_portal",
+   "title": "Древний портал в Незере",
+   "sub": "Башни и святилища",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Древний портал в Незере» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:ancient_portal/nether_ancient_portal"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:ancient_portal/nether_ancient_portal",
+     "title": "Древний портал в Незере"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/enchantingtower"
+   ]
+  },
+  {
+   "k": "ancient_statue_ancient_statue_plains",
+   "title": "Древняя статуя (равнины)",
+   "sub": "Башни и святилища",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Древняя статуя (равнины)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:ancient_statue/ancient_statue_plains"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:ancient_statue/ancient_statue_plains",
+     "title": "Древняя статуя (равнины)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/enchantingtower"
+   ]
+  },
+  {
+   "k": "ancient_statue_ancient_statue_desert",
+   "title": "Древняя статуя (пустыня)",
+   "sub": "Башни и святилища",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Древняя статуя (пустыня)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:ancient_statue/ancient_statue_desert"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:ancient_statue/ancient_statue_desert",
+     "title": "Древняя статуя (пустыня)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_idas/enchantingtower"
+   ]
+  },
+  {
+   "k": "ancient_statue_ancient_statue_jungle",
+   "title": "Древняя статуя (джунгли)",
+   "sub": "Башни и святилища",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Древняя статуя (джунгли)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:ancient_statue/ancient_statue_jungle"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:ancient_statue/ancient_statue_jungle",
+     "title": "Древняя статуя (джунгли)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/enchantingtower"
+   ]
+  },
+  {
+   "k": "pillager_camp",
+   "title": "Лагерь разбойников",
+   "sub": "Лагеря",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Лагерь разбойников» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:pillager_camp"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:pillager_camp",
+     "title": "Лагерь разбойников"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/intro"
+   ]
+  },
+  {
+   "k": "washing_camp",
+   "title": "Лагерь прачек",
+   "sub": "Лагеря",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Лагерь прачек» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:washing_camp"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:washing_camp",
+     "title": "Лагерь прачек"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/pillager_camp"
+   ]
+  },
+  {
+   "k": "nether_pump_camp",
+   "title": "Насосный лагерь в Незере",
+   "sub": "Лагеря",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Насосный лагерь в Незере» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:nether_pump_camp"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:nether_pump_camp",
+     "title": "Насосный лагерь в Незере"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_idas/pillager_camp"
+   ]
+  },
+  {
+   "k": "underground_camp_underground_camp",
+   "title": "Подземный лагерь",
+   "sub": "Лагеря",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Подземный лагерь» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:underground_camp/underground_camp"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:underground_camp/underground_camp",
+     "title": "Подземный лагерь"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/pillager_camp"
+   ]
+  },
+  {
+   "k": "underground_camp_underground_camp_deep",
+   "title": "Глубокий подземный лагерь",
+   "sub": "Лагеря",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Глубокий подземный лагерь» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:underground_camp/underground_camp_deep"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:underground_camp/underground_camp_deep",
+     "title": "Глубокий подземный лагерь"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/pillager_camp"
+   ]
+  },
+  {
+   "k": "winter_wagon",
+   "title": "Зимний фургон",
+   "sub": "Лагеря",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Зимний фургон» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:winter_wagon"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:winter_wagon",
+     "title": "Зимний фургон"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/pillager_camp"
+   ]
+  },
+  {
+   "k": "desert_camp_desert_camp",
+   "title": "Пустынный лагерь",
+   "sub": "Лагеря",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Пустынный лагерь» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:desert_camp/desert_camp"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:desert_camp/desert_camp",
+     "title": "Пустынный лагерь"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_idas/pillager_camp"
+   ]
+  },
+  {
+   "k": "desert_camp_desert_camp_red",
+   "title": "Пустынный лагерь (красный песок)",
+   "sub": "Лагеря",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Пустынный лагерь (красный песок)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:desert_camp/desert_camp_red"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:desert_camp/desert_camp_red",
+     "title": "Пустынный лагерь (красный песок)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/pillager_camp"
+   ]
+  },
+  {
+   "k": "desert_market_desert_market",
+   "title": "Пустынный рынок",
+   "sub": "Лагеря",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Пустынный рынок» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:desert_market/desert_market"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:desert_market/desert_market",
+     "title": "Пустынный рынок"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/pillager_camp"
+   ]
+  },
+  {
+   "k": "desert_market_desert_market_red",
+   "title": "Пустынный рынок (красный песок)",
+   "sub": "Лагеря",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Пустынный рынок (красный песок)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:desert_market/desert_market_red"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:desert_market/desert_market_red",
+     "title": "Пустынный рынок (красный песок)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/pillager_camp"
+   ]
+  },
+  {
+   "k": "lumber_camp_lumber_camp_oak",
+   "title": "Лагерь лесорубов (дуб)",
+   "sub": "Лесорубы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Лагерь лесорубов (дуб)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:lumber_camp/lumber_camp_oak"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:lumber_camp/lumber_camp_oak",
+     "title": "Лагерь лесорубов (дуб)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_idas/intro"
+   ]
+  },
+  {
+   "k": "lumber_camp_lumber_camp_birch",
+   "title": "Лагерь лесорубов (берёза)",
+   "sub": "Лесорубы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Лагерь лесорубов (берёза)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:lumber_camp/lumber_camp_birch"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:lumber_camp/lumber_camp_birch",
+     "title": "Лагерь лесорубов (берёза)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/lumber_camp_lumber_camp_oak"
+   ]
+  },
+  {
+   "k": "lumber_camp_lumber_camp_spruce",
+   "title": "Лагерь лесорубов (ель)",
+   "sub": "Лесорубы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Лагерь лесорубов (ель)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:lumber_camp/lumber_camp_spruce"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:lumber_camp/lumber_camp_spruce",
+     "title": "Лагерь лесорубов (ель)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/lumber_camp_lumber_camp_oak"
+   ]
+  },
+  {
+   "k": "lumber_camp_lumber_camp_dark_oak",
+   "title": "Лагерь лесорубов (тёмный дуб)",
+   "sub": "Лесорубы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Лагерь лесорубов (тёмный дуб)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:lumber_camp/lumber_camp_dark_oak"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:lumber_camp/lumber_camp_dark_oak",
+     "title": "Лагерь лесорубов (тёмный дуб)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/lumber_camp_lumber_camp_oak"
+   ]
+  },
+  {
+   "k": "lumber_camp_lumber_camp_jungle",
+   "title": "Лагерь лесорубов (джунгли)",
+   "sub": "Лесорубы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Лагерь лесорубов (джунгли)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:lumber_camp/lumber_camp_jungle"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:lumber_camp/lumber_camp_jungle",
+     "title": "Лагерь лесорубов (джунгли)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_idas/lumber_camp_lumber_camp_oak"
+   ]
+  },
+  {
+   "k": "lumber_camp_lumber_camp_acacia",
+   "title": "Лагерь лесорубов (акация)",
+   "sub": "Лесорубы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Лагерь лесорубов (акация)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:lumber_camp/lumber_camp_acacia"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:lumber_camp/lumber_camp_acacia",
+     "title": "Лагерь лесорубов (акация)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/lumber_camp_lumber_camp_oak"
+   ]
+  },
+  {
+   "k": "lumber_camp_lumber_camp_bopmahogany",
+   "title": "Лагерь лесорубов (махагони)",
+   "sub": "Лесорубы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Лагерь лесорубов (махагони)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:lumber_camp/lumber_camp_bopmahogany"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:lumber_camp/lumber_camp_bopmahogany",
+     "title": "Лагерь лесорубов (махагони)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/lumber_camp_lumber_camp_oak"
+   ]
+  },
+  {
+   "k": "lumber_camp_lumber_camp_bygmahogany",
+   "title": "Лагерь лесорубов (махагони, второй)",
+   "sub": "Лесорубы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Лагерь лесорубов (махагони, второй)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:lumber_camp/lumber_camp_bygmahogany"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:lumber_camp/lumber_camp_bygmahogany",
+     "title": "Лагерь лесорубов (махагони, второй)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/lumber_camp_lumber_camp_oak"
+   ]
+  },
+  {
+   "k": "lumber_camp_lumber_camp_bygredwood",
+   "title": "Лагерь лесорубов (секвойя)",
+   "sub": "Лесорубы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Лагерь лесорубов (секвойя)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:lumber_camp/lumber_camp_bygredwood"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:lumber_camp/lumber_camp_bygredwood",
+     "title": "Лагерь лесорубов (секвойя)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_idas/lumber_camp_lumber_camp_oak"
+   ]
+  },
+  {
+   "k": "ruined_fort",
+   "title": "Разрушенный форт",
+   "sub": "Руины и логова",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Разрушенный форт» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:ruined_fort"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:ruined_fort",
+     "title": "Разрушенный форт"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/intro"
+   ]
+  },
+  {
+   "k": "ruined_well",
+   "title": "Разрушенный колодец",
+   "sub": "Руины и логова",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Разрушенный колодец» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:ruined_well"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:ruined_well",
+     "title": "Разрушенный колодец"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/ruined_fort"
+   ]
+  },
+  {
+   "k": "desert_ruins",
+   "title": "Пустынные руины",
+   "sub": "Руины и логова",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Пустынные руины» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:desert_ruins"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:desert_ruins",
+     "title": "Пустынные руины"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/ruined_fort"
+   ]
+  },
+  {
+   "k": "desert_pyramid",
+   "title": "Пирамида IDAS",
+   "sub": "Руины и логова",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Пирамида IDAS» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:desert_pyramid"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:desert_pyramid",
+     "title": "Пирамида IDAS"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_idas/ruined_fort"
+   ]
+  },
+  {
+   "k": "train_ruins",
+   "title": "Руины поезда",
+   "sub": "Руины и логова",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Руины поезда» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:train_ruins"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:train_ruins",
+     "title": "Руины поезда"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/ruined_fort"
+   ]
+  },
+  {
+   "k": "dig_site_dig_site",
+   "title": "Раскопки",
+   "sub": "Руины и логова",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Раскопки» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:dig_site/dig_site"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:dig_site/dig_site",
+     "title": "Раскопки"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/ruined_fort"
+   ]
+  },
+  {
+   "k": "dig_site_dig_site_desert",
+   "title": "Раскопки в пустыне",
+   "sub": "Руины и логова",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Раскопки в пустыне» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:dig_site/dig_site_desert"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:dig_site/dig_site_desert",
+     "title": "Раскопки в пустыне"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/ruined_fort"
+   ]
+  },
+  {
+   "k": "sunken_ship_sunken_ship",
+   "title": "Затонувший корабль IDAS",
+   "sub": "Руины и логова",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Затонувший корабль IDAS» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:sunken_ship/sunken_ship"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:sunken_ship/sunken_ship",
+     "title": "Затонувший корабль IDAS"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_idas/ruined_fort"
+   ]
+  },
+  {
+   "k": "sunken_ship_sunken_ship_coral",
+   "title": "Затонувший корабль в кораллах",
+   "sub": "Руины и логова",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Затонувший корабль в кораллах» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:sunken_ship/sunken_ship_coral"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:sunken_ship/sunken_ship_coral",
+     "title": "Затонувший корабль в кораллах"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/ruined_fort"
+   ]
+  },
+  {
+   "k": "sunken_ship_sunken_ship_ruins",
+   "title": "Затонувший корабль среди руин",
+   "sub": "Руины и логова",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Затонувший корабль среди руин» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:sunken_ship/sunken_ship_ruins"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:sunken_ship/sunken_ship_ruins",
+     "title": "Затонувший корабль среди руин"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/ruined_fort"
+   ]
+  },
+  {
+   "k": "animal_den_forest_den",
+   "title": "Логово в лесу",
+   "sub": "Руины и логова",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Логово в лесу» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:animal_den/forest_den"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:animal_den/forest_den",
+     "title": "Логово в лесу"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/ruined_fort"
+   ]
+  },
+  {
+   "k": "animal_den_foxhound_den",
+   "title": "Логово гончих",
+   "sub": "Руины и логова",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Логово гончих» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:animal_den/foxhound_den"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:animal_den/foxhound_den",
+     "title": "Логово гончих"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_idas/ruined_fort"
+   ]
+  },
+  {
+   "k": "animal_den_polar_bear_den",
+   "title": "Берлога белого медведя",
+   "sub": "Руины и логова",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Берлога белого медведя» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fidas:animal_den/polar_bear_den"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "idas:animal_den/polar_bear_den",
+     "title": "Берлога белого медведя"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_idas/ruined_fort"
+   ]
+  }
+ ],
+ "color": "&2",
+ "no_bg": true
+}

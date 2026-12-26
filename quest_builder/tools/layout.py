@@ -4,7 +4,6 @@
 Внутри колонки квесты ставятся напротив своих родителей (барицентр), затем
 раздвигаются, чтобы не перекрываться. Если у квеста много «листьев» (квестов без
 продолжения, зависящих только от него), они собираются в аккуратную сетку справа.
-Корень главы и квесты-развилки получают особую форму и размер.
 """
 import math
 
@@ -50,18 +49,7 @@ def apply(ch, qid):
         for p in ps:
             kids[p].append(i)
 
-    # формы и размеры (по полному графу)
-    roots = [q for q in qs if not par[q["id"]]]
-    for q in qs:
-        if q.get("shape") or q.get("size"):
-            continue
-        n = len(kids[q["id"]])
-        if q.get("finale"):
-            q["shape"], q["size"] = "gear", 2.0
-        elif not par[q["id"]] and n and len(roots) <= 3:
-            q["shape"], q["size"] = "hexagon", 1.75
-        elif n >= 4:
-            q["shape"], q["size"] = "rsquare", 1.25
+    # особых форм и размеров больше нет (оформление упрощено 26.12), все квесты кружки размера 1
     size = {q["id"]: float(q.get("size", 1.0)) for q in qs}
 
     # сетки листьев

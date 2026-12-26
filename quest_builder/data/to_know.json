@@ -2,7 +2,7 @@
  "key": "to_know",
  "id": "",
  "title": "Полезно знать",
- "subtitle": "Особенности сборки и моды без предметов",
+ "subtitle": "Особенности сборки и полезные моды без предметов",
  "group": "",
  "icon": "minecraft:knowledge_book",
  "order": -1,
@@ -31,9 +31,7 @@
      "amount": 10
     }
    ],
-   "deps": [],
-   "shape": "gear",
-   "size": 1.25
+   "deps": []
   },
   {
    "k": "far",
@@ -56,12 +54,15 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
-   "deps": [],
-   "shape": "gear",
-   "size": 1.25
+   "deps": []
   },
   {
    "k": "bombs",
@@ -84,12 +85,15 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
-   "deps": [],
-   "shape": "gear",
-   "size": 1.25
+   "deps": []
   },
   {
    "k": "colony",
@@ -112,12 +116,15 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
-   "deps": [],
-   "shape": "gear",
-   "size": 1.25
+   "deps": []
   },
   {
    "k": "android",
@@ -140,12 +147,15 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
-   "deps": [],
-   "shape": "gear",
-   "size": 1.25
+   "deps": []
   },
   {
    "k": "polymorph",
@@ -167,7 +177,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": []
@@ -192,7 +207,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": []
@@ -217,7 +237,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": []
@@ -242,7 +267,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": []
@@ -267,7 +297,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": []
@@ -292,7 +327,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": []
@@ -317,7 +357,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": []
@@ -343,7 +388,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": []
@@ -359,5 +409,6 @@
    "x": 3.0,
    "y": -2.2
   }
- ]
+ ],
+ "no_bg": true
 }
