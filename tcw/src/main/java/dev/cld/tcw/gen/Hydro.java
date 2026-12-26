@@ -27,6 +27,8 @@ public final class Hydro {
     // доля отрезка в конце, где приток уже идёт на уровне большой реки (она шире притока)
     float[] sFlat;
     boolean[] sBrook;
+    // верхний отрезок ручья: в его начале родник
+    boolean[] sHead;
     // индекс отрезков по корзинам B×B
     final int bnx, bnz;
     int[][] buckets;
@@ -128,69 +130,227 @@ public final class Hydro {
         }
         settle(m, bed, mnt, tmp, cst, order, on);
         bedTmp = bed;
-        // отрезки
+        orderTmp = order;
+        onTmp = on;
+        bnx = (int) Math.ceil((double) nx * G / B) + 1;
+        bnz = bnx;
+        // сначала только реки: по ним Terrain считает землю для ручьёв, потом brooks() добавляет ручьи
+        build(null);
+    }
+
+    private float[] subTmp;
+    private int[] qTmp;
+    private boolean[] headTmp;
+    private int[] orderTmp;
+    private int onTmp;
+
+    // ручей живой, если по нему вода может течь только вниз до реки, озера или моря
+    private static final double BROOK_SLOPE = 1.0, BROOK_CUT = 20, BROOK_DEEP = 7;
+    // в мелкой ямке на пути ручей не кончается: берег поднимается до воды, но не выше чем на столько блоков
+    static final double BROOK_FILL = 3;
+    // сколько точек земли берётся вдоль отрезка ручья
+    private static final int NS = 8;
+
+    // Ручьи. Раньше уровень ручья шёл по настоящей земле вдоль линии стока по крупному рельефу, и на буграх
+    // вода то поднималась, то опускалась и выливалась из русла. Теперь у ручья своё дно, как у реки:
+    // от устья вверх, у каждого узла дно чуть ниже земли (уже с долинами рек), не ниже дна ниже по течению
+    // и не круче BROOK_SLOPE. Где для этого пришлось бы резать глубже BROOK_CUT или течь в гору, ручей кончается:
+    // там его исток, родник.
+    void brooks(Terrain t) {
+        int n = nx * nz;
+        float[] bed = bedTmp;
+        boolean[] alive = new boolean[n];
+        // узлы ручьёв по порядку от устья
         int cnt = 0;
-        for (int id = 0; id < n; id++) if (isRiver(id)) cnt++;
+        int[] list = new int[onTmp];
+        for (int o = 0; o < onTmp; o++) {
+            int id = orderTmp[o];
+            if (kind[id] == 0 && recv[id] >= 0 && acc[id] < A_MIN && acc[id] >= A_BROOK) list[cnt++] = id;
+        }
+        // земля в начале отрезка и в трёх точках по пути, все сразу в несколько потоков
+        float[] g = new float[cnt * NS];
+        final int total = cnt;
+        IntStream.range(0, (total + 255) / 256).parallel().forEach(part -> {
+            Terrain.Column c = new Terrain.Column();
+            for (int q = part * 256; q < Math.min(total, part * 256 + 256); q++) {
+                int id = list[q], r = recv[id];
+                double ax = px(id), az = pz(id), bx = px(r), bz = pz(r);
+                double len = Math.sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
+                double fl = kind[r] == 0 ? flat(acc[id], acc[r], len) / Math.max(8, len) : 0;
+                for (int e = 0; e < NS; e++) {
+                    double tt = (double) e / NS * (1 - fl);
+                    g[q * NS + e] = (float) t.ground(this, ax + (bx - ax) * tt, az + (bz - az) * tt, c);
+                }
+            }
+        });
+        boolean[] hasUp = new boolean[n];
+        // сначала от истоков вниз: какое дно хотелось бы узлу. Чуть ниже земли, а если выше по течению земля
+        // ниже (ровное место с буграми), то ещё глубже, но не больше BROOK_DEEP, чтобы верхним было куда течь
+        float[] want = new float[n];
+        Arrays.fill(want, Float.POSITIVE_INFINITY);
+        for (int q = cnt - 1; q >= 0; q--) {
+            int id = list[q], r = recv[id];
+            double g0 = g[q * NS];
+            // самая низкая земля на пути этого узла: дно ниже по течению должно быть ещё ниже
+            double shore = kind[r] == 1 ? Macro.SEA + 0.5 : kind[r] == 3 ? bed[r] + 0.5 : Double.NEGATIVE_INFINITY;
+            double low = Double.POSITIVE_INFINITY;
+            for (int e = 0; e < NS; e++) {
+                if (e > 0 && g[q * NS + e] < shore) break;
+                low = Math.min(low, g[q * NS + e] - 0.5 + BROOK_FILL);
+            }
+            double w = Math.max(Math.min(g0 - 1.5, want[id]), g0 - BROOK_DEEP);
+            want[id] = (float) w;
+            double dx = px(id) - px(r), dz = pz(id) - pz(r), len = Math.max(8, Math.sqrt(dx * dx + dz * dz));
+            want[r] = (float) Math.min(want[r], Math.min(w, low - 0.5) - 0.03 * len);
+        }
+        float[] sub = new float[cnt * NS];
+        int[] qOf = new int[n];
+        Arrays.fill(qOf, -1);
+        for (int q = 0; q < cnt; q++) {
+            int id = list[q], r = recv[id];
+            boolean to = kind[r] == 1 || kind[r] == 3 || (kind[r] == 0 && (acc[r] >= A_MIN ? recv[r] >= 0 : alive[r]));
+            if (!to) continue;
+            double dx = px(id) - px(r), dz = pz(id) - pz(r), len = Math.max(8, Math.sqrt(dx * dx + dz * dz));
+            double fl = kind[r] == 0 ? flat(acc[id], acc[r], len) : 0;
+            double br = kind[r] == 1 ? Math.min(Macro.SEA - 3, bed[r]) : bed[r];
+            double piece = Math.max(1, (len - fl) / NS);
+            // у моря и озера ручей дошёл до воды: дальше под ним уже дно водоёма, там дно ручья ровное
+            double shore = kind[r] == 1 ? Macro.SEA + 0.5 : kind[r] == 3 ? br + 0.5 : Double.NEGATIVE_INFINITY;
+            int ne = NS;
+            for (int e = 1; e < NS; e++) if (g[q * NS + e] < shore) { ne = e; break; }
+            // дно по кускам от нижнего конца вверх: чуть ниже земли, не ниже куска под ним
+            boolean ok = true;
+            double lo = br;
+            // выше ямки дно не выше её берега: иначе в ямке ручей оборвётся
+            double[] cap = new double[NS];
+            for (int e = 0; e < ne; e++) cap[e] = Math.min(e > 0 ? cap[e - 1] - EPS : Double.POSITIVE_INFINITY, g[q * NS + e] - 0.5 + BROOK_FILL);
+            for (int e = NS - 1; e >= 0 && ok; e--) {
+                double b = lo;
+                if (e < ne) {
+                    double ge = g[q * NS + e];
+                    double top = Math.min(cap[e], lo + BROOK_SLOPE * piece);
+                    double pref = Math.min(ge - 1.5, Math.max(want[id], ge - BROOK_DEEP));
+                    b = Math.min(top, Math.max(pref, lo + 0.03 * piece));
+                    if (b < lo + EPS || ge - b > BROOK_CUT) ok = false;
+                }
+                sub[q * NS + e] = (float) b;
+                lo = b;
+            }
+            if (!ok) continue;
+            bed[id] = sub[q * NS];
+            alive[id] = true;
+            qOf[id] = q;
+            hasUp[r] = true;
+        }
+        subTmp = sub;
+        qTmp = qOf;
+        headTmp = hasUp;
+        segN = 0;
+        build(alive);
+        subTmp = null;
+        qTmp = null;
+        headTmp = null;
+        bedTmp = null;
+        orderTmp = null;
+    }
+
+    private boolean segment(int id, boolean[] alive) {
+        if (!isRiver(id)) return false;
+        return acc[id] >= A_MIN || kind[id] != 0 || alive != null && alive[id];
+    }
+
+    // отрезки рек и ручьёв и их индекс по корзинам
+    private void build(boolean[] alive) {
+        int n = nx * nz;
+        float[] bed = bedTmp;
+        int cnt = 0;
+        for (int id = 0; id < n; id++) if (segment(id, alive)) cnt += alive != null && alive[id] ? NS + 1 : 1;
         sax = new float[cnt]; saz = new float[cnt]; sbx = new float[cnt]; sbz = new float[cnt];
         sba = new float[cnt]; sbb = new float[cnt]; sw = new float[cnt]; sdep = new float[cnt]; sR = new float[cnt]; sAcc = new float[cnt];
         sBrook = new boolean[cnt];
+        sHead = new boolean[cnt];
         sUp = new float[cnt];
         sFlat = new float[cnt];
         float[] up = new float[n];
         for (int id = 0; id < n; id++) {
             int r = recv[id];
-            if (r < 0 || !isRiver(id) || acc[id] < A_MIN) continue;
+            if (r < 0 || !segment(id, alive)) continue;
             double dx = px(id) - px(r), dz = pz(id) - pz(r), len = Math.max(8, Math.sqrt(dx * dx + dz * dz));
             up[r] = Math.max(up[r], (float) ((bed[id] - bed[r]) / len));
         }
-        bnx = (int) Math.ceil((double) nx * G / B) + 1;
-        bnz = bnx;
         int[] bc = new int[bnx * bnz];
         int[][] tmpB = new int[bnx * bnz][];
         for (int id = 0; id < n; id++) {
-            if (!isRiver(id)) continue;
-            int r = recv[id], s = segN++;
+            if (!segment(id, alive)) continue;
+            int r = recv[id];
+            if (alive != null && alive[id]) {
+                brook(id, tmpB, bc);
+                continue;
+            }
+            int s = segN++;
             sax[s] = (float) px(id); saz[s] = (float) pz(id);
             sbx[s] = (float) px(r); sbz[s] = (float) pz(r);
             sba[s] = bed[id];
             sbb[s] = kind[r] == 1 ? Math.min(Macro.SEA - 3, bed[r]) : bed[r];
             float a = acc[id];
             sAcc[s] = a;
-            sUp[s] = up[id];
-            if (a >= A_MIN && kind[r] == 0) {
+            sUp[s] = Math.min(up[id], 1);
+            if (kind[r] == 0) {
                 double ex = sbx[s] - sax[s], ez = sbz[s] - saz[s];
                 sFlat[s] = (float) (flat(a, acc[r], Math.sqrt(ex * ex + ez * ez)) / Math.max(8, Math.sqrt(ex * ex + ez * ez)));
             }
-            if (a < A_MIN) {
-                // ручей: узкий и мелкий, без своей долины
-                sBrook[s] = true;
-                sw[s] = (float) (1.0 + 0.12 * Math.sqrt(a));
-                sdep[s] = 1.3f;
-                sR[s] = sw[s] + 8;
-                // последний отрезок до моря тянем дальше: узел моря по крупному рельефу бывает ещё на пляже
-                if (kind[r] == 1) {
-                    float ex = sbx[s] - sax[s], ez = sbz[s] - saz[s], len = (float) Math.sqrt(ex * ex + ez * ez);
-                    if (len > 1) { sbx[s] += ex / len * 30; sbz[s] += ez / len * 30; }
-                }
-            } else {
-                sw[s] = (float) width(a);
-                sdep[s] = (float) Math.min(9, 1.2 + 0.18 * Math.sqrt(a));
-                sR[s] = valleyR(id, s);
-            }
-            int b0 = (int) Math.floor((Math.min(sax[s], sbx[s]) - sR[s] - ox) / B), b1 = (int) Math.floor((Math.max(sax[s], sbx[s]) + sR[s] - ox) / B);
-            int c0 = (int) Math.floor((Math.min(saz[s], sbz[s]) - sR[s] - oz) / B), c1 = (int) Math.floor((Math.max(saz[s], sbz[s]) + sR[s] - oz) / B);
-            for (int bk = Math.max(0, c0); bk <= Math.min(bnz - 1, c1); bk++)
-                for (int bi = Math.max(0, b0); bi <= Math.min(bnx - 1, b1); bi++) {
-                    int bid = bk * bnx + bi;
-                    int[] arr = tmpB[bid];
-                    if (arr == null) tmpB[bid] = arr = new int[8];
-                    else if (bc[bid] == arr.length) tmpB[bid] = arr = Arrays.copyOf(arr, arr.length * 2);
-                    arr[bc[bid]++] = s;
-                }
+            sw[s] = (float) width(a);
+            sdep[s] = (float) Math.min(9, 1.2 + 0.18 * Math.sqrt(a));
+            sR[s] = valleyR(id, s);
+            put(s, tmpB, bc);
         }
-        bedTmp = null;
-        buckets = new int[bnx * bnz][];
-        for (int b = 0; b < tmpB.length; b++) if (tmpB[b] != null) buckets[b] = Arrays.copyOf(tmpB[b], bc[b]);
+        int[][] nb = new int[bnx * bnz][];
+        for (int b = 0; b < tmpB.length; b++) if (tmpB[b] != null) nb[b] = Arrays.copyOf(tmpB[b], bc[b]);
+        buckets = nb;
+    }
+
+    // ручей: NS коротких отрезков, у каждого своё дно (Hydro.brooks), и ровный кусок у слияния
+    private void brook(int id, int[][] tmpB, int[] bc) {
+        int r = recv[id], q = qTmp[id];
+        float[] bed = bedTmp;
+        double ax = px(id), az = pz(id), bx = px(r), bz = pz(r);
+        double len = Math.max(8, Math.sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az)));
+        double fl = kind[r] == 0 ? flat(acc[id], acc[r], len) / len : 0;
+        float br = kind[r] == 1 ? Math.min(Macro.SEA - 3, bed[r]) : bed[r];
+        float a = acc[id], w = (float) (1.2 + 0.12 * Math.sqrt(a));
+        for (int e = 0; e <= NS; e++) {
+            if (e == NS && fl <= 0) break;
+            double t0 = (double) e / NS * (1 - fl), t1 = e == NS ? 1 : (double) (e + 1) / NS * (1 - fl);
+            int s = segN++;
+            sax[s] = (float) (ax + (bx - ax) * t0); saz[s] = (float) (az + (bz - az) * t0);
+            sbx[s] = (float) (ax + (bx - ax) * t1); sbz[s] = (float) (az + (bz - az) * t1);
+            sba[s] = e == NS ? br : subTmp[q * NS + e];
+            sbb[s] = e >= NS - 1 ? br : subTmp[q * NS + e + 1];
+            sAcc[s] = a;
+            sBrook[s] = true;
+            sHead[s] = e == 0 && !headTmp[id];
+            // узкий и мелкий, долина только в несколько блоков
+            sw[s] = w;
+            sdep[s] = 1.7f;
+            sR[s] = w + 8;
+            if (e > 0) sUp[s] = (float) Math.min(1, (sba[s - 1] - sbb[s - 1]) / Math.max(1, len * (1 - fl) / NS));
+            // последний отрезок до моря тянем дальше: узел моря по крупному рельефу бывает ещё на пляже
+            if (kind[r] == 1 && e == NS - 1) { sbx[s] += (float) ((bx - ax) / len * 30); sbz[s] += (float) ((bz - az) / len * 30); }
+            put(s, tmpB, bc);
+        }
+    }
+
+    private void put(int s, int[][] tmpB, int[] bc) {
+        int b0 = (int) Math.floor((Math.min(sax[s], sbx[s]) - sR[s] - ox) / B), b1 = (int) Math.floor((Math.max(sax[s], sbx[s]) + sR[s] - ox) / B);
+        int c0 = (int) Math.floor((Math.min(saz[s], sbz[s]) - sR[s] - oz) / B), c1 = (int) Math.floor((Math.max(saz[s], sbz[s]) + sR[s] - oz) / B);
+        for (int bk = Math.max(0, c0); bk <= Math.min(bnz - 1, c1); bk++)
+            for (int bi = Math.max(0, b0); bi <= Math.min(bnx - 1, b1); bi++) {
+                int bid = bk * bnx + bi;
+                int[] arr = tmpB[bid];
+                if (arr == null) tmpB[bid] = arr = new int[8];
+                else if (bc[bid] == arr.length) tmpB[bid] = arr = Arrays.copyOf(arr, arr.length * 2);
+                arr[bc[bid]++] = s;
+            }
     }
 
     private float[] bedTmp;

@@ -45,6 +45,20 @@ public final class WaterFeature extends Feature<NoneFeatureConfiguration> {
                         double up = btop - c.riverLevel;
                         if (up > -2 && up < 3.5) softBank(level, p, x, z, btop, c.temp > -0.2);
                     }
+                    // край родника в истоке ручья: валуны вокруг чаши, вода выходит из-под камней
+                    if (c.spring == 2) {
+                        int btop = Surface.height(level, t.islands, Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1;
+                        long hsh = (x * 73428767L ^ z * 912931L) * 0x9E3779B97F4A7C15L >>> 40;
+                        int pick = (int) (hsh % 10);
+                        if (pick < 6 && level.getBlockState(p.set(x, btop + 1, z)).isAir()) {
+                            BlockState rock = pick < 3 ? STONE : pick < 5 ? Blocks.ANDESITE.defaultBlockState() : Blocks.COBBLESTONE.defaultBlockState();
+                            level.setBlock(p.set(x, btop, z), rock, 2);
+                            level.setBlock(p.set(x, btop + 1, z), rock, 2);
+                            if (pick == 0) level.setBlock(p.set(x, btop + 2, z), rock, 2);
+                        } else if (ground(level.getBlockState(p.set(x, btop, z))) || level.getBlockState(p).is(Blocks.GRASS_BLOCK)) {
+                            level.setBlock(p, Blocks.GRAVEL.defaultBlockState(), 2);
+                        }
+                    }
                     continue;
                 }
                 boolean warm = Worlds.column(t, x, z).temp > -0.2;
