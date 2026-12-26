@@ -159,6 +159,8 @@ def check_diff(base):
     pairs = [
         (G + 'gen/Terrain.java', r'pillars', F + 'gen/Pillars.java', 'столбы tcw поменялись, cld_far повторяет их формулу в Pillars'),
         (G + 'TcwBiomeSource.java', r'.', F + 'client/BiomePalette.java', 'выбор биома tcw поменялся, BiomePalette его повторяет'),
+        (G + 'RockFeature.java', r'.', F + 'gen/RockLook.java', 'скалы tcw поменялись, cld_far повторяет их в RockLook и ColumnTile.rocks'),
+        (G + 'Palette.java', r'.', F + 'gen/RockLook.java', 'породы скал tcw поменялись, RockLook повторяет их список и выбор'),
         (G + 'gen/Options.java', r'.', F + 'SeedPayload.java', 'настройки мира поменялись, их передаёт SeedPayload'),
         (F + 'gen/TileMesh.java', r'Samples|sample\(', F + 'client/TileCache.java', 'поменялась выборка тайла, поднять TileCache.FORMAT'),
     ]

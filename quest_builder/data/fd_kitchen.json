@@ -2,14 +2,14 @@
  "key": "fd_kitchen",
  "id": "5ACD0D6236013053",
  "title": "Огонь очага",
- "subtitle": "Farmer's Delight — культуры, кухня и сытные блюда",
+ "subtitle": "Новые культуры, кухня и сытные блюда",
  "group": "Хозяйство и путешествия",
  "icon": "farmersdelight:cooking_pot",
  "order": 11,
  "quests": [
   {
    "id": "4417E1FE44840A6C",
-   "title": "&bОгонь очага",
+   "title": "Огонь очага",
    "sub": "Farmer's Delight — еда без спешки",
    "desc": [
     "Farmer's Delight добавляет новые культуры, кухонную утварь и множество блюд.",
@@ -31,9 +31,7 @@
      "amount": 10
     }
    ],
-   "deps": [],
-   "shape": "square",
-   "size": 2.0
+   "deps": []
   },
   {
    "id": "7A15B32A774A07BF",
@@ -56,7 +54,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -84,11 +87,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     },
     {
-     "type": "random",
-     "table": "food"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -116,12 +120,17 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     },
     {
      "type": "item",
      "id": "minecraft:bread",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -149,12 +158,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     },
     {
      "type": "item",
      "id": "minecraft:bread",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
@@ -182,15 +200,17 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
-     "type": "random",
-     "table": "xp"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
-    "7A15B32A774A07BF"
+    "7A15B32A774A07BF",
+    "4A291780FAC9A3C5"
    ]
   },
   {
@@ -214,7 +234,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -222,7 +247,8 @@
     }
    ],
    "deps": [
-    "49AAE9E1B3776B9C"
+    "49AAE9E1B3776B9C",
+    "4A291780FAC9A3C5"
    ]
   },
   {
@@ -246,19 +272,23 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
      "type": "item",
      "id": "minecraft:cooked_beef",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
-    "07BEDDC2F77CAFCA"
-   ],
-   "shape": "gear",
-   "size": 1.5
+    "07BEDDC2F77CAFCA",
+    "fd_kitchen/crates"
+   ]
   },
   {
    "id": "538254F77811FBB1",
@@ -281,11 +311,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
-    "508F61953C3A6DF4"
+    "508F61953C3A6DF4",
+    "fd_kitchen/rice_line"
    ]
   },
   {
@@ -309,12 +349,17 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     },
     {
      "type": "item",
      "id": "minecraft:cooked_beef",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -342,18 +387,17 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     },
     {
-     "type": "random",
-     "table": "food"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
     "33C0B5778E31F4E2"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "id": "3ECECC9DD293C01F",
@@ -376,7 +420,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     },
     {
      "type": "item",
@@ -409,11 +453,17 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
-    "69EE87B4A98A7E97"
+    "69EE87B4A98A7E97",
+    "fd_kitchen/straw"
    ]
   },
   {
@@ -437,7 +487,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -469,12 +524,17 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     },
     {
      "type": "item",
      "id": "farmersdelight:onion",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -502,19 +562,22 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     },
     {
      "type": "item",
      "id": "minecraft:cooked_beef",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
     "3DD3CC9B1C24AD2B"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "id": "2E001EE480F6587E",
@@ -537,11 +600,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     },
     {
-     "type": "random",
-     "table": "xp"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -569,7 +633,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     }
    ],
    "deps": [
@@ -597,7 +661,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     }
    ],
    "deps": [
@@ -625,12 +689,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
      "type": "item",
      "id": "minecraft:bread",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
@@ -658,11 +731,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
-     "type": "random",
-     "table": "food"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -691,12 +765,22 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
     "1D9023A70D1F9B25",
-    "2FFC29D991101634"
+    "2FFC29D991101634",
+    "fd_kitchen/harvest_fd"
    ]
   },
   {
@@ -720,17 +804,23 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
      "type": "item",
      "id": "minecraft:bread",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
     "1D9023A70D1F9B25",
-    "4FC12FD933396527"
+    "4FC12FD933396527",
+    "fd_kitchen/harvest_fd"
    ]
   },
   {
@@ -754,17 +844,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
      "type": "item",
      "id": "minecraft:cooked_beef",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
-    "1D9023A70D1F9B25",
-    "538254F77811FBB1"
+    "538254F77811FBB1",
+    "6A92B09ECEEED6A0"
    ]
   },
   {
@@ -788,15 +887,17 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
-     "type": "random",
-     "table": "food"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
-    "200DD3CA76404CE9"
+    "200DD3CA76404CE9",
+    "fd_kitchen/cooked_cuts"
    ]
   },
   {
@@ -820,11 +921,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
-    "1D9023A70D1F9B25"
+    "1D9023A70D1F9B25",
+    "6A92B09ECEEED6A0"
    ]
   },
   {
@@ -848,16 +959,18 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
-     "type": "random",
-     "table": "food"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
     "1D9023A70D1F9B25",
-    "6A92B09ECEEED6A0"
+    "6A92B09ECEEED6A0",
+    "fd_kitchen/milk_bottle"
    ]
   },
   {
@@ -881,12 +994,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
      "type": "item",
      "id": "minecraft:bread",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
@@ -914,16 +1036,23 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
      "type": "item",
      "id": "minecraft:cooked_beef",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
-    "7992FFADDFF26768"
+    "7992FFADDFF26768",
+    "fd_kitchen/cuts",
+    "fd_kitchen/dough_fd"
    ]
   },
   {
@@ -947,11 +1076,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "food"
     }
    ],
    "deps": [
@@ -980,15 +1114,18 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
-     "type": "random",
-     "table": "food"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
-    "1D9023A70D1F9B25"
+    "1D9023A70D1F9B25",
+    "fd_kitchen/cuts",
+    "6A92B09ECEEED6A0"
    ]
   },
   {
@@ -1012,7 +1149,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
      "type": "item",
@@ -1045,7 +1182,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     }
    ],
    "deps": [
@@ -1073,7 +1210,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     }
    ],
    "deps": [
@@ -1101,11 +1238,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
-    "69EE87B4A98A7E97"
+    "69EE87B4A98A7E97",
+    "fd_kitchen/milk_bottle"
    ]
   },
   {
@@ -1129,16 +1276,22 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
      "type": "item",
      "id": "minecraft:bread",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
-    "35F5F21626122E77"
+    "35F5F21626122E77",
+    "fd_kitchen/desserts"
    ]
   },
   {
@@ -1162,7 +1315,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     }
    ],
    "deps": [
@@ -1190,7 +1343,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     }
    ],
    "deps": [
@@ -1218,7 +1371,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     }
    ],
    "deps": [
@@ -1246,7 +1399,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     },
     {
      "type": "item",
@@ -1279,7 +1432,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     }
    ],
    "deps": [
@@ -1307,7 +1460,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     }
    ],
    "deps": [
@@ -1335,7 +1488,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     }
    ],
    "deps": [
@@ -1363,7 +1516,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     },
     {
      "type": "item",
@@ -1398,20 +1551,28 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     },
     {
      "type": "item",
      "id": "farmersdelight:onion",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
-    "4417E1FE44840A6C"
+    "4417E1FE44840A6C",
+    "4A291780FAC9A3C5"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "straw_bale",
@@ -1435,7 +1596,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     }
    ],
    "deps": [
@@ -1465,15 +1626,17 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     },
     {
-     "type": "random",
-     "table": "food"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
-    "fd_kitchen/straw"
+    "fd_kitchen/straw",
+    "69EE87B4A98A7E97"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -1506,7 +1669,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
@@ -1546,18 +1718,18 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     },
     {
-     "type": "random",
-     "table": "food"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
-    "fd_kitchen/straw"
-   ],
-   "shape": "gear",
-   "size": 1.5
+    "fd_kitchen/straw",
+    "726EE956CAD7B225"
+   ]
   },
   {
    "k": "rice_line",
@@ -1597,16 +1769,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     },
     {
      "type": "item",
      "id": "minecraft:bread",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
-    "fd_kitchen/harvest_fd"
+    "fd_kitchen/harvest_fd",
+    "1D9023A70D1F9B25"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -1642,11 +1824,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     },
     {
-     "type": "random",
-     "table": "xp"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1690,7 +1873,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     }
    ],
    "deps": [
@@ -1719,7 +1902,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -1728,9 +1916,7 @@
    ],
    "deps": [
     "fd_kitchen/harvest_fd"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "dough_fd",
@@ -1759,11 +1945,17 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
-    "fd_kitchen/milk_bottle"
+    "fd_kitchen/milk_bottle",
+    "69EE87B4A98A7E97"
    ]
   },
   {
@@ -1819,16 +2011,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     },
     {
      "type": "item",
      "id": "minecraft:cooked_beef",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
-    "fd_kitchen/milk_bottle"
+    "fd_kitchen/milk_bottle",
+    "69EE87B4A98A7E97"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -1879,11 +2081,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     },
     {
-     "type": "random",
-     "table": "food"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1919,7 +2122,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
@@ -1955,11 +2167,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
     },
     {
-     "type": "random",
-     "table": "food"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1998,16 +2211,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
     },
     {
      "type": "item",
      "id": "farmersdelight:onion",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
-    "fd_kitchen/milk_bottle"
+    "fd_kitchen/milk_bottle",
+    "1D9023A70D1F9B25"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -2044,11 +2267,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
     },
     {
-     "type": "random",
-     "table": "xp"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -2087,7 +2311,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -2129,7 +2358,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -2171,20 +2405,27 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
     },
     {
      "type": "item",
      "id": "minecraft:bread",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
     "fd_kitchen/milk_bottle"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "drinks",
@@ -2213,15 +2454,17 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
     },
     {
-     "type": "random",
-     "table": "food"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
-    "fd_kitchen/desserts"
+    "fd_kitchen/desserts",
+    "1D9023A70D1F9B25"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -2252,7 +2495,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
@@ -2281,15 +2533,15 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     },
     {
-     "type": "random",
-     "table": "food"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
-    "fd_kitchen/harvest_fd",
     "6A92B09ECEEED6A0"
    ]
   },
@@ -2320,7 +2572,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     }
    ],
    "deps": [
@@ -2350,12 +2602,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     },
     {
      "type": "item",
      "id": "minecraft:cooked_beef",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
@@ -2403,7 +2664,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     }
    ],
    "deps": [
@@ -2431,7 +2692,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 200
+     "amount": 250
     },
     {
      "type": "item",
@@ -2446,6 +2707,11 @@
     {
      "type": "choice",
      "table": "choice_home"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 12
     }
    ],
    "deps": [
@@ -2454,19 +2720,9 @@
     "0808F3DD1211B132",
     "fd_kitchen/sandwiches"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
  "color": "&6",
- "deco": [
-  [
-   "minecraft:textures/item/bread.png",
-   -2.6,
-   0,
-   1.8,
-   1.8
-  ]
- ]
+ "no_bg": true
 }

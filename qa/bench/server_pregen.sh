@@ -3,7 +3,7 @@
 # qa/bench/server_pregen.sh <имя прогона> <tcw.jar> ["доп. ключи JVM"]
 # Сервер должен быть установлен в $BASE (java -jar neoforge-21.1.248-installer.jar --installServer $BASE).
 # Мир tcw:telipailo, сид 12345: разогрев 21×21 чанк у -200 -200, затем замер 65×65 чанков у 2048 5968 (чанк 128 373).
-# Центр замера можно сменить: CX=144 CZ=-131 (в чанках).
+# Центр замера можно сменить: CX=144 CZ=-131 (в чанках), сид мира: SEED=.
 # Итог — строка «QABENCH done …» (сек, чанки/с, MSPT, TPS, heap после GC); JFR-профиль в <прогон>/b.jfr.
 # Сверка блоков двух миров: python3 -I qa/bench/cmpregion.py <прогон1>/world <прогон2>/world 128 373 32
 set -u
@@ -13,7 +13,7 @@ NAME=$1; JAR=$(realpath "$2"); EXTRA=${3:-}
 R=${WORK:-$HOME/qa-bench}/$NAME; rm -rf "$R"; mkdir -p "$(dirname "$R")"; cp -r "$BASE" "$R"; cd "$R"
 mkdir -p mods; cp "$JAR" mods/; cp "$QA"/cldbench/dist/cld_qabench-1.0.0.jar mods/
 echo eula=true > eula.txt
-printf 'online-mode=false\nview-distance=4\nsimulation-distance=4\nlevel-seed=12345\nlevel-type=tcw\\:telipailo\n' > server.properties
+printf 'online-mode=false\nview-distance=4\nsimulation-distance=4\nlevel-seed=%s\nlevel-type=tcw\\:telipailo\n' "${SEED:-12345}" > server.properties
 echo "-Xms6G -Xmx6G -XX:StartFlightRecording=filename=$R/b.jfr,settings=profile $EXTRA" > user_jvm_args.txt
 rm -f in; mkfifo in; sleep 100000 > in & SL=$!
 ./run.sh nogui < in > console.log 2>&1 & SRV=$!

@@ -2,14 +2,14 @@
  "key": "create_fluids",
  "id": "610D95AB8E165C12",
  "title": "Эпоха меди",
- "subtitle": "Пар и глубина. Трубы, баки, паровые двигатели и подводное снаряжение",
- "group": "Эра механизмов",
+ "subtitle": "Шаг 2. Трубы, насосы, баки и паровой двигатель",
+ "group": "Основной путь",
  "icon": "create:fluid_pipe",
- "order": 1.5,
+ "order": 2,
  "quests": [
   {
    "k": "welcome",
-   "title": "&bДобро пожаловать: Эпоха меди",
+   "title": "Добро пожаловать: Эпоха меди",
    "sub": "Пар и глубина. Трубы, баки, паровые двигатели и подводное снаряжение",
    "x": 0,
    "y": 0,
@@ -33,9 +33,7 @@
    ],
    "deps": [
     "27D0961A37A6E0CB"
-   ],
-   "shape": "square",
-   "size": 2.0
+   ]
   },
   {
    "id": "7B0E0CC10C513F62",
@@ -59,14 +57,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
     "create_fluids/welcome"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "id": "727F09E229C92364",
@@ -90,7 +95,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -99,9 +109,7 @@
    ],
    "deps": [
     "7B0E0CC10C513F62"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "id": "3311659D6E2742B8",
@@ -125,16 +133,20 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "727F09E229C92364",
-    "56239D98E7831D04"
+    "727F09E229C92364"
    ]
   },
   {
@@ -158,19 +170,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:fluid_pipe",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
     "727F09E229C92364"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "id": "7E9564794C1138E9",
@@ -193,7 +212,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -221,7 +240,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -249,7 +268,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -278,17 +297,25 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:copper_casing",
      "count": 2
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "0528BC2DA69E662B",
-    "727F09E229C92364"
+    "0528BC2DA69E662B"
    ]
   },
   {
@@ -312,12 +339,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:fluid_pipe",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -345,7 +381,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -374,7 +410,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -382,7 +423,6 @@
     }
    ],
    "deps": [
-    "727F09E229C92364",
     "0528BC2DA69E662B"
    ]
   },
@@ -413,17 +453,25 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:fluid_pipe",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "0528BC2DA69E662B",
-    "293E9B8D6EA8FD5D"
+    "0528BC2DA69E662B"
    ]
   },
   {
@@ -447,7 +495,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -475,7 +532,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -504,7 +561,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -512,8 +574,7 @@
     }
    ],
    "deps": [
-    "7B0E0CC10C513F62",
-    "56239D98E7831D04"
+    "7B0E0CC10C513F62"
    ]
   },
   {
@@ -537,12 +598,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:copper_casing",
      "count": 2
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -570,12 +640,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:copper_sheet",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -602,7 +681,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -631,7 +719,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -661,7 +749,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -669,8 +762,7 @@
     }
    ],
    "deps": [
-    "727F09E229C92364",
-    "024258E95184EEE4"
+    "727F09E229C92364"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -717,16 +809,20 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "7B0E0CC10C513F62",
-    "27D0961A37A6E0CB"
+    "7B0E0CC10C513F62"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -751,19 +847,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:fluid_pipe",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
     "7B0E0CC10C513F62"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "bar_of_chocolate",
@@ -787,7 +890,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -831,11 +939,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "create_fluids/sweet_fluids"
+    "create_fluids/sweet_fluids",
+    "0AAF27D578857371"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -862,7 +980,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -870,7 +993,8 @@
     }
    ],
    "deps": [
-    "create_fluids/sweet_fluids"
+    "create_fluids/sweet_fluids",
+    "0AAF27D578857371"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -896,12 +1020,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:copper_sheet",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -932,11 +1065,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "create_fluids/blaze_cake_base"
+    "create_fluids/blaze_cake_base",
+    "0AAF27D578857371"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -969,7 +1112,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -1015,15 +1163,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "662CB42AB751C745"
+    "2D284E6F11AFD87C",
+    "3BB0C46B665605A9"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -1048,7 +1202,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 200
+     "amount": 250
     },
     {
      "type": "item",
@@ -1063,6 +1217,11 @@
     {
      "type": "choice",
      "table": "choice_tech"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 12
     }
    ],
    "deps": [
@@ -1071,19 +1230,9 @@
     "create_fluids/diving_set",
     "2F150C6B2FFF7287"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
  "color": "&c",
- "deco": [
-  [
-   "create:textures/block/copper_casing.png",
-   -2.6,
-   0,
-   1.8,
-   1.8
-  ]
- ]
+ "no_bg": true
 }

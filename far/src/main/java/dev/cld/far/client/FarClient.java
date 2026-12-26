@@ -44,6 +44,9 @@ public final class FarClient {
         container = c;
         c.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         modBus.addListener((RegisterShadersEvent e) -> {
+            // ресурсы перезагружены: текстуры блоков могли смениться
+            BlockLook.clear();
+            RENDERER.resourcesChanged();
             try {
                 e.registerShader(new ShaderInstance(e.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(FarMod.NS, "far_terrain"),
                         DefaultVertexFormat.POSITION_COLOR), s -> shader = s);

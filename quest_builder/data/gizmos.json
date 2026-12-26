@@ -2,14 +2,14 @@
  "key": "gizmos",
  "id": "",
  "title": "Двигатели и гаджеты",
- "subtitle": "Gadgets & Gizmos: тяга, моторы и пульты для кораблей",
+ "subtitle": "Двигатели, моторы и пульты для кораблей",
  "group": "Небо и техника",
  "icon": "createthrusters:thruster",
  "order": 10.5,
  "quests": [
   {
    "k": "intro",
-   "title": "&bДвигатели и гаджеты",
+   "title": "Двигатели и гаджеты",
    "sub": "Реактивная тяга для кораблей",
    "desc": [
     "&6Gadgets & Gizmos&r (Create Thrusters) добавляет кораблям Aeronautics двигатели на топливе, маневровые сопла, моторы и генераторы, пульты, подшипники для рулей и много мелких устройств.",
@@ -33,10 +33,8 @@
     }
    ],
    "deps": [
-    "aero_fleet/intro"
-   ],
-   "shape": "square",
-   "size": 2.0
+    "aero_fleet/finale_air"
+   ]
   },
   {
    "k": "blackstone_alloy",
@@ -61,7 +59,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
@@ -91,7 +98,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -125,17 +137,20 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "sky"
     }
    ],
    "deps": [
-    "gizmos/blackstone_sheet",
-    "49A87F51BFFBB1C4",
-    "create_andesite/nuggets"
+    "gizmos/blackstone_sheet"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -161,7 +176,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -169,10 +189,7 @@
     }
    ],
    "deps": [
-    "gizmos/intro",
-    "0C03B415D50A44C3",
-    "727F09E229C92364",
-    "102C27CB1DF6B087"
+    "gizmos/intro"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -195,7 +212,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
@@ -225,7 +251,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -259,7 +290,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
@@ -288,7 +328,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -296,8 +341,7 @@
     }
    ],
    "deps": [
-    "gizmos/blackstone_alloy",
-    "024258E95184EEE4"
+    "gizmos/blackstone_alloy"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -323,20 +367,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "sky"
     }
    ],
    "deps": [
-    "gizmos/thruster",
-    "293E9B8D6EA8FD5D",
-    "sim_physics/portable_engine"
-   ],
-   "shape": "gear",
-   "size": 1.5
+    "gizmos/thruster"
+   ]
   },
   {
    "k": "industrial_motor",
@@ -359,7 +404,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -367,9 +417,8 @@
     }
    ],
    "deps": [
-    "gizmos/propulsion_upgrade_t1",
     "create_misc/iron_blocks",
-    "4D1D7873774CA66B"
+    "gizmos/andesite_cable"
    ]
   },
   {
@@ -393,12 +442,20 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
     "gizmos/propulsion_upgrade_t1",
-    "7B0E0CC10C513F62",
     "create_misc/iron_blocks"
    ]
   },
@@ -424,7 +481,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -432,8 +494,7 @@
     }
    ],
    "deps": [
-    "gizmos/propulsion_upgrade_t1",
-    "024258E95184EEE4"
+    "gizmos/propulsion_upgrade_t1"
    ]
   },
   {
@@ -457,7 +518,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
@@ -486,7 +556,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -495,9 +570,7 @@
    ],
    "deps": [
     "gizmos/computation_mechanism"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "aileron_bearing",
@@ -520,11 +593,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "sky"
     }
    ],
    "deps": [
@@ -553,7 +631,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -562,7 +645,6 @@
    ],
    "deps": [
     "gizmos/advanced_contraption_controller",
-    "63B86FA0C25B7639",
     "sim_physics/swivel_bearing"
    ]
   },
@@ -587,15 +669,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
-    "gizmos/advanced_contraption_controller",
-    "7BF2AA99A5A1C7CD"
-   ],
-   "shape": "gear",
-   "size": 1.5
+    "gizmos/advanced_contraption_controller"
+   ]
   },
   {
    "k": "physics_goggles",
@@ -618,7 +706,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
     }
    ],
    "deps": [
@@ -645,7 +733,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
     }
    ],
    "deps": [
@@ -674,13 +762,11 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
     }
    ],
    "deps": [
-    "gizmos/ship_coupler",
-    "56239D98E7831D04",
-    "25385F994C28D4F2"
+    "gizmos/ship_coupler"
    ]
   },
   {
@@ -704,7 +790,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
     }
    ],
    "deps": [
@@ -733,13 +819,11 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
     }
    ],
    "deps": [
-    "gizmos/ship_coupler",
-    "63B86FA0C25B7639",
-    "4D1D7873774CA66B"
+    "gizmos/ship_coupler"
    ]
   },
   {
@@ -763,12 +847,11 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
     }
    ],
    "deps": [
     "gizmos/ship_coupler",
-    "4D1D7873774CA66B",
     "sim_physics/ropes"
    ]
   },
@@ -793,23 +876,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 200
+     "amount": 300
     },
     {
      "type": "choice",
      "table": "choice_tech"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 16
     }
    ],
    "deps": [
     "gizmos/analogue_joystick",
-    "gizmos/advanced_contraption_controller",
     "gizmos/aileron_bearing",
     "gizmos/vector_bearing"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
- "color": "&c"
+ "color": "&c",
+ "no_bg": true
 }

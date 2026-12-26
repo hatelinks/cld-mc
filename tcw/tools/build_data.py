@@ -302,9 +302,34 @@ patches = ["terrain/extended/dead_coral_stone", "terrain/extended/dead_coral_sto
            "terrain/local/thermal_steppe_mud", "terrain/local/thermal_steppe_soul", "terrain/local/thermal_taiga_disk_terracotta_orange",
            "terrain/local/thermal_taiga_disk_terracotta_white", "terrain/local/thermal_taiga_disk_terracotta_yellow",
            "decor/dense_steam", "decor/sparse_steam", "terrain/extended/gravelify_packed_mud",
-           "terrain/extended/volcanic_flows_ore", "vegetation/extended/trees/forest_badlands"]
+           "terrain/extended/volcanic_flows_ore", "vegetation/extended/trees/forest_badlands",
+           "vegetation/local/patch/red_coral_tall"]
 dump({"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "wwoo"}],
       "type": "neoforge:remove_features", "biomes": "#minecraft:is_overworld",
       "features": [W + p for p in patches]},
      NS, "neoforge", "biome_modifier", "wwoo_no_patches.json")
+# WWOO red_coral_tall ставит живые кораллы столбиком друг на друга: им не на чем стоять, при первом
+# обновлении соседа они ломаются и висят в воде. Вместо неё такие же столбики из коралловых блоков
+# с кораллом сверху, только там, где над дном не меньше 4 блоков воды.
+WATER = {"type": "minecraft:matching_blocks", "blocks": "minecraft:water"}
+def water_at(dx, dy, dz):
+    return dict(WATER, offset=[dx, dy, dz])
+dump({"feature": {"type": "minecraft:random_patch", "config": {"tries": 16, "xz_spread": 8, "y_spread": 8, "feature": {
+          "feature": {"type": "minecraft:block_column", "config": {"direction": "up", "allowed_placement": WATER, "prioritize_tip": True, "layers": [
+              {"height": {"type": "minecraft:uniform", "min_inclusive": 1, "max_inclusive": 6},
+               "provider": {"type": "minecraft:simple_state_provider", "state": {"Name": "minecraft:fire_coral_block"}}},
+              {"height": 1, "provider": {"type": "minecraft:weighted_state_provider", "entries": [
+                  {"weight": 1, "data": {"Name": "minecraft:fire_coral", "Properties": {"waterlogged": "true"}}},
+                  {"weight": 1, "data": {"Name": "minecraft:fire_coral_fan", "Properties": {"waterlogged": "true"}}}]}}]}},
+          "placement": [{"type": "minecraft:block_predicate_filter", "predicate": {"type": "minecraft:all_of", "predicates": [
+              {"type": "minecraft:matching_blocks", "offset": [0, -1, 0], "blocks": "minecraft:sand"},
+              WATER, water_at(1, 0, 0), water_at(-1, 0, 0), water_at(0, 0, 1), water_at(0, 0, -1), water_at(0, 3, 0)]}},
+              {"type": "minecraft:heightmap", "heightmap": "OCEAN_FLOOR"}]}}},
+      "placement": [{"type": "minecraft:noise_based_count", "noise_to_count_ratio": 5, "noise_factor": 150, "noise_offset": 0},
+                    {"type": "minecraft:in_square"}, {"type": "minecraft:heightmap", "heightmap": "OCEAN_FLOOR_WG"}, {"type": "minecraft:biome"}]},
+     NS, "worldgen", "placed_feature", "red_coral_tall.json")
+dump({"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "wwoo"}],
+      "type": "neoforge:add_features", "biomes": "minecraft:warm_ocean",
+      "features": "tcw:red_coral_tall", "step": "top_layer_modification"},
+     NS, "neoforge", "biome_modifier", "wwoo_red_coral.json")
 print("ok")

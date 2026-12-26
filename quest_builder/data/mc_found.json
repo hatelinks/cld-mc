@@ -2,14 +2,14 @@
  "key": "mc_found",
  "id": "",
  "title": "Первый камень",
- "subtitle": "MineColonies — основание колонии",
- "group": "Жизнь колонии",
+ "subtitle": "Шаг 5. Ратуша, строитель и первые жители колонии",
+ "group": "Основной путь",
  "icon": "minecolonies:blockhuttownhall",
- "order": 20,
+ "order": 5,
  "quests": [
   {
    "k": "intro",
-   "title": "&bСвоя колония",
+   "title": "Своя колония",
    "sub": "С чего начинается город",
    "desc": [
     "MineColonies превращает вас в правителя: жители сами строят, добывают, готовят и защищают город.",
@@ -32,9 +32,7 @@
      "amount": 10
     }
    ],
-   "deps": [],
-   "shape": "square",
-   "size": 2.0
+   "deps": []
   },
   {
    "k": "supply",
@@ -69,6 +67,11 @@
     {
      "type": "xp",
      "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -102,8 +105,9 @@
      "amount": 15
     },
     {
-     "type": "random",
-     "table": "colony"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -144,14 +148,17 @@
      "type": "item",
      "id": "minecraft:oak_log",
      "count": 32
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
     "mc_found/build_tool"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "builder",
@@ -183,16 +190,19 @@
      "amount": 15
     },
     {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
      "type": "random",
-     "table": "xp"
+     "table": "colony"
     }
    ],
    "deps": [
     "mc_found/townhall"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "adv_minecolonies_check_out_guide",
@@ -214,7 +224,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
     }
    ],
    "deps": [
@@ -241,11 +251,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
     },
     {
-     "type": "random",
-     "table": "colony"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -273,7 +284,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
@@ -300,12 +320,17 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
     },
     {
      "type": "item",
      "id": "minecraft:cobblestone",
      "count": 64
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -339,7 +364,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -378,7 +408,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     }
    ],
    "deps": [
@@ -407,7 +437,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -436,7 +471,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -470,12 +510,17 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     },
     {
      "type": "item",
      "id": "minecraft:bread",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -505,7 +550,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     }
    ],
    "deps": [
@@ -534,7 +579,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     }
    ],
    "deps": [
@@ -563,7 +608,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     }
    ],
    "deps": [
@@ -631,11 +676,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "colony"
     }
    ],
    "deps": [
@@ -669,11 +719,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     },
     {
-     "type": "random",
-     "table": "colony"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -708,7 +759,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
@@ -738,12 +798,17 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     },
     {
      "type": "item",
      "id": "minecraft:oak_log",
      "count": 32
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -783,7 +848,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -879,6 +949,11 @@
     {
      "type": "xp",
      "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -913,7 +988,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     }
    ],
    "deps": [
@@ -974,6 +1049,11 @@
      "amount": 25
     },
     {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
      "type": "random",
      "table": "colony"
     }
@@ -1008,6 +1088,11 @@
      "type": "item",
      "id": "minecraft:cobblestone",
      "count": 64
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1037,8 +1122,13 @@
      "amount": 45
     },
     {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
      "type": "random",
-     "table": "xp"
+     "table": "colony"
     }
    ],
    "deps": [
@@ -1068,8 +1158,9 @@
      "amount": 70
     },
     {
-     "type": "random",
-     "table": "colony"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1097,6 +1188,15 @@
     {
      "type": "xp",
      "amount": 95
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
@@ -1129,6 +1229,11 @@
      "type": "item",
      "id": "minecraft:bread",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1157,7 +1262,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -1198,7 +1308,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     }
    ],
    "deps": [
@@ -1226,7 +1336,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     }
    ],
    "deps": [
@@ -1269,6 +1379,11 @@
     {
      "type": "choice",
      "table": "choice_colony"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 8
     }
    ],
    "deps": [
@@ -1277,10 +1392,9 @@
     "mc_found/post_stash",
     "mc_found/rack"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
- "color": "&a"
+ "color": "&a",
+ "no_bg": true
 }

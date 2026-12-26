@@ -1,0 +1,1681 @@
+{
+ "key": "atlas_rs_homes",
+ "id": "",
+ "title": "Атлас: деревни и храмы RS",
+ "subtitle": "Деревни, особняки, хижины, пирамиды и храмы Repurposed Structures",
+ "group": "Хозяйство и путешествия",
+ "icon": "minecraft:bell",
+ "order": 19.3,
+ "quests": [
+  {
+   "k": "intro",
+   "title": "Атлас: деревни и храмы",
+   "sub": "Repurposed Structures",
+   "desc": [
+    "Здесь собраны постройки сборки, которых нет в «Дальних горизонтах». Задача засчитывается сама, когда вы входите в постройку.",
+    "Explorer's Compass из главы «Путеводная стрелка» ищет любую постройку по названию."
+   ],
+   "x": 0,
+   "y": 0,
+   "icon": "minecraft:bell",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "check",
+     "title": "Прочитать вступление"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "deps": []
+  },
+  {
+   "k": "village_badlands",
+   "title": "Деревня (бесплодные земли)",
+   "sub": "Деревни",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Деревня (бесплодные земли)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:village_badlands"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:village_badlands",
+     "title": "Деревня (бесплодные земли)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/intro"
+   ]
+  },
+  {
+   "k": "village_bamboo",
+   "title": "Деревня (бамбук)",
+   "sub": "Деревни",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Деревня (бамбук)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:village_bamboo"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:village_bamboo",
+     "title": "Деревня (бамбук)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/village_badlands"
+   ]
+  },
+  {
+   "k": "village_birch",
+   "title": "Деревня (березняк)",
+   "sub": "Деревни",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Деревня (березняк)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:village_birch"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:village_birch",
+     "title": "Деревня (березняк)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/village_badlands"
+   ]
+  },
+  {
+   "k": "village_cherry",
+   "title": "Деревня (вишня)",
+   "sub": "Деревни",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Деревня (вишня)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:village_cherry"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:village_cherry",
+     "title": "Деревня (вишня)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/village_badlands"
+   ]
+  },
+  {
+   "k": "village_crimson",
+   "title": "Деревня (багровый лес)",
+   "sub": "Деревни",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Деревня (багровый лес)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:village_crimson"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:village_crimson",
+     "title": "Деревня (багровый лес)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/village_badlands"
+   ]
+  },
+  {
+   "k": "village_dark_forest",
+   "title": "Деревня (тёмный лес)",
+   "sub": "Деревни",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Деревня (тёмный лес)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:village_dark_forest"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:village_dark_forest",
+     "title": "Деревня (тёмный лес)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/village_badlands"
+   ]
+  },
+  {
+   "k": "village_giant_taiga",
+   "title": "Деревня (гигантская тайга)",
+   "sub": "Деревни",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Деревня (гигантская тайга)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:village_giant_taiga"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:village_giant_taiga",
+     "title": "Деревня (гигантская тайга)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/village_badlands"
+   ]
+  },
+  {
+   "k": "village_jungle",
+   "title": "Деревня (джунгли)",
+   "sub": "Деревни",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Деревня (джунгли)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:village_jungle"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:village_jungle",
+     "title": "Деревня (джунгли)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/village_badlands"
+   ]
+  },
+  {
+   "k": "village_mountains",
+   "title": "Деревня (горы)",
+   "sub": "Деревни",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Деревня (горы)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:village_mountains"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:village_mountains",
+     "title": "Деревня (горы)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/village_badlands"
+   ]
+  },
+  {
+   "k": "village_mushroom",
+   "title": "Деревня (грибные поля)",
+   "sub": "Деревни",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Деревня (грибные поля)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:village_mushroom"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:village_mushroom",
+     "title": "Деревня (грибные поля)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/village_badlands"
+   ]
+  },
+  {
+   "k": "village_oak",
+   "title": "Деревня (дуб)",
+   "sub": "Деревни",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Деревня (дуб)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:village_oak"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:village_oak",
+     "title": "Деревня (дуб)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/village_badlands"
+   ]
+  },
+  {
+   "k": "village_ocean",
+   "title": "Деревня (океан)",
+   "sub": "Деревни",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Деревня (океан)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:village_ocean"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:village_ocean",
+     "title": "Деревня (океан)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/village_badlands"
+   ]
+  },
+  {
+   "k": "village_swamp",
+   "title": "Деревня (болото)",
+   "sub": "Деревни",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Деревня (болото)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:village_swamp"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:village_swamp",
+     "title": "Деревня (болото)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/village_badlands"
+   ]
+  },
+  {
+   "k": "village_warped",
+   "title": "Деревня (искажённый лес)",
+   "sub": "Деревни",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Деревня (искажённый лес)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:village_warped"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:village_warped",
+     "title": "Деревня (искажённый лес)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/village_badlands"
+   ]
+  },
+  {
+   "k": "mansion_jungle",
+   "title": "Особняк (джунгли)",
+   "sub": "Особняки и города",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Особняк (джунгли)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:mansion_jungle"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:mansion_jungle",
+     "title": "Особняк (джунгли)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/intro"
+   ]
+  },
+  {
+   "k": "mansion_mangrove",
+   "title": "Особняк (мангры)",
+   "sub": "Особняки и города",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Особняк (мангры)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:mansion_mangrove"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:mansion_mangrove",
+     "title": "Особняк (мангры)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/mansion_jungle"
+   ]
+  },
+  {
+   "k": "mansion_oak",
+   "title": "Особняк (дуб)",
+   "sub": "Особняки и города",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Особняк (дуб)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:mansion_oak"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:mansion_oak",
+     "title": "Особняк (дуб)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/mansion_jungle"
+   ]
+  },
+  {
+   "k": "mansion_savanna",
+   "title": "Особняк (саванна)",
+   "sub": "Особняки и города",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Особняк (саванна)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:mansion_savanna"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:mansion_savanna",
+     "title": "Особняк (саванна)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/mansion_jungle"
+   ]
+  },
+  {
+   "k": "mansion_snowy",
+   "title": "Особняк (снега)",
+   "sub": "Особняки и города",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Особняк (снега)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:mansion_snowy"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:mansion_snowy",
+     "title": "Особняк (снега)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/mansion_jungle"
+   ]
+  },
+  {
+   "k": "mansion_taiga",
+   "title": "Особняк (тайга)",
+   "sub": "Особняки и города",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Особняк (тайга)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:mansion_taiga"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:mansion_taiga",
+     "title": "Особняк (тайга)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/mansion_jungle"
+   ]
+  },
+  {
+   "k": "igloo_grassy",
+   "title": "Иглу (трава)",
+   "sub": "Хижины и иглу",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Иглу (трава)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:igloo_grassy"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:igloo_grassy",
+     "title": "Иглу (трава)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/intro"
+   ]
+  },
+  {
+   "k": "igloo_mangrove",
+   "title": "Иглу (мангры)",
+   "sub": "Хижины и иглу",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Иглу (мангры)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:igloo_mangrove"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:igloo_mangrove",
+     "title": "Иглу (мангры)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/igloo_grassy"
+   ]
+  },
+  {
+   "k": "igloo_mushroom",
+   "title": "Иглу (грибные поля)",
+   "sub": "Хижины и иглу",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Иглу (грибные поля)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:igloo_mushroom"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:igloo_mushroom",
+     "title": "Иглу (грибные поля)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/igloo_grassy"
+   ]
+  },
+  {
+   "k": "igloo_stone",
+   "title": "Иглу (камень)",
+   "sub": "Хижины и иглу",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Иглу (камень)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:igloo_stone"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:igloo_stone",
+     "title": "Иглу (камень)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/igloo_grassy"
+   ]
+  },
+  {
+   "k": "witch_hut_birch",
+   "title": "Хижина ведьмы (березняк)",
+   "sub": "Хижины и иглу",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Хижина ведьмы (березняк)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:witch_hut_birch"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:witch_hut_birch",
+     "title": "Хижина ведьмы (березняк)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/igloo_grassy"
+   ]
+  },
+  {
+   "k": "witch_hut_dark_forest",
+   "title": "Хижина ведьмы (тёмный лес)",
+   "sub": "Хижины и иглу",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Хижина ведьмы (тёмный лес)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:witch_hut_dark_forest"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:witch_hut_dark_forest",
+     "title": "Хижина ведьмы (тёмный лес)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/igloo_grassy"
+   ]
+  },
+  {
+   "k": "witch_hut_giant_tree_taiga",
+   "title": "Хижина ведьмы (гигантская тайга)",
+   "sub": "Хижины и иглу",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Хижина ведьмы (гигантская тайга)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:witch_hut_giant_tree_taiga"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:witch_hut_giant_tree_taiga",
+     "title": "Хижина ведьмы (гигантская тайга)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/igloo_grassy"
+   ]
+  },
+  {
+   "k": "witch_hut_mangrove",
+   "title": "Хижина ведьмы (мангры)",
+   "sub": "Хижины и иглу",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Хижина ведьмы (мангры)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:witch_hut_mangrove"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:witch_hut_mangrove",
+     "title": "Хижина ведьмы (мангры)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/igloo_grassy"
+   ]
+  },
+  {
+   "k": "witch_hut_oak",
+   "title": "Хижина ведьмы (дуб)",
+   "sub": "Хижины и иглу",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Хижина ведьмы (дуб)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:witch_hut_oak"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:witch_hut_oak",
+     "title": "Хижина ведьмы (дуб)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/igloo_grassy"
+   ]
+  },
+  {
+   "k": "witch_hut_taiga",
+   "title": "Хижина ведьмы (тайга)",
+   "sub": "Хижины и иглу",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Хижина ведьмы (тайга)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:witch_hut_taiga"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:witch_hut_taiga",
+     "title": "Хижина ведьмы (тайга)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/igloo_grassy"
+   ]
+  },
+  {
+   "k": "pyramid_badlands",
+   "title": "Пирамида (бесплодные земли)",
+   "sub": "Пирамиды и храмы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Пирамида (бесплодные земли)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:pyramid_badlands"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:pyramid_badlands",
+     "title": "Пирамида (бесплодные земли)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/intro"
+   ]
+  },
+  {
+   "k": "pyramid_dark_forest",
+   "title": "Пирамида (тёмный лес)",
+   "sub": "Пирамиды и храмы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Пирамида (тёмный лес)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:pyramid_dark_forest"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:pyramid_dark_forest",
+     "title": "Пирамида (тёмный лес)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/pyramid_badlands"
+   ]
+  },
+  {
+   "k": "pyramid_end",
+   "title": "Пирамида (Край)",
+   "sub": "Пирамиды и храмы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Пирамида (Край)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:pyramid_end"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:pyramid_end",
+     "title": "Пирамида (Край)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/pyramid_badlands"
+   ]
+  },
+  {
+   "k": "pyramid_flower_forest",
+   "title": "Пирамида (цветочный лес)",
+   "sub": "Пирамиды и храмы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Пирамида (цветочный лес)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:pyramid_flower_forest"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:pyramid_flower_forest",
+     "title": "Пирамида (цветочный лес)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/pyramid_badlands"
+   ]
+  },
+  {
+   "k": "pyramid_giant_tree_taiga",
+   "title": "Пирамида (гигантская тайга)",
+   "sub": "Пирамиды и храмы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Пирамида (гигантская тайга)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:pyramid_giant_tree_taiga"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:pyramid_giant_tree_taiga",
+     "title": "Пирамида (гигантская тайга)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/pyramid_badlands"
+   ]
+  },
+  {
+   "k": "pyramid_icy",
+   "title": "Пирамида (лёд)",
+   "sub": "Пирамиды и храмы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Пирамида (лёд)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:pyramid_icy"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:pyramid_icy",
+     "title": "Пирамида (лёд)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/pyramid_badlands"
+   ]
+  },
+  {
+   "k": "pyramid_mushroom",
+   "title": "Пирамида (грибные поля)",
+   "sub": "Пирамиды и храмы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Пирамида (грибные поля)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:pyramid_mushroom"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:pyramid_mushroom",
+     "title": "Пирамида (грибные поля)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/pyramid_badlands"
+   ]
+  },
+  {
+   "k": "pyramid_nether",
+   "title": "Пирамида (Незер)",
+   "sub": "Пирамиды и храмы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Пирамида (Незер)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:pyramid_nether"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:pyramid_nether",
+     "title": "Пирамида (Незер)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/pyramid_badlands"
+   ]
+  },
+  {
+   "k": "pyramid_ocean",
+   "title": "Пирамида (океан)",
+   "sub": "Пирамиды и храмы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Пирамида (океан)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:pyramid_ocean"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:pyramid_ocean",
+     "title": "Пирамида (океан)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/pyramid_badlands"
+   ]
+  },
+  {
+   "k": "pyramid_snowy",
+   "title": "Пирамида (снега)",
+   "sub": "Пирамиды и храмы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Пирамида (снега)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:pyramid_snowy"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:pyramid_snowy",
+     "title": "Пирамида (снега)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/pyramid_badlands"
+   ]
+  },
+  {
+   "k": "temple_nether_basalt",
+   "title": "Храм Незера (базальт)",
+   "sub": "Пирамиды и храмы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Храм Незера (базальт)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:temple_nether_basalt"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:temple_nether_basalt",
+     "title": "Храм Незера (базальт)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/pyramid_badlands"
+   ]
+  },
+  {
+   "k": "temple_nether_crimson",
+   "title": "Храм Незера (багровый лес)",
+   "sub": "Пирамиды и храмы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Храм Незера (багровый лес)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:temple_nether_crimson"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:temple_nether_crimson",
+     "title": "Храм Незера (багровый лес)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/pyramid_badlands"
+   ]
+  },
+  {
+   "k": "temple_nether_soul",
+   "title": "Храм Незера (долина душ)",
+   "sub": "Пирамиды и храмы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Храм Незера (долина душ)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:temple_nether_soul"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:temple_nether_soul",
+     "title": "Храм Незера (долина душ)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/pyramid_badlands"
+   ]
+  },
+  {
+   "k": "temple_nether_warped",
+   "title": "Храм Незера (искажённый лес)",
+   "sub": "Пирамиды и храмы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Храм Незера (искажённый лес)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:temple_nether_warped"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:temple_nether_warped",
+     "title": "Храм Незера (искажённый лес)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/pyramid_badlands"
+   ]
+  },
+  {
+   "k": "temple_nether_wasteland",
+   "title": "Храм Незера (пустоши)",
+   "sub": "Пирамиды и храмы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Храм Незера (пустоши)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:temple_nether_wasteland"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:temple_nether_wasteland",
+     "title": "Храм Незера (пустоши)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/pyramid_badlands"
+   ]
+  },
+  {
+   "k": "temple_ocean",
+   "title": "Храм (океан)",
+   "sub": "Пирамиды и храмы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Храм (океан)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:temple_ocean"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:temple_ocean",
+     "title": "Храм (океан)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/pyramid_badlands"
+   ]
+  },
+  {
+   "k": "temple_taiga",
+   "title": "Храм (тайга)",
+   "sub": "Пирамиды и храмы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Храм (тайга)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:temple_taiga"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:temple_taiga",
+     "title": "Храм (тайга)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_homes/pyramid_badlands"
+   ]
+  }
+ ],
+ "color": "&2",
+ "no_bg": true
+}

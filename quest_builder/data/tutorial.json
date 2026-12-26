@@ -33,9 +33,7 @@
      "count": 8
     }
    ],
-   "deps": [],
-   "shape": "square",
-   "size": 2.0
+   "deps": []
   },
   {
    "k": "inventory",
@@ -59,7 +57,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -92,7 +95,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -125,7 +133,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -157,7 +170,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -191,8 +209,9 @@
      "amount": 50
     },
     {
-     "type": "random",
-     "table": "food"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -203,9 +222,7 @@
    ],
    "flags": {
     "hide_until_deps_complete": true
-   },
-   "shape": "hexagon",
-   "size": 2.0
+   }
   }
  ],
  "color": "&b",
@@ -218,5 +235,6 @@
    "x": 2.0,
    "y": -2.2
   }
- ]
+ ],
+ "no_bg": true
 }

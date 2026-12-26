@@ -1,5 +1,7 @@
 package dev.cld.compat.mixin;
 
+import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -10,6 +12,8 @@ import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.spongepowered.asm.mixin.Mixins;
+import org.spongepowered.asm.mixin.extensibility.IMixinConfig;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 import org.spongepowered.asm.service.MixinService;
@@ -20,9 +24,46 @@ import org.slf4j.LoggerFactory;
 public class CompatMixinPlugin implements IMixinConfigPlugin {
     private static final Logger LOG = LoggerFactory.getLogger("cld_compat");
     private static final String STUB = "getMultiblockOxidizerThrustMultiplier";
+    private static final String SNR_CONFIG = "railways-common.mixins.json";
+    private static final String SNR_MIXIN = "conductor_possession.PlayerListMixin";
 
     @Override
     public void onLoad(String mixinPackage) {
+        if (modLoaded("railways") && modLoaded("sable")) dropSnrPlayerList();
+    }
+
+    // Steam 'n' Rails 1.8.0 ставит WrapOperation в PlayerList.broadcast, а Sable этот метод переписал,
+    // и игра падает. Убираем этот миксин из списка конфига до того, как Mixin его прочитает
+    // (onLoad всех плагинов идёт раньше, чем разбор списков миксинов). Замена в SablePlayerListConductorMixin.
+    private static void dropSnrPlayerList() {
+        try {
+            for (var c : Mixins.getConfigs()) {
+                IMixinConfig cfg = c.getConfig();
+                if (!SNR_CONFIG.equals(cfg.getName())) continue;
+                Field prepared = cfg.getClass().getDeclaredField("prepared");
+                prepared.setAccessible(true);
+                if (prepared.getBoolean(cfg)) {
+                    LOG.warn("cld_compat: конфиг {} уже разобран, миксин {} не убрать", SNR_CONFIG, SNR_MIXIN);
+                    return;
+                }
+                Field f = cfg.getClass().getDeclaredField("mixinClasses");
+                f.setAccessible(true);
+                @SuppressWarnings("unchecked")
+                List<String> list = (List<String>) f.get(cfg);
+                if (list == null || !list.contains(SNR_MIXIN)) {
+                    LOG.info("cld_compat: в {} нет {}, заплатка для Sable не нужна", SNR_CONFIG, SNR_MIXIN);
+                    return;
+                }
+                List<String> copy = new ArrayList<>(list);
+                copy.remove(SNR_MIXIN);
+                f.set(cfg, copy);
+                LOG.info("cld_compat: Steam 'n' Rails {} снят (конфликт с Sable в PlayerList.broadcast), вместо него свой", SNR_MIXIN);
+                return;
+            }
+            LOG.warn("cld_compat: конфиг {} не найден", SNR_CONFIG);
+        } catch (Throwable t) {
+            LOG.warn("cld_compat: не удалось снять миксин Steam 'n' Rails", t);
+        }
     }
 
     @Override
@@ -47,12 +88,32 @@ public class CompatMixinPlugin implements IMixinConfigPlugin {
             LOG.info("cld_compat: War 'n Taxes без 5 секунд сна при старте мира {}", apply ? "включено" : "не нужно");
             return apply;
         }
+        if (mixinClassName.endsWith(".SablePlayerListConductorMixin")) {
+            boolean apply = modLoaded("railways") && modLoaded("sable");
+            LOG.info("cld_compat: машинист Steam 'n' Rails вместе с Sable {}", apply ? "включено" : "не нужно");
+            return apply;
+        }
         if (mixinClassName.endsWith(".AtmosphericsCaveFogMixin")) {
             boolean apply = modLoaded("atmospherics");
             LOG.info("cld_compat: Atmospherics без цветного тумана в пещерных биомах {}", apply ? "включено" : "не нужно");
             return apply;
         }
+        if (mixinClassName.endsWith(".AtmosphericsFogMixin")) return atmos(targetClassName, "getSmoothedFog", "туман биомов");
+        if (mixinClassName.endsWith(".AtmosphericsHazeMixin")) return atmos(targetClassName, "renderHaze", "дымка у горизонта");
+        if (mixinClassName.endsWith(".AtmosphericsMistMixin")) return atmos(targetClassName, "current", "частицы тумана");
         return true;
+    }
+
+    // Туман Atmospherics выключен целиком. Вернуть его можно ключом -Dcld_compat.atmosFog=true
+    private static boolean atmos(String targetClassName, String method, String what) {
+        if (!modLoaded("atmospherics")) return false;
+        if (Boolean.getBoolean("cld_compat.atmosFog")) {
+            LOG.info("cld_compat: Atmospherics {} оставлен (ключ cld_compat.atmosFog)", what);
+            return false;
+        }
+        boolean has = hasMethod(targetClassName, method);
+        LOG.info("cld_compat: Atmospherics {} {}", what, has ? "выключено" : "не найдено в этой версии мода, проверить заплатку");
+        return has;
     }
 
     private static boolean modLoaded(String id) {
