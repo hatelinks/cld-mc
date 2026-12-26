@@ -178,6 +178,9 @@ final class Script {
                 Boolean r;
                 try {
                     r = run(mc, s);
+                } catch (IllegalStateException e) {
+                    if ("crash".equals(s.op)) throw e;
+                    r = fail("ошибка " + e);
                 } catch (Exception e) {
                     r = fail("ошибка " + e);
                 }
@@ -220,6 +223,7 @@ final class Script {
     // шаг записан: конец сценария по quit или по первой ошибке при onfail=quit
     private boolean end(Step s) {
         shotFor = null;
+        at.writeReport(false);
         return "quit".equals(s.op) || (!cur.ok && stopOnFail);
     }
 
@@ -466,6 +470,11 @@ final class Script {
                 return ((CompletableFuture<?>) tmp).isDone() ? done(null) : late(s, 300) ? fail("не сохранился") : null;
             }
             case "measure" -> { return measure(mc, s); }
+            case "crash" -> {
+                // нарочный сбой игры, чтобы проверить разбор крашей
+                at.writeReport(false);
+                throw new IllegalStateException("cld_autotest: шаг crash, нарочный сбой");
+            }
             case "menu" -> {
                 if (mc.level == null) return fail("нет мира");
                 mc.pauseGame(false);

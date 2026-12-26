@@ -11,7 +11,7 @@ import java.util.Locale;
 final class Report {
     private Report() {}
 
-    static void write(Path dir, String text, List<Script.Result> results) throws IOException {
+    static void write(Path dir, String text, List<Script.Result> results, boolean finished, long startedMs) throws IOException {
         StringBuilder j = new StringBuilder("{\n  \"steps\": [\n");
         int ok = 0;
         for (int i = 0; i < results.size(); i++) {
@@ -20,7 +20,7 @@ final class Report {
             j.append(String.format(Locale.ROOT, "    {\"no\": %d, \"op\": %s, \"text\": %s, \"ok\": %b, \"sec\": %.2f, \"info\": %s, \"shot\": %s}%s\n",
                     r.no, js(r.op), js(r.text), r.ok, r.sec, js(r.info), js(r.shot), i + 1 < results.size() ? "," : ""));
         }
-        j.append("  ],\n  \"ok\": ").append(ok).append(",\n  \"fail\": ").append(results.size() - ok).append(",\n  \"report\": ").append(js(text)).append("\n}\n");
+        j.append("  ],\n  \"finished\": ").append(finished).append(",\n  \"started_ms\": ").append(startedMs).append(",\n  \"ok\": ").append(ok).append(",\n  \"fail\": ").append(results.size() - ok).append(",\n  \"report\": ").append(js(text)).append("\n}\n");
         Files.writeString(dir.resolve("report.json"), j, StandardCharsets.UTF_8);
 
         StringBuilder h = new StringBuilder("<!DOCTYPE html><html lang=\"ru\"><head><meta charset=\"utf-8\"><title>cld_autotest ")
@@ -29,7 +29,8 @@ final class Report {
                 .append("td{border:1px solid #ccc;padding:6px;vertical-align:top}.f{background:#fde2e2}img{max-width:480px;display:block}")
                 .append("pre{background:#fff;padding:8px;white-space:pre-wrap}</style></head><body>")
                 .append("<h2>").append(esc(dir.getFileName().toString())).append(": шагов ").append(results.size())
-                .append(", ok ").append(ok).append(", fail ").append(results.size() - ok).append("</h2><table>");
+                .append(", ok ").append(ok).append(", fail ").append(results.size() - ok).append(finished ? "" : ", сценарий не закончен")
+                .append("</h2><p>Разбор логов и крашей: <a href=\"logs.html\">logs.html</a> (появляется после autotest/tools/collect_run.sh)</p><table>");
         for (Script.Result r : results) {
             h.append("<tr").append(r.ok ? "" : " class=\"f\"").append("><td>").append(r.no).append("</td><td><b>").append(esc(r.text)).append("</b><br>")
                     .append(r.ok ? "ok " : "FAIL ").append(String.format(Locale.ROOT, "%.1f с", r.sec)).append("<br>").append(esc(r.info)).append("</td><td>");

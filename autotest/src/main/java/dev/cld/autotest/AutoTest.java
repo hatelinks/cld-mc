@@ -55,6 +55,13 @@ public final class AutoTest {
         LOG.info("AUTOTEST включён: {}", cfg);
         runDir = FMLPaths.GAMEDIR.get().resolve("cld_autotest").resolve("run-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date()));
         probe = new Probe(this, num("hang_ms", 250), Boolean.parseBoolean(cfg.getProperty("focus", "false")));
+        // игра закрылась до конца сценария (окно закрыли или сбой с выходом JVM): дописываем отчёт
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            if (started && !done) {
+                line("game_closed: игра закрылась до конца сценария");
+                writeReport(false);
+            }
+        }, "cld_autotest-shutdown"));
         NeoForge.EVENT_BUS.addListener(this::tick);
         NeoForge.EVENT_BUS.addListener(this::frame);
         NeoForge.EVENT_BUS.addListener(this::chat);
@@ -147,6 +154,21 @@ public final class AutoTest {
         }
     }
 
+    final long startedMs = System.currentTimeMillis();
+
+    // отчёт пишется после каждого шага: если игра упадёт, в папке прогона останется всё до сбоя
+    synchronized void writeReport(boolean finished) {
+        try {
+            Files.createDirectories(runDir);
+            String text = out.toString();
+            Files.writeString(runDir.resolve("report.txt"), text, StandardCharsets.UTF_8);
+            List<Script.Result> res = script == null ? List.of() : new ArrayList<>(script.results);
+            Report.write(runDir, text, res, finished, startedMs);
+        } catch (Exception ex) {
+            LOG.error("не записать результат", ex);
+        }
+    }
+
     static String stacks(String head) {
         StringBuilder sb = new StringBuilder(head);
         for (var en : Thread.getAllStackTraces().entrySet()) {
@@ -178,18 +200,8 @@ public final class AutoTest {
         if (script != null) script.summary();
         // после сценария окно больше не держим в фокусе, игрок может играть дальше
         probe.focus = false;
-        try {
-            Files.createDirectories(runDir);
-            String text;
-            synchronized (this) {
-                text = out.toString();
-            }
-            Files.writeString(runDir.resolve("report.txt"), text, StandardCharsets.UTF_8);
-            Report.write(runDir, text, script == null ? List.of() : script.results);
-            LOG.info("AUTOTEST результат: {}", runDir.resolve("index.html"));
-        } catch (IOException ex) {
-            LOG.error("не записать результат", ex);
-        }
+        writeReport(true);
+        LOG.info("AUTOTEST результат: {}", runDir.resolve("index.html"));
         if (!Boolean.parseBoolean(cfg.getProperty("quit", "true"))) return;
         // Spark после остановки ещё выгружает отчёт, даём ему время
         quitAt = System.nanoTime() + (sparkUsed ? 15_000_000_000L : 0);
