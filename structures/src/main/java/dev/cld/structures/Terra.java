@@ -1,7 +1,6 @@
 package dev.cld.structures;
 
 import com.mojang.logging.LogUtils;
-import dev.cld.structures.mixin.BeardifierAccessor;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectListIterator;
 import java.util.ArrayList;
@@ -16,10 +15,10 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Beardifier;
 import net.minecraft.world.level.levelgen.GenerationStep;
@@ -29,8 +28,8 @@ import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
-import net.minecraft.world.level.levelgen.structure.pools.JigsawJunction;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import org.slf4j.Logger;
@@ -89,9 +88,11 @@ public final class Terra {
         return (int) Math.ceil(Math.max(hillDepth * hillSlope + 3, craterMargin + 3));
     }
 
-    // наземная структура, которую можно подравнивать; нарочно закопанные (bury, encapsulate) не трогаем
+    // наземная структура любого мода, которую можно подравнивать; нарочно закопанные (bury, encapsulate)
+    // и разрушенные порталы (бывают нарочно в воздухе или наполовину в земле) не трогаем
     public static boolean eligible(Structure s) {
         if (!enabled || s.step() != GenerationStep.Decoration.SURFACE_STRUCTURES) return false;
+        if (s.type() == StructureType.RUINED_PORTAL) return false;
         TerrainAdjustment t = s.terrainAdaptation();
         return t != TerrainAdjustment.BURY && t != TerrainAdjustment.ENCAPSULATE;
     }
@@ -104,16 +105,17 @@ public final class Terra {
         return false;
     }
 
-    private record Ctx(ChunkGenerator gen, RandomState random, LevelHeightAccessor height) {}
+    private record Ctx(ChunkGenerator gen, RandomState random, ChunkAccess height, StructureManager sm) {}
 
     private static final ThreadLocal<Ctx> CTX = new ThreadLocal<>();
 
-    public static void begin(ChunkGenerator gen, RandomState random, LevelHeightAccessor height) {
-        CTX.set(new Ctx(gen, random, height));
+    public static void begin(ChunkGenerator gen, RandomState random, ChunkAccess chunk, StructureManager sm) {
+        CTX.set(new Ctx(gen, random, chunk, sm));
     }
 
     // одна часть структуры: прямоугольник, высота пола, до какой глубины холм и до какой высоты срезать
-    record Part(int minX, int maxX, int minZ, int maxZ, int floor, int yLo, int yHi) {
+    // crater = false: только холм снизу (части не из пазлов, у них пол по нижней грани рамки и может быть подвал)
+    public record Part(int minX, int maxX, int minZ, int maxZ, int floor, int yLo, int yHi, boolean crater) {
         boolean near(ChunkPos c, int r) {
             return maxX >= c.getMinBlockX() - r && minX <= c.getMaxBlockX() + r
                     && maxZ >= c.getMinBlockZ() - r && minZ <= c.getMaxBlockZ() + r;
@@ -123,12 +125,43 @@ public final class Terra {
     private static final Part[] NONE = new Part[0];
     private static final Map<StructureStart, Part[]> PLANS = Collections.synchronizedMap(new WeakHashMap<>());
 
-    public static Beardifier wrap(Beardifier vanilla, StructureManager sm, ChunkPos pos) {
+    // Части для чанка считаются в ванильном forStructuresInChunk, а сама плотность добавляется в Beardifier.compute.
+    // Свой объект подсыпки не создаём: Integrated API, YUNG API и Lithostitched на выходе forStructuresInChunk
+    // собирают новый Beardifier из списков старого, и подмена (как в 1.1.0) терялась для всех структур в чанке.
+    // Списки они копируют, поэтому пустышки уходят дальше вместе с ними, а части цепляются к итоговому объекту
+    // в createNoiseChunk, когда все моды уже отработали.
+    private static final ThreadLocal<Part[]> PENDING = new ThreadLocal<>();
+
+    // вызывается вместо списка частей при создании ванильного Beardifier
+    public static ObjectListIterator<Beardifier.Rigid> prepare(ObjectListIterator<Beardifier.Rigid> vanilla) {
+        PENDING.remove();
         Ctx c = CTX.get();
-        CTX.remove();
         if (!enabled || c == null) return vanilla;
+        Part[] near = nearParts(c, c.sm, c.height.getPos());
+        if (near.length == 0) return vanilla;
+        PENDING.set(near);
+        ObjectArrayList<Beardifier.Rigid> rigids = new ObjectArrayList<>();
+        while (vanilla.hasNext()) rigids.add(vanilla.next());
+        // пустышки далеко в стороне ничего не меняют, но tcw по ним считает диапазон высот подсыпки:
+        // вне его он сразу отдаёт 0 и не заполняет чанк выше, иначе холм и кратер срезались бы
+        for (Part p : near) {
+            rigids.add(new Beardifier.Rigid(new BoundingBox(FAR, p.yLo + 13, FAR, FAR, p.yLo + 13, FAR), TerrainAdjustment.BEARD_THIN, 0));
+            rigids.add(new Beardifier.Rigid(new BoundingBox(FAR, p.yHi - 13, FAR, FAR, p.yHi - 13, FAR), TerrainAdjustment.BEARD_THIN, 0));
+        }
+        return rigids.iterator();
+    }
+
+    // части, посчитанные для этого чанка; дальше их хранит сам Beardifier
+    public static Part[] take() {
+        Part[] p = PENDING.get();
+        PENDING.remove();
+        CTX.remove();
+        return p;
+    }
+
+    private static Part[] nearParts(Ctx c, StructureManager sm, ChunkPos pos) {
         List<StructureStart> starts = sm.startsForStructure(pos, Terra::eligible);
-        if (starts.isEmpty()) return vanilla;
+        if (starts.isEmpty()) return NONE;
         Registry<Structure> reg = sm.registryAccess().registryOrThrow(Registries.STRUCTURE);
         int r = reach();
         List<Part> near = new ArrayList<>();
@@ -139,23 +172,7 @@ public final class Terra {
             }
             for (Part p : plan(start, c)) if (p.near(pos, r)) near.add(p);
         }
-        if (near.isEmpty()) return vanilla;
-
-        BeardifierAccessor acc = (BeardifierAccessor) vanilla;
-        ObjectArrayList<Beardifier.Rigid> rigids = new ObjectArrayList<>();
-        ObjectListIterator<Beardifier.Rigid> ri = acc.cld$pieces();
-        while (ri.hasNext()) rigids.add(ri.next());
-        ri.back(Integer.MAX_VALUE);
-        ObjectArrayList<JigsawJunction> junctions = new ObjectArrayList<>();
-        ObjectListIterator<JigsawJunction> ji = acc.cld$junctions();
-        while (ji.hasNext()) junctions.add(ji.next());
-        ji.back(Integer.MAX_VALUE);
-        // пустышка далеко в стороне ничего не меняет, но поднимает верх диапазона подсыпки до пола:
-        // tcw по нему решает, докуда заполнять чанк, иначе верх холма срезался бы
-        for (Part p : near)
-            rigids.add(new Beardifier.Rigid(new BoundingBox(FAR, p.floor - 13, FAR, FAR, p.floor - 13, FAR),
-                    TerrainAdjustment.BEARD_THIN, 0));
-        return new TerraBeardifier(rigids.iterator(), junctions.iterator(), near.toArray(NONE));
+        return near.toArray(NONE);
     }
 
     private static Part[] plan(StructureStart start, Ctx c) {
@@ -175,10 +192,11 @@ public final class Terra {
         if (DEBUG) LOG.info("TERRA start {} at {} pieces {}", start.getStructure(), start.getChunkPos(), pieces.size());
         List<Part> out = new ArrayList<>();
         for (StructurePiece piece : pieces) {
-            if (!(piece instanceof PoolElementStructurePiece pe)) continue;
-            if (pe.getElement().getProjection() != StructureTemplatePool.Projection.RIGID) continue;
-            BoundingBox b = pe.getBoundingBox();
-            int floor = b.minY() + pe.getGroundLevelDelta();
+            if (!solid(piece)) continue;
+            // у частей пазлов высота пола известна, у прочих (одиночные шаблоны, свои типы частей модов) берём низ рамки
+            boolean jigsaw = piece instanceof PoolElementStructurePiece;
+            BoundingBox b = piece.getBoundingBox();
+            int floor = b.minY() + (jigsaw ? ((PoolElementStructurePiece) piece).getGroundLevelDelta() : 0);
             int cx = (b.minX() + b.maxX()) >> 1, cz = (b.minZ() + b.maxZ()) >> 1;
             int x0 = Math.min(b.minX() + 1, cx), x1 = Math.max(b.maxX() - 1, cx);
             int z0 = Math.min(b.minZ() + 1, cz), z1 = Math.max(b.maxZ() - 1, cz);
@@ -194,14 +212,14 @@ public final class Terra {
             }
             // в воде (корабли, затонувшее) не трогаем, иначе под кораблём вырастет остров
             // над пустотой (край острова TC Islands) тоже: холм висел бы в воздухе
-            if (DEBUG) LOG.info("TERRA piece {} {} floor {} ground {}..{} wet {} void {}", pe.getElement(), b, floor, minG, maxG, wet, voidBelow);
+            if (DEBUG) LOG.info("TERRA piece {} {} floor {} ground {}..{} wet {} void {}", jigsaw ? ((PoolElementStructurePiece) piece).getElement() : piece.getType(), b, floor, minG, maxG, wet, voidBelow);
             if (wet || voidBelow) continue;
             // нарочно в небе (дирижабли) или глубоко под землёй
             if (floor - maxG > maxFloat || minG - b.maxY() > maxBury) continue;
-            if (onOtherPiece(pe, b, pieces, minG) || cellar(pe, b, pieces, minG)) continue;
+            if (onOtherPiece(piece, b, pieces, minG) || cellar(piece, b, pieces, minG)) continue;
             int hill = Math.max(3, Math.min(hillDepth, floor - minG + 3));
-            int top = Math.max(maxG, floor) + (int) Math.ceil(craterMargin * craterSlope) + 6;
-            out.add(new Part(b.minX(), b.maxX(), b.minZ(), b.maxZ(), floor, floor - hill, top));
+            int top = jigsaw ? Math.max(maxG, floor) + (int) Math.ceil(craterMargin * craterSlope) + 6 : floor;
+            out.add(new Part(b.minX(), b.maxX(), b.minZ(), b.maxZ(), floor, floor - hill, top, jigsaw));
             if (DEBUG) LOG.info("TERRA part {} ground {}..{} wet {}", out.get(out.size() - 1), minG, maxG, wet);
         }
         return out.toArray(NONE);
@@ -216,14 +234,16 @@ public final class Terra {
         return (long) w * h * 4 >= Math.min(sa, sb);
     }
 
-    private static boolean rigid(StructurePiece p) {
-        return p instanceof PoolElementStructurePiece pe && pe.getElement().getProjection() == StructureTemplatePool.Projection.RIGID;
+    // часть, которая ставится целиком: жёсткая часть пазла или любая часть не из пазлов (дорожки по рельефу не считаем)
+    private static boolean solid(StructurePiece p) {
+        if (p instanceof PoolElementStructurePiece pe) return pe.getElement().getProjection() == StructureTemplatePool.Projection.RIGID;
+        return true;
     }
 
     // стоит на другой части той же структуры, которая выше земли: опора уже есть
     private static boolean onOtherPiece(StructurePiece self, BoundingBox b, List<StructurePiece> pieces, int ground) {
         for (StructurePiece o : pieces) {
-            if (o == self || !rigid(o)) continue;
+            if (o == self || !solid(o)) continue;
             BoundingBox ob = o.getBoundingBox();
             if (ob.minY() < b.minY() && ob.maxY() >= b.minY() - 2 && ob.maxY() >= ground && overlapXZ(b, ob)) return true;
         }
@@ -234,7 +254,7 @@ public final class Terra {
     private static boolean cellar(StructurePiece self, BoundingBox b, List<StructurePiece> pieces, int ground) {
         if (b.maxY() >= ground - 1) return false;
         for (StructurePiece o : pieces) {
-            if (o == self || !rigid(o)) continue;
+            if (o == self || !solid(o)) continue;
             BoundingBox ob = o.getBoundingBox();
             if (ob.minY() >= b.maxY() - 1 && overlapXZ(b, ob)) return true;
         }
@@ -255,7 +275,7 @@ public final class Terra {
     }
 
     // плотность от холмов и кратеров в точке: +FORCE земля, -FORCE воздух, 0 без изменений
-    static double density(Part[] parts, int x, int y, int z) {
+    public static double density(Part[] parts, int x, int y, int z) {
         boolean air = false;
         double jit = Double.NaN;
         for (Part p : parts) {
@@ -264,7 +284,7 @@ public final class Terra {
             int dz = Math.max(0, Math.max(p.minZ - z, z - p.maxZ));
             if (dx == 0 && dz == 0) {
                 if (y < p.floor) return FORCE;
-                air = true;
+                if (p.crater) air = true;
                 continue;
             }
             if (Double.isNaN(jit)) jit = jitter(x, z);
@@ -273,7 +293,7 @@ public final class Terra {
                 // склон: на каждый блок вниз шире на hill_slope, верхнее кольцо в блок шириной
                 double rad = Math.max(0.5, (p.floor - y - 1) * hillSlope + 1.0 + jit);
                 if (d <= rad) return FORCE;
-            } else if (d <= craterMargin + jit) {
+            } else if (p.crater && d <= craterMargin + jit) {
                 // у стен ровная площадка в 2 блока, дальше стенка кратера поднимается
                 double rim = Math.max(0.0, d - 2.0) * craterSlope;
                 if (y >= p.floor + rim) air = true;

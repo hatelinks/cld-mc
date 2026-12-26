@@ -8,7 +8,6 @@
     "StructureStateAccessor",
     "RingCandidatesMixin",
     "RingNearSpawnMixin",
-    "BeardifierAccessor",
     "BeardifierMixin",
     "NoiseChunkContextMixin",
     "StructureBoxMixin",
