@@ -18,7 +18,7 @@ import net.minecraft.world.level.material.MapColor;
 // Раньше брался только самый верхний блок, и под воздушным шаром или кораблём до земли тянулся столб.
 final class SeenCapture {
     // на такую глубину под верхним блоком ищется воздух: глубже считается землёй
-    private static final int[] PROBE = { 1, 2, 4, 8, 16, 32, 64, 128 };
+    private static final int[] PROBE = { 1, 2, 4, 8, 16, 32, 64, 128, 256 };
     // на таких расстояниях от чанка смотрится высота земли вокруг
     private static final int[] AROUND = { 16, 48, 96, 160 };
 
@@ -59,8 +59,20 @@ final class SeenCapture {
                 // сверху вниз: всё, под чем есть воздух, висит и уходит в куски; первое без воздуха под ним это земля
                 boolean ground = true;
                 int layers = 0;
-                for (int guard = 0; guard < 12 && st.getFluidState().isEmpty(); guard++) {
-                    int low = bottom(chunk, p, top, minY, st, floor);
+                for (int guard = 0; guard < 24; guard++) {
+                    int low;
+                    if (st.getFluidState().isEmpty()) low = bottom(chunk, p, top, minY, st, floor);
+                    else {
+                        // пруд на летающем острове: висит, если под его дном воздух. Раньше вода сразу
+                        // считалась землёй, и от пруда до земли шёл столб цвета дна (песок, земля)
+                        int bed = top;
+                        while (bed > minY && top - bed < 48 && !chunk.getBlockState(p.setY(bed)).getFluidState().isEmpty()) bed--;
+                        BlockState b = chunk.getBlockState(p.setY(bed));
+                        // под водой сразу воздух: струя падает с острова, висит сама вода
+                        if (!b.getFluidState().isEmpty()) low = Integer.MIN_VALUE;
+                        else if (empty(b)) low = bed + 1 > floor ? bed + 1 : Integer.MIN_VALUE;
+                        else low = bottom(chunk, p, bed, minY, b, floor);
+                    }
                     if (low == Integer.MIN_VALUE) break;
                     if (layers < Seen.LAYERS) {
                         if (hang == null) hang = new long[64];

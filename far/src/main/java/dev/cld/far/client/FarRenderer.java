@@ -166,8 +166,9 @@ final class FarRenderer {
         // рельеф задают сид, настройки мира и версия генератора
         String tcw = net.neoforged.fml.ModList.get().getModContainerById("tcw").map(c -> c.getModInfo().getVersion().toString()).orElse("?");
         worldId = p == null ? null : Long.toHexString(p.seed()) + "/" + p.options() + "/" + tcw;
-        // посещённые места от версии генератора не зависят
-        seenId = p == null ? null : Long.toHexString(p.seed()) + "/" + p.options();
+        // посещённые места от версии генератора не зависят, но свои у каждого мира: раньше два мира с одним сидом
+        // делили снимки, и в новом мире вдали стояли постройки из старого
+        seenId = p == null ? null : Long.toHexString(p.seed()) + "/" + p.options() + "/" + worldName();
         cache.clear();
         pcache.clear();
         reset();
@@ -176,6 +177,18 @@ final class FarRenderer {
             mask.close();
             rock.close();
         }
+    }
+
+    // Имя мира: папка сохранения в одиночной игре, адрес сервера по сети.
+    private static String worldName() {
+        Minecraft mc = Minecraft.getInstance();
+        var server = mc.getSingleplayerServer();
+        if (server != null) {
+            java.nio.file.Path root = server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).toAbsolutePath().normalize();
+            return "sp:" + root.getFileName();
+        }
+        var data = mc.getCurrentServer();
+        return data != null ? "mp:" + data.ip : "?";
     }
 
     // Открыть хранилище посещённых чанков этого мира или закрыть его (со записью на диск).
