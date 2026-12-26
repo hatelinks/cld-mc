@@ -98,7 +98,22 @@ public class CompatMixinPlugin implements IMixinConfigPlugin {
             LOG.info("cld_compat: Atmospherics без цветного тумана в пещерных биомах {}", apply ? "включено" : "не нужно");
             return apply;
         }
+        if (mixinClassName.endsWith(".AtmosphericsFogMixin")) return atmos(targetClassName, "getSmoothedFog", "туман биомов");
+        if (mixinClassName.endsWith(".AtmosphericsHazeMixin")) return atmos(targetClassName, "renderHaze", "дымка у горизонта");
+        if (mixinClassName.endsWith(".AtmosphericsMistMixin")) return atmos(targetClassName, "current", "частицы тумана");
         return true;
+    }
+
+    // Туман Atmospherics выключен целиком. Вернуть его можно ключом -Dcld_compat.atmosFog=true
+    private static boolean atmos(String targetClassName, String method, String what) {
+        if (!modLoaded("atmospherics")) return false;
+        if (Boolean.getBoolean("cld_compat.atmosFog")) {
+            LOG.info("cld_compat: Atmospherics {} оставлен (ключ cld_compat.atmosFog)", what);
+            return false;
+        }
+        boolean has = hasMethod(targetClassName, method);
+        LOG.info("cld_compat: Atmospherics {} {}", what, has ? "выключено" : "не найдено в этой версии мода, проверить заплатку");
+        return has;
     }
 
     private static boolean modLoaded(String id) {
