@@ -16,6 +16,7 @@ public final class CityPlan {
     // шаг улиц с востока на запад и поперечных
     static final int S = 60, C = 96;
     static final int ROW_DEPTH = 27;
+    static final int MAX_DEPTH = 46;
 
     public static final int NONE = 0, ROAD = 1, PLAZA = 2, WALL = 3, TOWER = 4, GATE = 5, LOT = 6, FIELD = 7, PIER = 8, INNER_WALL = 9, INNER_GATE = 10;
 
@@ -250,8 +251,10 @@ public final class CityPlan {
         Lot l = orient(bp, w.level, front, w.zone);
         if (l.d > ROW_DEPTH) {
             // слишком глубокая постройка встаёт боком
-            l = orient(bp, w.level, front + 1, w.zone);
-            if (l.d > ROW_DEPTH) return false;
+            Lot side2 = orient(bp, w.level, front + 1, w.zone);
+            if (side2.d < l.d) l = side2;
+            // большие здания высоких уровней глубже ряда: они занимают часть соседнего ряда, наложения ловит fits
+            if (l.d > MAX_DEPTH) return false;
         }
         int segLo = j * C + (j == 0 ? 4 : 3), segHi = (j + 1) * C - (j == -1 ? 4 : 3);
         int half = k == 0 ? 2 : 1;
@@ -259,16 +262,17 @@ public final class CityPlan {
         l.z0 = side < 0 ? zs - half - 1 - l.d : zs + half + 2;
         // участки идут от центра наружу
         boolean outward = j >= 0;
+        // место в ряду занимает только поставленное здание: неудачная примерка большого дома ряд не съедает
+        int used = cursor[ri];
         for (int tries = 0; tries < 40; tries++) {
-            int used = cursor[ri];
             l.x0 = outward ? segLo + used : segHi - used - l.w;
             if (l.x0 < segLo || l.x0 + l.w > segHi) return false;
             if (fits(l, reach)) {
-                cursor[ri] = used + l.w + 2;
+                if (tries == 0) cursor[ri] = used + l.w + 2;
                 lots.add(l);
                 return true;
             }
-            cursor[ri] = used + 4;
+            used += 4;
         }
         return false;
     }

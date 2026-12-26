@@ -158,6 +158,16 @@ public final class Planner {
         if (water > maxWater) return -1;
         int limit = t == SiteType.CASTLE ? 46 : t == SiteType.VILLAGE ? 12 : t == SiteType.RUIN ? 24 : 18;
         if (hi - lo > limit) return -1;
+        if (tcw != null) {
+            // в мире tcw смотрим площадку плотнее: ручьи и каменные столбы уже, чем шаг проверки высот
+            int step = core > 60 ? 12 : 8;
+            for (int dx = -core; dx <= core; dx += step) {
+                for (int dz = -core; dz <= core; dz += step) {
+                    if (dx * dx + dz * dz > core * core) continue;
+                    if (tcw.bad(x + dx, z + dz)) return -1;
+                }
+            }
+        }
         return hi - lo;
     }
 
@@ -192,7 +202,7 @@ public final class Planner {
     private int[] settle(int x, int z, SiteType t) {
         int best = relief(x, z, t);
         int bx = x, bz = z;
-        for (int i = 0; i < 8 && (best < 0 || best > 6); i++) {
+        for (int i = 0; i < 16 && (best < 0 || best > 6); i++) {
             int px = x + rnd.nextInt(321) - 160, pz = z + rnd.nextInt(321) - 160;
             int r = relief(px, pz, t);
             if (r >= 0 && (best < 0 || r < best)) {
@@ -278,19 +288,27 @@ public final class Planner {
         }
 
         List<Nation> order = new ArrayList<>(List.of(Nation.values()));
-        for (int round = 0; round < kMax; round++) {
+        Map<Nation, Integer> next = new EnumMap<>(Nation.class);
+        // запасные круги: в мире tcw много мест отсеивается из-за рек и столбов
+        for (int round = 0; round < kMax * 4; round++) {
             Collections.shuffle(order, rnd);
             for (Nation n : order) {
                 if (count.get(n) >= target.get(n)) continue;
                 int tries = 0;
-                for (Cand c : byNation.get(n)) {
+                List<Cand> list = byNation.get(n);
+                // каждый круг продолжает с того места, где кончил прошлый, а не пробует те же точки
+                int i = next.getOrDefault(n, 0);
+                for (; i < list.size(); i++) {
+                    Cand c = list.get(i);
                     if (!capitalsFar(c.x, c.z)) continue;
                     if (++tries > 60) break;
                     if (foundKingdom(c)) {
                         count.merge(n, 1, Integer::sum);
+                        i++;
                         break;
                     }
                 }
+                next.put(n, i);
             }
         }
     }
@@ -315,6 +333,7 @@ public final class Planner {
         k.pack = c.nation.packs[Math.floorMod((int) (k.seed >>> 8), c.nation.packs.length)];
         k.name = Names.kingdom(c.nation, k.seed);
         for (int tries = 0; tries < 40 && kingdomNameTaken(k.name); tries++) k.name = Names.kingdom(c.nation, k.seed + tries + 1);
+        int mark = sites.size();
         kingdoms.add(k);
         Site cap = add(k, SiteType.CAPITAL, p[0], p[1], -1);
         k.capital = cap.id;
@@ -342,14 +361,22 @@ public final class Planner {
             }
         }
 
+        // столица без единого города это не королевство: место неудачное, ищем другое
+        if (nCities > 0 && towns.size() < 2) {
+            while (sites.size() > mark) sites.remove(sites.size() - 1);
+            kingdoms.remove(kingdoms.size() - 1);
+            return false;
+        }
+
         for (int i = 0; i < nCastles; i++) {
             Site from = towns.get(rnd.nextInt(towns.size()));
             int bx = 0, bz = 0, best = Integer.MIN_VALUE;
-            for (int t = 0; t < 40; t++) {
+            for (int t = 0; t < 90 && (t < 40 || best == Integer.MIN_VALUE); t++) {
                 double a = rnd.nextDouble() * Math.PI * 2;
                 double d = from.radius + rCastle + 300 + rnd.nextDouble() * 1400;
                 int x = from.x + (int) (Math.cos(a) * d), z = from.z + (int) (Math.sin(a) * d);
                 if (spawnDist(x, z) < sdMin || !noOverlap(x, z, rCastle + 100) || !foreignFar(k, x, z)) continue;
+                if (!land(x, z) || !climateFits(k, x, z, t < 40)) continue;
                 if (relief(x, z, SiteType.CASTLE) < 0) continue;
                 int pr = prominence(x, z, coreRadius(SiteType.CASTLE) * 3);
                 if (pr > best) {
@@ -398,6 +425,22 @@ public final class Planner {
         return true;
     }
 
+    // Пустынная деревня в джунглях или северная в пустыне выглядит чужой. Строго: только климат своей нации.
+    // Нестрого: годится и соседний климат (срединный), но не противоположный.
+    private boolean climateFits(Kingdom k, int x, int z, boolean strict) {
+        Nation here = nationAt(x, z, height(x, z));
+        if (here == null) return false;
+        if (here == k.nation) return true;
+        if (strict || k.nation == Nation.MIDLAND) return !strict;
+        if (here != Nation.MIDLAND) return false;
+        // пустынным годится открытая тёплая земля, но не лес и не джунгли
+        if (k.nation == Nation.DESERT) {
+            Holder<Biome> b = biomes.getNoiseBiome(x >> 2, height(x, z) >> 2, z >> 2, rs.sampler());
+            return b.value().getBaseTemperature() >= 0.7f && !b.is(BiomeTags.IS_JUNGLE) && !b.is(BiomeTags.IS_FOREST);
+        }
+        return true;
+    }
+
     private void villages(Kingdom k, Site town) {
         int n = vMin + rnd.nextInt(vMax - vMin + 1);
         // деревня это своя маленькая колония, поэтому стоит за границей территории города
@@ -405,12 +448,13 @@ public final class Planner {
         double hi = Math.max(vdMax, lo + 300);
         for (int i = 0; i < n; i++) {
             // если рядом нет ровного места, ищем дальше, чтобы город не остался без деревень
-            for (int t = 0; t < 90; t++) {
+            for (int t = 0; t < 150; t++) {
                 double a = rnd.nextDouble() * Math.PI * 2;
-                double far = hi + (t / 30) * 300;
+                double far = hi + (t / 30) * 250;
                 double d = lo + rnd.nextDouble() * (far - lo);
                 int x = town.x + (int) (Math.cos(a) * d), z = town.z + (int) (Math.sin(a) * d);
                 if (spawnDist(x, z) < sdMin || !noOverlap(x, z, rVillage)) continue;
+                if (!land(x, z) || !climateFits(k, x, z, t < 60)) continue;
                 if (relief(x, z, SiteType.VILLAGE) < 0) continue;
                 add(k, SiteType.VILLAGE, x, z, town.id);
                 break;

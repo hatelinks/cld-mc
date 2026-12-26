@@ -21,6 +21,13 @@ final class TcwHeights {
         return t == null ? null : new TcwHeights(t);
     }
 
+    // место не для стройки: каменные столбы, провалы и каньоны tcw, русло реки или ручья, озеро
+    boolean bad(int x, int z) {
+        terrain.column(x, z, col);
+        if (col.land.kind != 0) return true;
+        return col.waterKind == Terrain.WATER_RIVER || col.waterKind == Terrain.WATER_LAKE;
+    }
+
     // первый свободный блок над землёй или дном, как OCEAN_FLOOR_WG у ванили
     int height(int x, int z) {
         terrain.column(x, z, col);

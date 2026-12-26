@@ -59,6 +59,7 @@ public final class CityBuilder {
         WORK.clear();
         PLANS.clear();
         STAMPS.clear();
+        LANDED.clear();
         FORCED.clear();
         BROKEN.clear();
         STATS.clear();
@@ -183,7 +184,7 @@ public final class CityBuilder {
             int x0 = site.x + hall.x0, z0 = site.z + hall.z0;
             if (!ensure(level, x0 - 2, z0 - 2, x0 + hall.w + 2, z0 + hall.d + 2)) return;
             phase = "hall";
-            placeLot(level, realm, site, plan, 0);
+            if (!placeLot(level, realm, site, plan, 0)) return;
             site.lot = 1;
             realm.setDirty();
             return;
@@ -231,7 +232,7 @@ public final class CityBuilder {
             int x0 = site.x + lot.x0, z0 = site.z + lot.z0;
             if (!ensure(level, x0 - 2, z0 - 2, x0 + lot.w + 2, z0 + lot.d + 2)) return;
             phase = "lot " + lot.bp.hut();
-            placeLot(level, realm, site, plan, site.lot);
+            if (!placeLot(level, realm, site, plan, site.lot)) return;
             site.lot++;
             w.lotTimer = Math.max(1, 20 / Cfg.PLOTS_PER_SECOND.get());
             w.settle = 0;
@@ -266,7 +267,10 @@ public final class CityBuilder {
         return Math.max(1, target - drop);
     }
 
-    private static void placeLot(ServerLevel level, Realm realm, Site site, CityPlan plan, int index) {
+    // участок готовится за два тика: сначала земля, потом здание, иначе большой дворец даёт рывок
+    private static final Map<Integer, Integer> LANDED = new HashMap<>();
+
+    private static boolean placeLot(ServerLevel level, Realm realm, Site site, CityPlan plan, int index) {
         CityPlan.Lot lot = plan.lots.get(index);
         Kingdom k = realm.kingdomOf(site);
         Packs.Index idx = Packs.get(k.pack, level.registryAccess());
@@ -282,7 +286,7 @@ public final class CityBuilder {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         if (index > 0 && !level.getBlockState(p.set(cx, gc, cz)).getFluidState().isEmpty()) {
             KingdomsMod.LOG.debug("{}: участок {} в воде, пропущен", site.name, index);
-            return;
+            return true;
         }
         // уровень пола по земле у входа: вход на одной высоте с улицей
         int fx = lot.front == 1 ? wx0 - 1 : lot.front == 3 ? wx0 + lot.w : cx;
@@ -295,7 +299,9 @@ public final class CityBuilder {
         boolean levelGround = Cfg.LEVEL_GROUND.get();
         BlockState fill = k.nation.base.defaultBlockState();
         BlockState soil = (k.nation == dev.cld.kingdoms.world.Nation.DESERT ? Blocks.SAND : Blocks.GRASS_BLOCK).defaultBlockState();
-        for (int x = wx0 - 1; x <= wx0 + lot.w; x++) {
+        Integer landed = LANDED.get(site.id);
+        boolean prepared = landed != null && landed == index;
+        for (int x = wx0 - 1; !prepared && x <= wx0 + lot.w; x++) {
             for (int z = wz0 - 1; z <= wz0 + lot.d; z++) {
                 boolean rim = x < wx0 || z < wz0 || x >= wx0 + lot.w || z >= wz0 + lot.d;
                 int g = Stamp.ground(level, x, z);
@@ -313,6 +319,11 @@ public final class CityBuilder {
                 }
             }
         }
+        if (!prepared) {
+            LANDED.put(site.id, index);
+            return false;
+        }
+        LANDED.remove(site.id);
         IColony colony = null;
         if (index == 0) {
             // блок ратуши стоит не в углу схемы, поэтому колонию создаём по его месту
@@ -336,8 +347,9 @@ public final class CityBuilder {
         } else {
             colony = Colonies.byId(level, site.colonyId);
         }
-        if (colony == null) return;
+        if (colony == null) return true;
         Colonies.Placed placed = Colonies.place(level, colony, k.pack, bp, lot.rot, new BlockPos(wx0, bottom, wz0));
         if (placed == null) KingdomsMod.LOG.warn("{}: постройка {} не поставлена", site.name, bp.path());
+        return true;
     }
 }

@@ -301,6 +301,8 @@ public class PermissionsHealthCheck {
      * @return Number of permission nodes cleared.
      */
     private static int clearUnexpectedPermissionNodes(IColony colony) {
+        // cld_kingdoms: права в городах NPC выставляет сам мод (закон, розыск), их не чистим
+        if (colony != null && dev.cld.kingdoms.world.Realms.isNpcColony(colony.getID())) return 0;
         int colonyId = colony.getID();
         IPermissions perms = colony.getPermissions();
         int fixed = 0;

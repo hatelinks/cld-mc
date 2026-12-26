@@ -75,7 +75,7 @@ public final class Stamp {
         for (int y = from; y <= top; y++) {
             BlockState st = level.getBlockState(p.setY(y));
             if (st.isAir()) continue;
-            if (y > from + 6 && !st.is(BlockTags.LOGS) && !st.is(BlockTags.LEAVES)) continue;
+            if (y > from + 6 && !st.is(BlockTags.LOGS) && !st.is(BlockTags.LEAVES) && !st.is(Blocks.SNOW)) continue;
             level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
         }
     }
@@ -124,11 +124,35 @@ public final class Stamp {
         };
     }
 
+    private int clearRadius() {
+        if (plan.wall > 0) return plan.wall + 3;
+        return (int) Math.round(plan.site.radius * plan.site.type.core * Cfg.SCALE.get()) + 6;
+    }
+
+    // убирает деревья, бамбук и грибы над землёй, остальное не трогает
+    private void fell(int wx, int wz) {
+        int g = ground(level, wx, wz);
+        int top = Math.min(level.getMaxBuildHeight() - 1, g + 48);
+        for (int y = g + 1; y <= top; y++) {
+            BlockState st = level.getBlockState(pos.set(wx, y, wz));
+            if (st.isAir()) continue;
+            if (st.is(BlockTags.LOGS) || st.is(BlockTags.LEAVES) || st.is(Blocks.BAMBOO) || st.is(Blocks.VINE)
+                    || st.is(Blocks.MUSHROOM_STEM) || st.is(Blocks.RED_MUSHROOM_BLOCK) || st.is(Blocks.BROWN_MUSHROOM_BLOCK)
+                    || st.is(BlockTags.WART_BLOCKS) || st.is(Blocks.COCOA) || st.is(Blocks.BEE_NEST)
+                    // снег с кроны, иначе он висит в воздухе
+                    || (y > g + 1 && st.is(Blocks.SNOW))) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+            }
+        }
+    }
+
     // один столбец мира
     public void column(int wx, int wz) {
         int lx = plan.toLocalX(wx), lz = plan.toLocalZ(wz);
         int kind = plan.kind(lx, lz);
         if (ruin && kind != CityPlan.WALL && kind != CityPlan.TOWER && kind != CityPlan.GATE) return;
+        // внутри стен и между домами деревни лес сводим целиком: кроны не должны закрывать дома и улицы
+        if (!ruin && kind != CityPlan.LOT && Math.hypot(lx, lz - plan.wcz) <= clearRadius()) fell(wx, wz);
         switch (kind) {
             case CityPlan.ROAD, CityPlan.PLAZA -> { if (Cfg.ROADS.get()) road(wx, wz, lx, lz, kind == CityPlan.PLAZA); }
             case CityPlan.WALL -> wall(wx, wz, lx, lz, WALL_H, plan.wall, plan.wcz);

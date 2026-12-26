@@ -253,7 +253,43 @@ public final class Colonies {
             new com.ldtteam.structurize.util.ChangeStorage(net.minecraft.network.chat.Component.literal("cld_kingdoms"), new UUID(0x636C645F6B696E67L, 0L));
 
     // схема ставится очередью Structurize, по несколько сотен блоков за тик
+    // В наборах MineColonies у части бочек, горшков и сундуков записаны данные чужого блока (Domum Ornamentum).
+    // Игра на каждом таком блоке пишет ошибку и блок остаётся без данных, поэтому лишнее убираем заранее.
+    private static void dropWrongTiles(Blueprint blueprint) {
+        try {
+            net.minecraft.nbt.CompoundTag[][][] tiles = blueprint.getTileEntities();
+            short[][][] blocks = blueprint.getStructure();
+            net.minecraft.world.level.block.state.BlockState[] palette = blueprint.getPalette();
+            boolean dropped = false;
+            for (int y = 0; y < tiles.length; y++) {
+                for (int z = 0; z < tiles[y].length; z++) {
+                    for (int x = 0; x < tiles[y][z].length; x++) {
+                        net.minecraft.nbt.CompoundTag tag = tiles[y][z][x];
+                        if (tag == null || !tag.contains("id")) continue;
+                        net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(tag.getString("id"));
+                        var type = id == null ? null : net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getOptional(id).orElse(null);
+                        if (type == null) continue;
+                        int idx = blocks[y][z][x] & 0xffff;
+                        if (idx < palette.length && !type.isValid(palette[idx])) {
+                            tiles[y][z][x] = null;
+                            dropped = true;
+                        }
+                    }
+                }
+            }
+            if (dropped) {
+                // схема держит готовый список блоков, его надо собрать заново
+                java.lang.reflect.Method reset = Blueprint.class.getDeclaredMethod("cacheReset", boolean.class);
+                reset.setAccessible(true);
+                reset.invoke(blueprint, false);
+            }
+        } catch (Throwable e) {
+            KingdomsMod.LOG.debug("Проверка данных блоков схемы: {}", e.toString());
+        }
+    }
+
     private static void queue(ServerLevel level, Blueprint blueprint, BlockPos anchor, RotationMirror rm) {
+        dropWrongTiles(blueprint);
         boolean sand = level.getBlockState(anchor.below()).is(net.minecraft.tags.BlockTags.SAND) || level.getBiome(anchor).is(net.minecraft.tags.BiomeTags.HAS_DESERT_PYRAMID);
         final BlockState fill = (sand ? net.minecraft.world.level.block.Blocks.SANDSTONE : net.minecraft.world.level.block.Blocks.DIRT).defaultBlockState();
         var handler = new CityStructureHandler(level, anchor, blueprint, rm,

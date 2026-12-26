@@ -121,6 +121,7 @@ public final class Bot {
             p.connection.player = p;
         }
         p.setGameMode(GameType.SURVIVAL);
+        p.setInvulnerable(true);
         bot = p;
         return tp(c);
     }
