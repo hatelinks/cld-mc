@@ -7,7 +7,7 @@ modId="cld_autotest"
 version="${version}"
 displayName="Автотест производительности"
 authors="D, Claude"
-description='''Только для проверки сборки: сам заходит в мир, меряет FPS, память и нагрузку, запускает Spark и выходит. Без файла config/cld_autotest.properties ничего не делает.'''
+description='''Только для проверки сборки: сам создаёт или открывает мир и идёт по сценарию (команды, ожидание строк лога и чата, телепорт, скриншоты, клики), меряет FPS, тики сервера и память, потом выходит. Без файла config/cld_autotest.properties ничего не делает.'''
 
 [[dependencies.cld_autotest]]
 modId="neoforge"

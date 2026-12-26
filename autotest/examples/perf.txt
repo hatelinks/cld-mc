@@ -1,0 +1,7 @@
+# Старый замер 0.1 сценарием: то же, что world=..., warmup, measure, pause в properties
+open Мой мир
+setup
+spin 0.5
+wait 40
+measure 60
+pause 15
