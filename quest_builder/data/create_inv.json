@@ -1031,8 +1031,8 @@
    ],
    "deps": [
     "create_inv/train_buffer",
-    "24619BF54C5E12ED",
-    "create_andesite/metal_girder"
+    "create_andesite/metal_girder",
+    "24619BF54C5E12ED"
    ]
   },
   {
@@ -1271,8 +1271,8 @@
    ],
    "deps": [
     "create_inv/vibration_mechanism",
-    "722946AB95A2EBBE",
-    "3B6917DA1CFEF16E"
+    "3B6917DA1CFEF16E",
+    "722946AB95A2EBBE"
    ]
   },
   {

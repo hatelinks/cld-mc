@@ -98,7 +98,8 @@ ENTRY = {
 # таблицы случайных наград: по главе, иначе по группе главы (до переноса в основной путь)
 TABLE = {"create_andesite": "create_early", "vanilla_progress": "ingots", "tutorial": None, "to_know": None}
 KEY_TABLE = {"act_explore": "explore", "act_hunt": "explore", "ec_compass": "explore", "ss_storage": "storage",
-             "sd_drawers": "storage", "toms": "storage", "sb_backpacks": "explore", "market": "colony"}
+             "sd_drawers": "storage", "toms": "storage", "sb_backpacks": "explore", "market": "colony",
+             "atlas_vanilla": "explore", "atlas_idas": "explore", "atlas_rs_homes": "explore", "atlas_rs_deep": "explore", "atlas_misc": "explore"}
 GROUP_TABLE = {"Эра механизмов": "create_mid", "Небо и техника": "sky", "Хозяйство и путешествия": "food",
                "Мистическое земледелие": "mystic", "Жизнь колонии": "colony"}
 

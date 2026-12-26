@@ -1931,6 +1931,552 @@
    ]
   },
   {
+   "k": "tcw_subalpine_forest",
+   "title": "Субальпийский лес",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Субальпийский лес» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:subalpine_forest",
+     "title": "Субальпийский лес"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "act_explore/intro"
+   ]
+  },
+  {
+   "k": "tcw_alpine_meadow",
+   "title": "Альпийский луг",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Альпийский луг» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:alpine_meadow",
+     "title": "Альпийский луг"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:golden_carrot",
+     "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "act_explore/tcw_subalpine_forest"
+   ]
+  },
+  {
+   "k": "tcw_alpine_tundra",
+   "title": "Альпийская тундра",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Альпийская тундра» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:alpine_tundra",
+     "title": "Альпийская тундра"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "act_explore/tcw_subalpine_forest"
+   ]
+  },
+  {
+   "k": "tcw_scree_slopes",
+   "title": "Осыпи",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Осыпи» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:scree_slopes",
+     "title": "Осыпи"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "act_explore/tcw_subalpine_forest"
+   ]
+  },
+  {
+   "k": "tcw_glacier",
+   "title": "Ледник",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Ледник» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:glacier",
+     "title": "Ледник"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "act_explore/tcw_subalpine_forest"
+   ]
+  },
+  {
+   "k": "tcw_volcanic_slopes",
+   "title": "Склоны вулкана",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Склоны вулкана» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:volcanic_slopes",
+     "title": "Склоны вулкана"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:ender_pearl",
+     "count": 2
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "act_explore/tcw_subalpine_forest"
+   ]
+  },
+  {
+   "k": "tcw_volcanic_island",
+   "title": "Вулканический остров",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Вулканический остров» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:volcanic_island",
+     "title": "Вулканический остров"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "act_explore/tcw_subalpine_forest"
+   ]
+  },
+  {
+   "k": "tcw_polar_sea",
+   "title": "Полярное море",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Полярное море» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:polar_sea",
+     "title": "Полярное море"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "act_explore/tcw_subalpine_forest"
+   ]
+  },
+  {
+   "k": "tcw_ice_mountain",
+   "title": "Ледяная гора",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Ледяная гора» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:ice_mountain",
+     "title": "Ледяная гора"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "act_explore/tcw_subalpine_forest"
+   ]
+  },
+  {
+   "k": "tcw_sunken_forest",
+   "title": "Провальный лес",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Провальный лес» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:sunken_forest",
+     "title": "Провальный лес"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:cooked_beef",
+     "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "act_explore/tcw_subalpine_forest"
+   ]
+  },
+  {
+   "k": "tcw_pillar_forest",
+   "title": "Лес столбов",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Лес столбов» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:pillar_forest",
+     "title": "Лес столбов"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "act_explore/tcw_subalpine_forest"
+   ]
+  },
+  {
+   "k": "tcw_cherry_pillar_forest",
+   "title": "Вишнёвый лес столбов",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Вишнёвый лес столбов» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:cherry_pillar_forest",
+     "title": "Вишнёвый лес столбов"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "act_explore/tcw_subalpine_forest"
+   ]
+  },
+  {
+   "k": "tcw_bamboo_pillar_forest",
+   "title": "Бамбуковый лес столбов",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Бамбуковый лес столбов» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:bamboo_pillar_forest",
+     "title": "Бамбуковый лес столбов"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "act_explore/tcw_subalpine_forest"
+   ]
+  },
+  {
+   "k": "tcw_canyon",
+   "title": "Каньоны",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Каньоны» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:canyon",
+     "title": "Каньоны"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:golden_carrot",
+     "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "act_explore/tcw_subalpine_forest"
+   ]
+  },
+  {
+   "k": "tcw_green_canyon",
+   "title": "Зелёный каньон",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Зелёный каньон» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:green_canyon",
+     "title": "Зелёный каньон"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "act_explore/tcw_subalpine_forest"
+   ]
+  },
+  {
    "k": "fog_menu",
    "title": "Туманы и небо",
    "sub": "",
@@ -2017,11 +2563,6 @@
     },
     {
      "type": "item",
-     "id": "minecraft:golden_carrot",
-     "count": 8
-    },
-    {
-     "type": "item",
      "id": "minecraft:emerald",
      "count": 1
     }
@@ -2056,12 +2597,13 @@
     },
     {
      "type": "item",
-     "id": "minecraft:emerald",
-     "count": 1
+     "id": "minecraft:ender_pearl",
+     "count": 2
     },
     {
-     "type": "random",
-     "table": "explore"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -2328,6 +2870,10 @@
      "type": "item",
      "id": "minecraft:emerald",
      "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
     }
    ],
    "deps": [

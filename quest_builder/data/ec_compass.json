@@ -150,7 +150,8 @@
    "title": "Деревня",
    "sub": "Первое поселение",
    "desc": [
-    "Деревни — место для торговли и первых запасов."
+    "Деревни — место для торговли и первых запасов.",
+    "&7Подойдёт любая деревня: Integrated Villages и Repurposed Structures заменяют обычные."
    ],
    "x": 0.0,
    "y": 2.0,
@@ -159,7 +160,8 @@
    "tasks": [
     {
      "type": "structure",
-     "id": "minecraft:village_plains"
+     "id": "#minecraft:village",
+     "title": "Любая деревня"
     }
    ],
    "rewards": [
@@ -245,7 +247,8 @@
    "title": "Крепость Края",
    "sub": "Путь в Энд",
    "desc": [
-    "В крепости находится портал в Энд."
+    "В крепости находится портал в Энд.",
+    "&7В сборке обычную крепость заменяет крепость Integrated Stronghold."
    ],
    "x": 6.0,
    "y": 2.0,
@@ -254,7 +257,7 @@
    "tasks": [
     {
      "type": "structure",
-     "id": "minecraft:stronghold"
+     "id": "integrated_stronghold:stronghold"
     }
    ],
    "rewards": [

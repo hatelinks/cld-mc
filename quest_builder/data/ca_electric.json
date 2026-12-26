@@ -1398,8 +1398,8 @@
     }
    ],
    "deps": [
-    "445AA98B4A1410FD",
-    "ca_electric/wires"
+    "ca_electric/wires",
+    "445AA98B4A1410FD"
    ]
   },
   {

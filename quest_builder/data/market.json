@@ -115,9 +115,9 @@
    ],
    "deps": [
     "market/intro",
+    "create_misc/glass",
     "4D1D7873774CA66B",
-    "63B86FA0C25B7639",
-    "create_misc/glass"
+    "63B86FA0C25B7639"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
