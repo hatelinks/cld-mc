@@ -144,4 +144,16 @@ Minecraft 1.21.1, NeoForge 21.1.248. Сами jar — в архиве на ст�
 | tradeworks-1.0.7.jar | d04d0d7dfac9a28593f2644c469ce608c4415f77 |
 | trading_floor-3.0.16.jar | 7be6d8b24f3120fa6a2520c32a2e6c8c4254322c |
 
+## Ждут установки: моды по анкете Политехники (26.12)
+Выбраны владельцем: Chunky, Simple Voice Chat, Steam 'n' Rails, Create Big Cannons (плюс обязательная библиотека Big Cannons). Jar скачаны с Modrinth и лежат в `/mnt/project-files/polytech-mods/`, ставить на клиент и на сервер. Вместе с ними обязательно cld_compat 1.0.3 вместо 1.0.2: без него Steam 'n' Rails 1.8.0 с Sable 2.0.6 валит игру при запуске (`docs/compat.md`).
+
+| Мод | modId | Версия | Файл | SHA-1 | Ссылка |
+|---|---|---|---|---|---|
+| Chunky | chunky | 1.4.23 | Chunky-NeoForge-1.4.23.jar | ab0c74743a653020fe2dfc4986b43e893947f3e9 | https://cdn.modrinth.com/data/fALzjamp/versions/LuFhm4eU/Chunky-NeoForge-1.4.23.jar |
+| Simple Voice Chat | voicechat | 2.6.28 (beta) | voicechat-neoforge-1.21.1-2.6.28.jar | b2c7af178ff79546e4f4eb6aab2883189c4c99be | https://cdn.modrinth.com/data/9eGKb6K1/versions/1xbK8gcD/voicechat-neoforge-1.21.1-2.6.28.jar |
+| Create: Steam 'n' Rails | railways | 1.8.0 | Steam_Rails-1.8.0+neoforge-mc1.21.1.jar | ab4b7992b966fd1f9ac7e8e386b9d5da27960797 | https://cdn.modrinth.com/data/ZzjhlDgM/versions/HQDGB3PZ/Steam_Rails-1.8.0%2Bneoforge-mc1.21.1.jar |
+| Create Big Cannons | createbigcannons | 5.11.7 | createbigcannons-5.11.7+mc.1.21.1.jar | c90ee0b2142e2c58d233e150cb3a24c7cb07eb2d | https://cdn.modrinth.com/data/GWp4jCJj/versions/bOiDu0LS/createbigcannons-5.11.7%2Bmc.1.21.1.jar |
+| Ritchie's Projectile Library (для Big Cannons) | ritchiesprojectilelib | 2.1.2 | ritchiesprojectilelib-2.1.2+mc.1.21.1-neoforge.jar | ec2e4996f8bee8714173e603e379fef8a6901765 | https://cdn.modrinth.com/data/B3pb093D/versions/hZ6B2Z0x/ritchiesprojectilelib-2.1.2%2Bmc.1.21.1-neoforge.jar |
+| Совместимость модов сборки | cld_compat | 1.0.3 | cld_compat-neoforge-1.21.1-1.0.3.jar | 602d014502f0dd2baa3db3aed578d3333b27db01 | пререлиз `cld_compat-1.0.3` |
+
 Ресурспак `cld_resources.zip` (из `resourcepack/build.sh`) кладётся в `resourcepacks` экземпляра, в `options.txt` он уже включён вместе с `vanilla` и `mod_resources`.

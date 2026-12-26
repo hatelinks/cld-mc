@@ -164,6 +164,18 @@
 | YUNG's Extras | `YungsExtras-1.21.1-NeoForge-5.1.1.jar` | сервер и клиент | нет (чистая Java) | ставить на сервер |
 | Zeta | `Zeta-1.1-40.jar` | сервер и клиент | нет (чистая Java) | ставить на сервер |
 
+## Новые моды по анкете Политехники (26.12)
+
+| Мод | Файл | Где нужен | Риск на ARM | Что делать |
+|---|---|---|---|---|
+| Chunky | `Chunky-NeoForge-1.4.23.jar` | сервер и клиент | нет (чистая Java) | ставить на сервер |
+| Simple Voice Chat | `voicechat-neoforge-1.21.1-2.6.28.jar` | сервер и клиент | нативки opus, rnnoise, lame, speex есть для linux-aarch64; если не загрузятся, у мода есть запасной Opus на Java (Concentus) | ставить на сервер, открыть UDP 24454 |
+| Create: Steam 'n' Rails | `Steam_Rails-1.8.0+neoforge-mc1.21.1.jar` | сервер и клиент | нет (чистая Java) | ставить на сервер, только с cld_compat 1.0.3 |
+| Create Big Cannons | `createbigcannons-5.11.7+mc.1.21.1.jar` | сервер и клиент | нет (чистая Java) | ставить на сервер |
+| Ritchie's Projectile Library | `ritchiesprojectilelib-2.1.2+mc.1.21.1-neoforge.jar` | сервер и клиент | нет (чистая Java) | ставить на сервер |
+
+Серверный тест на x86 (`qa/server.sh`, 119 модов сборки без стека MineColonies плюс эти пять и cld_compat 1.0.3): сервер запускается за 19 с, новых ошибок нет. В эмуляции arm64 не гонялся: моды на чистой Java, кроме нативок голосового чата.
+
 ## Как проверялось (повторить)
 
 - jar: Modrinth по SHA-1 (`POST api.modrinth.com/v2/version_files`), наши из релизов, остальные (MineColonies-библиотеки, War n Taxes, Farmers Structures, Create Propulsion, Configured, KeyBind Bundles) с Мака.
