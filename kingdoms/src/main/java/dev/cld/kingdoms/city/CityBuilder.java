@@ -180,8 +180,8 @@ public final class CityBuilder {
                 boolean on = FORCED.contains(s.id);
                 if (!on && auto) {
                     int r = reach(s) + far;
+                    // наблюдатель тоже считается: владелец осматривает мир в этом режиме и ждёт, что поселение появится
                     for (ServerPlayer p : level.players()) {
-                        if (p.isSpectator()) continue;
                         if (s.dist(p.getX(), p.getZ()) <= r) {
                             on = true;
                             break;
