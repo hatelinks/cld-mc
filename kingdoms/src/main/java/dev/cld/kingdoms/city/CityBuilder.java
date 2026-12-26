@@ -297,7 +297,7 @@ public final class CityBuilder {
                 w.lightChunk++;
             }
             if (w.lightChunk < w.chunks.size()) return;
-            KingdomsMod.LOG.info("Досветка {}: проход {}, факелов {}", site.name, w.lightPass + 1, w.lights.torches);
+            KingdomsMod.LOG.info("Досветка {}: проход {}, фонарей {}", site.name, w.lightPass + 1, w.lights.torches);
             // следующий проход проверяет уже настоящий свет, поэтому ждём, пока движок его посчитает
             boolean clean = w.lights.torches == 0;
             w.lights.nextPass();

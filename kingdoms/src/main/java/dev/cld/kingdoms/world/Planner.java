@@ -334,6 +334,7 @@ public final class Planner {
         int[] p = settle(c.x, c.z, SiteType.CAPITAL);
         if (p == null || spawnDist(p[0], p[1]) < sdMin + coreRadius(SiteType.CAPITAL)) return false;
         if (!noOverlap(p[0], p[1], rCapital)) return false;
+        if (!climateAround(c.nation, p[0], p[1], SiteType.CAPITAL, true)) return false;
         Kingdom k = new Kingdom();
         k.id = kingdoms.size();
         k.nation = c.nation;
@@ -351,16 +352,18 @@ public final class Planner {
         towns.add(cap);
         for (int i = 0; i < nCities; i++) {
             Site city = null;
-            for (int t = 0; t < 160 && city == null; t++) {
+            for (int t = 0; t < 260 && city == null; t++) {
                 double a = rnd.nextDouble() * Math.PI * 2;
                 double d = cdMin + rnd.nextDouble() * (cdMax - cdMin);
                 int x = cap.x + (int) (Math.cos(a) * d), z = cap.z + (int) (Math.sin(a) * d);
                 if (spawnDist(x, z) < sdMin + 200 || !townsFar(x, z) || !foreignFar(k, x, z)) continue;
                 if (!land(x, z)) continue;
-                // первые попытки только в своём климате, потом на любой суше
-                if (t < 110 && nationAt(x, z, height(x, z)) != k.nation) continue;
+                // первые попытки только в своём климате, потом в соседнем, в чужом никогда
+                if (!climateFits(k, x, z, t < 110)) continue;
                 int[] q = settle(x, z, SiteType.CITY);
                 if (q == null || !noOverlap(q[0], q[1], rCity)) continue;
+                // площадку могли сдвинуть в поисках ровной земли: климат проверяем там, где город встанет
+                if (!climateAround(k.nation, q[0], q[1], SiteType.CITY, false)) continue;
                 city = add(k, SiteType.CITY, q[0], q[1], -1);
             }
             if (city != null) {
@@ -384,7 +387,7 @@ public final class Planner {
                 double d = from.radius + rCastle + 300 + rnd.nextDouble() * 1400;
                 int x = from.x + (int) (Math.cos(a) * d), z = from.z + (int) (Math.sin(a) * d);
                 if (spawnDist(x, z) < sdMin || !noOverlap(x, z, rCastle + 100) || !foreignFar(k, x, z)) continue;
-                if (!land(x, z) || !climateFits(k, x, z, t < 40)) continue;
+                if (!land(x, z) || !climateAround(k.nation, x, z, SiteType.CASTLE, t < 40)) continue;
                 if (relief(x, z, SiteType.CASTLE) < 0) continue;
                 int pr = prominence(x, z, coreRadius(SiteType.CASTLE) * 3);
                 if (pr > best) {
@@ -436,13 +439,37 @@ public final class Planner {
     // Пустынная деревня в джунглях или северная в пустыне выглядит чужой. Строго: только климат своей нации.
     // Нестрого: годится и соседний климат (срединный), но не противоположный.
     private boolean climateFits(Kingdom k, int x, int z, boolean strict) {
+        return climateFits(k.nation, x, z, strict);
+    }
+
+    // Климат всей площадки, а не одной точки: в центре как просили, а по краям хотя бы не чужой.
+    // Пустынный замок, у которого половина двора в тайге, выглядит так же чужим, как целиком в тайге.
+    private boolean climateAround(Nation nation, int x, int z, SiteType t, boolean strict) {
+        if (!climateFits(nation, x, z, strict)) return false;
+        int r = (int) (coreRadius(t) * 0.8);
+        for (int i = 0; i < 4; i++) {
+            int px = x + (i == 0 ? r : i == 1 ? -r : 0), pz = z + (i == 2 ? r : i == 3 ? -r : 0);
+            Nation here = nationAt(px, pz, height(px, pz));
+            // вода у края годится (порт), чужой климат нет
+            if (here != null && !climateFits(nation, px, pz, false)) return false;
+        }
+        return true;
+    }
+
+    private boolean climateFits(Nation nation, int x, int z, boolean strict) {
         Nation here = nationAt(x, z, height(x, z));
         if (here == null) return false;
-        if (here == k.nation) return true;
-        if (strict || k.nation == Nation.MIDLAND) return !strict;
+        if (here == nation) return true;
+        if (strict) return false;
+        // срединным годится всё, кроме пустыни и вечного снега
+        if (nation == Nation.MIDLAND) {
+            Holder<Biome> b = biomes.getNoiseBiome(x >> 2, height(x, z) >> 2, z >> 2, rs.sampler());
+            float temp = b.value().getBaseTemperature();
+            return temp > 0.05f && here != Nation.DESERT;
+        }
         if (here != Nation.MIDLAND) return false;
         // пустынным годится открытая тёплая земля, но не лес и не джунгли
-        if (k.nation == Nation.DESERT) {
+        if (nation == Nation.DESERT) {
             Holder<Biome> b = biomes.getNoiseBiome(x >> 2, height(x, z) >> 2, z >> 2, rs.sampler());
             return b.value().getBaseTemperature() >= 0.7f && !b.is(BiomeTags.IS_JUNGLE) && !b.is(BiomeTags.IS_FOREST);
         }
@@ -462,7 +489,7 @@ public final class Planner {
                 double d = lo + rnd.nextDouble() * (far - lo);
                 int x = town.x + (int) (Math.cos(a) * d), z = town.z + (int) (Math.sin(a) * d);
                 if (spawnDist(x, z) < sdMin || !noOverlap(x, z, rVillage)) continue;
-                if (!land(x, z) || !climateFits(k, x, z, t < 60)) continue;
+                if (!land(x, z) || !climateAround(k.nation, x, z, SiteType.VILLAGE, t < 60)) continue;
                 if (relief(x, z, SiteType.VILLAGE) < 0) continue;
                 add(k, SiteType.VILLAGE, x, z, town.id);
                 break;

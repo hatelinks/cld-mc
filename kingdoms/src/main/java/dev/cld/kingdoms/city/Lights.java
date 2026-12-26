@@ -18,17 +18,18 @@ import java.util.List;
 import java.util.Map;
 
 // Досветка поселения: на всей его земле и в постройках не остаётся места, где ночью может появиться монстр.
-// Идём по столбцам сверху вниз, ищем пол, на котором может встать зомби, и если света от блоков мало, ставим факел.
+// Идём по столбцам сверху вниз, ищем пол, на котором может встать зомби, и если света от блоков мало, ставим фонарь.
 public final class Lights {
     // на столько блоков ниже общего профиля земли смотрим подвалы
     private static final int DEPTH = 14;
-    // свет факела 14, за шаг теряет единицу
-    private static final int TORCH = 14;
+    // свет фонаря 15, за шаг теряет единицу. Факелы не ставим: от них слишком много частиц (просьба владельца)
+    private static final int TORCH = 15;
+    private static final BlockState LAMP = Blocks.LANTERN.defaultBlockState();
 
     private final ServerLevel level;
     private final CityPlan plan;
     private final Stamp stamp;
-    // факелы этого прохода: свет от них движок посчитает позже, поэтому учитываем их сами
+    // фонари этого прохода: свет от них движок посчитает позже, поэтому учитываем их сами
     private final Map<Long, List<BlockPos>> placed = new HashMap<>();
     public int torches, dark;
     // что стоит в тёмных местах, для команды проверки
@@ -102,7 +103,7 @@ public final class Lights {
                     if (!place) continue;
                     BlockPos spot = spot(p, lx, lz);
                     if (spot == null) continue;
-                    level.setBlock(spot, Blocks.TORCH.defaultBlockState(), 2);
+                    level.setBlock(spot, LAMP, 2);
                     placed.computeIfAbsent(cell(spot.getX(), spot.getY(), spot.getZ()), k -> new ArrayList<>()).add(spot);
                     torches++;
                 }
@@ -110,24 +111,24 @@ public final class Lights {
         }
     }
 
-    // на улице и дорожке факел мешает ходить: сдвигаем его на соседний блок вне дороги, если такой есть
+    // на улице и дорожке фонарь мешает ходить: сдвигаем его на соседний блок вне дороги, если такой есть
     private BlockPos spot(BlockPos p, int lx, int lz) {
-        boolean here = free(p);
+        boolean here = free(p) && LAMP.canSurvive(level, p);
         if (here && !road(plan.kind(lx, lz))) return p.immutable();
         for (int r = 1; r <= 2; r++) {
             for (Direction d : Direction.Plane.HORIZONTAL) {
                 BlockPos q = p.relative(d, r);
                 if (road(plan.kind(lx + d.getStepX() * r, lz + d.getStepZ() * r))) continue;
                 if (!free(q)) continue;
-                if (!level.getBlockState(q.below()).isFaceSturdy(level, q.below(), Direction.UP)) continue;
+                if (!LAMP.canSurvive(level, q)) continue;
                 return q;
             }
         }
-        // на цветок или ковёр факел не ставим: если рядом места нет, пропускаем
+        // на цветок или ковёр фонарь не ставим: если рядом места нет, пропускаем
         return here ? p.immutable() : null;
     }
 
-    // воздух, трава или снег: факел встанет вместо них
+    // воздух, трава или снег: фонарь встанет вместо них
     private boolean free(BlockPos p) {
         BlockState st = level.getBlockState(p);
         return st.isAir() || (st.canBeReplaced() && st.getFluidState().isEmpty());

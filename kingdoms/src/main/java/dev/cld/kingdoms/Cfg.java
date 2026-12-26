@@ -123,7 +123,7 @@ public final class Cfg {
         ROADS = b.comment("Мощёные улицы").define("roads", true);
         LAMPS = b.comment("Фонари вдоль улиц").define("lamps", true);
         BANNERS = b.comment("Знамёна королевства на башнях и воротах").define("banners", true);
-        LIGHT_FILL = b.comment("Досветка: факелы везде на земле поселения и в постройках, где ночью мог бы появиться монстр").define("light_fill", true);
+        LIGHT_FILL = b.comment("Досветка: фонари везде на земле поселения и в постройках, где ночью мог бы появиться монстр").define("light_fill", true);
         LIGHT_MIN = b.comment("Свет от блоков на полу не ниже этого (монстры появляются при 0)").defineInRange("light_min", 8, 1, 12);
         LIGHT_RUINS = b.comment("Досвечивать и руины").define("light_ruins", true);
         FIELDS = b.comment("Поля за стенами").define("fields", true);
