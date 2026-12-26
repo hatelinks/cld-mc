@@ -227,13 +227,18 @@ public final class CityBuilder {
         if (!lights.seen.isEmpty()) KingdomsMod.LOG.info("Тёмные места {}: {}", site.name, lights.seen);
         // вода и лава на земле внутри стен (фонтан на площади, поля и причал не в счёт)
         Stamp stamper = STAMPS.get(site.id);
-        int water = 0;
+        int water = 0, inner = 0, empty = 0;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (ChunkPos c : all) {
             if (stamper == null || !loaded(level, c.x, c.z)) continue;
             for (int x = c.getMinBlockX(); x <= c.getMaxBlockX(); x++) {
                 for (int z = c.getMinBlockZ(); z <= c.getMaxBlockZ(); z++) {
                     int lx = x - site.x, lz = z - site.z;
+                    if (stamper.innerLand(lx, lz)) {
+                        inner++;
+                        // пустой считаем свободную землю, вокруг которой на три блока ничего не стоит
+                        if (plan.kind(lx, lz) == CityPlan.NONE && bare(level, plan, site, x, z)) empty++;
+                    }
                     if (!stamper.dry(lx, lz)) continue;
                     int kind = plan.kind(lx, lz);
                     if (kind == CityPlan.LOT || kind == CityPlan.PLAZA || kind == CityPlan.FIELD || kind == CityPlan.PIER) continue;
@@ -268,7 +273,21 @@ public final class CityBuilder {
             }
             if (worst > 1) steps++;
         }
-        return new int[] {lights.dark, seen, all.size(), water, steps};
+        return new int[] {lights.dark, seen, all.size(), water, steps, inner == 0 ? 0 : empty * 100 / inner};
+    }
+
+    private static boolean bare(ServerLevel level, CityPlan plan, Site site, int x, int z) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                if (plan.kind(x + dx - site.x, z + dz - site.z) != CityPlan.NONE) return false;
+                if (!loaded(level, (x + dx) >> 4, (z + dz) >> 4)) return false;
+                int g = Stamp.ground(level, x + dx, z + dz);
+                BlockState up = level.getBlockState(p.set(x + dx, g + 1, z + dz));
+                if (!up.isAir() && !up.is(Blocks.SNOW)) return false;
+            }
+        }
+        return true;
     }
 
     private static boolean loaded(ServerLevel level, int cx, int cz) {

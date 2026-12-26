@@ -32,7 +32,7 @@ public final class Cfg {
 
     // стройка
     public static final ModConfigSpec.IntValue ACTIVATE_DIST, PLOTS_PER_SECOND, COLUMNS_PER_TICK, PLACE_MS;
-    public static final ModConfigSpec.BooleanValue WALLS, ROADS, LAMPS, BANNERS, FIELDS, LEVEL_GROUND;
+    public static final ModConfigSpec.BooleanValue WALLS, ROADS, LAMPS, GARDENS, BANNERS, FIELDS, LEVEL_GROUND;
     public static final ModConfigSpec.IntValue LEVEL_MAX, LIGHT_MIN;
     public static final ModConfigSpec.BooleanValue LIGHT_FILL, LIGHT_RUINS, HIGHWAYS;
     public static final ModConfigSpec.IntValue HIGHWAY_WIDTH;
@@ -123,6 +123,7 @@ public final class Cfg {
         WALLS = b.comment("Стены с башнями и воротами").define("walls", true);
         ROADS = b.comment("Мощёные улицы").define("roads", true);
         LAMPS = b.comment("Фонари вдоль улиц").define("lamps", true);
+        GARDENS = b.comment("Свободная земля внутри стен занята садами, клумбами, дворами, поленницами и памятными столбами").define("gardens", true);
         BANNERS = b.comment("Знамёна королевства на башнях и воротах").define("banners", true);
         HIGHWAYS = b.comment("Мощёные дороги между поселениями державы: столица с городами, города с замками и деревнями. Маршрут считается в плане мира, камень кладётся, когда чанк загружен").define("highways", true);
         HIGHWAY_WIDTH = b.comment("Ширина дороги между поселениями в блоках").defineInRange("highway_width", 3, 1, 7);

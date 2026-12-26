@@ -311,7 +311,7 @@ public final class Stamp {
             case CityPlan.FIELD -> field(wx, wz, lx, lz);
             case CityPlan.PATH -> path(wx, wz);
             case CityPlan.NONE -> {
-                if (!pier(wx, wz, lx, lz) && Cfg.LAMPS.get()) lamp(wx, wz, lx, lz);
+                if (!pier(wx, wz, lx, lz) && !garden(wx, wz, lx, lz) && Cfg.LAMPS.get()) lamp(wx, wz, lx, lz);
             }
             default -> { }
         }
@@ -588,6 +588,148 @@ public final class Stamp {
         set(wx, y + 1, wz, nation.fence);
         set(wx, y + 2, wz, nation.fence);
         set(wx, y + 3, wz, Blocks.LANTERN);
+    }
+
+    // Свободная земля внутри стен не пустует. Она делится на клетки 7 на 7: в целиком свободной клетке сад, клумба,
+    // памятный столб, двор с припасами, беседка или поленница, в обрезках одиночные цветы и кусты.
+    private static final int CELL = 7;
+    private final Map<Long, Integer> gardens = new HashMap<>();
+
+    public boolean innerLand(int lx, int lz) {
+        int reach = plan.wall > 0 ? plan.wall - 4 : clearRadius() - 8;
+        return plan.rad(lx, lz) <= reach;
+    }
+
+    private int gardenKind(int cx, int cz) {
+        long key = ((long) cx << 32) | (cz & 0xffffffffL);
+        Integer k = gardens.get(key);
+        if (k != null) return k;
+        int kind = Math.floorMod(cx * 7919 + cz * 104729 + plan.site.id * 31, 6);
+        for (int x = cx * CELL; kind >= 0 && x < cx * CELL + CELL; x++) {
+            for (int z = cz * CELL; z < cz * CELL + CELL; z++) {
+                if (plan.kind(x, z) != CityPlan.NONE || !innerLand(x, z)) {
+                    kind = -1;
+                    break;
+                }
+            }
+        }
+        gardens.put(key, kind);
+        return kind;
+    }
+
+    private static int mix(int x, int z) {
+        int h = x * 73428767 ^ z * 912931;
+        return (h ^ (h >>> 13)) & 0x7fffffff;
+    }
+
+    private BlockState flower(int wx, int wz) {
+        Block[] set = nation == Nation.NORTH
+                ? new Block[]{Blocks.FERN, Blocks.OXEYE_DAISY, Blocks.CORNFLOWER, Blocks.LILY_OF_THE_VALLEY, Blocks.WHITE_TULIP}
+                : nation == Nation.DESERT
+                ? new Block[]{Blocks.ALLIUM, Blocks.ORANGE_TULIP, Blocks.RED_TULIP, Blocks.DANDELION, Blocks.BLUE_ORCHID}
+                : new Block[]{Blocks.POPPY, Blocks.DANDELION, Blocks.AZURE_BLUET, Blocks.OXEYE_DAISY, Blocks.PINK_TULIP, Blocks.CORNFLOWER};
+        return set[mix(wx, wz) % set.length].defaultBlockState();
+    }
+
+    private BlockState leaves() {
+        Block b = nation == Nation.NORTH ? Blocks.SPRUCE_LEAVES : nation == Nation.DESERT ? Blocks.ACACIA_LEAVES : Blocks.OAK_LEAVES;
+        return b.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+    }
+
+    private BlockState logX() {
+        return nation.log.defaultBlockState().setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, net.minecraft.core.Direction.Axis.X);
+    }
+
+    // цветку нужна земля, в пустыне под ним песок меняем на траву
+    private void plant(int wx, int y, int wz, BlockState st) {
+        if (nation == Nation.DESERT) set(wx, y, wz, Blocks.GRASS_BLOCK);
+        set(wx, y + 1, wz, st);
+    }
+
+    // true: столбец занят садом, уличный фонарь тут не нужен
+    private boolean garden(int wx, int wz, int lx, int lz) {
+        if (ruin || !Cfg.GARDENS.get() || !innerLand(lx, lz)) return false;
+        int y = ground(level, wx, wz);
+        if (!level.getBlockState(pos.set(wx, y, wz)).getFluidState().isEmpty()) return false;
+        int cx = Math.floorDiv(lx, CELL), cz = Math.floorDiv(lz, CELL);
+        int kind = gardenKind(cx, cz);
+        if (kind < 0) {
+            // обрезок: редкий цветок или куст там, где рядом нет ни дороги, ни дома
+            if (mix(wx, wz) % 7 != 0) return false;
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) if (plan.kind(lx + dx, lz + dz) != CityPlan.NONE) return false;
+            if (nation == Nation.DESERT) set(wx, y + 1, wz, mix(wz, wx) % 3 == 0 ? leaves() : Blocks.DEAD_BUSH.defaultBlockState());
+            else set(wx, y + 1, wz, mix(wz, wx) % 4 == 0 ? leaves() : flower(wx, wz));
+            return true;
+        }
+        int dx = lx - cx * CELL - 3, dz = lz - cz * CELL - 3;
+        int ax = Math.abs(dx), az = Math.abs(dz), d = Math.max(ax, az);
+        // по краю клетки остаётся проход
+        if (d == 3) return false;
+        clearAbove(level, wx, y + 1, wz, 8);
+        switch (kind) {
+            case 0 -> {
+                // дерево
+                if (d == 0) {
+                    for (int i = 1; i <= 4; i++) set(wx, y + i, wz, nation.log);
+                    set(wx, y + 5, wz, leaves());
+                } else if (!(ax == 2 && az == 2)) {
+                    set(wx, y + 3, wz, leaves());
+                    set(wx, y + 4, wz, leaves());
+                    if (ax + az == 1) set(wx, y + 5, wz, leaves());
+                    if (d == 2 && mix(wx, wz) % 3 == 0) plant(wx, y, wz, flower(wx, wz));
+                }
+            }
+            case 1 -> {
+                // клумба в живой изгороди с проходом
+                if (d == 2) {
+                    if (!(dx == 0 && dz == 2)) set(wx, y + 1, wz, leaves());
+                } else plant(wx, y, wz, flower(wx, wz));
+            }
+            case 2 -> {
+                // памятный столб на мощёном пятачке, фонарь наверху
+                if (d <= 1) set(wx, y, wz, nation.brick);
+                if (d == 0) {
+                    set(wx, y + 1, wz, nation.brick);
+                    set(wx, y + 2, wz, nation.cap);
+                    set(wx, y + 3, wz, nation.cap);
+                    set(wx, y + 4, wz, Blocks.LANTERN);
+                } else if (ax == 2 && az == 2) plant(wx, y, wz, flower(wx, wz));
+            }
+            case 3 -> {
+                // двор с припасами за оградой
+                if (d == 2) {
+                    if (!(dx == 0 && dz == -2)) set(wx, y + 1, wz, nation.fence);
+                } else {
+                    int pick = mix(wx, wz) % 5;
+                    if (pick == 0) set(wx, y + 1, wz, Blocks.HAY_BLOCK);
+                    else if (pick == 1) set(wx, y + 1, wz, Blocks.PUMPKIN);
+                    else if (pick == 2) set(wx, y + 1, wz, Blocks.MELON);
+                }
+            }
+            case 4 -> {
+                // беседка: стол, две скамьи, кусты по углам
+                if (d == 0) {
+                    set(wx, y + 1, wz, nation.fence);
+                    set(wx, y + 2, wz, Blocks.OAK_PRESSURE_PLATE);
+                } else if (ax == 1 && az == 0) {
+                    Block stairs = nation == Nation.NORTH ? Blocks.SPRUCE_STAIRS : nation == Nation.DESERT ? Blocks.ACACIA_STAIRS : Blocks.OAK_STAIRS;
+                    set(wx, y + 1, wz, stairs.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING,
+                            dx < 0 ? net.minecraft.core.Direction.WEST : net.minecraft.core.Direction.EAST));
+                } else if (ax == 2 && az == 2) set(wx, y + 1, wz, leaves());
+                else if (d == 2 && mix(wx, wz) % 2 == 0) plant(wx, y, wz, flower(wx, wz));
+            }
+            default -> {
+                // поленница и котёл
+                if (ax <= 1 && dz == -1) set(wx, y + 1, wz, logX());
+                if (ax <= 1 && dz == 0) {
+                    set(wx, y + 1, wz, logX());
+                    set(wx, y + 2, wz, logX());
+                }
+                if (dx == 1 && dz == 1) set(wx, y + 1, wz, Blocks.HAY_BLOCK);
+                if (dx == -1 && dz == 1) set(wx, y + 1, wz, Blocks.CAULDRON);
+            }
+        }
+        return true;
     }
 
     private boolean isRoad(int lx, int lz) {
