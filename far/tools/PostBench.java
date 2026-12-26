@@ -33,7 +33,7 @@ public class PostBench {
         int[] perLevel = new int[24];
         long[] vertsLevel = new long[24], nsLevel = new long[24];
         for (long[] w : want) perLevel[(int) w[0]]++;
-        ColumnTile.Opts o = new ColumnTile.Opts(true, true, true, true, treeCell, true, 1, merge);
+        ColumnTile.Opts o = new ColumnTile.Opts(true, true, true, true, treeCell, true, 1, merge, true, 1);
         long t0 = System.nanoTime();
         AtomicLong verts = new AtomicLong(), sampleNs = new AtomicLong(), meshNs = new AtomicLong(), bytes = new AtomicLong();
         TileMesh[] meshes = new TileMesh[want.size()];
@@ -59,6 +59,7 @@ public class PostBench {
             if (perLevel[l] > 0) System.out.printf("  блок %d: тайлов %d, вершин на тайл %d, мс на тайл %.1f%n", 1 << l, perLevel[l], vertsLevel[l] / perLevel[l], nsLevel[l] / 1e6 / perLevel[l]);
         System.out.printf("тайлов %d, %.2f с на %d потоках (расчёт %.1f с, сетка %.1f с), вершин %d (%.0f МБ видеопамяти), столбцы %.0f МБ%n",
                 want.size(), sec, threads, sampleNs.get() / 1e9, meshNs.get() / 1e9, verts.get(), verts.get() * 16 / 1e6, bytes.get() / 1e6);
+        FarPreview.ROCK = dev.cld.far.gen.RockLook.table(seed, dev.cld.far.gen.RockLook.defaults());
         FarPreview.render(meshes, cx, cy, cz, yaw, dist, clip, new File(a[9]));
     }
 }

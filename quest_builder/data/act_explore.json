@@ -2,14 +2,14 @@
  "key": "act_explore",
  "id": "",
  "title": "Дальние горизонты",
- "subtitle": "Исследование мира: биомы, руины, города",
+ "subtitle": "Биомы, руины и города этого мира",
  "group": "Хозяйство и путешествия",
  "icon": "minecraft:filled_map",
  "order": 19,
  "quests": [
   {
    "k": "intro",
-   "title": "&bДальние горизонты",
+   "title": "Дальние горизонты",
    "sub": "Мир большой — посмотрите его",
    "desc": [
     "Здесь квесты на путешествия. Задачи засчитываются сами, когда вы входите в биом или постройку.",
@@ -31,9 +31,7 @@
      "amount": 10
     }
    ],
-   "deps": [],
-   "shape": "square",
-   "size": 2.0
+   "deps": []
   },
   {
    "k": "biomes_0",
@@ -73,6 +71,11 @@
     {
      "type": "xp",
      "amount": 30
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -129,8 +132,9 @@
      "amount": 30
     },
     {
-     "type": "random",
-     "table": "explore"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -185,6 +189,11 @@
      "type": "item",
      "id": "minecraft:cooked_beef",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -241,8 +250,13 @@
      "amount": 30
     },
     {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
      "type": "random",
-     "table": "xp"
+     "table": "explore"
     }
    ],
    "deps": [
@@ -294,8 +308,9 @@
      "amount": 30
     },
     {
-     "type": "random",
-     "table": "explore"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -345,6 +360,15 @@
     {
      "type": "xp",
      "amount": 30
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
     }
    ],
    "deps": [
@@ -378,13 +402,16 @@
      "type": "item",
      "id": "minecraft:golden_carrot",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
     "act_explore/intro"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "idas_castle",
@@ -409,6 +436,11 @@
     {
      "type": "xp",
      "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -442,6 +474,11 @@
     {
      "type": "xp",
      "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -473,8 +510,9 @@
      "amount": 40
     },
     {
-     "type": "random",
-     "table": "explore"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -509,6 +547,11 @@
      "type": "item",
      "id": "minecraft:ender_pearl",
      "count": 2
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -540,8 +583,13 @@
      "amount": 40
     },
     {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
      "type": "random",
-     "table": "xp"
+     "table": "explore"
     }
    ],
    "deps": [
@@ -573,8 +621,9 @@
      "amount": 40
     },
     {
-     "type": "random",
-     "table": "explore"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -604,6 +653,11 @@
     {
      "type": "xp",
      "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -638,6 +692,11 @@
      "type": "item",
      "id": "minecraft:cooked_beef",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1015,15 +1074,18 @@
      "amount": 20
     },
     {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
      "type": "random",
      "table": "explore"
     }
    ],
    "deps": [
     "act_explore/intro"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "rs_city_nether",
@@ -1047,6 +1109,11 @@
     {
      "type": "xp",
      "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1077,8 +1144,9 @@
      "amount": 40
     },
     {
-     "type": "random",
-     "table": "explore"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1112,6 +1180,11 @@
      "type": "item",
      "id": "minecraft:golden_carrot",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1142,8 +1215,13 @@
      "amount": 40
     },
     {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
      "type": "random",
-     "table": "xp"
+     "table": "explore"
     }
    ],
    "deps": [
@@ -1174,8 +1252,9 @@
      "amount": 40
     },
     {
-     "type": "random",
-     "table": "explore"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1343,13 +1422,16 @@
     {
      "type": "xp",
      "amount": 20
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
     "act_explore/intro"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "csa_windmill",
@@ -1375,6 +1457,11 @@
      "type": "item",
      "id": "minecraft:ender_pearl",
      "count": 2
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1400,6 +1487,11 @@
     {
      "type": "xp",
      "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -1429,6 +1521,11 @@
     {
      "type": "xp",
      "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1456,8 +1553,9 @@
      "amount": 40
     },
     {
-     "type": "random",
-     "table": "explore"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1488,6 +1586,11 @@
      "type": "item",
      "id": "minecraft:cooked_beef",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1515,8 +1618,13 @@
      "amount": 40
     },
     {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
      "type": "random",
-     "table": "xp"
+     "table": "explore"
     }
    ],
    "deps": [
@@ -1813,12 +1921,559 @@
      "amount": 60
     },
     {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "act_explore/biomes_5"
+   ]
+  },
+  {
+   "k": "tcw_subalpine_forest",
+   "title": "Субальпийский лес",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Субальпийский лес» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:subalpine_forest",
+     "title": "Субальпийский лес"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "act_explore/intro"
+   ]
+  },
+  {
+   "k": "tcw_alpine_meadow",
+   "title": "Альпийский луг",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Альпийский луг» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:alpine_meadow",
+     "title": "Альпийский луг"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:golden_carrot",
+     "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "act_explore/tcw_subalpine_forest"
+   ]
+  },
+  {
+   "k": "tcw_alpine_tundra",
+   "title": "Альпийская тундра",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Альпийская тундра» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:alpine_tundra",
+     "title": "Альпийская тундра"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
      "type": "random",
      "table": "explore"
     }
    ],
    "deps": [
-    "act_explore/biomes_5"
+    "act_explore/tcw_subalpine_forest"
+   ]
+  },
+  {
+   "k": "tcw_scree_slopes",
+   "title": "Осыпи",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Осыпи» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:scree_slopes",
+     "title": "Осыпи"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "act_explore/tcw_subalpine_forest"
+   ]
+  },
+  {
+   "k": "tcw_glacier",
+   "title": "Ледник",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Ледник» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:glacier",
+     "title": "Ледник"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "act_explore/tcw_subalpine_forest"
+   ]
+  },
+  {
+   "k": "tcw_volcanic_slopes",
+   "title": "Склоны вулкана",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Склоны вулкана» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:volcanic_slopes",
+     "title": "Склоны вулкана"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:ender_pearl",
+     "count": 2
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "act_explore/tcw_subalpine_forest"
+   ]
+  },
+  {
+   "k": "tcw_volcanic_island",
+   "title": "Вулканический остров",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Вулканический остров» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:volcanic_island",
+     "title": "Вулканический остров"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "act_explore/tcw_subalpine_forest"
+   ]
+  },
+  {
+   "k": "tcw_polar_sea",
+   "title": "Полярное море",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Полярное море» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:polar_sea",
+     "title": "Полярное море"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "act_explore/tcw_subalpine_forest"
+   ]
+  },
+  {
+   "k": "tcw_ice_mountain",
+   "title": "Ледяная гора",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Ледяная гора» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:ice_mountain",
+     "title": "Ледяная гора"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "act_explore/tcw_subalpine_forest"
+   ]
+  },
+  {
+   "k": "tcw_sunken_forest",
+   "title": "Провальный лес",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Провальный лес» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:sunken_forest",
+     "title": "Провальный лес"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:cooked_beef",
+     "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "act_explore/tcw_subalpine_forest"
+   ]
+  },
+  {
+   "k": "tcw_pillar_forest",
+   "title": "Лес столбов",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Лес столбов» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:pillar_forest",
+     "title": "Лес столбов"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "act_explore/tcw_subalpine_forest"
+   ]
+  },
+  {
+   "k": "tcw_cherry_pillar_forest",
+   "title": "Вишнёвый лес столбов",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Вишнёвый лес столбов» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:cherry_pillar_forest",
+     "title": "Вишнёвый лес столбов"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "act_explore/tcw_subalpine_forest"
+   ]
+  },
+  {
+   "k": "tcw_bamboo_pillar_forest",
+   "title": "Бамбуковый лес столбов",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Бамбуковый лес столбов» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:bamboo_pillar_forest",
+     "title": "Бамбуковый лес столбов"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "act_explore/tcw_subalpine_forest"
+   ]
+  },
+  {
+   "k": "tcw_canyon",
+   "title": "Каньоны",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Каньоны» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:canyon",
+     "title": "Каньоны"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:golden_carrot",
+     "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "act_explore/tcw_subalpine_forest"
+   ]
+  },
+  {
+   "k": "tcw_green_canyon",
+   "title": "Зелёный каньон",
+   "sub": "Земли TelipailoCraft",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Посетите биом «Зелёный каньон» в мире TelipailoCraft: квест засчитается сам.",
+    "&7Эти биомы есть только в типе мира TelipailoCraft. Найти поможет Nature's Compass."
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "biome",
+     "id": "tcw:green_canyon",
+     "title": "Зелёный каньон"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "act_explore/tcw_subalpine_forest"
    ]
   },
   {
@@ -1841,7 +2496,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     }
    ],
    "deps": [
@@ -1871,13 +2526,16 @@
     {
      "type": "xp",
      "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
     "act_explore/intro"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "iv_tavern_village",
@@ -1905,8 +2563,8 @@
     },
     {
      "type": "item",
-     "id": "minecraft:golden_carrot",
-     "count": 8
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1938,8 +2596,14 @@
      "amount": 40
     },
     {
-     "type": "random",
-     "table": "explore"
+     "type": "item",
+     "id": "minecraft:ender_pearl",
+     "count": 2
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -2201,6 +2865,15 @@
     {
      "type": "xp",
      "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
     }
    ],
    "deps": [
@@ -2243,6 +2916,11 @@
     {
      "type": "choice",
      "table": "choice_home"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 8
     }
    ],
    "deps": [
@@ -2251,19 +2929,9 @@
     "act_explore/idas_castle",
     "act_explore/idas_haunted_manor"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
  "color": "&2",
- "deco": [
-  [
-   "minecraft:textures/item/filled_map.png",
-   -2.6,
-   0,
-   1.8,
-   1.8
-  ]
- ]
+ "no_bg": true
 }

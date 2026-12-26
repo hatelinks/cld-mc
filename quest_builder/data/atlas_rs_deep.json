@@ -1,0 +1,1787 @@
+{
+ "key": "atlas_rs_deep",
+ "id": "",
+ "title": "Атлас: шахты и руины RS",
+ "subtitle": "Шахты, аванпосты, руины, корабли и крепости Repurposed Structures",
+ "group": "Хозяйство и путешествия",
+ "icon": "minecraft:iron_pickaxe",
+ "order": 19.4,
+ "quests": [
+  {
+   "k": "intro",
+   "title": "Атлас: шахты и руины",
+   "sub": "Repurposed Structures",
+   "desc": [
+    "Здесь собраны постройки сборки, которых нет в «Дальних горизонтах». Задача засчитывается сама, когда вы входите в постройку.",
+    "Explorer's Compass из главы «Путеводная стрелка» ищет любую постройку по названию."
+   ],
+   "x": 0,
+   "y": 0,
+   "icon": "minecraft:iron_pickaxe",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "check",
+     "title": "Прочитать вступление"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "deps": []
+  },
+  {
+   "k": "mineshaft_basalt",
+   "title": "Шахта (базальт)",
+   "sub": "Шахты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Шахта (базальт)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:mineshaft_basalt"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:mineshaft_basalt",
+     "title": "Шахта (базальт)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/intro"
+   ]
+  },
+  {
+   "k": "mineshaft_birch",
+   "title": "Шахта (березняк)",
+   "sub": "Шахты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Шахта (березняк)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:mineshaft_birch"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:mineshaft_birch",
+     "title": "Шахта (березняк)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/mineshaft_basalt"
+   ]
+  },
+  {
+   "k": "mineshaft_crimson",
+   "title": "Шахта (багровый лес)",
+   "sub": "Шахты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Шахта (багровый лес)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:mineshaft_crimson"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:mineshaft_crimson",
+     "title": "Шахта (багровый лес)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/mineshaft_basalt"
+   ]
+  },
+  {
+   "k": "mineshaft_dark_forest",
+   "title": "Шахта (тёмный лес)",
+   "sub": "Шахты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Шахта (тёмный лес)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:mineshaft_dark_forest"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:mineshaft_dark_forest",
+     "title": "Шахта (тёмный лес)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/mineshaft_basalt"
+   ]
+  },
+  {
+   "k": "mineshaft_desert",
+   "title": "Шахта (пустыня)",
+   "sub": "Шахты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Шахта (пустыня)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:mineshaft_desert"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:mineshaft_desert",
+     "title": "Шахта (пустыня)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/mineshaft_basalt"
+   ]
+  },
+  {
+   "k": "mineshaft_end",
+   "title": "Шахта (Край)",
+   "sub": "Шахты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Шахта (Край)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:mineshaft_end"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:mineshaft_end",
+     "title": "Шахта (Край)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/mineshaft_basalt"
+   ]
+  },
+  {
+   "k": "mineshaft_icy",
+   "title": "Шахта (лёд)",
+   "sub": "Шахты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Шахта (лёд)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:mineshaft_icy"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:mineshaft_icy",
+     "title": "Шахта (лёд)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/mineshaft_basalt"
+   ]
+  },
+  {
+   "k": "mineshaft_jungle",
+   "title": "Шахта (джунгли)",
+   "sub": "Шахты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Шахта (джунгли)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:mineshaft_jungle"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:mineshaft_jungle",
+     "title": "Шахта (джунгли)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/mineshaft_basalt"
+   ]
+  },
+  {
+   "k": "mineshaft_nether",
+   "title": "Шахта (Незер)",
+   "sub": "Шахты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Шахта (Незер)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:mineshaft_nether"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:mineshaft_nether",
+     "title": "Шахта (Незер)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/mineshaft_basalt"
+   ]
+  },
+  {
+   "k": "mineshaft_ocean",
+   "title": "Шахта (океан)",
+   "sub": "Шахты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Шахта (океан)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:mineshaft_ocean"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:mineshaft_ocean",
+     "title": "Шахта (океан)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/mineshaft_basalt"
+   ]
+  },
+  {
+   "k": "mineshaft_savanna",
+   "title": "Шахта (саванна)",
+   "sub": "Шахты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Шахта (саванна)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:mineshaft_savanna"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:mineshaft_savanna",
+     "title": "Шахта (саванна)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/mineshaft_basalt"
+   ]
+  },
+  {
+   "k": "mineshaft_soul",
+   "title": "Шахта (долина душ)",
+   "sub": "Шахты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Шахта (долина душ)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:mineshaft_soul"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:mineshaft_soul",
+     "title": "Шахта (долина душ)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/mineshaft_basalt"
+   ]
+  },
+  {
+   "k": "mineshaft_stone",
+   "title": "Шахта (камень)",
+   "sub": "Шахты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Шахта (камень)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:mineshaft_stone"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:mineshaft_stone",
+     "title": "Шахта (камень)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/mineshaft_basalt"
+   ]
+  },
+  {
+   "k": "mineshaft_swamp",
+   "title": "Шахта (болото)",
+   "sub": "Шахты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Шахта (болото)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:mineshaft_swamp"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:mineshaft_swamp",
+     "title": "Шахта (болото)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/mineshaft_basalt"
+   ]
+  },
+  {
+   "k": "mineshaft_taiga",
+   "title": "Шахта (тайга)",
+   "sub": "Шахты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Шахта (тайга)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:mineshaft_taiga"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:mineshaft_taiga",
+     "title": "Шахта (тайга)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/mineshaft_basalt"
+   ]
+  },
+  {
+   "k": "mineshaft_warped",
+   "title": "Шахта (искажённый лес)",
+   "sub": "Шахты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Шахта (искажённый лес)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:mineshaft_warped"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:mineshaft_warped",
+     "title": "Шахта (искажённый лес)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/mineshaft_basalt"
+   ]
+  },
+  {
+   "k": "outpost_badlands",
+   "title": "Аванпост (бесплодные земли)",
+   "sub": "Аванпосты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Аванпост (бесплодные земли)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:outpost_badlands"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:outpost_badlands",
+     "title": "Аванпост (бесплодные земли)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/intro"
+   ]
+  },
+  {
+   "k": "outpost_basalt",
+   "title": "Аванпост (базальт)",
+   "sub": "Аванпосты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Аванпост (базальт)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:outpost_basalt"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:outpost_basalt",
+     "title": "Аванпост (базальт)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/outpost_badlands"
+   ]
+  },
+  {
+   "k": "outpost_birch",
+   "title": "Аванпост (березняк)",
+   "sub": "Аванпосты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Аванпост (березняк)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:outpost_birch"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:outpost_birch",
+     "title": "Аванпост (березняк)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/outpost_badlands"
+   ]
+  },
+  {
+   "k": "outpost_crimson",
+   "title": "Аванпост (багровый лес)",
+   "sub": "Аванпосты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Аванпост (багровый лес)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:outpost_crimson"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:outpost_crimson",
+     "title": "Аванпост (багровый лес)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/outpost_badlands"
+   ]
+  },
+  {
+   "k": "outpost_desert",
+   "title": "Аванпост (пустыня)",
+   "sub": "Аванпосты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Аванпост (пустыня)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:outpost_desert"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:outpost_desert",
+     "title": "Аванпост (пустыня)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/outpost_badlands"
+   ]
+  },
+  {
+   "k": "outpost_end",
+   "title": "Аванпост (Край)",
+   "sub": "Аванпосты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Аванпост (Край)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:outpost_end"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:outpost_end",
+     "title": "Аванпост (Край)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/outpost_badlands"
+   ]
+  },
+  {
+   "k": "outpost_giant_tree_taiga",
+   "title": "Аванпост (гигантская тайга)",
+   "sub": "Аванпосты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Аванпост (гигантская тайга)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:outpost_giant_tree_taiga"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:outpost_giant_tree_taiga",
+     "title": "Аванпост (гигантская тайга)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/outpost_badlands"
+   ]
+  },
+  {
+   "k": "outpost_icy",
+   "title": "Аванпост (лёд)",
+   "sub": "Аванпосты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Аванпост (лёд)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:outpost_icy"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:outpost_icy",
+     "title": "Аванпост (лёд)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/outpost_badlands"
+   ]
+  },
+  {
+   "k": "outpost_jungle",
+   "title": "Аванпост (джунгли)",
+   "sub": "Аванпосты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Аванпост (джунгли)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:outpost_jungle"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:outpost_jungle",
+     "title": "Аванпост (джунгли)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/outpost_badlands"
+   ]
+  },
+  {
+   "k": "outpost_mangrove",
+   "title": "Аванпост (мангры)",
+   "sub": "Аванпосты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Аванпост (мангры)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:outpost_mangrove"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:outpost_mangrove",
+     "title": "Аванпост (мангры)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/outpost_badlands"
+   ]
+  },
+  {
+   "k": "outpost_nether_brick",
+   "title": "Аванпост (незерский кирпич)",
+   "sub": "Аванпосты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Аванпост (незерский кирпич)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:outpost_nether_brick"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:outpost_nether_brick",
+     "title": "Аванпост (незерский кирпич)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/outpost_badlands"
+   ]
+  },
+  {
+   "k": "outpost_oak",
+   "title": "Аванпост (дуб)",
+   "sub": "Аванпосты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Аванпост (дуб)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:outpost_oak"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:outpost_oak",
+     "title": "Аванпост (дуб)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/outpost_badlands"
+   ]
+  },
+  {
+   "k": "outpost_ocean",
+   "title": "Аванпост (океан)",
+   "sub": "Аванпосты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Аванпост (океан)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:outpost_ocean"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:outpost_ocean",
+     "title": "Аванпост (океан)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/outpost_badlands"
+   ]
+  },
+  {
+   "k": "outpost_savanna",
+   "title": "Аванпост (саванна)",
+   "sub": "Аванпосты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Аванпост (саванна)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:outpost_savanna"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:outpost_savanna",
+     "title": "Аванпост (саванна)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/outpost_badlands"
+   ]
+  },
+  {
+   "k": "outpost_snowy",
+   "title": "Аванпост (снега)",
+   "sub": "Аванпосты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Аванпост (снега)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:outpost_snowy"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:outpost_snowy",
+     "title": "Аванпост (снега)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/outpost_badlands"
+   ]
+  },
+  {
+   "k": "outpost_soul",
+   "title": "Аванпост (долина душ)",
+   "sub": "Аванпосты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Аванпост (долина душ)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:outpost_soul"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:outpost_soul",
+     "title": "Аванпост (долина душ)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/outpost_badlands"
+   ]
+  },
+  {
+   "k": "outpost_taiga",
+   "title": "Аванпост (тайга)",
+   "sub": "Аванпосты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Аванпост (тайга)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:outpost_taiga"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:outpost_taiga",
+     "title": "Аванпост (тайга)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/outpost_badlands"
+   ]
+  },
+  {
+   "k": "outpost_warped",
+   "title": "Аванпост (искажённый лес)",
+   "sub": "Аванпосты",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Аванпост (искажённый лес)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:outpost_warped"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:outpost_warped",
+     "title": "Аванпост (искажённый лес)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/outpost_badlands"
+   ]
+  },
+  {
+   "k": "ruined_portal_end",
+   "title": "Разрушенный портал (Край)",
+   "sub": "Руины и порталы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Разрушенный портал (Край)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:ruined_portal_end"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:ruined_portal_end",
+     "title": "Разрушенный портал (Край)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/intro"
+   ]
+  },
+  {
+   "k": "ruins_land_cold",
+   "title": "Руины (холод)",
+   "sub": "Руины и порталы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Руины (холод)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:ruins_land_cold"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:ruins_land_cold",
+     "title": "Руины (холод)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/ruined_portal_end"
+   ]
+  },
+  {
+   "k": "ruins_land_hot",
+   "title": "Руины (жара)",
+   "sub": "Руины и порталы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Руины (жара)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:ruins_land_hot"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:ruins_land_hot",
+     "title": "Руины (жара)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/ruined_portal_end"
+   ]
+  },
+  {
+   "k": "ruins_land_icy",
+   "title": "Руины (лёд)",
+   "sub": "Руины и порталы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Руины (лёд)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:ruins_land_icy"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:ruins_land_icy",
+     "title": "Руины (лёд)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/ruined_portal_end"
+   ]
+  },
+  {
+   "k": "ruins_land_warm",
+   "title": "Руины (тепло)",
+   "sub": "Руины и порталы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Руины (тепло)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:ruins_land_warm"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:ruins_land_warm",
+     "title": "Руины (тепло)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/ruined_portal_end"
+   ]
+  },
+  {
+   "k": "ruins_nether",
+   "title": "Руины (Незер)",
+   "sub": "Руины и порталы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Руины (Незер)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:ruins_nether"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:ruins_nether",
+     "title": "Руины (Незер)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/ruined_portal_end"
+   ]
+  },
+  {
+   "k": "shipwreck_crimson",
+   "title": "Затонувший корабль (багровый лес)",
+   "sub": "Корабли",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Затонувший корабль (багровый лес)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:shipwreck_crimson"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:shipwreck_crimson",
+     "title": "Затонувший корабль (багровый лес)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/intro"
+   ]
+  },
+  {
+   "k": "shipwreck_end",
+   "title": "Затонувший корабль (Край)",
+   "sub": "Корабли",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Затонувший корабль (Край)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:shipwreck_end"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:shipwreck_end",
+     "title": "Затонувший корабль (Край)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/shipwreck_crimson"
+   ]
+  },
+  {
+   "k": "shipwreck_nether_bricks",
+   "title": "Затонувший корабль (незерский кирпич)",
+   "sub": "Корабли",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Затонувший корабль (незерский кирпич)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:shipwreck_nether_bricks"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:shipwreck_nether_bricks",
+     "title": "Затонувший корабль (незерский кирпич)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/shipwreck_crimson"
+   ]
+  },
+  {
+   "k": "shipwreck_warped",
+   "title": "Затонувший корабль (искажённый лес)",
+   "sub": "Корабли",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Затонувший корабль (искажённый лес)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:shipwreck_warped"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:shipwreck_warped",
+     "title": "Затонувший корабль (искажённый лес)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/shipwreck_crimson"
+   ]
+  },
+  {
+   "k": "ancient_city_end",
+   "title": "Древний город (Край)",
+   "sub": "Крепости и древние города",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Древний город (Край)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:ancient_city_end"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:ancient_city_end",
+     "title": "Древний город (Край)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/intro"
+   ]
+  },
+  {
+   "k": "ancient_city_nether",
+   "title": "Древний город (Незер)",
+   "sub": "Крепости и древние города",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Древний город (Незер)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:ancient_city_nether"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:ancient_city_nether",
+     "title": "Древний город (Незер)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/ancient_city_end"
+   ]
+  },
+  {
+   "k": "monument_icy",
+   "title": "Монумент (лёд)",
+   "sub": "Крепости и древние города",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Монумент (лёд)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:monument_icy"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:monument_icy",
+     "title": "Монумент (лёд)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/ancient_city_end"
+   ]
+  },
+  {
+   "k": "monument_jungle",
+   "title": "Монумент (джунгли)",
+   "sub": "Крепости и древние города",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Монумент (джунгли)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:monument_jungle"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:monument_jungle",
+     "title": "Монумент (джунгли)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/ancient_city_end"
+   ]
+  },
+  {
+   "k": "monument_nether",
+   "title": "Монумент (Незер)",
+   "sub": "Крепости и древние города",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Монумент (Незер)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:monument_nether"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:monument_nether",
+     "title": "Монумент (Незер)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/ancient_city_end"
+   ]
+  },
+  {
+   "k": "stronghold_end",
+   "title": "Крепость Края (Край)",
+   "sub": "Крепости и древние города",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Крепость Края (Край)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &frepurposed_structures:stronghold_end"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "repurposed_structures:stronghold_end",
+     "title": "Крепость Края (Край)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_rs_deep/ancient_city_end"
+   ]
+  }
+ ],
+ "color": "&2",
+ "no_bg": true
+}

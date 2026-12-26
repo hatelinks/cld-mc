@@ -2,19 +2,20 @@
  "key": "mc_taxes",
  "id": "",
  "title": "Казна колонии",
- "subtitle": "WarNTaxes — налоги, казна и войны колоний",
+ "subtitle": "Налоги колонии: изумруды за квесты и торговлю",
  "group": "Жизнь колонии",
  "icon": "minecraft:emerald",
  "order": 24,
  "quests": [
   {
    "k": "intro",
-   "title": "&bКазна колонии",
+   "title": "Казна колонии",
    "sub": "Колония платит налоги",
    "desc": [
     "WarNTaxes добавляет экономику в MineColonies: здания колонии приносят налог, который вы забираете изумрудами.",
     "Чем больше зданий, выше их уровень и счастливее жители — тем больше доход. На содержание зданий налог тоже тратится.",
-    "&6Команды:&r все команды начинаются с &e/wnt&r. Нажмите &bTab&r после /wnt, чтобы увидеть подсказки."
+    "&6Команды:&r все команды начинаются с &e/wnt&r. Нажмите &bTab&r после /wnt, чтобы увидеть подсказки.",
+    "&6Изумруды:&r это валюта колонии. Налог War 'n Taxes выдаётся изумрудами, их же дают квесты книги (чем глубже квест, тем больше), а тратятся они на торговлю с жителями, рынок и лавки."
    ],
    "x": 0,
    "y": 0,
@@ -33,10 +34,8 @@
     }
    ],
    "deps": [
-    "mc_found/townhall"
-   ],
-   "shape": "square",
-   "size": 2.0
+    "mc_found/finale"
+   ]
   },
   {
    "k": "check_tax",
@@ -59,7 +58,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
@@ -93,12 +101,18 @@
      "amount": 40
     },
     {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
      "type": "random",
      "table": "colony"
     }
    ],
    "deps": [
-    "mc_taxes/check_tax"
+    "mc_taxes/check_tax",
+    "0E718320D3288F39"
    ],
    "note": "Мод без предметов: квест-подсказка, проверить в игре"
   },
@@ -122,11 +136,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 30
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "colony"
     }
    ],
    "deps": [
@@ -153,7 +172,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 30
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -184,7 +208,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 30
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
@@ -211,7 +244,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 30
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -244,7 +282,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 30
+     "amount": 40
     }
    ],
    "deps": [
@@ -252,5 +290,6 @@
    ]
   }
  ],
- "color": "&a"
+ "color": "&a",
+ "no_bg": true
 }

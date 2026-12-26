@@ -2,14 +2,14 @@
  "key": "create_misc",
  "id": "",
  "title": "Мастерская уюта",
- "subtitle": "Create — инструменты, гаджеты и декор",
+ "subtitle": "Инструменты, гаджеты и декор Create",
  "group": "Эра механизмов",
  "icon": "create:wrench",
  "order": 5.5,
  "quests": [
   {
    "k": "intro",
-   "title": "&bМастерская уюта",
+   "title": "Мастерская уюта",
    "sub": "Инструменты и украшения Create",
    "desc": [
     "Здесь собраны полезные инструменты и гаджеты Create, а также декоративные блоки.",
@@ -31,9 +31,9 @@
      "amount": 10
     }
    ],
-   "deps": [],
-   "shape": "square",
-   "size": 2.0
+   "deps": [
+    "create_andesite/finale"
+   ]
   },
   {
    "k": "extendo_grip",
@@ -59,13 +59,22 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
     "create_misc/intro",
-    "63B86FA0C25B7639",
-    "590DB3C6FF1EAEE7"
+    "590DB3C6FF1EAEE7",
+    "687BB901F267E6D0"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -93,7 +102,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -102,8 +116,8 @@
    ],
    "deps": [
     "create_misc/intro",
-    "63B86FA0C25B7639",
-    "727F09E229C92364"
+    "727F09E229C92364",
+    "687BB901F267E6D0"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -131,17 +145,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:andesite_alloy",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
     "create_misc/intro",
-    "63B86FA0C25B7639"
+    "687BB901F267E6D0"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -170,20 +193,23 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "create_mid"
     }
    ],
    "deps": [
     "create_misc/intro",
     "01732AB44FE34758"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "toolboxes",
@@ -225,7 +251,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -234,8 +265,7 @@
    ],
    "deps": [
     "create_misc/linked_controller",
-    "661D00C466179724",
-    "56239D98E7831D04"
+    "661D00C466179724"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -262,7 +292,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -294,16 +324,22 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "create_misc/linked_controller",
-    "25385F994C28D4F2"
+    "create_misc/linked_controller"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "bells",
@@ -333,12 +369,11 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
-    "create_misc/linked_controller",
-    "0C03B415D50A44C3"
+    "create_misc/linked_controller"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -366,17 +401,25 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:brass_ingot",
      "count": 2
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "create_misc/cuckoo_clock",
-    "0C03B415D50A44C3"
+    "create_misc/cuckoo_clock"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -402,7 +445,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
     }
    ],
    "deps": [
@@ -444,7 +487,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -483,14 +531,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
     "create_misc/cuckoo_clock"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "shingles",
@@ -524,7 +579,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -564,12 +624,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:andesite_alloy",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -606,11 +675,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -645,7 +719,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -655,9 +734,7 @@
    "deps": [
     "create_misc/iron_blocks",
     "7B0E0CC10C513F62"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "rose_quartz_lamp",
@@ -680,7 +757,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -710,12 +787,11 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
-    "create_misc/doors",
-    "7BF2AA99A5A1C7CD"
+    "create_misc/doors"
    ]
   },
   {
@@ -748,7 +824,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -786,7 +862,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -824,7 +900,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -862,7 +938,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -901,7 +977,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -940,7 +1016,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -978,7 +1054,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -1019,7 +1095,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -1048,7 +1124,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 200
+     "amount": 300
     },
     {
      "type": "item",
@@ -1058,6 +1134,11 @@
     {
      "type": "choice",
      "table": "choice_tech"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 16
     }
    ],
    "deps": [
@@ -1066,19 +1147,9 @@
     "create_misc/windows",
     "create_misc/doors"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
  "color": "&6",
- "deco": [
-  [
-   "create:textures/item/wrench.png",
-   -2.6,
-   0,
-   1.8,
-   1.8
-  ]
- ]
+ "no_bg": true
 }

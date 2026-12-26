@@ -2,14 +2,14 @@
  "key": "vd_veggies",
  "id": "50816B39F400E877",
  "title": "Грядки с зеленью",
- "subtitle": "Veggies Delight — овощи, салаты и сытные блюда",
+ "subtitle": "Овощи, салаты и блюда с грядки",
  "group": "Хозяйство и путешествия",
  "icon": "veggiesdelight:broccoli",
  "order": 11.5,
  "quests": [
   {
    "id": "5B13827920C96059",
-   "title": "&bГрядки с зеленью",
+   "title": "Грядки с зеленью",
    "sub": "Veggies Delight — больше овощей на столе",
    "desc": [
     "Veggies Delight добавляет дикие и посевные овощи и много блюд для кухни из Farmer's Delight.",
@@ -31,9 +31,9 @@
      "amount": 10
     }
    ],
-   "deps": [],
-   "shape": "square",
-   "size": 2.0
+   "deps": [
+    "fd_kitchen/finale"
+   ]
   },
   {
    "id": "33C18F854C790A50",
@@ -56,7 +56,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
@@ -84,7 +93,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -116,12 +130,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "minecraft:bread",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
@@ -149,12 +172,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "minecraft:bread",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
@@ -182,7 +214,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -210,7 +242,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -238,19 +270,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "minecraft:carrot",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
     "33C18F854C790A50"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "id": "76E37EF338FB2773",
@@ -273,11 +312,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "food"
     }
    ],
    "deps": [
@@ -305,7 +349,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -337,14 +386,22 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
-    "4FFEDB6897050467"
-   ],
-   "shape": "gear",
-   "size": 1.5
+    "4FFEDB6897050467",
+    "vd_veggies/vd_crates"
+   ]
   },
   {
    "id": "1E6AD7D6363C90B6",
@@ -367,7 +424,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
@@ -400,7 +457,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -428,19 +485,27 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "minecraft:carrot",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
-    "76E37EF338FB2773"
-   ],
-   "shape": "gear",
-   "size": 1.5
+    "76E37EF338FB2773",
+    "vd_veggies/vd_crates"
+   ]
   },
   {
    "id": "7C127A168C098708",
@@ -463,7 +528,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -471,10 +541,9 @@
     }
    ],
    "deps": [
-    "2CF54A1FCC965932"
-   ],
-   "shape": "gear",
-   "size": 1.5
+    "2CF54A1FCC965932",
+    "vd_veggies/vd_crates"
+   ]
   },
   {
    "id": "30F5AC669E2C7FEE",
@@ -497,7 +566,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
@@ -530,7 +599,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -558,12 +627,11 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
-    "68E51F2418192256",
-    "2E001EE480F6587E"
+    "68E51F2418192256"
    ]
   },
   {
@@ -587,12 +655,20 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
-    "68E51F2418192256",
-    "1D9023A70D1F9B25"
+    "68E51F2418192256"
    ]
   },
   {
@@ -616,17 +692,25 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "minecraft:bread",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
-    "56C6074882958F63",
-    "1D9023A70D1F9B25"
+    "56C6074882958F63"
    ]
   },
   {
@@ -650,7 +734,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -678,7 +762,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -687,7 +776,7 @@
    ],
    "deps": [
     "7C127A168C098708",
-    "1D9023A70D1F9B25"
+    "0827532257C43B0B"
    ]
   },
   {
@@ -711,7 +800,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -739,7 +828,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
@@ -748,8 +837,7 @@
     }
    ],
    "deps": [
-    "56C6074882958F63",
-    "1D9023A70D1F9B25"
+    "56C6074882958F63"
    ]
   },
   {
@@ -773,7 +861,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     }
    ],
    "deps": [
@@ -801,12 +889,11 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
-    "7C127A168C098708",
-    "1D9023A70D1F9B25"
+    "7C127A168C098708"
    ]
   },
   {
@@ -830,7 +917,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     }
    ],
    "deps": [
@@ -858,7 +945,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
@@ -891,7 +978,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -919,7 +1006,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     }
    ],
    "deps": [
@@ -953,12 +1040,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "minecraft:bread",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
@@ -1008,15 +1104,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "food"
     }
    ],
    "deps": [
-    "68E51F2418192256"
+    "7C127A168C098708",
+    "0827532257C43B0B"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -1052,7 +1154,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -1095,7 +1202,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
@@ -1132,17 +1248,25 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
     },
     {
      "type": "item",
      "id": "minecraft:carrot",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
-    "56C6074882958F63",
-    "fd_kitchen/harvest_fd"
+    "56C6074882958F63"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -1175,7 +1299,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -1183,8 +1312,7 @@
     }
    ],
    "deps": [
-    "vd_veggies/cut_veg",
-    "fd_kitchen/milk_bottle"
+    "vd_veggies/cut_veg"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -1222,13 +1350,20 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
-    "vd_veggies/vd_soups",
-    "6A92B09ECEEED6A0",
-    "fd_kitchen/cooked_cuts"
+    "vd_veggies/vd_soups"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -1262,7 +1397,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -1270,9 +1410,7 @@
     }
    ],
    "deps": [
-    "vd_veggies/vd_snacks",
-    "6A92B09ECEEED6A0",
-    "fd_kitchen/cooked_cuts"
+    "vd_veggies/vd_snacks"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -1304,18 +1442,26 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
     },
     {
      "type": "item",
      "id": "minecraft:bread",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
     "vd_veggies/cut_veg",
-    "7C127A168C098708",
-    "0827532257C43B0B"
+    "538254F77811FBB1"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -1353,11 +1499,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "food"
     }
    ],
    "deps": [
@@ -1394,7 +1545,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -1427,7 +1583,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 200
+     "amount": 250
     },
     {
      "type": "item",
@@ -1437,6 +1593,11 @@
     {
      "type": "choice",
      "table": "choice_home"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 12
     }
    ],
    "deps": [
@@ -1445,10 +1606,9 @@
     "vd_veggies/vd_drinks",
     "6FB5E3E616FC24D7"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
- "color": "&2"
+ "color": "&2",
+ "no_bg": true
 }

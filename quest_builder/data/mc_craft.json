@@ -2,14 +2,14 @@
  "key": "mc_craft",
  "id": "",
  "title": "Руки колонии",
- "subtitle": "MineColonies — ремёсла и производство",
+ "subtitle": "Ремёсла и производство колонии",
  "group": "Жизнь колонии",
  "icon": "minecolonies:blockhutlumberjack",
  "order": 21,
  "quests": [
   {
    "k": "intro",
-   "title": "&bРуки колонии",
+   "title": "Руки колонии",
    "sub": "Рабочие места",
    "desc": [
     "Каждое рабочее здание даёт жителю профессию. Работник берёт инструменты и ресурсы со склада и сам делает продукцию.",
@@ -32,10 +32,8 @@
     }
    ],
    "deps": [
-    "mc_found/builder"
-   ],
-   "shape": "square",
-   "size": 2.0
+    "mc_found/finale"
+   ]
   },
   {
    "k": "lumberjack",
@@ -64,7 +62,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
@@ -99,7 +106,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -165,20 +177,27 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
     },
     {
      "type": "item",
      "id": "minecraft:oak_planks",
      "count": 32
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
     "mc_craft/intro"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "field",
@@ -202,11 +221,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "colony"
     }
    ],
    "deps": [
@@ -234,7 +258,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
     }
    ],
    "deps": [
@@ -268,7 +292,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -307,7 +336,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
@@ -343,12 +381,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
     },
     {
      "type": "item",
      "id": "minecraft:iron_ingot",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
@@ -378,7 +425,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
     }
    ],
    "deps": [
@@ -413,7 +460,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -445,7 +497,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
     }
    ],
    "deps": [
@@ -479,7 +531,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
@@ -514,7 +575,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -546,7 +612,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
     }
    ],
    "deps": [
@@ -607,12 +673,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
     },
     {
      "type": "item",
      "id": "minecraft:coal",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
@@ -647,11 +722,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "colony"
     }
    ],
    "deps": [
@@ -686,7 +766,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -725,7 +810,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
@@ -760,12 +854,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
     },
     {
      "type": "item",
      "id": "minecraft:oak_planks",
      "count": 32
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
@@ -800,7 +903,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -834,7 +937,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -868,7 +976,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
@@ -897,7 +1014,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -930,12 +1052,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
     },
     {
      "type": "item",
      "id": "minecraft:iron_ingot",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
@@ -965,11 +1096,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "colony"
     }
    ],
    "deps": [
@@ -999,7 +1135,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -1033,7 +1174,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
@@ -1063,12 +1213,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
     },
     {
      "type": "item",
      "id": "minecraft:coal",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
@@ -1098,7 +1257,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -1131,6 +1295,15 @@
     {
      "type": "xp",
      "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
@@ -1163,7 +1336,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -1197,12 +1375,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
     },
     {
      "type": "item",
      "id": "minecraft:oak_planks",
      "count": 32
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
@@ -1232,11 +1419,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "colony"
     }
    ],
    "deps": [
@@ -1267,7 +1459,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -1301,7 +1498,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
@@ -1331,12 +1537,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
     },
     {
      "type": "item",
      "id": "minecraft:iron_ingot",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
@@ -1366,7 +1581,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -1405,7 +1625,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -1433,7 +1653,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 200
+     "amount": 250
     },
     {
      "type": "item",
@@ -1443,6 +1663,11 @@
     {
      "type": "choice",
      "table": "choice_colony"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 12
     }
    ],
    "deps": [
@@ -1451,10 +1676,9 @@
     "mc_craft/sifter",
     "mc_craft/beekeeper"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
- "color": "&a"
+ "color": "&a",
+ "no_bg": true
 }

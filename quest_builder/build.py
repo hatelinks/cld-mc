@@ -21,9 +21,9 @@ import zipfile
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(os.path.dirname(ROOT), "out")
 QDIR = os.path.join(OUT, "ftbquests", "quests")
-GROUP_ORDER = ["", "Эра механизмов", "Небо и техника", "Хозяйство и путешествия", "Мистическое земледелие", "Жизнь колонии"]
+GROUP_ORDER = ["", "Основной путь", "Эра механизмов", "Небо и техника", "Хозяйство и путешествия", "Мистическое земледелие", "Жизнь колонии"]
 # стиль названий групп: цвет, жирный, подчёркнутый (как в aoa)
-GROUP_STYLE = {"Эра механизмов": "&e&l&n", "Небо и техника": "&b&l&n", "Хозяйство и путешествия": "&6&l&n",
+GROUP_STYLE = {"Основной путь": "&f&l&n", "Эра механизмов": "&e&l&n", "Небо и техника": "&b&l&n", "Хозяйство и путешествия": "&6&l&n",
                "Мистическое земледелие": "&d&l&n", "Жизнь колонии": "&a&l&n"}
 # FTB Quests ставит квесты и картинки с шагом (размер кнопки + промежуток) = 1.75 зума на клетку,
 # а ширину картинки считает как ширина * размер кнопки (1.5 зума). Без поправки картинка выходит
@@ -128,11 +128,10 @@ def item_obj(rid, comps=None):
     return f'{{ count: 1, id: "{rid}" }}'
 
 
-# Зависимостей в квестах нет (решение владельца 03.11): все квесты открыты сразу, а связи
-# из поля deps рисуются только линиями на фоне главы (resourcepack/make_backgrounds.py).
-# Поля квеста, которые без зависимостей не нужны, в SNBT не пишем.
-DEP_FLAGS = {"hide_until_deps_complete", "hide_until_deps_visible", "hide_dependency_lines", "hide_dependent_lines",
-             "min_required_dependencies", "dependency_requirement"}
+# Зависимости снова пишутся (анкета владельца 26.12): в режиме flexible это только линии-подсказки,
+# квест можно сдать в любом порядке, замков нет. Флаги, которые прячут квесты до выполнения
+# зависимостей, не пишем, чтобы вся книга была видна сразу.
+DEP_FLAGS = {"hide_until_deps_complete", "hide_until_deps_visible", "min_required_dependencies", "dependency_requirement"}
 
 COMB_MIN = 5  # с какого числа листьев рисовать гребёнку вместо отдельных линий
 
@@ -166,14 +165,18 @@ for ch in chapters:
         lang[f"chapter_group.{gid}.title"] = GROUP_STYLE.get(ch["group"], "") + ch["group"]
     lang[f"chapter.{cid}.title"] = ch.get("color", "") + ch["title"]
     if ch.get("subtitle"):
-        lang[f"chapter.{cid}.chapter_subtitle"] = ch["subtitle"]
+        # у FTB Quests подзаголовок главы это список строк, одиночная строка не показывается
+        lang[f"chapter.{cid}.chapter_subtitle"] = [ch["subtitle"]]
 
-    # гребёнки: отдельные линии к каждому листу сетки перечеркнули бы всю сетку,
-    # поэтому фон главы рисует для неё одну гребёнку от родителя.
+    # сетки листьев: линии от родителя к дальним столбцам сетки перечеркнули бы ближние квесты,
+    # поэтому линии остаются только у первого столбца, у остальных они спрятаны (связь видна в окне квеста)
     combs = comb_groups(ch)
     for hub, leaves in combs:
+        x0 = min(q["x"] for q in leaves)
         for q in leaves:
             q["hide_lines"] = True
+            if q["x"] > x0 + 0.1:
+                q.setdefault("flags", {})["hide_dependency_lines"] = True
 
     seen_pos = {}
     qtexts = []
@@ -261,10 +264,15 @@ for ch in chapters:
                 rewards_s.append(f'\t\t\t\t{{\n\t\t\t\t\tid: "{rid_}"\n\t\t\t\t\ttype: "item"\n'
                                  f'\t\t\t\t\titem: {item_obj(r["id"])}\n\t\t\t\t\tcount: {r["count"]}\n\t\t\t\t}}')
 
-        # зависимости только проверяем: в игру они не идут, связи рисует фон главы
+        # зависимости: линии в главе и ссылки на квесты других глав, без замков (flexible)
+        dl = []
         for d in q.get("deps", []):
-            resolve(ch, d)
+            r = resolve(ch, d)
+            if r and r != i and r not in dl:
+                dl.append(r)
         s = f'\t\t{{\n\t\t\tid: "{i}"\n\t\t\tx: {float(q["x"])}d\n\t\t\ty: {float(q["y"])}d\n'
+        if dl:
+            s += "\t\t\tdependencies: [" + ", ".join(f'"{r}"' for r in dl) + "]\n"
         ic = q.get("icon") or icons.pick(ch, q, known)
         if q.get("icon_tex"):
             s += f'\t\t\ticon: {{ id: "ftbquests:custom_icon", components: {{ "ftbquests:icon": "{q["icon_tex"]}" }} }}\n'

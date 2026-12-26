@@ -2,14 +2,14 @@
  "key": "create_logistics",
  "id": "069C03F24B413B75",
  "title": "Река посылок",
- "subtitle": "Хранилища, упаковки и автоматические заказы (Create 6.0)",
+ "subtitle": "Посылки, склады и заказы через пульт",
  "group": "Эра механизмов",
  "icon": "create:item_vault",
  "order": 4,
  "quests": [
   {
    "k": "welcome",
-   "title": "&bДобро пожаловать: Река посылок",
+   "title": "Добро пожаловать: Река посылок",
    "sub": "Хранилища, упаковки и автоматические заказы (Create 6.0)",
    "x": 0,
    "y": 0,
@@ -33,9 +33,7 @@
    ],
    "deps": [
     "4D1D7873774CA66B"
-   ],
-   "shape": "square",
-   "size": 2.0
+   ]
   },
   {
    "id": "6B83F5A0F12F3DE5",
@@ -59,14 +57,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
     "create_logistics/welcome"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "id": "4BEAF37297D8D98E",
@@ -89,7 +94,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -97,7 +107,7 @@
     }
    ],
    "deps": [
-    "6B83F5A0F12F3DE5"
+    "create_logistics/cardboard"
    ]
   },
   {
@@ -121,11 +131,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -154,7 +169,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
@@ -187,12 +202,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:andesite_casing",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -220,7 +244,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -252,7 +281,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -280,12 +318,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 60
     },
     {
      "type": "item",
      "id": "create:chute",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -313,7 +360,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -345,7 +397,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -373,7 +425,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
@@ -401,7 +453,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
@@ -434,11 +486,10 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     }
    ],
    "deps": [
-    "3F57DDE28908D3B5",
     "create_logistics/welcome"
    ]
   },
@@ -465,21 +516,28 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:cardboard",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
     "6B83F5A0F12F3DE5",
     "27D0961A37A6E0CB"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "package_filter",
@@ -504,7 +562,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -535,7 +602,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
     },
     {
      "type": "random",
@@ -570,15 +642,20 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "create_logistics/transmitter"
+    "create_logistics/pulp"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -604,12 +681,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:andesite_casing",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -638,7 +724,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -682,7 +768,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -712,7 +798,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -761,7 +847,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -769,8 +860,7 @@
     }
    ],
    "deps": [
-    "create_logistics/transmitter",
-    "7BF2AA99A5A1C7CD"
+    "create_logistics/transmitter"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -816,12 +906,20 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "create_logistics/postbox",
-    "33627C656E58AF04"
+    "create_logistics/postbox"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -846,7 +944,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 200
+     "amount": 300
     },
     {
      "type": "item",
@@ -861,6 +959,11 @@
     {
      "type": "choice",
      "table": "choice_tech"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 16
     }
    ],
    "deps": [
@@ -869,19 +972,9 @@
     "6A427A1873C0D2E5",
     "create_logistics/redstone_requester"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
  "color": "&6",
- "deco": [
-  [
-   "create:textures/item/cardboard.png",
-   -2.6,
-   0,
-   1.8,
-   1.8
-  ]
- ]
+ "no_bg": true
 }
