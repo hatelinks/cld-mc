@@ -5,7 +5,7 @@
   "plugin": "dev.cld.compat.mixin.CompatMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "mixinPriority": 500,
-  "mixins": ["PropulsionThrusterStubMixin", "WntNoSleepMixin"],
+  "mixins": ["PropulsionThrusterStubMixin", "WntNoSleepMixin", "SablePlayerListConductorMixin"],
   "client": ["AtmosphericsCaveFogMixin"],
   "injectors": {"defaultRequire": 1}
 }

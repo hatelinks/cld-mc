@@ -156,6 +156,19 @@ if command -v iptables >/dev/null 2>&1 && iptables -S INPUT 2>/dev/null | grep -
     iptables -I INPUT 1 -p tcp -m state --state NEW -m tcp --dport "$PORT" -j ACCEPT
   command -v netfilter-persistent >/dev/null 2>&1 && netfilter-persistent save >/dev/null 2>&1 || true
 fi
+# Simple Voice Chat говорит по своему порту UDP 24454 (config/voicechat/voicechat-server.properties)
+VOICE=""
+if ls "$DIR"/mods/voicechat-*.jar >/dev/null 2>&1; then
+  VOICE=24454
+  if command -v ufw >/dev/null 2>&1 && ufw status | grep -q active; then
+    ufw allow "$VOICE"/udp
+  fi
+  if command -v iptables >/dev/null 2>&1 && iptables -S INPUT 2>/dev/null | grep -q REJECT; then
+    iptables -C INPUT -p udp --dport "$VOICE" -j ACCEPT 2>/dev/null ||
+      iptables -I INPUT 1 -p udp --dport "$VOICE" -j ACCEPT
+    command -v netfilter-persistent >/dev/null 2>&1 && netfilter-persistent save >/dev/null 2>&1 || true
+  fi
+fi
 
 echo
 echo "Сервер запускается (первый раз 2-4 минуты, мир создаётся при первом старте)."
@@ -163,3 +176,4 @@ echo "Лог:       journalctl -u cld-mc -f"
 echo "Команда:   mc-cmd list"
 echo "Стоп/старт: systemctl stop cld-mc / systemctl start cld-mc"
 echo "Адрес для игроков: <публичный IP>:$PORT (порт TCP $PORT открыть ещё в Security List Oracle)"
+[ -n "$VOICE" ] && echo "Голосовой чат: порт UDP $VOICE тоже открыть в Security List Oracle" || true
