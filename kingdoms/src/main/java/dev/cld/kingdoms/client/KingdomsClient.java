@@ -25,10 +25,21 @@ public final class KingdomsClient {
         container.registerExtensionPoint(IConfigScreenFactory.class, (IConfigScreenFactory) ConfigurationScreen::new);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, KingdomsClient::onInteract);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, KingdomsClient::onInteractAt);
+        // вышли из мира: карта другого мира не должна показывать прежние значки
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> onMap(new Net.MapSites(false, java.util.List.of())));
     }
 
     public static void onColonies(Net.NpcColonies p) {
         npcColonies = new HashSet<>(p.ids());
+    }
+
+    // последний список для карты и тот, кто его рисует (плагин JourneyMap, если мод стоит)
+    public static Net.MapSites map = new Net.MapSites(false, java.util.List.of());
+    public static Runnable mapPainter;
+
+    public static void onMap(Net.MapSites p) {
+        map = p;
+        if (mapPainter != null) mapPainter.run();
     }
 
     public static void onTalk(Net.TalkOpen p) {

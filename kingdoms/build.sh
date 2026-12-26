@@ -5,11 +5,12 @@ set -e
 cd "$(dirname "$0")"
 LIBS=${LIBS:-../../libs}
 MODS=${MODS:-../../libs-mods}
-VERSION=${VERSION:-0.1.1}
+VERSION=${VERSION:-0.2.0}
 # neoforge-client первым: в нём пропатченные классы игры (ls сортирует по алфавиту, поэтому отдельными вызовами)
 CP=$(ls "$LIBS"/neoforge-*-client.jar; ls "$LIBS"/client-*-srg.jar; ls "$LIBS"/*.jar | grep -v -e '-client.jar$' -e '-srg.jar$'
   ls "$MODS"/minecolonies-*.jar "$MODS"/structurize-*.jar "$MODS"/blockui-*.jar "$MODS"/domum-ornamentum-*.jar "$MODS"/multipiston-*.jar
   ls "$MODS"/tcw-neoforge-*.jar | tail -1
+  ls "$MODS"/journeymap-api-neoforge-*.jar | tail -1
   ls "$MODS"/ftb-*.jar "$MODS"/architectury-*.jar "$MODS"/corpse-*.jar)
 CP=$(echo "$CP" | tr '\n' ':')
 rm -rf build && mkdir -p build/classes build/stubs dist

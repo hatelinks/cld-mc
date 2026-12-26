@@ -9,6 +9,9 @@ T = {
     'type.village': ('Деревня', 'Village'), 'type.ruin': ('Руины', 'Ruins'),
     'nation.north': ('северяне', 'northerners'), 'nation.midland': ('срединный народ', 'midlanders'), 'nation.desert': ('народ пустыни', 'desert folk'),
 
+    'map.title': ('%s %s, держава: %s (%s)', '%s %s, realm: %s (%s)'),
+    'map.group': ('Королевства', 'Kingdoms'),
+
     'cmd.planning': ('Карта королевств ещё составляется, подождите немного.', 'The map of kingdoms is still being drawn, wait a little.'),
     'cmd.none': ('В этом мире королевств нет.', 'There are no kingdoms in this world.'),
     'cmd.old_world': ('Мир создан до установки мода, королевств в нём нет. Админ может поставить поселение: /kingdoms place <вид> или составить карту: /kingdoms plan.',
@@ -118,6 +121,7 @@ C = {
     'jail': ('Тюрьма', 'Jail'), 'jail_seconds_per_emerald': ('Секунд за изумруд', 'Seconds per emerald'), 'jail_max_seconds': ('Срок, предел', 'Max term'),
     'lockpick_item': ('Отмычка', 'Lockpick item'), 'lockpick_chance': ('Шанс отмычки', 'Lockpick chance'),
     'move_in': ('Переезд жителей к игроку', 'Citizens can move to the player'), 'move_in_fee': ('Цена переезда', 'Move fee'),
+    'map_marks': ('Значки на карте JourneyMap', 'JourneyMap markers'), 'map_borders': ('Границы на карте JourneyMap', 'JourneyMap borders'),
     'border_titles': ('Надписи на границе', 'Border titles'), 'talk': ('Разговор с жителями', 'Talk to citizens'),
 }
 

@@ -1,5 +1,6 @@
 package dev.cld.kingdoms.net;
 
+import dev.cld.kingdoms.Cfg;
 import dev.cld.kingdoms.KingdomsMod;
 import dev.cld.kingdoms.talk.Talk;
 import dev.cld.kingdoms.world.Realm;
@@ -58,9 +59,34 @@ public final class Net {
         public Type<TalkAsk> type() { return TYPE; }
     }
 
+    // поселение для карты: вид и нация номерами, центр, радиус земли, названия
+    public record MapSite(int id, int type, int nation, int x, int z, int radius, String name, String kingdom) {
+        public static final StreamCodec<RegistryFriendlyByteBuf, MapSite> CODEC = StreamCodec.of((b, m) -> {
+            b.writeVarInt(m.id);
+            b.writeByte(m.type);
+            b.writeByte(m.nation);
+            b.writeInt(m.x);
+            b.writeInt(m.z);
+            b.writeVarInt(m.radius);
+            b.writeUtf(m.name);
+            b.writeUtf(m.kingdom);
+        }, b -> new MapSite(b.readVarInt(), b.readByte(), b.readByte(), b.readInt(), b.readInt(), b.readVarInt(), b.readUtf(), b.readUtf()));
+    }
+
+    // всё, что клиент рисует на карте JourneyMap
+    public record MapSites(boolean borders, List<MapSite> sites) implements CustomPacketPayload {
+        public static final Type<MapSites> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, "map_sites"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, MapSites> CODEC = StreamCodec.composite(
+                ByteBufCodecs.BOOL, MapSites::borders, MapSite.CODEC.apply(ByteBufCodecs.list()), MapSites::sites, MapSites::new);
+
+        @Override
+        public Type<MapSites> type() { return TYPE; }
+    }
+
     public static void register(RegisterPayloadHandlersEvent e) {
         var r = e.registrar("1");
         r.playToClient(NpcColonies.TYPE, NpcColonies.CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.cld.kingdoms.client.KingdomsClient.onColonies(p)));
+        r.playToClient(MapSites.TYPE, MapSites.CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.cld.kingdoms.client.KingdomsClient.onMap(p)));
         r.playToClient(TalkOpen.TYPE, TalkOpen.CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.cld.kingdoms.client.KingdomsClient.onTalk(p)));
         r.playToServer(TalkAsk.TYPE, TalkAsk.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer sp) Talk.ask(sp, p.entity(), p.topic());
@@ -73,14 +99,37 @@ public final class Net {
         return new NpcColonies(ids);
     }
 
+    private static MapSites map(MinecraftServer server) {
+        List<MapSite> out = new ArrayList<>();
+        Cfg.Marks marks = Cfg.MAP_MARKS.get();
+        Realm realm = Realm.get(server);
+        if (marks != Cfg.Marks.OFF) {
+            for (Site s : realm.sites) {
+                if (marks == Cfg.Marks.DISCOVERED && !s.discovered) continue;
+                var k = realm.kingdomOf(s);
+                out.add(new MapSite(s.id, s.type.ordinal(), k.nation.ordinal(), s.x, s.z, s.radius, s.name, k.name));
+            }
+        }
+        return new MapSites(Cfg.MAP_BORDERS.get(), out);
+    }
+
     public static void sync(ServerPlayer player) {
         send(player, colonies(player.server));
+        send(player, map(player.server));
+    }
+
+    // открыто новое место или сменились настройки карты
+    public static void syncMap(MinecraftServer server) {
+        if (server.getPlayerList().getPlayers().isEmpty()) return;
+        MapSites p = map(server);
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) send(player, p);
     }
 
     public static void syncAll(MinecraftServer server) {
         if (server.getPlayerList().getPlayers().isEmpty()) return;
         NpcColonies p = colonies(server);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) send(player, p);
+        syncMap(server);
     }
 
     // клиенту без нашего мода пакет не шлём: сервер иначе рвёт соединение

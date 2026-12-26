@@ -228,6 +228,7 @@ public final class Talk {
                 if (!s.discovered) {
                     s.discovered = true;
                     realm.setDirty();
+                    dev.cld.kingdoms.net.Net.syncMap(level.getServer());
                     p.sendSystemMessage(Component.translatable("cld_kingdoms.border.found", Component.translatable("cld_kingdoms.type." + s.type.key), s.name, k.name)
                             .withStyle(ChatFormatting.YELLOW));
                 }

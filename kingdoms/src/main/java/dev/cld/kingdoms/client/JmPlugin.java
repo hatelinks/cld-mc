@@ -1,0 +1,95 @@
+package dev.cld.kingdoms.client;
+
+import dev.cld.kingdoms.KingdomsMod;
+import dev.cld.kingdoms.net.Net;
+import dev.cld.kingdoms.world.Nation;
+import dev.cld.kingdoms.world.SiteType;
+import journeymap.api.v2.client.IClientAPI;
+import journeymap.api.v2.client.IClientPlugin;
+import journeymap.api.v2.client.display.MarkerOverlay;
+import journeymap.api.v2.client.display.PolygonOverlay;
+import journeymap.api.v2.client.event.MappingEvent;
+import journeymap.api.v2.client.model.MapImage;
+import journeymap.api.v2.client.model.MapPolygon;
+import journeymap.api.v2.client.model.ShapeProperties;
+import journeymap.api.v2.client.model.TextProperties;
+import journeymap.api.v2.common.JourneyMapPlugin;
+import journeymap.api.v2.common.event.ClientEventRegistry;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.Level;
+
+import java.util.ArrayList;
+import java.util.List;
+
+// Значки поселений и границы их земель на карте JourneyMap. Класс грузит сам JourneyMap, без него он не нужен.
+@JourneyMapPlugin(apiVersion = "2.0.0")
+public final class JmPlugin implements IClientPlugin {
+    // цвета наций: северяне, срединные, пустынные
+    private static final int[] COLORS = {0x7FC4F0, 0xE2503E, 0xF2A534};
+    // размер значка на карте по виду поселения
+    private static final int[] SIZES = {26, 22, 20, 16, 18};
+
+    private IClientAPI api;
+
+    @Override
+    public String getModId() { return KingdomsMod.NS; }
+
+    @Override
+    public void initialize(IClientAPI api) {
+        this.api = api;
+        KingdomsClient.mapPainter = () -> Minecraft.getInstance().execute(this::paint);
+        ClientEventRegistry.MAPPING_EVENT.subscribe(KingdomsMod.NS, e -> {
+            if (e.getStage() == MappingEvent.Stage.MAPPING_STARTED) paint();
+        });
+    }
+
+    // проще снять всё и нарисовать заново: поселений в мире полторы сотни, список меняется редко
+    private void paint() {
+        try {
+            api.removeAll(KingdomsMod.NS);
+            Net.MapSites map = KingdomsClient.map;
+            String group = I18n.get("cld_kingdoms.map.group");
+            for (Net.MapSite s : map.sites()) {
+                SiteType type = SiteType.values()[Math.floorMod(s.type(), SiteType.values().length)];
+                Nation nation = Nation.values()[Math.floorMod(s.nation(), Nation.values().length)];
+                int color = COLORS[nation.ordinal()];
+                String title = I18n.get("cld_kingdoms.map.title", I18n.get("cld_kingdoms.type." + type.key), s.name(), s.kingdom(),
+                        I18n.get("cld_kingdoms.nation." + nation.key));
+                if (map.borders() && type != SiteType.RUIN) {
+                    ShapeProperties shape = new ShapeProperties().setStrokeColor(color).setStrokeWidth(2f).setStrokeOpacity(0.9f)
+                            .setFillColor(color).setFillOpacity(0.07f);
+                    PolygonOverlay border = new PolygonOverlay(KingdomsMod.NS, Level.OVERWORLD, shape, circle(s.x(), s.z(), s.radius()));
+                    border.setOverlayGroupName(group).setTitle(title);
+                    api.show(border);
+                }
+                int size = SIZES[type.ordinal()];
+                MapImage icon = new MapImage(ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, "textures/map/" + type.key + ".png"), 32, 32)
+                        .setDisplayWidth(size).setDisplayHeight(size).setColor(type == SiteType.RUIN ? 0xB0B0B0 : color).centerAnchors();
+                MarkerOverlay mark = new MarkerOverlay(KingdomsMod.NS, new BlockPos(s.x(), 64, s.z()), icon);
+                mark.setDimension(Level.OVERWORLD).setOverlayGroupName(group).setLabel(s.name()).setTitle(title);
+                // подпись под значком, у деревень и руин только вблизи
+                TextProperties text = new TextProperties().setColor(0xFFFFFF).setBackgroundColor(0x000000).setBackgroundOpacity(0.5f)
+                        .setOffsetY(size / 2 + 6).setFontShadow(true);
+                if (type == SiteType.VILLAGE || type == SiteType.RUIN) text.setMinZoom(2);
+                mark.setTextProperties(text);
+                api.show(mark);
+            }
+        } catch (Exception e) {
+            KingdomsMod.LOG.warn("map marks failed", e);
+        }
+    }
+
+    // круг по границе земли, точки против часовой стрелки на карте
+    private static MapPolygon circle(int x, int z, int r) {
+        int n = 48;
+        List<BlockPos> pts = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) {
+            double a = -2 * Math.PI * i / n;
+            pts.add(new BlockPos(x + (int) Math.round(Math.cos(a) * r), 64, z + (int) Math.round(Math.sin(a) * r)));
+        }
+        return new MapPolygon(pts);
+    }
+}

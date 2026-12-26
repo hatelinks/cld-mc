@@ -49,9 +49,12 @@ public final class Cfg {
 
     // сообщения
     public static final ModConfigSpec.BooleanValue TITLES, TALK;
+    public static final ModConfigSpec.EnumValue<Marks> MAP_MARKS;
+    public static final ModConfigSpec.BooleanValue MAP_BORDERS;
 
     public enum Appear { GENERATED, GROWING, COMMAND }
     public enum Lang { RU, EN }
+    public enum Marks { OFF, DISCOVERED, ALL }
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -151,6 +154,8 @@ public final class Cfg {
         b.push("messages");
         TITLES = b.comment("Надпись при входе на территорию и выходе").define("border_titles", true);
         TALK = b.comment("Разговор с жителем города NPC по правому клику (свой экран с вариантами ответа)").define("talk", true);
+        MAP_MARKS = b.comment("Значки поселений на карте JourneyMap. DISCOVERED: только открытые игроками, ALL: все сразу, OFF: без значков").defineEnum("map_marks", Marks.DISCOVERED);
+        MAP_BORDERS = b.comment("Граница земли поселения на карте JourneyMap цветом нации").define("map_borders", true);
         b.pop();
 
         SPEC = b.build();
