@@ -2,14 +2,14 @@
  "key": "mc_life",
  "id": "",
  "title": "Свет знаний",
- "subtitle": "MineColonies — обучение, здоровье и чудеса",
+ "subtitle": "Обучение, здоровье и чудеса колонии",
  "group": "Жизнь колонии",
  "icon": "minecolonies:blockhutuniversity",
  "order": 22,
  "quests": [
   {
    "k": "intro",
-   "title": "&bСвет знаний",
+   "title": "Свет знаний",
    "sub": "Сильная и умная колония",
    "desc": [
     "Образованные и здоровые жители работают лучше. Университет открывает исследования — новые здания и улучшения."
@@ -31,10 +31,8 @@
     }
    ],
    "deps": [
-    "mc_found/adv_minecolonies_build_builder_2"
-   ],
-   "shape": "square",
-   "size": 2.0
+    "mc_found/finale"
+   ]
   },
   {
    "k": "library",
@@ -63,7 +61,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
@@ -93,7 +100,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -127,12 +139,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "minecraft:book",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
@@ -162,11 +183,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "colony"
     }
    ],
    "deps": [
@@ -196,7 +222,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -228,7 +259,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
     }
    ],
    "deps": [
@@ -289,7 +320,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
@@ -324,7 +364,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -387,7 +427,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -429,7 +469,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -476,7 +516,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -517,7 +557,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -563,7 +603,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -592,7 +632,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 200
+     "amount": 250
     },
     {
      "type": "item",
@@ -607,6 +647,11 @@
     {
      "type": "choice",
      "table": "choice_colony"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 12
     }
    ],
    "deps": [
@@ -615,10 +660,9 @@
     "mc_life/enchanter",
     "mc_life/school"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
- "color": "&a"
+ "color": "&a",
+ "no_bg": true
 }

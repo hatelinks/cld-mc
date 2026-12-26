@@ -2,14 +2,14 @@
  "key": "cc_copycats",
  "id": "",
  "title": "Блоки-подражатели",
- "subtitle": "Copycats+: любые формы из любых блоков",
+ "subtitle": "Блоки любой формы из любого материала",
  "group": "Эра механизмов",
  "icon": "copycats:copycat_slope",
  "order": 5.6,
  "quests": [
   {
    "k": "intro",
-   "title": "&bБлоки-подражатели",
+   "title": "Блоки-подражатели",
    "sub": "Форма от одного блока, вид от другого",
    "desc": [
     "&6Copycats+&r добавляет десятки заполняемых блоков: склоны, балки, ступени, двери, люки, заборы, шестерни.",
@@ -32,9 +32,9 @@
      "amount": 10
     }
    ],
-   "deps": [],
-   "shape": "square",
-   "size": 2.0
+   "deps": [
+    "61F3DD348420C73D"
+   ]
   },
   {
    "k": "copycat_block",
@@ -57,11 +57,20 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "cc_copycats/intro"
+    "cc_copycats/copycat_slab"
    ]
   },
   {
@@ -86,7 +95,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -94,7 +108,7 @@
     }
    ],
    "deps": [
-    "cc_copycats/intro"
+    "cc_copycats/copycat_beam"
    ]
   },
   {
@@ -119,11 +133,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
     },
     {
-     "type": "random",
-     "table": "xp"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -152,7 +167,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -185,14 +205,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
     "cc_copycats/copycat_slope"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "copycat_beam",
@@ -216,7 +243,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -224,8 +256,7 @@
     }
    ],
    "deps": [
-    "cc_copycats/copycat_vertical_slope",
-    "61F3DD348420C73D"
+    "cc_copycats/copycat_vertical_slope"
    ]
   },
   {
@@ -250,12 +281,20 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "cc_copycats/copycat_vertical_slope",
-    "61F3DD348420C73D"
+    "cc_copycats/copycat_vertical_slope"
    ]
   },
   {
@@ -280,7 +319,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -312,11 +356,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -344,7 +393,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -353,9 +407,7 @@
    ],
    "deps": [
     "cc_copycats/copycat_board"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "copycat_door",
@@ -378,12 +430,20 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "cc_copycats/copycat_catwalk",
-    "61F3DD348420C73D"
+    "cc_copycats/copycat_catwalk"
    ]
   },
   {
@@ -408,7 +468,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -440,12 +505,20 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "cc_copycats/copycat_catwalk",
-    "61F3DD348420C73D"
+    "cc_copycats/copycat_catwalk"
    ]
   },
   {
@@ -469,7 +542,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -477,11 +555,8 @@
     }
    ],
    "deps": [
-    "cc_copycats/copycat_catwalk",
-    "61F3DD348420C73D"
-   ],
-   "shape": "gear",
-   "size": 1.5
+    "cc_copycats/copycat_catwalk"
+   ]
   },
   {
    "k": "copycat_ladder",
@@ -504,12 +579,11 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
     }
    ],
    "deps": [
-    "cc_copycats/copycat_wall",
-    "61F3DD348420C73D"
+    "cc_copycats/copycat_wall"
    ]
   },
   {
@@ -534,7 +608,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
     }
    ],
    "deps": [
@@ -563,12 +637,11 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
     }
    ],
    "deps": [
-    "cc_copycats/copycat_wall",
-    "61F3DD348420C73D"
+    "cc_copycats/copycat_wall"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -594,12 +667,11 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
     }
    ],
    "deps": [
-    "cc_copycats/copycat_wall",
-    "61F3DD348420C73D"
+    "cc_copycats/copycat_wall"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -625,13 +697,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
     }
    ],
    "deps": [
     "cc_copycats/copycat_wall",
-    "727F09E229C92364",
-    "61F3DD348420C73D"
+    "727F09E229C92364"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -657,12 +728,11 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
     }
    ],
    "deps": [
-    "cc_copycats/copycat_wall",
-    "61F3DD348420C73D"
+    "cc_copycats/copycat_wall"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -687,11 +757,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 200
+     "amount": 250
     },
     {
      "type": "choice",
      "table": "choice_tech"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 12
     }
    ],
    "deps": [
@@ -700,10 +775,9 @@
     "cc_copycats/copycat_shaft",
     "cc_copycats/copycat_cogwheel"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
- "color": "&6"
+ "color": "&6",
+ "no_bg": true
 }

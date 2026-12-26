@@ -2,14 +2,14 @@
  "key": "ma_farm",
  "id": "6C80E321C359DC86",
  "title": "Семена бытия",
- "subtitle": "Mystical Agriculture — выращивайте ресурсы из эссенций",
+ "subtitle": "Семена, из которых растут ресурсы",
  "group": "Мистическое земледелие",
  "icon": "mysticalagriculture:inferium_essence",
  "order": 9,
  "quests": [
   {
    "id": "53EBCDA4BFDB493B",
-   "title": "&bМистический сад",
+   "title": "Мистический сад",
    "sub": "Выращиваем руду на грядках",
    "desc": [
     "Mystical Agriculture позволяет выращивать ресурсы как обычные культуры.",
@@ -31,9 +31,7 @@
      "amount": 10
     }
    ],
-   "deps": [],
-   "shape": "square",
-   "size": 2.0
+   "deps": []
   },
   {
    "id": "0D5F1E70FF50C70F",
@@ -57,7 +55,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -85,11 +88,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     },
     {
-     "type": "random",
-     "table": "mystic"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -117,12 +121,17 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     },
     {
      "type": "item",
      "id": "minecraft:bone_meal",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -150,12 +159,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     },
     {
      "type": "item",
      "id": "minecraft:bone_meal",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
@@ -183,11 +201,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     },
     {
-     "type": "random",
-     "table": "xp"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -215,11 +234,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     },
     {
-     "type": "random",
-     "table": "mystic"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -247,12 +267,17 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 15
     },
     {
      "type": "item",
      "id": "mysticalagriculture:inferium_essence",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -281,14 +306,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
     "42365F13D1C49077"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "id": "1CA0E40DB0649CFA",
@@ -311,12 +343,17 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
      "type": "item",
      "id": "minecraft:bone_meal",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -344,12 +381,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
      "type": "item",
      "id": "mysticalagriculture:inferium_essence",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
@@ -377,12 +423,17 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
      "type": "item",
      "id": "mysticalagriculture:inferium_essence",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -410,7 +461,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -442,7 +498,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -470,7 +531,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -502,12 +568,17 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
      "type": "item",
      "id": "minecraft:bone_meal",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -535,12 +606,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
      "type": "item",
      "id": "minecraft:bone_meal",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
@@ -568,11 +648,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
-     "type": "random",
-     "table": "xp"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -600,7 +681,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -632,7 +718,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
      "type": "item",
@@ -665,7 +751,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     }
    ],
    "deps": [
@@ -693,7 +779,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     }
    ],
    "deps": [
@@ -721,7 +807,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     }
    ],
    "deps": [
@@ -749,7 +835,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
      "type": "item",
@@ -782,7 +868,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     }
    ],
    "deps": [
@@ -810,7 +896,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     }
    ],
    "deps": [
@@ -838,7 +924,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     }
    ],
    "deps": [
@@ -866,12 +952,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "mysticalagriculture:inferium_essence",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
@@ -899,7 +994,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
@@ -927,12 +1031,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
     },
     {
      "type": "item",
      "id": "mysticalagriculture:inferium_essence",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
@@ -960,7 +1073,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -993,7 +1111,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 10
+     "amount": 25
     },
     {
      "type": "item",
@@ -1029,14 +1147,17 @@
     {
      "type": "xp",
      "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
     "53EBCDA4BFDB493B"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "diamond_harvest",
@@ -1066,6 +1187,11 @@
     {
      "type": "xp",
      "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -1118,6 +1244,11 @@
      "type": "item",
      "id": "minecraft:bone_meal",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1155,8 +1286,9 @@
      "amount": 15
     },
     {
-     "type": "random",
-     "table": "xp"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1193,8 +1325,9 @@
      "amount": 15
     },
     {
-     "type": "random",
-     "table": "mystic"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1229,6 +1362,15 @@
     {
      "type": "xp",
      "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "mystic"
     }
    ],
    "deps": [
@@ -1263,6 +1405,11 @@
      "type": "item",
      "id": "mysticalagriculture:inferium_essence",
      "count": 8
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -1292,7 +1439,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -1371,7 +1518,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     }
    ],
    "deps": [
@@ -1410,7 +1557,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 25
     }
    ],
    "deps": [
@@ -1439,7 +1586,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 200
+     "amount": 250
     },
     {
      "type": "item",
@@ -1449,6 +1596,11 @@
     {
      "type": "choice",
      "table": "choice_mystic"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 12
     }
    ],
    "deps": [
@@ -1457,10 +1609,9 @@
     "6DA47918EC82621E",
     "5DE024BF50C04C7A"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
- "color": "&d"
+ "color": "&d",
+ "no_bg": true
 }

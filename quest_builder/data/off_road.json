@@ -2,14 +2,14 @@
  "key": "off_road",
  "id": "",
  "title": "Колёса и гусеницы",
- "subtitle": "Create Offroad и Tracks — наземный транспорт",
+ "subtitle": "Колёсный и гусеничный транспорт",
  "group": "Небо и техника",
  "icon": "offroad:tire",
  "order": 11,
  "quests": [
   {
    "k": "intro",
-   "title": "&bКолёса и гусеницы",
+   "title": "Колёса и гусеницы",
    "sub": "Машины на физике",
    "desc": [
     "Offroad и Tracks делают из физической штуковины машину: колёса, гусеницы, подвеска и буры.",
@@ -32,10 +32,9 @@
     }
    ],
    "deps": [
-    "sim_physics/physics_assembler"
-   ],
-   "shape": "square",
-   "size": 2.0
+    "sim_physics/physics_assembler",
+    "create_andesite/finale"
+   ]
   },
   {
    "k": "wheel_mount",
@@ -61,7 +60,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
@@ -100,7 +108,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -108,8 +121,7 @@
     }
    ],
    "deps": [
-    "off_road/intro",
-    "4705492C0880AE87"
+    "off_road/intro"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
@@ -136,12 +148,11 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
-    "off_road/intro",
-    "4705492C0880AE87"
+    "off_road/intro"
    ]
   },
   {
@@ -166,22 +177,28 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:andesite_casing",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
     "off_road/intro",
-    "create_misc/iron_blocks",
-    "024258E95184EEE4"
+    "create_misc/iron_blocks"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "borehead_bearing",
@@ -205,16 +222,20 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "sky"
     }
    ],
    "deps": [
     "off_road/rockcutting_wheel",
-    "create_misc/iron_blocks",
     "7E1ADD131FC9B5E2"
    ],
    "note": "Ручное описание по общим знаниям о моде"
@@ -245,7 +266,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -254,7 +280,6 @@
    ],
    "deps": [
     "off_road/rockcutting_wheel",
-    "652F92B7AB111650",
     "sim_physics/spring"
    ]
   },
@@ -285,12 +310,20 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
-    "off_road/rockcutting_wheel",
-    "56239D98E7831D04"
+    "off_road/rockcutting_wheel"
    ]
   },
   {
@@ -320,12 +353,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "create:iron_sheet",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "sky"
     }
    ],
    "deps": [
@@ -357,7 +399,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -366,7 +413,6 @@
    ],
    "deps": [
     "off_road/rockcutting_wheel",
-    "63B86FA0C25B7639",
     "sim_physics/spring"
    ]
   },
@@ -396,11 +442,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 80
+     "amount": 250
     },
     {
      "type": "choice",
      "table": "choice_tech"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 12
     }
    ],
    "deps": [
@@ -409,10 +460,9 @@
     "off_road/tires"
    ],
    "finale": true,
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "hexagon",
-   "size": 2.0
+   "note": "Ручное описание по общим знаниям о моде"
   }
  ],
- "color": "&7"
+ "color": "&7",
+ "no_bg": true
 }

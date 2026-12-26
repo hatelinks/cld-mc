@@ -2,14 +2,14 @@
  "key": "mc_guard",
  "id": "",
  "title": "Щит колонии",
- "subtitle": "MineColonies — стража и оборона",
+ "subtitle": "Стража и оборона колонии",
  "group": "Жизнь колонии",
  "icon": "minecolonies:blockhutbarracks",
  "order": 23,
  "quests": [
   {
    "k": "intro",
-   "title": "&bЩит колонии",
+   "title": "Щит колонии",
    "sub": "Набеги и защита",
    "desc": [
     "Когда колония растёт, на неё нападают варвары, пираты, мумии и викинги.",
@@ -32,10 +32,8 @@
     }
    ],
    "deps": [
-    "mc_found/citizen"
-   ],
-   "shape": "square",
-   "size": 2.0
+    "mc_found/finale"
+   ]
   },
   {
    "k": "guardtower",
@@ -65,15 +63,22 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
     "mc_guard/intro"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "scepter",
@@ -96,7 +101,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -126,7 +131,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -156,7 +161,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -195,12 +205,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "minecraft:arrow",
      "count": 32
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
@@ -228,11 +247,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "colony"
     }
    ],
    "deps": [
@@ -260,6 +284,11 @@
     {
      "type": "xp",
      "amount": 80
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -297,7 +326,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
@@ -332,12 +370,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     },
     {
      "type": "item",
      "id": "minecraft:cooked_beef",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
@@ -366,7 +413,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 15
+     "amount": 40
     }
    ],
    "deps": [
@@ -393,7 +440,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 38
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -425,6 +477,15 @@
     {
      "type": "xp",
      "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "colony"
     }
    ],
    "deps": [
@@ -452,6 +513,11 @@
     {
      "type": "xp",
      "amount": 110
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -484,11 +550,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 150
+     "amount": 250
     },
     {
      "type": "choice",
      "table": "choice_colony"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 12
     }
    ],
    "deps": [
@@ -498,10 +569,9 @@
     "mc_guard/gatehouse"
    ],
    "finale": true,
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "hexagon",
-   "size": 2.0
+   "note": "Ручное описание по общим знаниям о моде"
   }
  ],
- "color": "&a"
+ "color": "&a",
+ "no_bg": true
 }
