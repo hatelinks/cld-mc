@@ -1,0 +1,90 @@
+package dev.cld.kingdoms.net;
+
+import dev.cld.kingdoms.KingdomsMod;
+import dev.cld.kingdoms.talk.Talk;
+import dev.cld.kingdoms.world.Realm;
+import dev.cld.kingdoms.world.Site;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+
+import java.util.ArrayList;
+import java.util.List;
+
+// Пакеты мода: список колоний NPC клиенту, окно разговора и выбор темы.
+public final class Net {
+    private Net() {}
+
+    // номера колоний NPC: клиент по ним понимает, что клик по жителю открывает разговор, а не окно MineColonies
+    public record NpcColonies(List<Integer> ids) implements CustomPacketPayload {
+        public static final Type<NpcColonies> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, "npc_colonies"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, NpcColonies> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), NpcColonies::ids, NpcColonies::new);
+
+        @Override
+        public Type<NpcColonies> type() { return TYPE; }
+    }
+
+    // реплика жителя и темы, о которых можно спросить дальше
+    public record TalkOpen(int entity, Component name, Component job, Component text, int debt, List<String> topics) implements CustomPacketPayload {
+        public static final Type<TalkOpen> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, "talk_open"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, TalkOpen> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, TalkOpen::entity,
+                ComponentSerialization.STREAM_CODEC, TalkOpen::name,
+                ComponentSerialization.STREAM_CODEC, TalkOpen::job,
+                ComponentSerialization.STREAM_CODEC, TalkOpen::text,
+                ByteBufCodecs.VAR_INT, TalkOpen::debt,
+                ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), TalkOpen::topics,
+                TalkOpen::new);
+
+        @Override
+        public Type<TalkOpen> type() { return TYPE; }
+    }
+
+    public record TalkAsk(int entity, String topic) implements CustomPacketPayload {
+        public static final Type<TalkAsk> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, "talk_ask"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, TalkAsk> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, TalkAsk::entity, ByteBufCodecs.STRING_UTF8, TalkAsk::topic, TalkAsk::new);
+
+        @Override
+        public Type<TalkAsk> type() { return TYPE; }
+    }
+
+    public static void register(RegisterPayloadHandlersEvent e) {
+        var r = e.registrar("1");
+        r.playToClient(NpcColonies.TYPE, NpcColonies.CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.cld.kingdoms.client.KingdomsClient.onColonies(p)));
+        r.playToClient(TalkOpen.TYPE, TalkOpen.CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.cld.kingdoms.client.KingdomsClient.onTalk(p)));
+        r.playToServer(TalkAsk.TYPE, TalkAsk.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer sp) Talk.ask(sp, p.entity(), p.topic());
+        }));
+    }
+
+    private static NpcColonies colonies(MinecraftServer server) {
+        List<Integer> ids = new ArrayList<>();
+        for (Site s : Realm.get(server).sites) if (s.colonyId >= 0) ids.add(s.colonyId);
+        return new NpcColonies(ids);
+    }
+
+    public static void sync(ServerPlayer player) {
+        send(player, colonies(player.server));
+    }
+
+    public static void syncAll(MinecraftServer server) {
+        if (server.getPlayerList().getPlayers().isEmpty()) return;
+        NpcColonies p = colonies(server);
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) send(player, p);
+    }
+
+    // клиенту без нашего мода пакет не шлём: сервер иначе рвёт соединение
+    public static void send(ServerPlayer player, CustomPacketPayload p) {
+        if (player.connection != null && player.connection.hasChannel(p)) PacketDistributor.sendToPlayer(player, p);
+    }
+}

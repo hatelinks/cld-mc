@@ -1,0 +1,540 @@
+package dev.cld.kingdoms.city;
+
+import dev.cld.kingdoms.Cfg;
+import dev.cld.kingdoms.world.Kingdom;
+import dev.cld.kingdoms.world.Site;
+import dev.cld.kingdoms.world.SiteType;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Random;
+
+// Раскладка поселения: стены, ворота, улицы и участки под постройки. Считается из сида поселения, в мир не пишется.
+// Координаты местные: x на восток, z на юг, ноль в центре площади.
+public final class CityPlan {
+    // шаг улиц с востока на запад и поперечных
+    static final int S = 60, C = 96;
+    static final int ROW_DEPTH = 27;
+
+    public static final int NONE = 0, ROAD = 1, PLAZA = 2, WALL = 3, TOWER = 4, GATE = 5, LOT = 6, FIELD = 7, PIER = 8, INNER_WALL = 9, INNER_GATE = 10;
+
+    public record Want(String hut, int level, String zone) {}
+
+    public static final class Lot {
+        public Packs.Bp bp;
+        // уровень, до которого постройка вырастет
+        public int level;
+        // поворот по часовой, четверти
+        public int rot;
+        // местный угол с меньшими x и z, ширина по x, глубина по z
+        public int x0, z0, w, d;
+        // сторона входа после поворота: 0 юг, 1 запад, 2 север, 3 восток
+        public int front;
+        public String zone;
+
+        public boolean hit(int lx, int lz, int margin) {
+            return lx >= x0 - margin && lx < x0 + w + margin && lz >= z0 - margin && lz < z0 + d + margin;
+        }
+
+        public int cx() { return x0 + w / 2; }
+
+        public int cz() { return z0 + d / 2; }
+    }
+
+    public record Field(int x0, int z0, int w, int d) {
+        public boolean hit(int lx, int lz) { return lx >= x0 && lx < x0 + w && lz >= z0 && lz < z0 + d; }
+    }
+
+    public final Site site;
+    public final Kingdom kingdom;
+    public final int wall;
+    // центр стены по z (у замка дворец стоит посередине стен, а площадь перед ним)
+    public final int wcz;
+    public final int inner, icz;
+    public final int plaza;
+    public final int extent;
+    public final int population;
+    public final List<Lot> lots = new ArrayList<>();
+    public final List<Field> fields = new ArrayList<>();
+    // ворота: местные x, z и ось 0 проезд вдоль z, 1 вдоль x
+    public final List<int[]> gates = new ArrayList<>();
+    public final List<int[]> innerGates = new ArrayList<>();
+    public final List<double[]> towers = new ArrayList<>();
+    public final List<Want> missing = new ArrayList<>();
+    // пристань: сторона 1-4 или 0
+    public final int port;
+
+    private final Random rnd;
+
+    public CityPlan(Site site, Kingdom kingdom, Packs.Index idx) {
+        this.site = site;
+        this.kingdom = kingdom;
+        this.rnd = new Random(site.seed);
+        double scale = Cfg.SCALE.get();
+        SiteType t = site.type;
+        boolean walled = t != SiteType.VILLAGE && Cfg.WALLS.get();
+        int core = (int) Math.round(site.radius * t.core * scale);
+        this.population = population(t, scale);
+        this.plaza = t == SiteType.CAPITAL ? 12 : t == SiteType.CITY ? 9 : t == SiteType.CASTLE ? 5 : 6;
+        this.port = site.port;
+
+        List<Want> wants = wants(t, scale, idx);
+        Want hall = wants.remove(0);
+        Packs.Bp hallBp = pickHall(idx, hall, t);
+
+        // дворец: к северу от площади, входом на юг
+        Lot palace = null;
+        int palaceDepth = 0;
+        if (hallBp != null) {
+            palace = orient(hallBp, hall.level, 0, "palace");
+            palace.x0 = -palace.w / 2;
+            palace.z0 = -plaza - 2 - palace.d;
+            palaceDepth = palace.d;
+            lots.add(palace);
+        } else {
+            missing.add(hall);
+        }
+        this.wcz = t == SiteType.CASTLE ? -(plaza + 2 + palaceDepth / 2) : 0;
+        int need = t == SiteType.CASTLE ? Math.max(core, palaceDepth / 2 + plaza + 22) : core;
+        this.wall = walled ? need : 0;
+        int reach = walled ? wall : core;
+        if (t == SiteType.CAPITAL && walled) {
+            this.icz = -(plaza + 2 + palaceDepth / 2) / 2;
+            this.inner = Math.max((int) (wall * 0.42), palaceDepth / 2 + plaza + 26);
+        } else {
+            this.icz = 0;
+            this.inner = 0;
+        }
+
+        if (walled) {
+            gates.add(new int[]{0, wcz + wall, 0});
+            if (t != SiteType.CASTLE) {
+                gates.add(new int[]{0, wcz - wall, 0});
+                int gx = (int) Math.round(Math.sqrt((double) wall * wall - (double) wcz * wcz));
+                gates.add(new int[]{gx, 0, 1});
+                gates.add(new int[]{-gx, 0, 1});
+            }
+            if (inner > 0) {
+                innerGates.add(new int[]{0, icz + inner, 0});
+                innerGates.add(new int[]{0, icz - inner, 0});
+                int gx = (int) Math.round(Math.sqrt((double) inner * inner - (double) icz * icz));
+                innerGates.add(new int[]{gx, 0, 1});
+                innerGates.add(new int[]{-gx, 0, 1});
+            }
+            // башни по кругу примерно через 30 блоков, со сдвигом, чтобы ворота были между башнями
+            int n = Math.max(4, (int) Math.round(2 * Math.PI * wall / 30.0 / 4)) * 4;
+            for (int i = 0; i < n; i++) {
+                double a = (i + 0.5) * 2 * Math.PI / n;
+                towers.add(new double[]{Math.cos(a) * wall, wcz + Math.sin(a) * wall});
+            }
+        }
+
+        // ряды участков вдоль улиц запад-восток, от центра наружу
+        List<int[]> rows = new ArrayList<>();
+        int kMax = reach / S + 1, jMax = reach / C + 1;
+        for (int k = -kMax; k <= kMax; k++) {
+            for (int side = -1; side <= 1; side += 2) {
+                for (int j = -jMax; j < jMax; j++) {
+                    rows.add(new int[]{k, side, j});
+                }
+            }
+        }
+        int[] cursor = new int[rows.size()];
+        rows.sort(Comparator.comparingDouble(r -> rowDist(r)));
+
+        // сначала то, что должно стоять ближе к центру
+        List<Want> inside = new ArrayList<>(), outside = new ArrayList<>();
+        for (Want w : wants) (w.zone.equals("out") ? outside : inside).add(w);
+        String[] order = {"noble", "market", "guard", "craft", "home"};
+        List<Want> sorted = new ArrayList<>();
+        for (String z : order) for (Want w : inside) if (w.zone.equals(z)) sorted.add(w);
+
+        int variant = rnd.nextInt(1000);
+        for (int pass = 0; pass < 2; pass++) {
+            for (int wi = 0; wi < sorted.size(); wi++) {
+                Want w = sorted.get(wi);
+                if (w == null) continue;
+                Packs.Bp bp = idx.find(w.hut, w.level, variant + wi);
+                if (bp == null) {
+                    if (pass == 0) missing.add(w);
+                    sorted.set(wi, null);
+                    continue;
+                }
+                boolean placed = false;
+                for (int ri = 0; ri < rows.size() && !placed; ri++) {
+                    int[] row = rows.get(ri);
+                    if (pass == 0 && !likes(w.zone, row, reach)) continue;
+                    placed = placeInRow(bp, w, row, cursor, ri, reach);
+                }
+                if (placed) sorted.set(wi, null);
+            }
+        }
+        // кому не хватило места внутри стен, селится в посаде за стеной
+        for (Want w : sorted) if (w != null) outside.add(w);
+
+        // за стенами: фермы, пастухи, лесорубы, рыбак, кладбище, посад. В деревне стен нет, дворы стоят сразу за домами
+        int ring = walled ? reach + 16 : Math.max(plaza + 18, reach - 14);
+        int lapStep = walled ? 34 : 16;
+        double a0 = rnd.nextDouble() * Math.PI * 2;
+        int slots = Math.max(8, (int) (2 * Math.PI * (ring + 14) / 34));
+        int slot = 0;
+        for (int wi = 0; wi < outside.size(); wi++) {
+            Want w = outside.get(wi);
+            Packs.Bp bp = idx.find(w.hut, w.level, variant + wi);
+            if (bp == null) {
+                missing.add(w);
+                continue;
+            }
+            boolean placed = false;
+            for (int tries = 0; tries < slots * 3 && !placed; tries++, slot++) {
+                int lap = slot / slots;
+                double a = a0 + (slot % slots) * 2 * Math.PI / slots + lap * 0.09;
+                // рыбак встаёт со стороны воды
+                if (w.hut.equals("blockhutfisherman") && port > 0 && tries < slots) {
+                    double want = port == 1 ? Math.PI / 2 : port == 2 ? Math.PI : port == 3 ? -Math.PI / 2 : 0;
+                    a = want + (tries - 1) * 0.35;
+                }
+                placed = placeOutside(bp, w, a, ring + lap * lapStep);
+            }
+            if (!placed) missing.add(w);
+        }
+        int ext = reach + 40;
+        for (Lot l : lots) {
+            ext = Math.max(ext, Math.max(Math.abs(l.x0), Math.abs(l.x0 + l.w)) + 4);
+            ext = Math.max(ext, Math.max(Math.abs(l.z0), Math.abs(l.z0 + l.d)) + 4);
+        }
+        for (Field f : fields) {
+            ext = Math.max(ext, Math.max(Math.abs(f.x0), Math.abs(f.x0 + f.w)) + 2);
+            ext = Math.max(ext, Math.max(Math.abs(f.z0), Math.abs(f.z0 + f.d)) + 2);
+        }
+        this.extent = Math.min(ext, site.radius - 2);
+    }
+
+    private double rowDist(int[] row) {
+        double z = row[0] * S + row[1] * (3 + ROW_DEPTH / 2.0);
+        double x = row[2] * C + C / 2.0;
+        return Math.hypot(x, z - wcz * 0.5);
+    }
+
+    private boolean likes(String zone, int[] row, int reach) {
+        double z = row[0] * S + row[1] * 14.0;
+        double x = row[2] * C + C / 2.0;
+        double r = Math.hypot(x, z - wcz);
+        boolean inInner = inner > 0 && Math.hypot(x, z - icz) < inner;
+        switch (zone) {
+            case "noble": return inner > 0 ? inInner : r < reach * 0.55;
+            case "market": return r < reach * 0.7 && (inner == 0 || !inInner) && z <= S;
+            case "craft": return x > 0 && (inner == 0 || !inInner);
+            case "guard": return r > reach * 0.5;
+            default: return inner == 0 || !inInner;
+        }
+    }
+
+    private Lot orient(Packs.Bp bp, int level, int front, String zone) {
+        Lot l = new Lot();
+        l.bp = bp;
+        l.level = level;
+        l.rot = Math.floorMod(front - bp.front(), 4);
+        l.front = front;
+        l.w = (l.rot & 1) == 0 ? bp.sx() : bp.sz();
+        l.d = (l.rot & 1) == 0 ? bp.sz() : bp.sx();
+        l.zone = zone;
+        return l;
+    }
+
+    private boolean placeInRow(Packs.Bp bp, Want w, int[] row, int[] cursor, int ri, int reach) {
+        int k = row[0], side = row[1], j = row[2];
+        // северный ряд смотрит на юг, южный на север
+        int front = side < 0 ? 0 : 2;
+        Lot l = orient(bp, w.level, front, w.zone);
+        if (l.d > ROW_DEPTH) {
+            // слишком глубокая постройка встаёт боком
+            l = orient(bp, w.level, front + 1, w.zone);
+            if (l.d > ROW_DEPTH) return false;
+        }
+        int segLo = j * C + (j == 0 ? 4 : 3), segHi = (j + 1) * C - (j == -1 ? 4 : 3);
+        int half = k == 0 ? 2 : 1;
+        int zs = k * S;
+        l.z0 = side < 0 ? zs - half - 1 - l.d : zs + half + 2;
+        // участки идут от центра наружу
+        boolean outward = j >= 0;
+        for (int tries = 0; tries < 40; tries++) {
+            int used = cursor[ri];
+            l.x0 = outward ? segLo + used : segHi - used - l.w;
+            if (l.x0 < segLo || l.x0 + l.w > segHi) return false;
+            if (fits(l, reach)) {
+                cursor[ri] = used + l.w + 2;
+                lots.add(l);
+                return true;
+            }
+            cursor[ri] = used + 4;
+        }
+        return false;
+    }
+
+    private boolean fits(Lot l, int reach) {
+        int[][] corners = {{l.x0, l.z0}, {l.x0 + l.w, l.z0}, {l.x0, l.z0 + l.d}, {l.x0 + l.w, l.z0 + l.d}};
+        int in = 0;
+        for (int[] c : corners) {
+            if (Math.hypot(c[0], c[1] - wcz) > reach - (wall > 0 ? 7 : 0)) return false;
+            if (inner > 0) {
+                double r = Math.hypot(c[0], c[1] - icz);
+                if (Math.abs(r - inner) < 6) return false;
+                if (r < inner) in++;
+            }
+        }
+        if (inner > 0 && in != 0 && in != 4) return false;
+        // площадь и дворец
+        if (l.hit(0, 0, plaza + 1) || overlap(l.x0, l.z0, l.w, l.d, -plaza - 1, -plaza - 1, plaza * 2 + 2, plaza * 2 + 2)) return false;
+        for (Lot o : lots) if (overlap(l.x0, l.z0, l.w, l.d, o.x0 - 2, o.z0 - 2, o.w + 4, o.d + 4)) return false;
+        // главные улицы
+        if (overlap(l.x0, l.z0, l.w, l.d, -3, -10000, 6, 20000)) return false;
+        return true;
+    }
+
+    private static boolean overlap(int ax, int az, int aw, int ad, int bx, int bz, int bw, int bd) {
+        return ax < bx + bw && ax + aw > bx && az < bz + bd && az + ad > bz;
+    }
+
+    private boolean placeOutside(Packs.Bp bp, Want w, double a, int ring) {
+        double cos = Math.cos(a), sin = Math.sin(a);
+        // вход смотрит на город
+        int front = Math.abs(cos) > Math.abs(sin) ? (cos > 0 ? 1 : 3) : (sin > 0 ? 2 : 0);
+        Lot l = orient(bp, w.level, front, w.zone);
+        double r = ring + Math.max(l.w, l.d) / 2.0 + 2;
+        int cx = (int) Math.round(cos * r), cz = wcz + (int) Math.round(sin * r);
+        l.x0 = cx - l.w / 2;
+        l.z0 = cz - l.d / 2;
+        // не на дорогах от ворот
+        if (overlap(l.x0, l.z0, l.w, l.d, -7, -10000, 14, 20000) || overlap(l.x0, l.z0, l.w, l.d, -10000, -7, 20000, 14)) return false;
+        if (Math.hypot(Math.abs(cx) + l.w / 2.0, Math.abs(cz) + l.d / 2.0) > site.radius - 8) return false;
+        for (Lot o : lots) if (overlap(l.x0, l.z0, l.w, l.d, o.x0 - 3, o.z0 - 3, o.w + 6, o.d + 6)) return false;
+        for (Field f : fields) if (overlap(l.x0, l.z0, l.w, l.d, f.x0 - 2, f.z0 - 2, f.w + 4, f.d + 4)) return false;
+        Field field = null;
+        if (w.hut.equals("blockhutfarmer") && Cfg.FIELDS.get()) {
+            // поле дальше от города, сразу за фермой
+            int fw = 11, fd = 11;
+            int fx = cx + (int) Math.round(cos * (Math.max(l.w, l.d) / 2.0 + 9)) - fw / 2;
+            int fz = cz + (int) Math.round(sin * (Math.max(l.w, l.d) / 2.0 + 9)) - fd / 2;
+            if (overlap(fx, fz, fw, fd, l.x0 - 1, l.z0 - 1, l.w + 2, l.d + 2)) {
+                fx += (int) Math.round(cos * 6);
+                fz += (int) Math.round(sin * 6);
+            }
+            for (Lot o : lots) if (overlap(fx, fz, fw, fd, o.x0 - 2, o.z0 - 2, o.w + 4, o.d + 4)) return false;
+            for (Field f : fields) if (overlap(fx, fz, fw, fd, f.x0 - 2, f.z0 - 2, f.w + 4, f.d + 4)) return false;
+            field = new Field(fx, fz, fw, fd);
+        }
+        lots.add(l);
+        if (field != null) fields.add(field);
+        return true;
+    }
+
+    private int population(SiteType t, double scale) {
+        int lo, hi;
+        switch (t) {
+            case CAPITAL -> { lo = Cfg.POP_CAPITAL_MIN.get(); hi = Cfg.POP_CAPITAL_MAX.get(); }
+            case CITY -> { lo = Cfg.POP_CITY_MIN.get(); hi = Cfg.POP_CITY_MAX.get(); }
+            case CASTLE -> { lo = Cfg.POP_CASTLE_MIN.get(); hi = Cfg.POP_CASTLE_MAX.get(); }
+            default -> { lo = Cfg.POP_VILLAGE_MIN.get(); hi = Cfg.POP_VILLAGE_MAX.get(); }
+        }
+        hi = Math.max(lo, hi);
+        int pop = lo + rnd.nextInt(hi - lo + 1);
+        return Math.max(4, (int) Math.round(pop * scale));
+    }
+
+    private Packs.Bp pickHall(Packs.Index idx, Want hall, SiteType t) {
+        // у замка ратуша-крепость, если в наборе есть такой вариант
+        Packs.Bp first = null;
+        for (int v = 0; v < 4; v++) {
+            Packs.Bp b = idx.find(hall.hut, hall.level, v);
+            if (b == null) break;
+            if (first == null) first = b;
+            boolean castle = t == SiteType.CASTLE || t == SiteType.CAPITAL;
+            if (b.alt() == castle) return b;
+        }
+        return first;
+    }
+
+    private static void add(List<Want> l, String hut, int n, int level, String zone) {
+        for (int i = 0; i < n; i++) l.add(new Want("blockhut" + hut, level, zone));
+    }
+
+    // что строим: первая запись ратуша. Жилья столько, чтобы хватило на всех жителей.
+    private List<Want> wants(SiteType t, double scale, Packs.Index idx) {
+        List<Want> l = new ArrayList<>();
+        switch (t) {
+            case CAPITAL -> {
+                add(l, "townhall", 1, 5, "palace");
+                add(l, "university", 1, 4, "noble");
+                add(l, "library", 1, 4, "noble");
+                add(l, "school", 1, 3, "noble");
+                add(l, "hospital", 1, 4, "noble");
+                add(l, "enchanter", 1, 3, "noble");
+                add(l, "alchemist", 1, 3, "noble");
+                add(l, "citizen", 3, 5, "noble");
+                add(l, "tavern", 1, 3, "market");
+                add(l, "warehouse", 1, 5, "market");
+                add(l, "deliveryman", 3, 4, "market");
+                add(l, "cook", 1, 4, "market");
+                add(l, "baker", 1, 3, "market");
+                add(l, "kitchen", 1, 3, "market");
+                add(l, "guardtower", 6, 4, "guard");
+                add(l, "barracks", 1, 3, "guard");
+                add(l, "archery", 1, 3, "guard");
+                add(l, "combatacademy", 1, 3, "guard");
+                add(l, "builder", 2, 5, "craft");
+                add(l, "blacksmith", 1, 4, "craft");
+                add(l, "sawmill", 1, 4, "craft");
+                add(l, "stonemason", 1, 4, "craft");
+                add(l, "smeltery", 1, 4, "craft");
+                add(l, "glassblower", 1, 3, "craft");
+                add(l, "fletcher", 1, 3, "craft");
+                add(l, "mechanic", 1, 3, "craft");
+                add(l, "dyer", 1, 2, "craft");
+                add(l, "crusher", 1, 3, "craft");
+                add(l, "sifter", 1, 3, "craft");
+                add(l, "stonesmeltery", 1, 3, "craft");
+                add(l, "concretemixer", 1, 2, "craft");
+                add(l, "farmer", 3, 4, "out");
+                add(l, "fisherman", 1, 3, "out");
+                add(l, "lumberjack", 2, 4, "out");
+                add(l, "miner", 1, 4, "out");
+                add(l, "shepherd", 1, 3, "out");
+                add(l, "cowboy", 1, 3, "out");
+                add(l, "chickenherder", 1, 3, "out");
+                add(l, "swineherder", 1, 3, "out");
+                add(l, "composter", 1, 3, "out");
+                add(l, "florist", 1, 2, "out");
+                add(l, "plantation", 1, 3, "out");
+                add(l, "beekeeper", 1, 2, "out");
+                add(l, "graveyard", 1, 3, "out");
+                add(l, "mysticalsite", 1, 3, "out");
+            }
+            case CITY -> {
+                add(l, "townhall", 1, 4, "palace");
+                add(l, "library", 1, 3, "noble");
+                add(l, "school", 1, 2, "noble");
+                add(l, "hospital", 1, 3, "noble");
+                add(l, "tavern", 1, 2, "market");
+                add(l, "warehouse", 1, 4, "market");
+                add(l, "deliveryman", 2, 3, "market");
+                add(l, "cook", 1, 3, "market");
+                add(l, "baker", 1, 2, "market");
+                add(l, "guardtower", 4, 3, "guard");
+                add(l, "archery", 1, 2, "guard");
+                add(l, "builder", 1, 4, "craft");
+                add(l, "blacksmith", 1, 3, "craft");
+                add(l, "sawmill", 1, 3, "craft");
+                add(l, "stonemason", 1, 3, "craft");
+                add(l, "smeltery", 1, 3, "craft");
+                add(l, "fletcher", 1, 2, "craft");
+                add(l, "glassblower", 1, 2, "craft");
+                add(l, "farmer", 2, 3, "out");
+                add(l, "fisherman", 1, 2, "out");
+                add(l, "lumberjack", 1, 3, "out");
+                add(l, "miner", 1, 3, "out");
+                add(l, "shepherd", 1, 2, "out");
+                add(l, "cowboy", 1, 2, "out");
+                add(l, "chickenherder", 1, 2, "out");
+                add(l, "composter", 1, 2, "out");
+                add(l, "graveyard", 1, 2, "out");
+            }
+            case CASTLE -> {
+                add(l, "townhall", 1, 3, "palace");
+                add(l, "guardtower", 4, 4, "guard");
+                add(l, "barracks", 1, 2, "guard");
+                add(l, "combatacademy", 1, 2, "guard");
+                add(l, "cook", 1, 2, "market");
+                add(l, "blacksmith", 1, 2, "craft");
+                add(l, "builder", 1, 2, "craft");
+                add(l, "farmer", 1, 2, "out");
+                add(l, "lumberjack", 1, 2, "out");
+            }
+            default -> {
+                add(l, "townhall", 1, 1, "palace");
+                add(l, "builder", 1, 1, "craft");
+                add(l, "farmer", 2, 2, "out");
+                add(l, "lumberjack", 1, 1, "out");
+                String[] herd = {"shepherd", "cowboy", "chickenherder", "swineherder"};
+                add(l, herd[rnd.nextInt(herd.length)], 1, 1, "out");
+            }
+        }
+        // при меньшем размере убираем часть построек с конца списков, ратуша остаётся
+        if (scale < 0.99) {
+            List<Want> kept = new ArrayList<>();
+            Random r = new Random(site.seed ^ 77);
+            for (int i = 0; i < l.size(); i++) {
+                Want w = l.get(i);
+                boolean must = i == 0 || w.hut.equals("blockhutbuilder") || w.hut.equals("blockhutfarmer") || w.hut.equals("blockhutcook") || w.hut.equals("blockhutwarehouse");
+                if (must || r.nextDouble() < scale) kept.add(w);
+            }
+            l = kept;
+        }
+        // жильё: в доме уровня N живёт N жителей
+        int homeLevel = t == SiteType.CAPITAL ? 5 : t == SiteType.CITY ? 4 : t == SiteType.CASTLE ? 3 : 2;
+        int beds = 0;
+        for (Want w : l) if (w.hut.equals("blockhutcitizen")) beds += w.level;
+        // в таверне живут ещё четверо
+        for (Want w : l) if (w.hut.equals("blockhuttavern")) beds += 4;
+        while (beds < population) {
+            l.add(new Want("blockhutcitizen", homeLevel, "home"));
+            beds += homeLevel;
+        }
+        return l;
+    }
+
+    // что стоит в местной точке: дорога, стена, участок
+    public int kind(int lx, int lz) {
+        if (wall > 0) {
+            double r = Math.hypot(lx, lz - wcz);
+            for (int[] g : gates) {
+                if (Math.abs(lx - g[0]) <= 6 && Math.abs(lz - g[1]) <= 6) return GATE;
+            }
+            for (double[] t : towers) {
+                double d = Math.hypot(lx - t[0], lz - t[1]);
+                if (d <= 4.6) return TOWER;
+            }
+            if (Math.abs(r - wall) <= 1.6) return WALL;
+        }
+        if (inner > 0) {
+            double r = Math.hypot(lx, lz - icz);
+            for (int[] g : innerGates) {
+                if (Math.abs(lx - g[0]) <= 5 && Math.abs(lz - g[1]) <= 5) return INNER_GATE;
+            }
+            if (Math.abs(r - inner) <= 1.1) return INNER_WALL;
+        }
+        for (Lot l : lots) if (l.hit(lx, lz, 0)) return LOT;
+        if (Math.abs(lx) <= plaza && Math.abs(lz) <= plaza) return PLAZA;
+        for (Field f : fields) if (f.hit(lx, lz)) return FIELD;
+        return road(lx, lz) ? ROAD : NONE;
+    }
+
+    private boolean road(int lx, int lz) {
+        int reach = wall > 0 ? wall : (int) Math.round(site.radius * site.type.core * Cfg.SCALE.get());
+        double r = Math.hypot(lx, lz - wcz);
+        int out = wall > 0 ? 44 : 14;
+        // проспект север-юг: на юг от площади за ворота, на север за дворцом
+        if (Math.abs(lx) <= 2) {
+            Lot palace = lots.isEmpty() ? null : lots.get(0);
+            int northEnd = palace != null && "palace".equals(palace.zone) ? palace.z0 - 3 : -plaza;
+            if (lz > 0 && lz <= wcz + reach + out) return true;
+            if (site.type != SiteType.CASTLE && lz < northEnd && lz >= wcz - reach - out) return true;
+        }
+        if (site.type == SiteType.CASTLE) {
+            // во дворе замка только улица перед дворцом
+            return Math.abs(lz) <= 2 && r < reach - 4;
+        }
+        // главная улица запад-восток
+        if (Math.abs(lz) <= 2 && Math.abs(lx) <= Math.sqrt(Math.max(0, (double) reach * reach - (double) wcz * wcz)) + out) return true;
+        if (r > reach - 6) return false;
+        int kz = Math.floorMod(lz + S / 2, S) - S / 2;
+        if (Math.abs(kz) <= 1) return true;
+        int jx = Math.floorMod(lx + C / 2, C) - C / 2;
+        return Math.abs(jx) <= 1;
+    }
+
+    public int toLocalX(int wx) { return wx - site.x; }
+
+    public int toLocalZ(int wz) { return wz - site.z; }
+}

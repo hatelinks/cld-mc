@@ -1,0 +1,343 @@
+package dev.cld.kingdoms.city;
+
+import com.minecolonies.api.colony.IColony;
+import dev.cld.kingdoms.Cfg;
+import dev.cld.kingdoms.KingdomsMod;
+import dev.cld.kingdoms.world.Kingdom;
+import dev.cld.kingdoms.world.Names;
+import dev.cld.kingdoms.world.Realm;
+import dev.cld.kingdoms.world.Site;
+import dev.cld.kingdoms.world.SiteType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+// Превращает план поселения в блоки и колонию, когда игрок подошёл близко. Работает понемногу каждый тик:
+// сначала ратуша и колония, потом стены и улицы по чанкам, потом постройки по одной, в конце жители.
+public final class CityBuilder {
+    private CityBuilder() {}
+
+    // билет держит чанк загруженным 15 секунд, дальше игра выгрузит его сама
+    public static final TicketType<ChunkPos> TICKET = TicketType.create("cld_kingdoms", Comparator.comparingLong(ChunkPos::toLong), 300);
+
+    private static final class Work {
+        List<ChunkPos> chunks;
+        int lotTimer;
+        int settle;
+        // с какого столбца чанков продолжать запись территории, -1 когда записана
+        int claim;
+    }
+
+    private static final Map<Integer, Work> WORK = new HashMap<>();
+    // раскладки и штампы считаются один раз за запуск сервера
+    private static final Map<Integer, CityPlan> PLANS = new HashMap<>();
+    private static final Map<Integer, Stamp> STAMPS = new HashMap<>();
+    // поселения, которые админ велел строить без игрока рядом
+    public static final Set<Integer> FORCED = new HashSet<>();
+    // стройка не удалась: до перезапуска сервера поселение не трогаем, в файле мира оно остаётся планом
+    private static final Set<Integer> BROKEN = new HashSet<>();
+    // замер стройки по поселениям: всего наносекунд, самый долгий шаг, число шагов (видно в /kingdoms status)
+    public static final java.util.Map<Integer, long[]> STATS = new java.util.HashMap<>();
+    public static final java.util.Map<Integer, String> SLOW = new java.util.HashMap<>();
+    private static String phase = "";
+    private static final List<Site> active = new ArrayList<>();
+    private static int scan;
+
+    public static void clear() {
+        WORK.clear();
+        PLANS.clear();
+        STAMPS.clear();
+        FORCED.clear();
+        BROKEN.clear();
+        STATS.clear();
+        Colonies.placing = 0;
+        active.clear();
+    }
+
+    public static int reach(Site s) {
+        return (int) Math.round(s.radius * s.type.core * Cfg.SCALE.get()) + 60;
+    }
+
+    public static CityPlan plan(ServerLevel level, Realm realm, Site site) {
+        CityPlan plan = PLANS.get(site.id);
+        if (plan != null) return plan;
+        Kingdom k = realm.kingdomOf(site);
+        if (k == null) return null;
+        Packs.Index idx = Packs.get(k.pack, level.registryAccess());
+        if (idx == null) return null;
+        plan = new CityPlan(site, k, idx);
+        PLANS.put(site.id, plan);
+        STAMPS.put(site.id, new Stamp(level, plan));
+        if (!plan.missing.isEmpty()) {
+            KingdomsMod.LOG.info("{}: в наборе {} нет или не поместились {} построек", site.name, k.pack, plan.missing.size());
+        }
+        return plan;
+    }
+
+    public static Stamp stamp(int siteId) { return STAMPS.get(siteId); }
+
+    private static List<ChunkPos> chunks(CityPlan plan) {
+        Site s = plan.site;
+        int e = plan.extent;
+        List<ChunkPos> out = new ArrayList<>();
+        for (int cx = (s.x - e) >> 4; cx <= (s.x + e) >> 4; cx++) {
+            for (int cz = (s.z - e) >> 4; cz <= (s.z + e) >> 4; cz++) out.add(new ChunkPos(cx, cz));
+        }
+        out.sort(Comparator.comparingDouble(c -> s.dist(c.getMiddleBlockX(), c.getMiddleBlockZ())));
+        return out;
+    }
+
+    public static void tick(ServerLevel level, Realm realm) {
+        if (!realm.planned || realm.sites.isEmpty()) return;
+        if (scan-- <= 0) {
+            scan = 20;
+            active.clear();
+            boolean auto = Cfg.APPEAR.get() != Cfg.Appear.COMMAND;
+            int far = Cfg.ACTIVATE_DIST.get();
+            for (Site s : realm.sites) {
+                if (s.state == Site.BUILT || BROKEN.contains(s.id)) continue;
+                boolean on = FORCED.contains(s.id);
+                if (!on && auto) {
+                    int r = reach(s) + far;
+                    for (ServerPlayer p : level.players()) {
+                        if (p.isSpectator()) continue;
+                        if (s.dist(p.getX(), p.getZ()) <= r) {
+                            on = true;
+                            break;
+                        }
+                    }
+                }
+                if (on) active.add(s);
+            }
+        }
+        for (Site s : active) {
+            try {
+                if (s.state == Site.BUILT || BROKEN.contains(s.id)) continue;
+                long t0 = System.nanoTime();
+                step(level, realm, s);
+                long dt = System.nanoTime() - t0;
+                long[] st = STATS.computeIfAbsent(s.id, k -> new long[3]);
+                st[0] += dt;
+                if (dt > st[1]) {
+                    st[1] = dt;
+                    SLOW.put(s.id, phase);
+                }
+                st[2]++;
+            } catch (Throwable e) {
+                KingdomsMod.LOG.error("Стройка {} остановлена", s.name, e);
+                BROKEN.add(s.id);
+                FORCED.remove(s.id);
+            }
+        }
+    }
+
+    private static boolean loaded(ServerLevel level, int cx, int cz) {
+        return level.getChunkSource().getChunkNow(cx, cz) != null;
+    }
+
+    private static boolean ensure(ServerLevel level, int x0, int z0, int x1, int z1) {
+        boolean ok = true;
+        for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
+            for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
+                ChunkPos cp = new ChunkPos(cx, cz);
+                level.getChunkSource().addRegionTicket(TICKET, cp, 1, cp);
+                if (!loaded(level, cx, cz)) ok = false;
+            }
+        }
+        return ok;
+    }
+
+    private static void step(ServerLevel level, Realm realm, Site site) {
+        phase = "plan";
+        CityPlan plan = plan(level, realm, site);
+        if (plan == null) return;
+        Work w = WORK.get(site.id);
+        if (w == null) {
+            WORK.put(site.id, w = new Work());
+            w.chunks = chunks(plan);
+        }
+        Stamp stamp = STAMPS.get(site.id);
+        Kingdom k = realm.kingdomOf(site);
+
+        // ратуша и колония
+        if (site.type.colony() && site.colonyId < 0) {
+            if (plan.lots.isEmpty() || !"palace".equals(plan.lots.get(0).zone)) {
+                KingdomsMod.LOG.error("{}: в наборе {} нет ратуши, поселение не строится", site.name, k.pack);
+                BROKEN.add(site.id);
+                FORCED.remove(site.id);
+                return;
+            }
+            CityPlan.Lot hall = plan.lots.get(0);
+            int x0 = site.x + hall.x0, z0 = site.z + hall.z0;
+            if (!ensure(level, x0 - 2, z0 - 2, x0 + hall.w + 2, z0 + hall.d + 2)) return;
+            phase = "hall";
+            placeLot(level, realm, site, plan, 0);
+            site.lot = 1;
+            realm.setDirty();
+            return;
+        }
+
+        // территория записывается за колонией по частям, чтобы столица не давала рывка
+        if (site.type.colony() && w.claim >= 0) {
+            IColony colony = Colonies.byId(level, site.colonyId);
+            w.claim = colony == null ? -1 : Colonies.claim(level, colony, site, w.claim, 200);
+        }
+
+        // стены, улицы, поля
+        if (site.stamp < w.chunks.size()) {
+            phase = "stamp";
+            int budget = Cfg.COLUMNS_PER_TICK.get();
+            for (int ahead = 0; ahead < 8 && site.stamp + ahead < w.chunks.size(); ahead++) {
+                ChunkPos c = w.chunks.get(site.stamp + ahead);
+                level.getChunkSource().addRegionTicket(TICKET, c, 1, c);
+            }
+            while (budget > 0 && site.stamp < w.chunks.size()) {
+                ChunkPos c = w.chunks.get(site.stamp);
+                // соседи нужны, чтобы блоки на краю чанка не грузили мир сами
+                if (!loaded(level, c.x, c.z) || !loaded(level, c.x + 1, c.z) || !loaded(level, c.x - 1, c.z) || !loaded(level, c.x, c.z + 1) || !loaded(level, c.x, c.z - 1)) break;
+                int done = 0;
+                for (int dx = 0; dx < 16; dx++) {
+                    for (int dz = 0; dz < 16; dz++) {
+                        int wx = c.getMinBlockX() + dx, wz = c.getMinBlockZ() + dz;
+                        int lx = wx - site.x, lz = wz - site.z;
+                        if (Math.abs(lx) > plan.extent || Math.abs(lz) > plan.extent) continue;
+                        if (plan.kind(lx, lz) != CityPlan.NONE) done++;
+                        stamp.column(wx, wz);
+                    }
+                }
+                budget -= Math.max(done, 16);
+                site.stamp++;
+            }
+            realm.setDirty();
+            return;
+        }
+
+        // постройки
+        if (site.type.colony() && site.lot < plan.lots.size()) {
+            if (w.lotTimer-- > 0 || Colonies.placing > 6) return;
+            CityPlan.Lot lot = plan.lots.get(site.lot);
+            int x0 = site.x + lot.x0, z0 = site.z + lot.z0;
+            if (!ensure(level, x0 - 2, z0 - 2, x0 + lot.w + 2, z0 + lot.d + 2)) return;
+            phase = "lot " + lot.bp.hut();
+            placeLot(level, realm, site, plan, site.lot);
+            site.lot++;
+            w.lotTimer = Math.max(1, 20 / Cfg.PLOTS_PER_SECOND.get());
+            w.settle = 0;
+            realm.setDirty();
+            return;
+        }
+
+        // ждём, пока Structurize доставит блоки, потом жители
+        if (site.type.colony() && !site.populated) {
+            if (Colonies.placing > 0 || w.settle++ < 40) return;
+            IColony colony = Colonies.byId(level, site.colonyId);
+            if (colony != null) {
+                int x0 = site.x - 24, z0 = site.z - 40;
+                if (!ensure(level, x0, z0, site.x + 24, site.z + 16)) return;
+                phase = "populate";
+                Residents.populate(level, realm, site, colony, plan);
+            }
+            site.populated = true;
+        }
+        site.state = Site.BUILT;
+        long day = level.getDayTime() / 24000L;
+        if (site.foundedDay < 0) site.foundedDay = day;
+        site.grownDay = day;
+        realm.setDirty();
+        WORK.remove(site.id);
+        FORCED.remove(site.id);
+        KingdomsMod.LOG.info("Поселение {} ({}) готово: участков {}, колония {}", site.name, site.type.key, plan.lots.size(), site.colonyId);
+    }
+
+    public static int startLevel(int target) {
+        int drop = Cfg.START_LEVEL_DROP.get() + (Cfg.APPEAR.get() == Cfg.Appear.GROWING ? 2 : 0);
+        return Math.max(1, target - drop);
+    }
+
+    private static void placeLot(ServerLevel level, Realm realm, Site site, CityPlan plan, int index) {
+        CityPlan.Lot lot = plan.lots.get(index);
+        Kingdom k = realm.kingdomOf(site);
+        Packs.Index idx = Packs.get(k.pack, level.registryAccess());
+        Packs.Bp bp = lot.bp;
+        if (idx != null) {
+            Packs.Bp low = idx.sameAt(lot.bp, startLevel(lot.level));
+            // уровень ниже берём, только если у схемы тот же размер
+            if (low != null && low.sx() == bp.sx() && low.sz() == bp.sz()) bp = low;
+        }
+        int wx0 = site.x + lot.x0, wz0 = site.z + lot.z0;
+        int cx = wx0 + lot.w / 2, cz = wz0 + lot.d / 2;
+        int gc = Stamp.ground(level, cx, cz);
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        if (index > 0 && !level.getBlockState(p.set(cx, gc, cz)).getFluidState().isEmpty()) {
+            KingdomsMod.LOG.debug("{}: участок {} в воде, пропущен", site.name, index);
+            return;
+        }
+        // уровень пола по земле у входа: вход на одной высоте с улицей
+        int fx = lot.front == 1 ? wx0 - 1 : lot.front == 3 ? wx0 + lot.w : cx;
+        int fz = lot.front == 0 ? wz0 + lot.d : lot.front == 2 ? wz0 - 1 : cz;
+        int gy = Stamp.ground(level, fx, fz);
+        if (!level.getBlockState(p.set(fx, gy, fz)).getFluidState().isEmpty()) gy = gc;
+        int limit = Cfg.LEVEL_MAX.get();
+        if (Math.abs(gy - gc) > limit) gy = gc + Integer.signum(gy - gc) * limit;
+        int bottom = gy - bp.ground() + 1;
+        boolean levelGround = Cfg.LEVEL_GROUND.get();
+        BlockState fill = k.nation.base.defaultBlockState();
+        BlockState soil = (k.nation == dev.cld.kingdoms.world.Nation.DESERT ? Blocks.SAND : Blocks.GRASS_BLOCK).defaultBlockState();
+        for (int x = wx0 - 1; x <= wx0 + lot.w; x++) {
+            for (int z = wz0 - 1; z <= wz0 + lot.d; z++) {
+                boolean rim = x < wx0 || z < wz0 || x >= wx0 + lot.w || z >= wz0 + lot.d;
+                int g = Stamp.ground(level, x, z);
+                if (g > gy) {
+                    if (levelGround || !rim) {
+                        for (int y = gy + 1; y <= g; y++) level.setBlock(p.set(x, y, z), Blocks.AIR.defaultBlockState(), 2);
+                    }
+                    Stamp.clearAbove(level, x, gy + 1, z, bp.sy() + 30);
+                } else {
+                    Stamp.clearAbove(level, x, g + 1, z, bp.sy() + 30);
+                    if (levelGround) {
+                        int from = Math.max(g + 1, gy - 24);
+                        for (int y = from; y <= gy; y++) level.setBlock(p.set(x, y, z), y == gy && rim ? soil : fill, 2);
+                    }
+                }
+            }
+        }
+        IColony colony = null;
+        if (index == 0) {
+            // блок ратуши стоит не в углу схемы, поэтому колонию создаём по его месту
+            BlockPos off = Colonies.primaryOffset(level, k.pack, bp, lot.rot);
+            if (off == null) {
+                throw new IllegalStateException("схема ратуши " + bp.path() + " не читается");
+            }
+            BlockPos hall = new BlockPos(wx0, bottom, wz0).offset(off);
+            site.reign = 0;
+            colony = Colonies.create(level, hall, site, Names.ruler(k.nation, site.seed), k.pack);
+            if (colony == null) {
+                throw new IllegalStateException("MineColonies не создал колонию");
+            }
+            site.colonyId = colony.getID();
+            dev.cld.kingdoms.world.Realms.refresh(level.getServer());
+            site.y = hall.getY();
+            site.state = Site.FOUNDED;
+            Colonies.permissions(colony);
+            Colonies.settings(colony);
+            KingdomsMod.LOG.info("Колония {} для {} ({})", colony.getID(), site.name, site.type.key);
+        } else {
+            colony = Colonies.byId(level, site.colonyId);
+        }
+        if (colony == null) return;
+        Colonies.Placed placed = Colonies.place(level, colony, k.pack, bp, lot.rot, new BlockPos(wx0, bottom, wz0));
+        if (placed == null) KingdomsMod.LOG.warn("{}: постройка {} не поставлена", site.name, bp.path());
+    }
+}

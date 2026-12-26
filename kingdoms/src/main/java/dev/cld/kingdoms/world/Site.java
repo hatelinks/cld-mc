@@ -1,0 +1,110 @@
+package dev.cld.kingdoms.world;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+
+// Одно поселение. До подхода игрока это только эта запись: место, вид, сид. Колония и блоки появляются потом.
+public final class Site {
+    public static final int PLAN = 0, FOUNDED = 1, BUILT = 2;
+
+    public int id;
+    public int kingdom;
+    public SiteType type;
+    public int x, z;
+    // высота центра, 0 пока неизвестна
+    public int y;
+    public int radius;
+    public long seed;
+    public String name = "";
+    // город, которому подчинена деревня или замок, -1 у столицы и городов
+    public int parent = -1;
+    // 0 нет порта, иначе сторона света 1-4 (юг, запад, север, восток), где вода
+    public int port;
+    public int state = PLAN;
+    public int colonyId = -1;
+    // игровой день основания и последнего роста
+    public long foundedDay = -1, grownDay = -1;
+    // сколько построек уже улучшено ростом
+    public int growth;
+    // игрок уже видел надпись о первом входе
+    public boolean discovered;
+    // сколько чанков застройки уже обработано и сколько участков поставлено
+    public int stamp, lot;
+    // жители созданы
+    public boolean populated;
+    // жители с должностями: номер жителя в колонии по ключу должности
+    public final java.util.Map<String, Integer> roles = new java.util.LinkedHashMap<>();
+    // правитель и его имя, чтобы новый правитель получил новое
+    public int reign;
+    // высота пола камеры на площади, пока камеры нет стоит NO_CELL
+    public static final int NO_CELL = -9999;
+    public int cellY = NO_CELL;
+
+    public BlockPos center() { return new BlockPos(x, y, z); }
+
+    public double dist(double px, double pz) {
+        double dx = px - x, dz = pz - z;
+        return Math.sqrt(dx * dx + dz * dz);
+    }
+
+    public CompoundTag save() {
+        CompoundTag t = new CompoundTag();
+        t.putInt("id", id);
+        t.putInt("kingdom", kingdom);
+        t.putString("type", type.key);
+        t.putInt("x", x);
+        t.putInt("y", y);
+        t.putInt("z", z);
+        t.putInt("radius", radius);
+        t.putLong("seed", seed);
+        t.putString("name", name);
+        t.putInt("parent", parent);
+        t.putInt("port", port);
+        t.putInt("state", state);
+        t.putInt("colony", colonyId);
+        t.putLong("founded", foundedDay);
+        t.putLong("grown", grownDay);
+        t.putInt("growth", growth);
+        t.putBoolean("discovered", discovered);
+        t.putInt("stamp", stamp);
+        t.putInt("lot", lot);
+        t.putBoolean("populated", populated);
+        t.putInt("reign", reign);
+        t.putInt("cell_y", cellY);
+        CompoundTag r = new CompoundTag();
+        for (var e : roles.entrySet()) r.putInt(e.getKey(), e.getValue());
+        t.put("roles", r);
+        return t;
+    }
+
+    public static Site load(CompoundTag t) {
+        Site s = new Site();
+        s.id = t.getInt("id");
+        s.kingdom = t.getInt("kingdom");
+        String k = t.getString("type");
+        s.type = SiteType.CITY;
+        for (SiteType st : SiteType.values()) if (st.key.equals(k)) s.type = st;
+        s.x = t.getInt("x");
+        s.y = t.getInt("y");
+        s.z = t.getInt("z");
+        s.radius = t.getInt("radius");
+        s.seed = t.getLong("seed");
+        s.name = t.getString("name");
+        s.parent = t.getInt("parent");
+        s.port = t.getInt("port");
+        s.state = t.getInt("state");
+        s.colonyId = t.getInt("colony");
+        s.foundedDay = t.getLong("founded");
+        s.grownDay = t.getLong("grown");
+        s.growth = t.getInt("growth");
+        s.discovered = t.getBoolean("discovered");
+        s.stamp = t.getInt("stamp");
+        s.lot = t.getInt("lot");
+        s.populated = t.getBoolean("populated");
+        s.reign = t.getInt("reign");
+        s.cellY = t.contains("cell_y") ? t.getInt("cell_y") : NO_CELL;
+        CompoundTag r = t.getCompound("roles");
+        for (String role : r.getAllKeys()) s.roles.put(role, r.getInt(role));
+        return s;
+    }
+}

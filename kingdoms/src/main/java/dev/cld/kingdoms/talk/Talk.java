@@ -1,0 +1,249 @@
+package dev.cld.kingdoms.talk;
+
+import com.minecolonies.api.colony.ICitizenData;
+import com.minecolonies.api.colony.IColony;
+import com.minecolonies.api.colony.IColonyManager;
+import com.minecolonies.api.colony.buildings.IBuilding;
+import com.minecolonies.api.colony.requestsystem.request.IRequest;
+import com.minecolonies.api.colony.requestsystem.token.IToken;
+import com.minecolonies.api.entity.citizen.AbstractEntityCitizen;
+import com.minecolonies.core.colony.buildings.AbstractBuilding;
+import dev.cld.kingdoms.Cfg;
+import dev.cld.kingdoms.city.Residents;
+import dev.cld.kingdoms.law.Law;
+import dev.cld.kingdoms.net.Net;
+import dev.cld.kingdoms.world.Kingdom;
+import dev.cld.kingdoms.world.Realm;
+import dev.cld.kingdoms.world.Realms;
+import dev.cld.kingdoms.world.Site;
+import dev.cld.kingdoms.world.SiteType;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+// Разговор с жителем города NPC и надписи на границе поселения.
+public final class Talk {
+    private Talk() {}
+
+    // в каком поселении игрок был секунду назад
+    private static final Map<UUID, Integer> WHERE = new HashMap<>();
+    // последняя реплика, нужна проверочному боту (kingdoms/test/bot)
+    public static Component LAST;
+
+    public static void init() {
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Talk::onInteract);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Talk::onInteractAt);
+    }
+
+    private static Site siteOf(AbstractEntityCitizen c) {
+        IColony colony = c.getCitizenColonyHandler().getColony();
+        if (colony == null || !Realms.isNpcColony(colony.getID())) return null;
+        return Realm.get((ServerLevel) c.level()).byColony(colony.getID());
+    }
+
+    private static void onInteractAt(PlayerInteractEvent.EntityInteractSpecific e) {
+        if (e.getLevel().isClientSide || !(e.getTarget() instanceof AbstractEntityCitizen c)) return;
+        if (!Cfg.TALK.get() || siteOf(c) == null) return;
+        e.setCanceled(true);
+        e.setCancellationResult(InteractionResult.PASS);
+    }
+
+    private static void onInteract(PlayerInteractEvent.EntityInteract e) {
+        if (e.getLevel().isClientSide || !(e.getTarget() instanceof AbstractEntityCitizen c)) return;
+        if (!(e.getEntity() instanceof ServerPlayer p) || !Cfg.TALK.get() || siteOf(c) == null) return;
+        e.setCanceled(true);
+        e.setCancellationResult(InteractionResult.SUCCESS);
+        if (e.getHand() == InteractionHand.MAIN_HAND) ask(p, c.getId(), "hello");
+    }
+
+    private static boolean en(ServerPlayer p) {
+        String lang = p.clientInformation().language();
+        return lang == null || !lang.toLowerCase(java.util.Locale.ROOT).startsWith("ru");
+    }
+
+    // ответ на выбранную тему. Вызывается и при первом клике (тема hello)
+    public static void ask(ServerPlayer p, int entityId, String topic) {
+        if (!Cfg.TALK.get()) return;
+        Entity ent = p.serverLevel().getEntity(entityId);
+        if (!(ent instanceof AbstractEntityCitizen c) || c.distanceToSqr(p) > 64 || !c.isAlive()) return;
+        Site site = siteOf(c);
+        ICitizenData data = c.getCitizenData();
+        if (site == null || data == null) return;
+        ServerLevel level = p.serverLevel();
+        Realm realm = Realm.get(level);
+        Kingdom k = realm.kingdomOf(site);
+        IColony colony = c.getCitizenColonyHandler().getColony();
+        boolean en = en(p);
+        String role = Residents.roleOf(site, data.getId());
+        MutableComponent text;
+        boolean offerMove = false;
+        switch (topic) {
+            case "place" -> text = Component.literal(Lore.place(realm, site, en));
+            case "few" -> text = Component.literal(Lore.whyFew(realm, site, role, data.isChild(), en));
+            case "ruins" -> text = Component.literal(Lore.ruins(en));
+            case "law" -> {
+                text = Component.literal(Lore.law(en));
+                int debt = realm.debt(p.getUUID(), k.id);
+                if (debt > 0) text.append(" ").append(Component.translatable("cld_kingdoms.talk.debt", debt));
+            }
+            case "needs" -> text = needs(colony, en);
+            case "pay" -> {
+                int had = realm.debt(p.getUUID(), k.id);
+                int left = Law.pay(p, realm, k.id);
+                text = Component.translatable(left < 0 ? "cld_kingdoms.talk.no_debt" : left == 0 ? "cld_kingdoms.talk.paid" : "cld_kingdoms.talk.paid_part", had, left);
+            }
+            case "move" -> {
+                String refuse = moveRefusal(p, realm, site, data, role);
+                if (refuse != null) {
+                    text = refuse.equals("stranger") ? Component.literal(Lore.moveIn(en)) : Component.translatable("cld_kingdoms.talk.move." + refuse, Cfg.MOVE_FEE.get());
+                } else {
+                    text = Component.translatable("cld_kingdoms.talk.move.offer", Cfg.MOVE_FEE.get());
+                    offerMove = true;
+                }
+            }
+            case "move_yes" -> {
+                String refuse = moveRefusal(p, realm, site, data, role);
+                if (refuse != null) {
+                    text = refuse.equals("stranger") ? Component.literal(Lore.moveIn(en)) : Component.translatable("cld_kingdoms.talk.move." + refuse, Cfg.MOVE_FEE.get());
+                } else {
+                    move(p, colony, data);
+                    Net.send(p, new Net.TalkOpen(entityId, Component.literal(data.getName()), Component.empty(),
+                            Component.translatable("cld_kingdoms.talk.move.done"), 0, List.of()));
+                    c.discard();
+                    return;
+                }
+            }
+            default -> text = Component.literal(Lore.greet(k.nation, site.type, role, data.getJob() == null ? null : "job", en));
+        }
+        List<String> topics = new ArrayList<>();
+        if (offerMove) topics.add("move_yes");
+        topics.add("place");
+        topics.add("few");
+        topics.add("needs");
+        topics.add("law");
+        boolean hasRuin = false;
+        for (Site s : realm.sites) if (s.kingdom == k.id && s.type == SiteType.RUIN) hasRuin = true;
+        if (hasRuin) topics.add("ruins");
+        if (Cfg.MOVE_IN.get() && !offerMove) topics.add("move");
+        int debt = realm.debt(p.getUUID(), k.id);
+        if (debt > 0) topics.add("pay");
+        Component job = data.getJob() == null ? Component.translatable("cld_kingdoms.talk.no_job")
+                : Component.translatable(data.getJob().getJobRegistryEntry().getTranslationKey());
+        LAST = text;
+        Net.send(p, new Net.TalkOpen(entityId, Component.literal(data.getName()), job, text, debt, topics));
+    }
+
+    // о нуждах житель только рассказывает: помогать или нет, решает игрок
+    private static MutableComponent needs(IColony colony, boolean en) {
+        List<ItemStack> want = new ArrayList<>();
+        outer:
+        for (IBuilding b : colony.getServerBuildingManager().getBuildings().values()) {
+            if (!(b instanceof AbstractBuilding ab)) continue;
+            List<Integer> ids = new ArrayList<>();
+            ids.add(-1);
+            for (ICitizenData c : b.getAllAssignedCitizen()) ids.add(c.getId());
+            for (int id : ids) {
+                for (IRequest<?> req : ab.getOpenRequests(id)) {
+                    List<ItemStack> shown = req.getDisplayStacks();
+                    if (shown.isEmpty() || shown.get(0).isEmpty()) continue;
+                    ItemStack st = shown.get(0);
+                    boolean dup = false;
+                    for (ItemStack w : want) if (ItemStack.isSameItem(w, st)) dup = true;
+                    if (!dup) want.add(st);
+                    if (want.size() >= 4) break outer;
+                }
+            }
+        }
+        if (want.isEmpty()) return Component.translatable("cld_kingdoms.talk.needs.none", Cfg.GROWTH_DAYS.get());
+        MutableComponent list = Component.empty();
+        for (int i = 0; i < want.size(); i++) {
+            if (i > 0) list.append(", ");
+            list.append(want.get(i).getHoverName().copy().withStyle(ChatFormatting.YELLOW));
+        }
+        return Component.translatable("cld_kingdoms.talk.needs.list", list);
+    }
+
+    // почему житель не пойдёт в колонию игрока, null если согласен
+    private static String moveRefusal(ServerPlayer p, Realm realm, Site site, ICitizenData data, String role) {
+        if (!Cfg.MOVE_IN.get()) return "stranger";
+        if (role != null) return "role";
+        if (data.isChild()) return "child";
+        if (data.getJob() != null && data.getJob().isGuard()) return "guard";
+        if (realm.debt(p.getUUID(), site.kingdom) > 0) return "debt";
+        IColony own = IColonyManager.getInstance().getIColonyByOwner(p.serverLevel(), p);
+        if (own == null || Realms.isNpcColony(own.getID())) return "no_colony";
+        if (own.getCitizenManager().getCurrentCitizenCount() >= own.getCitizenManager().getMaxCitizens()) return "no_room";
+        if (Law.emeralds(p) < Cfg.MOVE_FEE.get()) return "no_money";
+        return null;
+    }
+
+    private static void move(ServerPlayer p, IColony from, ICitizenData data) {
+        IColony own = IColonyManager.getInstance().getIColonyByOwner(p.serverLevel(), p);
+        if (own == null) return;
+        Law.take(p, Cfg.MOVE_FEE.get());
+        ICitizenData n = own.getCitizenManager().createAndRegisterCivilianData();
+        n.setGender(data.isFemale());
+        n.setName(data.getName());
+        n.getCitizenSkillHandler().init(own, null, null, n.getRandom());
+        from.getCitizenManager().removeCivilian(data);
+        own.getCitizenManager().markDirty();
+        from.getCitizenManager().markDirty();
+    }
+
+    // раз в секунду: надпись при входе на землю поселения и при выходе
+    public static void tick(ServerLevel level, Realm realm) {
+        if (level.getGameTime() % 20 != 0 || realm.sites.isEmpty()) return;
+        for (ServerPlayer p : level.players()) {
+            Site s = realm.at(p.getX(), p.getZ());
+            int now = s == null ? -1 : s.id;
+            Integer was = WHERE.put(p.getUUID(), now);
+            if (was == null) was = -1;
+            if (was == now) continue;
+            if (s != null) {
+                Kingdom k = realm.kingdomOf(s);
+                Law.sync(p, realm, k.id);
+                if (Cfg.TITLES.get()) {
+                    title(p, Component.literal(s.name).withStyle(ChatFormatting.GOLD),
+                            Component.translatable("cld_kingdoms.border.in", Component.translatable("cld_kingdoms.type." + s.type.key), k.name));
+                }
+                if (!s.discovered) {
+                    s.discovered = true;
+                    realm.setDirty();
+                    p.sendSystemMessage(Component.translatable("cld_kingdoms.border.found", Component.translatable("cld_kingdoms.type." + s.type.key), s.name, k.name)
+                            .withStyle(ChatFormatting.YELLOW));
+                }
+                int debt = realm.debt(p.getUUID(), k.id);
+                if (debt >= Cfg.WANTED_DEBT.get()) p.sendSystemMessage(Component.translatable("cld_kingdoms.law.wanted_here", debt).withStyle(ChatFormatting.RED));
+            } else if (Cfg.TITLES.get()) {
+                Site old = realm.site(was);
+                if (old != null) title(p, Component.empty(), Component.translatable("cld_kingdoms.border.out", old.name));
+            }
+        }
+        WHERE.keySet().removeIf(id -> level.getServer().getPlayerList().getPlayer(id) == null);
+    }
+
+    private static void title(ServerPlayer p, Component title, Component sub) {
+        p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 50, 20));
+        p.connection.send(new ClientboundSetSubtitleTextPacket(sub));
+        p.connection.send(new ClientboundSetTitleTextPacket(title));
+    }
+}

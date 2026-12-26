@@ -1,0 +1,19 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+
+[[mods]]
+modId="cld_kingdomstest"
+version="1.0.0"
+displayName="Королевства: бот для проверки"
+description='''Служебный мод: игрок-бот на сервере без клиента. В игру не ставить.'''
+
+[[mixins]]
+config="cld_kingdomstest.mixins.json"
+
+[[dependencies.cld_kingdomstest]]
+modId="cld_kingdoms"
+type="required"
+versionRange="*"
+ordering="AFTER"
+side="BOTH"

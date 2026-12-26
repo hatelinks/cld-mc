@@ -1,0 +1,29 @@
+package dev.cld.kingdoms.world;
+
+import dev.cld.tcw.Worlds;
+import dev.cld.tcw.gen.Terrain;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+
+// Высота рельефа в мире TelipailoCraft прямо из его генератора: это в сотни раз быстрее,
+// чем считать столбец шума на всю высоту мира. Отдельный класс, чтобы без tcw он не загружался.
+final class TcwHeights {
+    private final Terrain terrain;
+    private final Terrain.Column col = new Terrain.Column();
+
+    private TcwHeights(Terrain terrain) { this.terrain = terrain; }
+
+    // null, если мир не наш
+    static TcwHeights of(ServerLevel level) {
+        if (level.dimension() != Level.OVERWORLD) return null;
+        if (!Worlds.overworldType(level.registryAccess()).map(Worlds::isTcw).orElse(false)) return null;
+        Terrain t = Worlds.terrain(level);
+        return t == null ? null : new TcwHeights(t);
+    }
+
+    // первый свободный блок над землёй или дном, как OCEAN_FLOOR_WG у ванили
+    int height(int x, int z) {
+        terrain.column(x, z, col);
+        return (int) Math.floor(col.height) + 1;
+    }
+}

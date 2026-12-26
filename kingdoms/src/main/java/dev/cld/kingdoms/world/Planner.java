@@ -1,0 +1,420 @@
+package dev.cld.kingdoms.world;
+
+import dev.cld.kingdoms.Cfg;
+import net.minecraft.core.Holder;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.RandomState;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+
+// Составляет план королевств по генератору мира, без загрузки чанков: спрашивает у генератора высоту и биом в точке.
+// Работает в своём потоке, результат отдаёт списками, в мир их кладёт Realms на потоке сервера.
+public final class Planner {
+    public final List<Kingdom> kingdoms = new ArrayList<>();
+    public final List<Site> sites = new ArrayList<>();
+    public int heightCalls, biomeCalls;
+
+    private final ServerLevel level;
+    private final ChunkGenerator gen;
+    private final RandomState rs;
+    private final BiomeSource biomes;
+    private final int sea;
+    private final int minY;
+    private final Random rnd;
+    private final int spawnX, spawnZ;
+    private final Map<Long, Integer> heights = new HashMap<>();
+
+    // снимок настроек: конфиг читаем один раз на потоке сервера
+    private final int kMin, kMax, nCities, nCastles, vMin, vMax, cdMin, cdMax, sdMin, sdMax, vdMin, vdMax, gap, search;
+    private final int rCapital, rCity, rCastle, rVillage;
+    private final double ruinChance, scale;
+    private final boolean ports;
+    private final boolean[] nationOn = new boolean[3];
+
+    private record Cand(int x, int z, Nation nation) {}
+
+    public Planner(ServerLevel level, long seed) {
+        this.level = level;
+        this.gen = level.getChunkSource().getGenerator();
+        this.rs = level.getChunkSource().randomState();
+        this.biomes = gen.getBiomeSource();
+        this.sea = gen.getSeaLevel();
+        this.minY = level.getMinBuildHeight();
+        this.rnd = new Random(seed ^ 0x6B696E67646F6DL);
+        this.spawnX = level.getSharedSpawnPos().getX();
+        this.spawnZ = level.getSharedSpawnPos().getZ();
+        initTcw(level);
+        kMin = Cfg.KINGDOMS_MIN.get();
+        kMax = Math.max(kMin, Cfg.KINGDOMS_MAX.get());
+        nCities = Cfg.CITIES.get();
+        nCastles = Cfg.CASTLES.get();
+        vMin = Cfg.VILLAGES_MIN.get();
+        vMax = Math.max(vMin, Cfg.VILLAGES_MAX.get());
+        cdMin = Cfg.CITY_DIST_MIN.get();
+        cdMax = Math.max(cdMin + 100, Cfg.CITY_DIST_MAX.get());
+        sdMin = Cfg.SPAWN_DIST_MIN.get();
+        sdMax = Math.max(sdMin + 100, Cfg.SPAWN_DIST_MAX.get());
+        vdMin = Cfg.VILLAGE_DIST_MIN.get();
+        vdMax = Math.max(vdMin + 50, Cfg.VILLAGE_DIST_MAX.get());
+        gap = Cfg.CAPITAL_GAP.get();
+        search = Cfg.SEARCH_RADIUS.get();
+        rCapital = Cfg.R_CAPITAL.get();
+        rCity = Cfg.R_CITY.get();
+        rCastle = Cfg.R_CASTLE.get();
+        rVillage = Cfg.R_VILLAGE.get();
+        ruinChance = Cfg.RUIN_CHANCE.get();
+        scale = Cfg.SCALE.get();
+        ports = Cfg.PORTS.get();
+        nationOn[Nation.NORTH.ordinal()] = Cfg.NATION_NORTH.get();
+        nationOn[Nation.MIDLAND.ordinal()] = Cfg.NATION_MIDLAND.get();
+        nationOn[Nation.DESERT.ordinal()] = Cfg.NATION_DESERT.get();
+    }
+
+    public int spawnX() { return spawnX; }
+
+    public int spawnZ() { return spawnZ; }
+
+    // в мире tcw высоты берём у его генератора, иначе план считается десятки минут
+    private TcwHeights tcw;
+
+    private void initTcw(ServerLevel sl) {
+        if (!net.neoforged.fml.ModList.get().isLoaded("tcw")) return;
+        try {
+            tcw = TcwHeights.of(sl);
+        } catch (Throwable e) {
+            tcw = null;
+        }
+    }
+
+    private int height(int x, int z) {
+        long key = ((long) (x >> 2) << 32) ^ ((z >> 2) & 0xffffffffL);
+        Integer h = heights.get(key);
+        if (h != null) return h;
+        heightCalls++;
+        int v = tcw != null ? tcw.height(x, z) : gen.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, rs);
+        heights.put(key, v);
+        return v;
+    }
+
+    private boolean land(int x, int z) {
+        int h = height(x, z);
+        return h > sea + 1 && h > minY + 8;
+    }
+
+    // нация по биому в точке или null, если тут вода
+    private Nation nationAt(int x, int z, int y) {
+        biomeCalls++;
+        Holder<Biome> b = biomes.getNoiseBiome(x >> 2, y >> 2, z >> 2, rs.sampler());
+        if (b.is(BiomeTags.IS_OCEAN) || b.is(BiomeTags.IS_DEEP_OCEAN) || b.is(BiomeTags.IS_RIVER)) return null;
+        Biome biome = b.value();
+        return Nation.byTemperature(biome.getBaseTemperature(), !biome.hasPrecipitation());
+    }
+
+    private int coreRadius(SiteType t) {
+        int r = t == SiteType.CAPITAL ? rCapital : t == SiteType.CITY || t == SiteType.RUIN ? rCity : t == SiteType.CASTLE ? rCastle : rVillage;
+        return (int) Math.round(r * t.core * scale);
+    }
+
+    private int territory(SiteType t) {
+        return t == SiteType.CAPITAL ? rCapital : t == SiteType.CITY ? rCity : t == SiteType.CASTLE ? rCastle : t == SiteType.RUIN ? rCity / 2 : rVillage;
+    }
+
+    // перепад высот на площадке или -1, если место не годится (вода, обрыв)
+    private int relief(int x, int z, SiteType t) {
+        int core = coreRadius(t);
+        if (!land(x, z)) return -1;
+        int h0 = height(x, z);
+        int lo = h0, hi = h0;
+        int water = 0;
+        for (int ring = 1; ring <= 2; ring++) {
+            int r = core * ring / 2;
+            for (int i = 0; i < 8; i++) {
+                double a = Math.PI * 2 * i / 8 + ring * 0.39;
+                int px = x + (int) Math.round(Math.cos(a) * r), pz = z + (int) Math.round(Math.sin(a) * r);
+                int h = height(px, pz);
+                if (h <= sea + 1) {
+                    water++;
+                    // внутри стен воды быть не должно, у стены немного можно (порт)
+                    if (ring == 1) return -1;
+                    continue;
+                }
+                lo = Math.min(lo, h);
+                hi = Math.max(hi, h);
+            }
+        }
+        int maxWater = t == SiteType.CAPITAL || t == SiteType.CITY ? 3 : 1;
+        if (water > maxWater) return -1;
+        int limit = t == SiteType.CASTLE ? 46 : t == SiteType.VILLAGE ? 12 : t == SiteType.RUIN ? 24 : 18;
+        if (hi - lo > limit) return -1;
+        return hi - lo;
+    }
+
+    // насколько центр выше окрестности: замки любят холмы
+    private int prominence(int x, int z, int r) {
+        int h0 = height(x, z);
+        int sum = 0;
+        for (int i = 0; i < 6; i++) {
+            double a = Math.PI * 2 * i / 6;
+            sum += height(x + (int) (Math.cos(a) * r), z + (int) (Math.sin(a) * r));
+        }
+        return h0 - sum / 6;
+    }
+
+    private boolean clear(int x, int z, double min) {
+        for (Site s : sites) if (s.dist(x, z) < min) return false;
+        return true;
+    }
+
+    // границы территорий не пересекаются
+    private boolean noOverlap(int x, int z, int radius) {
+        for (Site s : sites) if (s.dist(x, z) < s.radius + radius + 32) return false;
+        return true;
+    }
+
+    private double spawnDist(int x, int z) {
+        double dx = x - spawnX, dz = z - spawnZ;
+        return Math.sqrt(dx * dx + dz * dz);
+    }
+
+    // двигает точку в пределах 160 блоков туда, где ровнее
+    private int[] settle(int x, int z, SiteType t) {
+        int best = relief(x, z, t);
+        int bx = x, bz = z;
+        for (int i = 0; i < 8 && (best < 0 || best > 6); i++) {
+            int px = x + rnd.nextInt(321) - 160, pz = z + rnd.nextInt(321) - 160;
+            int r = relief(px, pz, t);
+            if (r >= 0 && (best < 0 || r < best)) {
+                best = r;
+                bx = px;
+                bz = pz;
+            }
+        }
+        return best < 0 ? null : new int[]{bx, bz};
+    }
+
+    private Site add(Kingdom k, SiteType t, int x, int z, int parent) {
+        Site s = new Site();
+        s.id = sites.size();
+        s.kingdom = k.id;
+        s.type = t;
+        s.x = x;
+        s.z = z;
+        s.y = height(x, z);
+        s.radius = territory(t);
+        s.seed = rnd.nextLong();
+        s.parent = parent;
+        s.name = Names.place(k.nation, s.seed);
+        for (int tries = 0; tries < 40 && nameTaken(s.name); tries++) s.name = Names.place(k.nation, s.seed + tries + 1);
+        if (ports && (t == SiteType.CAPITAL || t == SiteType.CITY)) s.port = portSide(x, z, coreRadius(t));
+        sites.add(s);
+        return s;
+    }
+
+    private boolean nameTaken(String name) {
+        for (Site s : sites) if (s.name.equals(name)) return true;
+        // город не должен зваться как чужая держава
+        for (Kingdom k : kingdoms) if (k.name.endsWith(" " + name)) return true;
+        return false;
+    }
+
+    // сторона, где сразу за стеной вода: 1 юг (+z), 2 запад (-x), 3 север (-z), 4 восток (+x)
+    private int portSide(int x, int z, int core) {
+        int[][] d = {{0, 1}, {-1, 0}, {0, -1}, {1, 0}};
+        for (int i = 0; i < 4; i++) {
+            for (int k = 0; k < 3; k++) {
+                int r = core + 12 + k * 24;
+                if (height(x + d[i][0] * r, z + d[i][1] * r) < sea) return i + 1;
+            }
+        }
+        return 0;
+    }
+
+    public void run() {
+        // сетка точек: только биом, это дёшево
+        Map<Nation, List<Cand>> byNation = new EnumMap<>(Nation.class);
+        for (Nation n : Nation.values()) byNation.put(n, new ArrayList<>());
+        int step = 320;
+        for (int gx = -search; gx <= search; gx += step) {
+            for (int gz = -search; gz <= search; gz += step) {
+                int x = spawnX + gx + rnd.nextInt(step / 2) - step / 4;
+                int z = spawnZ + gz + rnd.nextInt(step / 2) - step / 4;
+                double d = spawnDist(x, z);
+                if (d > search || d < sdMin + 100) continue;
+                Nation n = nationAt(x, z, sea + 16);
+                if (n != null && nationOn[n.ordinal()]) byNation.get(n).add(new Cand(x, z, n));
+            }
+        }
+        Comparator<Cand> near = Comparator.comparingDouble(c -> spawnDist(c.x, c.z));
+        for (List<Cand> l : byNation.values()) l.sort(near);
+
+        Map<Nation, Integer> target = new EnumMap<>(Nation.class);
+        Map<Nation, Integer> count = new EnumMap<>(Nation.class);
+        for (Nation n : Nation.values()) {
+            target.put(n, nationOn[n.ordinal()] ? kMin + rnd.nextInt(kMax - kMin + 1) : 0);
+            count.put(n, 0);
+        }
+
+        // первое королевство: его столица в 1-2 тысячах блоков от точки появления
+        List<Cand> close = new ArrayList<>();
+        for (List<Cand> l : byNation.values()) for (Cand c : l) if (spawnDist(c.x, c.z) <= sdMax - 100 && target.get(c.nation) > 0) close.add(c);
+        Collections.shuffle(close, rnd);
+        for (Cand c : close) {
+            if (foundKingdom(c)) {
+                count.merge(c.nation, 1, Integer::sum);
+                break;
+            }
+        }
+
+        List<Nation> order = new ArrayList<>(List.of(Nation.values()));
+        for (int round = 0; round < kMax; round++) {
+            Collections.shuffle(order, rnd);
+            for (Nation n : order) {
+                if (count.get(n) >= target.get(n)) continue;
+                int tries = 0;
+                for (Cand c : byNation.get(n)) {
+                    if (!capitalsFar(c.x, c.z)) continue;
+                    if (++tries > 60) break;
+                    if (foundKingdom(c)) {
+                        count.merge(n, 1, Integer::sum);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    private boolean capitalsFar(int x, int z) {
+        for (Kingdom k : kingdoms) {
+            Site cap = sites.get(k.capital);
+            if (cap.dist(x, z) < gap) return false;
+        }
+        return true;
+    }
+
+    private boolean foundKingdom(Cand c) {
+        if (!capitalsFar(c.x, c.z)) return false;
+        int[] p = settle(c.x, c.z, SiteType.CAPITAL);
+        if (p == null || spawnDist(p[0], p[1]) < sdMin + coreRadius(SiteType.CAPITAL)) return false;
+        if (!noOverlap(p[0], p[1], rCapital)) return false;
+        Kingdom k = new Kingdom();
+        k.id = kingdoms.size();
+        k.nation = c.nation;
+        k.seed = rnd.nextLong();
+        k.pack = c.nation.packs[Math.floorMod((int) (k.seed >>> 8), c.nation.packs.length)];
+        k.name = Names.kingdom(c.nation, k.seed);
+        for (int tries = 0; tries < 40 && kingdomNameTaken(k.name); tries++) k.name = Names.kingdom(c.nation, k.seed + tries + 1);
+        kingdoms.add(k);
+        Site cap = add(k, SiteType.CAPITAL, p[0], p[1], -1);
+        k.capital = cap.id;
+        villages(k, cap);
+
+        List<Site> towns = new ArrayList<>();
+        towns.add(cap);
+        for (int i = 0; i < nCities; i++) {
+            Site city = null;
+            for (int t = 0; t < 160 && city == null; t++) {
+                double a = rnd.nextDouble() * Math.PI * 2;
+                double d = cdMin + rnd.nextDouble() * (cdMax - cdMin);
+                int x = cap.x + (int) (Math.cos(a) * d), z = cap.z + (int) (Math.sin(a) * d);
+                if (spawnDist(x, z) < sdMin + 200 || !townsFar(x, z) || !foreignFar(k, x, z)) continue;
+                if (!land(x, z)) continue;
+                // первые попытки только в своём климате, потом на любой суше
+                if (t < 110 && nationAt(x, z, height(x, z)) != k.nation) continue;
+                int[] q = settle(x, z, SiteType.CITY);
+                if (q == null || !noOverlap(q[0], q[1], rCity)) continue;
+                city = add(k, SiteType.CITY, q[0], q[1], -1);
+            }
+            if (city != null) {
+                towns.add(city);
+                villages(k, city);
+            }
+        }
+
+        for (int i = 0; i < nCastles; i++) {
+            Site from = towns.get(rnd.nextInt(towns.size()));
+            int bx = 0, bz = 0, best = Integer.MIN_VALUE;
+            for (int t = 0; t < 40; t++) {
+                double a = rnd.nextDouble() * Math.PI * 2;
+                double d = from.radius + rCastle + 300 + rnd.nextDouble() * 1400;
+                int x = from.x + (int) (Math.cos(a) * d), z = from.z + (int) (Math.sin(a) * d);
+                if (spawnDist(x, z) < sdMin || !noOverlap(x, z, rCastle + 100) || !foreignFar(k, x, z)) continue;
+                if (relief(x, z, SiteType.CASTLE) < 0) continue;
+                int pr = prominence(x, z, coreRadius(SiteType.CASTLE) * 3);
+                if (pr > best) {
+                    best = pr;
+                    bx = x;
+                    bz = z;
+                }
+            }
+            if (best > Integer.MIN_VALUE) add(k, SiteType.CASTLE, bx, bz, from.id);
+        }
+
+        if (rnd.nextDouble() < ruinChance) {
+            for (int t = 0; t < 40; t++) {
+                double a = rnd.nextDouble() * Math.PI * 2;
+                double d = 1500 + rnd.nextDouble() * 2000;
+                int x = cap.x + (int) (Math.cos(a) * d), z = cap.z + (int) (Math.sin(a) * d);
+                if (spawnDist(x, z) < sdMin || !noOverlap(x, z, rCity / 2 + 60)) continue;
+                if (relief(x, z, SiteType.RUIN) < 0) continue;
+                add(k, SiteType.RUIN, x, z, -1);
+                break;
+            }
+        }
+        return true;
+    }
+
+    private boolean kingdomNameTaken(String name) {
+        for (Kingdom k : kingdoms) if (k.name.equals(name)) return true;
+        for (Site s : sites) if (name.endsWith(" " + s.name)) return true;
+        return false;
+    }
+
+    // до других городов и столиц не ближе нижней границы расстояния
+    private boolean townsFar(int x, int z) {
+        for (Site s : sites) {
+            if ((s.type == SiteType.CAPITAL || s.type == SiteType.CITY) && s.dist(x, z) < cdMin) return false;
+        }
+        return true;
+    }
+
+    // чужие столицы не ближе половины разрыва между столицами
+    private boolean foreignFar(Kingdom k, int x, int z) {
+        for (Kingdom o : kingdoms) {
+            if (o == k) continue;
+            if (sites.get(o.capital).dist(x, z) < gap * 0.5) return false;
+        }
+        return true;
+    }
+
+    private void villages(Kingdom k, Site town) {
+        int n = vMin + rnd.nextInt(vMax - vMin + 1);
+        // деревня это своя маленькая колония, поэтому стоит за границей территории города
+        double lo = Math.max(vdMin, town.radius + rVillage + 40);
+        double hi = Math.max(vdMax, lo + 300);
+        for (int i = 0; i < n; i++) {
+            // если рядом нет ровного места, ищем дальше, чтобы город не остался без деревень
+            for (int t = 0; t < 90; t++) {
+                double a = rnd.nextDouble() * Math.PI * 2;
+                double far = hi + (t / 30) * 300;
+                double d = lo + rnd.nextDouble() * (far - lo);
+                int x = town.x + (int) (Math.cos(a) * d), z = town.z + (int) (Math.sin(a) * d);
+                if (spawnDist(x, z) < sdMin || !noOverlap(x, z, rVillage)) continue;
+                if (relief(x, z, SiteType.VILLAGE) < 0) continue;
+                add(k, SiteType.VILLAGE, x, z, town.id);
+                break;
+            }
+        }
+    }
+}

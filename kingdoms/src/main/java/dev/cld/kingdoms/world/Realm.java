@@ -1,0 +1,151 @@
+package dev.cld.kingdoms.world;
+
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.saveddata.SavedData;
+
+import java.util.ArrayList;
+import java.util.List;
+
+// Все королевства мира. Хранится в data/cld_kingdoms.dat верхнего мира.
+public final class Realm extends SavedData {
+    public static final String FILE = "cld_kingdoms";
+
+    public final List<Kingdom> kingdoms = new ArrayList<>();
+    public final List<Site> sites = new ArrayList<>();
+    // план составлен (или мир старый и план не нужен)
+    public boolean planned;
+    // мир был старым при первом запуске с модом, городов в нём нет
+    public boolean oldWorld;
+    public int spawnX, spawnZ;
+    // долги игроков перед королевствами в изумрудах: игрок, номер королевства, сумма
+    public final java.util.Map<java.util.UUID, java.util.Map<Integer, Integer>> debts = new java.util.HashMap<>();
+    // кто сидит в камере: игрок, номер поселения и сколько тиков осталось
+    public final java.util.Map<java.util.UUID, long[]> jailed = new java.util.HashMap<>();
+
+    public int debt(java.util.UUID player, int kingdom) {
+        java.util.Map<Integer, Integer> m = debts.get(player);
+        return m == null ? 0 : m.getOrDefault(kingdom, 0);
+    }
+
+    public void setDebt(java.util.UUID player, int kingdom, int value) {
+        if (value <= 0) {
+            java.util.Map<Integer, Integer> m = debts.get(player);
+            if (m != null) {
+                m.remove(kingdom);
+                if (m.isEmpty()) debts.remove(player);
+            }
+        } else {
+            debts.computeIfAbsent(player, k -> new java.util.HashMap<>()).put(kingdom, value);
+        }
+        setDirty();
+    }
+
+    public static Realm get(ServerLevel overworld) {
+        return overworld.getDataStorage().computeIfAbsent(new SavedData.Factory<>(Realm::new, Realm::load), FILE);
+    }
+
+    public static Realm get(MinecraftServer server) { return get(server.overworld()); }
+
+    public Site site(int id) { return id >= 0 && id < sites.size() ? sites.get(id) : null; }
+
+    public Kingdom kingdom(int id) { return id >= 0 && id < kingdoms.size() ? kingdoms.get(id) : null; }
+
+    public Kingdom kingdomOf(Site s) { return kingdom(s.kingdom); }
+
+    // поселение, на территории которого стоит точка
+    public Site at(double x, double z) {
+        Site best = null;
+        double bd = Double.MAX_VALUE;
+        for (Site s : sites) {
+            double d = s.dist(x, z);
+            if (d <= s.radius && d < bd) {
+                bd = d;
+                best = s;
+            }
+        }
+        return best;
+    }
+
+    public Site nearest(double x, double z, SiteType type) {
+        Site best = null;
+        double bd = Double.MAX_VALUE;
+        for (Site s : sites) {
+            if (type != null && s.type != type) continue;
+            double d = s.dist(x, z);
+            if (d < bd) {
+                bd = d;
+                best = s;
+            }
+        }
+        return best;
+    }
+
+    public Site byColony(int colonyId) {
+        if (colonyId < 0) return null;
+        for (Site s : sites) if (s.colonyId == colonyId) return s;
+        return null;
+    }
+
+    @Override
+    public CompoundTag save(CompoundTag tag, HolderLookup.Provider provider) {
+        tag.putBoolean("planned", planned);
+        tag.putBoolean("old_world", oldWorld);
+        tag.putInt("spawn_x", spawnX);
+        tag.putInt("spawn_z", spawnZ);
+        ListTag ks = new ListTag();
+        for (Kingdom k : kingdoms) ks.add(k.save());
+        tag.put("kingdoms", ks);
+        ListTag ss = new ListTag();
+        for (Site s : sites) ss.add(s.save());
+        tag.put("sites", ss);
+        ListTag ds = new ListTag();
+        for (var e : debts.entrySet()) {
+            for (var d : e.getValue().entrySet()) {
+                CompoundTag t = new CompoundTag();
+                t.putUUID("player", e.getKey());
+                t.putInt("kingdom", d.getKey());
+                t.putInt("debt", d.getValue());
+                ds.add(t);
+            }
+        }
+        tag.put("debts", ds);
+        ListTag js = new ListTag();
+        for (var e : jailed.entrySet()) {
+            CompoundTag t = new CompoundTag();
+            t.putUUID("player", e.getKey());
+            t.putInt("site", (int) e.getValue()[0]);
+            t.putLong("left", e.getValue()[1]);
+            js.add(t);
+        }
+        tag.put("jailed", js);
+        return tag;
+    }
+
+    public static Realm load(CompoundTag tag, HolderLookup.Provider provider) {
+        Realm r = new Realm();
+        r.planned = tag.getBoolean("planned");
+        r.oldWorld = tag.getBoolean("old_world");
+        r.spawnX = tag.getInt("spawn_x");
+        r.spawnZ = tag.getInt("spawn_z");
+        ListTag ks = tag.getList("kingdoms", Tag.TAG_COMPOUND);
+        for (int i = 0; i < ks.size(); i++) r.kingdoms.add(Kingdom.load(ks.getCompound(i)));
+        ListTag ss = tag.getList("sites", Tag.TAG_COMPOUND);
+        for (int i = 0; i < ss.size(); i++) r.sites.add(Site.load(ss.getCompound(i)));
+        ListTag ds = tag.getList("debts", Tag.TAG_COMPOUND);
+        for (int i = 0; i < ds.size(); i++) {
+            CompoundTag t = ds.getCompound(i);
+            r.debts.computeIfAbsent(t.getUUID("player"), k -> new java.util.HashMap<>()).put(t.getInt("kingdom"), t.getInt("debt"));
+        }
+        ListTag js = tag.getList("jailed", Tag.TAG_COMPOUND);
+        for (int i = 0; i < js.size(); i++) {
+            CompoundTag t = js.getCompound(i);
+            r.jailed.put(t.getUUID("player"), new long[]{t.getInt("site"), t.getLong("left")});
+        }
+        return r;
+    }
+}

@@ -1,0 +1,337 @@
+package dev.cld.kingdoms;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import dev.cld.kingdoms.city.CityBuilder;
+import dev.cld.kingdoms.city.CityLife;
+import dev.cld.kingdoms.city.CityPlan;
+import dev.cld.kingdoms.city.Colonies;
+import dev.cld.kingdoms.world.Kingdom;
+import dev.cld.kingdoms.world.Names;
+import dev.cld.kingdoms.world.Nation;
+import dev.cld.kingdoms.world.Realm;
+import dev.cld.kingdoms.world.Realms;
+import dev.cld.kingdoms.world.Site;
+import dev.cld.kingdoms.world.SiteType;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
+
+import static net.minecraft.commands.Commands.argument;
+import static net.minecraft.commands.Commands.literal;
+
+// Команды: /kingdoms (список, поиск, сведения, для админа телепорт, постановка и стройка) и /locate tcw city.
+public final class Commands {
+    private Commands() {}
+
+    public static void register(CommandDispatcher<CommandSourceStack> d) {
+        LiteralArgumentBuilder<CommandSourceStack> root = literal("kingdoms")
+                .then(literal("list").executes(Commands::list))
+                .then(literal("here").executes(Commands::here))
+                .then(literal("pay").executes(Commands::pay))
+                .then(literal("debt").executes(Commands::debt))
+                .then(literal("locate").executes(c -> locate(c, null))
+                        .then(argument("type", StringArgumentType.word())
+                                .suggests((c, b) -> {
+                                    for (SiteType t : SiteType.values()) b.suggest(t.key);
+                                    return b.buildFuture();
+                                })
+                                .executes(c -> locate(c, StringArgumentType.getString(c, "type")))))
+                .then(literal("tp").requires(s -> s.hasPermission(2))
+                        .then(argument("id", IntegerArgumentType.integer(0)).executes(Commands::tp)))
+                .then(literal("build").requires(s -> s.hasPermission(2))
+                        .then(argument("id", IntegerArgumentType.integer(0)).executes(Commands::build)))
+                .then(literal("plan").requires(s -> s.hasPermission(2)).executes(Commands::plan))
+                .then(literal("debug").requires(s -> s.hasPermission(2))
+                        .then(argument("id", IntegerArgumentType.integer(0)).executes(Commands::debug)))
+                .then(literal("status").requires(s -> s.hasPermission(2)).executes(Commands::status))
+                .then(literal("place").requires(s -> s.hasPermission(2))
+                        .then(argument("type", StringArgumentType.word())
+                                .suggests((c, b) -> {
+                                    for (SiteType t : SiteType.values()) b.suggest(t.key);
+                                    return b.buildFuture();
+                                })
+                                .executes(c -> place(c, null))
+                                .then(argument("nation", StringArgumentType.word())
+                                        .suggests((c, b) -> {
+                                            for (Nation n : Nation.values()) b.suggest(n.key);
+                                            return b.buildFuture();
+                                        })
+                                        .executes(c -> place(c, StringArgumentType.getString(c, "nation"))))));
+        d.register(root);
+        // тот же поиск привычной командой мира TelipailoCraft
+        d.register(literal("locate").then(literal("tcw").then(literal("city").requires(s -> s.hasPermission(2)).executes(c -> locate(c, null))
+                .then(argument("type", StringArgumentType.word()).executes(c -> locate(c, StringArgumentType.getString(c, "type")))))));
+    }
+
+    private static Component tr(String key, Object... args) { return Component.translatable("cld_kingdoms." + key, args); }
+
+    private static SiteType type(String key) {
+        if (key == null) return null;
+        for (SiteType t : SiteType.values()) if (t.key.equals(key)) return t;
+        return null;
+    }
+
+    private static int list(CommandContext<CommandSourceStack> c) {
+        Realm realm = Realm.get(c.getSource().getServer());
+        if (Realms.planning()) {
+            c.getSource().sendSuccess(() -> tr("cmd.planning"), false);
+            return 0;
+        }
+        if (realm.kingdoms.isEmpty()) {
+            c.getSource().sendSuccess(() -> tr(realm.oldWorld ? "cmd.old_world" : "cmd.none"), false);
+            return 0;
+        }
+        boolean admin = c.getSource().hasPermission(2);
+        for (Kingdom k : realm.kingdoms) {
+            int towns = 0, castles = 0, villages = 0, ruins = 0;
+            for (Site s : realm.sites) {
+                if (s.kingdom != k.id) continue;
+                switch (s.type) {
+                    case CITY, CAPITAL -> towns++;
+                    case CASTLE -> castles++;
+                    case VILLAGE -> villages++;
+                    default -> ruins++;
+                }
+            }
+            Site cap = realm.site(k.capital);
+            final int t = towns, ca = castles, v = villages, r = ruins;
+            c.getSource().sendSuccess(() -> tr("cmd.kingdom", k.name, tr("nation." + k.nation.key), cap.name, t, ca, v, r), false);
+            if (admin) {
+                for (Site s : realm.sites) {
+                    if (s.kingdom != k.id || s.type == SiteType.VILLAGE) continue;
+                    c.getSource().sendSuccess(() -> Component.literal("  #" + s.id + " ").append(tr("type." + s.type.key)).append(" " + s.name + " " + s.x + " " + s.z + " [" + s.state + "]"), false);
+                }
+            }
+        }
+        return realm.kingdoms.size();
+    }
+
+    private static int here(CommandContext<CommandSourceStack> c) {
+        Realm realm = Realm.get(c.getSource().getServer());
+        Vec3 p = c.getSource().getPosition();
+        Site s = realm.at(p.x, p.z);
+        if (s == null) {
+            c.getSource().sendSuccess(() -> tr("cmd.nowhere"), false);
+            return 0;
+        }
+        Kingdom k = realm.kingdomOf(s);
+        c.getSource().sendSuccess(() -> tr("cmd.here", tr("type." + s.type.key), s.name, k.name, s.id), false);
+        return 1;
+    }
+
+    private static int pay(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        Realm realm = Realm.get(c.getSource().getServer());
+        int left = dev.cld.kingdoms.law.Law.pay(p, realm, dev.cld.kingdoms.law.Law.debtor(p, realm));
+        if (left < 0) c.getSource().sendSuccess(() -> tr("cmd.no_debt"), false);
+        return Math.max(left, 0);
+    }
+
+    private static int debt(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        Realm realm = Realm.get(c.getSource().getServer());
+        var m = realm.debts.get(p.getUUID());
+        if (m == null || m.isEmpty()) {
+            c.getSource().sendSuccess(() -> tr("cmd.no_debt"), false);
+            return 0;
+        }
+        int sum = 0;
+        for (var e : m.entrySet()) {
+            Kingdom k = realm.kingdom(e.getKey());
+            if (k == null) continue;
+            sum += e.getValue();
+            c.getSource().sendSuccess(() -> tr("cmd.debt", k.name, e.getValue(), Cfg.WANTED_DEBT.get()), false);
+        }
+        return sum;
+    }
+
+    private static int locate(CommandContext<CommandSourceStack> c, String typeKey) {
+        Realm realm = Realm.get(c.getSource().getServer());
+        Vec3 p = c.getSource().getPosition();
+        SiteType t = type(typeKey);
+        Site s = realm.nearest(p.x, p.z, t);
+        if (s == null) {
+            c.getSource().sendSuccess(() -> tr(Realms.planning() ? "cmd.planning" : "cmd.none"), false);
+            return 0;
+        }
+        int dist = (int) s.dist(p.x, p.z);
+        c.getSource().sendSuccess(() -> tr("cmd.locate", tr("type." + s.type.key), s.name, s.x, s.z, dist, s.id), false);
+        return dist;
+    }
+
+    private static int tp(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        Realm realm = Realm.get(c.getSource().getServer());
+        Site s = realm.site(IntegerArgumentType.getInteger(c, "id"));
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        if (s == null) {
+            c.getSource().sendFailure(tr("cmd.no_site"));
+            return 0;
+        }
+        ServerLevel level = c.getSource().getServer().overworld();
+        int reach = CityBuilder.reach(s);
+        // встаём у южных ворот снаружи, чтобы город появился на глазах
+        int x = s.x, z = s.z + reach;
+        level.getChunk(x >> 4, z >> 4);
+        int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z) + 1;
+        player.teleportTo(level, x + 0.5, y, z + 0.5, 180f, 0f);
+        return 1;
+    }
+
+    private static int build(CommandContext<CommandSourceStack> c) {
+        Realm realm = Realm.get(c.getSource().getServer());
+        Site s = realm.site(IntegerArgumentType.getInteger(c, "id"));
+        if (s == null) {
+            c.getSource().sendFailure(tr("cmd.no_site"));
+            return 0;
+        }
+        CityBuilder.FORCED.add(s.id);
+        c.getSource().sendSuccess(() -> tr("cmd.build", s.name), true);
+        return 1;
+    }
+
+    private static int plan(CommandContext<CommandSourceStack> c) {
+        boolean ok = Realms.plan(c.getSource().getServer(), true);
+        c.getSource().sendSuccess(() -> tr(ok ? "cmd.plan_started" : "cmd.plan_refused"), true);
+        return ok ? 1 : 0;
+    }
+
+    // почему жители в мире или не в мире: по строке на жителя
+    private static int debug(CommandContext<CommandSourceStack> c) {
+        ServerLevel level = c.getSource().getServer().overworld();
+        Realm realm = Realm.get(level);
+        Site s = realm.site(IntegerArgumentType.getInteger(c, "id"));
+        var colony = s == null ? null : Colonies.byId(level, s.colonyId);
+        if (colony == null) {
+            c.getSource().sendFailure(tr("cmd.no_site"));
+            return 0;
+        }
+        long day = level.getDayTime() / 24000L;
+        int n = 0;
+        for (var cz : colony.getCitizenManager().getCitizens()) {
+            var work = cz.getWorkBuilding();
+            var pos = work != null ? work.getPosition() : colony.getCenter();
+            final String line = cz.getId() + " " + cz.getName() + " job=" + (cz.getJob() == null ? "-" : cz.getJob().getJobRegistryEntry().getKey().getPath())
+                    + " shift=" + dev.cld.kingdoms.city.Watches.onShift(s, cz, day) + " away=" + colony.getTravellingManager().isTravelling(cz.getId())
+                    + " entity=" + cz.getEntity().isPresent() + " at=" + pos.toShortString()
+                    + " loaded=" + com.minecolonies.api.util.WorldUtil.isEntityBlockLoaded(level, pos)
+                    + " spot=" + (com.minecolonies.api.util.EntityUtils.getSpawnPoint(level, pos) != null);
+            c.getSource().sendSuccess(() -> Component.literal(line), false);
+            if (++n >= 80) break;
+        }
+        return n;
+    }
+
+    private static int status(CommandContext<CommandSourceStack> c) {
+        ServerLevel level = c.getSource().getServer().overworld();
+        Realm realm = Realm.get(level);
+        int built = 0, founded = 0;
+        for (Site s : realm.sites) {
+            if (s.state == Site.BUILT) built++;
+            if (s.colonyId >= 0) founded++;
+        }
+        final int b = built, f = founded;
+        c.getSource().sendSuccess(() -> Component.literal("kingdoms=" + realm.kingdoms.size() + " sites=" + realm.sites.size() + " built=" + b + " colonies=" + f
+                + " planned=" + realm.planned + " oldWorld=" + realm.oldWorld + " supplied=" + CityLife.lastSupplied), false);
+        for (Site s : realm.sites) {
+            if (s.state == Site.PLAN && !CityBuilder.FORCED.contains(s.id)) continue;
+            var colony = Colonies.byId(level, s.colonyId);
+            CityPlan plan = CityBuilder.plan(level, realm, s);
+            String extra = "";
+            if (colony != null) {
+                int inWorld = 0;
+                for (var cz : colony.getCitizenManager().getCitizens()) if (cz.getEntity().isPresent()) inWorld++;
+                extra = " colony=" + colony.getID() + " state=" + colony.getState() + " citizens=" + colony.getCitizenManager().getCitizens().size() + " inWorld=" + inWorld
+                        + " buildings=" + colony.getServerBuildingManager().getBuildings().size();
+            }
+            final String line = "#" + s.id + " " + s.type.key + " " + s.name + " " + s.x + " " + s.y + " " + s.z + " st=" + s.state + " stamp=" + s.stamp + " lot=" + s.lot
+                    + (plan != null ? "/" + plan.lots.size() + " wall=" + plan.wall + " pop=" + plan.population + " missing=" + plan.missing.size() : "") + extra;
+            c.getSource().sendSuccess(() -> Component.literal(line), false);
+            long[] st = CityBuilder.STATS.get(s.id);
+            if (st != null) {
+                final String perf = "   build ms total=" + st[0] / 1000000 + " max step=" + st[1] / 1000000 + " steps=" + st[2] + " slowest=" + CityBuilder.SLOW.get(s.id) + " queue=" + Colonies.placing;
+                c.getSource().sendSuccess(() -> Component.literal(perf), false);
+            }
+            if (plan != null) {
+                StringBuilder sb = new StringBuilder("   lots:");
+                for (CityPlan.Lot l : plan.lots) sb.append(' ').append(l.bp.hut().replace("blockhut", "")).append(l.level);
+                sb.append(" | missing:");
+                for (CityPlan.Want w : plan.missing) sb.append(' ').append(w.hut().replace("blockhut", ""));
+                final String lots = sb.toString();
+                c.getSource().sendSuccess(() -> Component.literal(lots), false);
+            }
+        }
+        return 1;
+    }
+
+    private static int place(CommandContext<CommandSourceStack> c, String nationKey) {
+        ServerLevel level = c.getSource().getServer().overworld();
+        Realm realm = Realm.get(level);
+        SiteType t = type(StringArgumentType.getString(c, "type"));
+        if (t == null) {
+            c.getSource().sendFailure(tr("cmd.no_type"));
+            return 0;
+        }
+        Vec3 p = c.getSource().getPosition();
+        int x = (int) Math.floor(p.x), z = (int) Math.floor(p.z);
+        int radius = t == SiteType.CAPITAL ? Cfg.R_CAPITAL.get() : t == SiteType.CITY ? Cfg.R_CITY.get() : t == SiteType.CASTLE ? Cfg.R_CASTLE.get()
+                : t == SiteType.RUIN ? Cfg.R_CITY.get() / 2 : Cfg.R_VILLAGE.get();
+        for (Site o : realm.sites) {
+            if (o.dist(x, z) < o.radius + radius + 32) {
+                c.getSource().sendFailure(tr("cmd.too_close", o.name));
+                return 0;
+            }
+        }
+        Nation nation = null;
+        if (nationKey != null) for (Nation n : Nation.values()) if (n.key.equals(nationKey)) nation = n;
+        if (nation == null) {
+            var biome = level.getBiome(net.minecraft.core.BlockPos.containing(p)).value();
+            nation = Nation.byTemperature(biome.getBaseTemperature(), !biome.hasPrecipitation());
+        }
+        // поселение админа входит в ближайшую державу своей нации или основывает новую
+        Kingdom k = null;
+        double best = Double.MAX_VALUE;
+        for (Kingdom o : realm.kingdoms) {
+            if (o.nation != nation) continue;
+            Site cap = realm.site(o.capital);
+            double dd = cap == null ? 1e9 : cap.dist(x, z);
+            if (dd < best) {
+                best = dd;
+                k = o;
+            }
+        }
+        long seed = level.getSeed() ^ ((long) x * 341873128712L + (long) z * 132897987541L) ^ realm.sites.size();
+        if (k == null || t == SiteType.CAPITAL) {
+            k = new Kingdom();
+            k.id = realm.kingdoms.size();
+            k.nation = nation;
+            k.seed = seed;
+            k.pack = nation.packs[Math.floorMod((int) (seed >>> 8), nation.packs.length)];
+            k.name = Names.kingdom(nation, seed);
+            realm.kingdoms.add(k);
+        }
+        Site s = new Site();
+        s.id = realm.sites.size();
+        s.kingdom = k.id;
+        s.type = t;
+        s.x = x;
+        s.z = z;
+        s.y = (int) p.y;
+        s.radius = radius;
+        s.seed = seed;
+        s.name = Names.place(nation, seed);
+        realm.sites.add(s);
+        if (k.capital < 0) k.capital = s.id;
+        realm.planned = true;
+        realm.setDirty();
+        Realms.refresh(c.getSource().getServer());
+        CityBuilder.FORCED.add(s.id);
+        c.getSource().sendSuccess(() -> tr("cmd.placed", tr("type." + s.type.key), s.name, s.id), true);
+        return 1;
+    }
+}

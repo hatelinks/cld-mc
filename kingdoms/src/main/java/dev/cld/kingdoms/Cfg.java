@@ -1,0 +1,160 @@
+package dev.cld.kingdoms;
+
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+// Настройки мира (serverconfig/cld_kingdoms-server.toml). В игре меняются через экран TC Моды.
+public final class Cfg {
+    public static final ModConfigSpec SPEC;
+
+    // мир
+    public static final ModConfigSpec.BooleanValue ENABLED;
+    public static final ModConfigSpec.EnumValue<Appear> APPEAR;
+    public static final ModConfigSpec.IntValue KINGDOMS_MIN, KINGDOMS_MAX;
+    public static final ModConfigSpec.BooleanValue NATION_NORTH, NATION_MIDLAND, NATION_DESERT;
+    public static final ModConfigSpec.IntValue CITIES, CASTLES, VILLAGES_MIN, VILLAGES_MAX;
+    public static final ModConfigSpec.DoubleValue RUIN_CHANCE;
+    public static final ModConfigSpec.IntValue CITY_DIST_MIN, CITY_DIST_MAX, SPAWN_DIST_MIN, SPAWN_DIST_MAX;
+    public static final ModConfigSpec.IntValue VILLAGE_DIST_MIN, VILLAGE_DIST_MAX, CAPITAL_GAP, SEARCH_RADIUS;
+    public static final ModConfigSpec.BooleanValue PORTS, BLOCK_STRUCTURES;
+    public static final ModConfigSpec.EnumValue<Lang> NAMES_LANG;
+
+    // размеры
+    public static final ModConfigSpec.IntValue R_CAPITAL, R_CITY, R_CASTLE, R_VILLAGE;
+    public static final ModConfigSpec.DoubleValue SCALE;
+    public static final ModConfigSpec.BooleanValue CLAIM_TERRITORY;
+
+    // жители
+    public static final ModConfigSpec.IntValue POP_CAPITAL_MIN, POP_CAPITAL_MAX, POP_CITY_MIN, POP_CITY_MAX;
+    public static final ModConfigSpec.IntValue POP_CASTLE_MIN, POP_CASTLE_MAX, POP_VILLAGE_MIN, POP_VILLAGE_MAX;
+    public static final ModConfigSpec.BooleanValue WATCHES;
+    public static final ModConfigSpec.IntValue WATCH_GROUPS, WATCH_DAYS, WATCH_MIN_POP;
+    public static final ModConfigSpec.BooleanValue GUARDS_ALWAYS, SUPPLY, FEED;
+
+    // стройка
+    public static final ModConfigSpec.IntValue ACTIVATE_DIST, PLOTS_PER_SECOND, COLUMNS_PER_TICK, PLACE_MS;
+    public static final ModConfigSpec.BooleanValue WALLS, ROADS, LAMPS, BANNERS, FIELDS, LEVEL_GROUND;
+    public static final ModConfigSpec.IntValue LEVEL_MAX;
+
+    // рост
+    public static final ModConfigSpec.BooleanValue GROWTH;
+    public static final ModConfigSpec.IntValue GROWTH_DAYS;
+    public static final ModConfigSpec.IntValue START_LEVEL_DROP;
+
+    // законы
+    public static final ModConfigSpec.BooleanValue FREE_BLOCKS, CRIME, JAIL;
+    public static final ModConfigSpec.IntValue FINE_THEFT, FINE_THEFT_MAX, FINE_BRAWL, FINE_KILL, WANTED_DEBT, JAIL_SECONDS_PER_EMERALD, JAIL_MAX_SECONDS, MOVE_FEE;
+    public static final ModConfigSpec.ConfigValue<String> LOCKPICK;
+    public static final ModConfigSpec.DoubleValue LOCKPICK_CHANCE;
+    public static final ModConfigSpec.BooleanValue MOVE_IN, OPEN_CHESTS;
+
+    // сообщения
+    public static final ModConfigSpec.BooleanValue TITLES, TALK;
+
+    public enum Appear { GENERATED, GROWING, COMMAND }
+    public enum Lang { RU, EN }
+
+    static {
+        ModConfigSpec.Builder b = new ModConfigSpec.Builder();
+
+        b.push("world");
+        ENABLED = b.comment("Королевства включены. Действует только на новые миры: план составляется один раз при первом запуске мира").define("enabled", true);
+        APPEAR = b.comment("Как появляются города. GENERATED сразу отстроенные, GROWING начинают маленькими и растут, COMMAND только по команде /kingdoms place")
+                .defineEnum("appear", Appear.GENERATED);
+        KINGDOMS_MIN = b.comment("Сколько королевств у каждой нации, не меньше").defineInRange("kingdoms_per_nation_min", 2, 0, 6);
+        KINGDOMS_MAX = b.comment("Сколько королевств у каждой нации, не больше").defineInRange("kingdoms_per_nation_max", 3, 0, 6);
+        NATION_NORTH = b.comment("Северная нация (холодные биомы)").define("nation_north", true);
+        NATION_MIDLAND = b.comment("Срединная нация (леса и равнины)").define("nation_midland", true);
+        NATION_DESERT = b.comment("Пустынная нация (жаркие сухие биомы)").define("nation_desert", true);
+        CITIES = b.comment("Городов в королевстве кроме столицы").defineInRange("cities_per_kingdom", 2, 0, 6);
+        CASTLES = b.comment("Отдельных замков лордов в королевстве").defineInRange("castles_per_kingdom", 2, 0, 6);
+        VILLAGES_MIN = b.comment("Деревень вокруг города, не меньше").defineInRange("villages_min", 3, 0, 8);
+        VILLAGES_MAX = b.comment("Деревень вокруг города, не больше").defineInRange("villages_max", 6, 0, 8);
+        RUIN_CHANCE = b.comment("Шанс, что в королевстве есть руины павшего города").defineInRange("ruin_chance", 0.35, 0.0, 1.0);
+        CITY_DIST_MIN = b.comment("Расстояние между городами одного королевства, от").defineInRange("city_distance_min", 3000, 500, 20000);
+        CITY_DIST_MAX = b.comment("Расстояние между городами одного королевства, до").defineInRange("city_distance_max", 5000, 600, 30000);
+        SPAWN_DIST_MIN = b.comment("Ближайшее поселение не ближе этого к точке появления").defineInRange("spawn_distance_min", 1000, 100, 10000);
+        SPAWN_DIST_MAX = b.comment("Ближайший город не дальше этого от точки появления").defineInRange("spawn_distance_max", 2000, 200, 20000);
+        VILLAGE_DIST_MIN = b.comment("Деревни от города, от").defineInRange("village_distance_min", 300, 100, 3000);
+        VILLAGE_DIST_MAX = b.comment("Деревни от города, до").defineInRange("village_distance_max", 800, 200, 5000);
+        CAPITAL_GAP = b.comment("Между столицами разных королевств не меньше").defineInRange("capital_gap", 9000, 2000, 60000);
+        SEARCH_RADIUS = b.comment("Как далеко от точки появления искать места для королевств").defineInRange("search_radius", 26000, 4000, 200000);
+        PORTS = b.comment("Города у воды получают пристань").define("ports", true);
+        BLOCK_STRUCTURES = b.comment("Внутри территории поселения не появляются структуры других модов").define("block_structures", true);
+        NAMES_LANG = b.comment("Язык названий городов и имён (название колонии одно на всех игроков)").defineEnum("names_language", Lang.RU);
+        b.pop();
+
+        b.push("size");
+        R_CAPITAL = b.comment("Территория столицы, блоков от центра").defineInRange("capital_radius", 500, 120, 800);
+        R_CITY = b.comment("Территория города").defineInRange("city_radius", 300, 100, 600);
+        R_CASTLE = b.comment("Территория замка").defineInRange("castle_radius", 150, 60, 400);
+        R_VILLAGE = b.comment("Территория деревни").defineInRange("village_radius", 80, 40, 200);
+        SCALE = b.comment("Размер застройки. 1 полный, 0.6 для телефона: меньше построек и стены ближе").defineInRange("build_scale", 1.0, 0.4, 1.0);
+        CLAIM_TERRITORY = b.comment("Записать всю территорию за колонией города (граница, запрет чужих колоний)").define("claim_territory", true);
+        b.pop();
+
+        b.push("citizens");
+        POP_CAPITAL_MIN = b.defineInRange("capital_min", 60, 4, 250);
+        POP_CAPITAL_MAX = b.defineInRange("capital_max", 80, 4, 250);
+        POP_CITY_MIN = b.defineInRange("city_min", 30, 4, 250);
+        POP_CITY_MAX = b.defineInRange("city_max", 50, 4, 250);
+        POP_CASTLE_MIN = b.defineInRange("castle_min", 10, 4, 100);
+        POP_CASTLE_MAX = b.defineInRange("castle_max", 20, 4, 100);
+        POP_VILLAGE_MIN = b.defineInRange("village_min", 5, 2, 50);
+        POP_VILLAGE_MAX = b.defineInRange("village_max", 8, 2, 50);
+        WATCHES = b.comment("Вахты: в мире стоят только жители текущей смены, остальные не грузят игру").define("watches", true);
+        WATCH_GROUPS = b.comment("На сколько смен делятся профессии. 2 значит в мире половина работников").defineInRange("watch_groups", 3, 1, 6);
+        WATCH_DAYS = b.comment("Сколько игровых дней длится смена").defineInRange("watch_days", 1, 1, 14);
+        WATCH_MIN_POP = b.comment("Вахты включаются, если жителей в поселении больше этого").defineInRange("watch_min_citizens", 12, 0, 250);
+        GUARDS_ALWAYS = b.comment("Стража на посту всегда, вне смен").define("guards_always", true);
+        SUPPLY = b.comment("Город сам снабжает своих работников: запросы инструментов и материалов закрываются без игрока").define("auto_supply", true);
+        FEED = b.comment("Жители города NPC не голодают").define("auto_feed", true);
+        b.pop();
+
+        b.push("build");
+        ACTIVATE_DIST = b.comment("За сколько блоков до края застройки город начинает появляться").defineInRange("activate_distance", 220, 64, 600);
+        PLOTS_PER_SECOND = b.comment("Сколько построек в секунду ставится, пока город появляется").defineInRange("plots_per_second", 2, 1, 20);
+        COLUMNS_PER_TICK = b.comment("Сколько столбцов стен и улиц ставится за тик").defineInRange("columns_per_tick", 600, 50, 5000);
+        PLACE_MS = b.comment("Сколько миллисекунд за тик уходит на постановку блоков зданий. Меньше значит город появляется дольше, но игра идёт ровнее").defineInRange("place_ms_per_tick", 8, 1, 40);
+        WALLS = b.comment("Стены с башнями и воротами").define("walls", true);
+        ROADS = b.comment("Мощёные улицы").define("roads", true);
+        LAMPS = b.comment("Фонари вдоль улиц").define("lamps", true);
+        BANNERS = b.comment("Знамёна королевства на башнях и воротах").define("banners", true);
+        FIELDS = b.comment("Поля за стенами").define("fields", true);
+        LEVEL_GROUND = b.comment("Подсыпать и срезать землю под постройкой").define("level_ground", true);
+        LEVEL_MAX = b.comment("Самый большой перепад высот под постройкой, который город выравнивает").defineInRange("level_max_height", 12, 2, 40);
+        b.pop();
+
+        b.push("growth");
+        GROWTH = b.comment("Город растёт без игрока по быстрому расчёту: постройки улучшаются со временем").define("offline_growth", true);
+        GROWTH_DAYS = b.comment("Раз в сколько игровых дней улучшается одна постройка").defineInRange("days_per_upgrade", 4, 1, 100);
+        START_LEVEL_DROP = b.comment("На сколько уровней ниже полного построены здания в начале (в режиме GROWING на 2 больше)").defineInRange("start_level_drop", 1, 0, 4);
+        b.pop();
+
+        b.push("law");
+        FREE_BLOCKS = b.comment("Чужак может ломать и ставить блоки в городе без наказания").define("free_blocks", true);
+        OPEN_CHESTS = b.comment("Чужак может открывать сундуки и стойки построек города. Взял чужое, получил штраф. Выключить, и сундуки города для чужих закрыты").define("open_chests", true);
+        CRIME = b.comment("Наказание за кражу и драку").define("crime", true);
+        FINE_THEFT = b.comment("Штраф за каждый украденный предмет, изумрудов").defineInRange("fine_theft_per_item", 1, 0, 64);
+        FINE_THEFT_MAX = b.comment("Самый большой штраф за одну кражу").defineInRange("fine_theft_max", 32, 1, 1000);
+        FINE_BRAWL = b.comment("Штраф за удар жителя").defineInRange("fine_brawl", 4, 0, 1000);
+        FINE_KILL = b.comment("Штраф за убийство жителя").defineInRange("fine_kill", 48, 0, 10000);
+        WANTED_DEBT = b.comment("С какого долга стража нападает на игрока").defineInRange("wanted_debt", 24, 1, 10000);
+        JAIL = b.comment("Тюрьма: кто погиб в розыске на земле королевства, просыпается в камере. Можно отсидеть, выкупиться или вскрыть дверь отмычкой").define("jail", true);
+        JAIL_SECONDS_PER_EMERALD = b.comment("Секунд в камере за изумруд долга").defineInRange("jail_seconds_per_emerald", 10, 1, 600);
+        JAIL_MAX_SECONDS = b.comment("Самый долгий срок").defineInRange("jail_max_seconds", 600, 10, 7200);
+        LOCKPICK = b.comment("Предмет, которым вскрывают дверь камеры (отмычка). Тратится при каждой попытке").define("lockpick_item", "minecraft:tripwire_hook");
+        LOCKPICK_CHANCE = b.comment("Шанс вскрыть дверь одной отмычкой").defineInRange("lockpick_chance", 0.25, 0.0, 1.0);
+        MOVE_IN = b.comment("Жителя города можно позвать в свою колонию через разговор").define("move_in", true);
+        MOVE_FEE = b.comment("Сколько изумрудов стоит увести жителя в свою колонию").defineInRange("move_in_fee", 16, 0, 1000);
+        b.pop();
+
+        b.push("messages");
+        TITLES = b.comment("Надпись при входе на территорию и выходе").define("border_titles", true);
+        TALK = b.comment("Разговор с жителем города NPC по правому клику (свой экран с вариантами ответа)").define("talk", true);
+        b.pop();
+
+        SPEC = b.build();
+    }
+
+    private Cfg() {}
+}
