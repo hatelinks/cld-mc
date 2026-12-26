@@ -376,6 +376,34 @@ public final class Stamp {
         clearAbove(level, wx, y + 1, wz, 30);
         set(wx, y, wz, plaza && ((lx + lz) & 1) == 0 ? nation.cap : pave(wx, wz));
         if (plaza && lx == 0 && lz == 0) well(wx, y, wz);
+        if (plaza && plan.plaza >= 9) stall(wx, y, wz, lx, lz);
+    }
+
+    // Рыночные прилавки на площади столицы и города: навес из шерсти цветов державы на четырёх столбах, под ним товар.
+    // Ставим по столбцу, как и всю мостовую: у каждого столбца своя часть прилавка.
+    private void stall(int wx, int y, int wz, int lx, int lz) {
+        int off = plan.plaza - 4;
+        int count = plan.site.type == dev.cld.kingdoms.world.SiteType.CAPITAL ? 4 : 2;
+        for (int i = 0; i < count; i++) {
+            int sx = (i & 1) == 0 ? -off : off, sz = i < 2 ? -off : off - 1;
+            int dx = lx - sx, dz = lz - sz;
+            if (dx < -1 || dx > 1 || dz < 0 || dz > 1) continue;
+            boolean post = dx != 0;
+            if (post) {
+                set(wx, y + 1, wz, nation.fence);
+                set(wx, y + 2, wz, nation.fence);
+            } else if (dz == (i < 2 ? 1 : 0)) {
+                // товар лежит со стороны площади
+                Block goods = switch (Math.floorMod(plan.site.id + i, 4)) {
+                    case 0 -> Blocks.HAY_BLOCK;
+                    case 1 -> Blocks.MELON;
+                    case 2 -> Blocks.PUMPKIN;
+                    default -> Blocks.WHITE_WOOL;
+                };
+                set(wx, y + 1, wz, goods);
+            }
+            set(wx, y + 3, wz, ((dx + dz + i) & 1) == 0 ? nation.flagA : nation.flagB);
+        }
     }
 
     // колодец посреди площади
