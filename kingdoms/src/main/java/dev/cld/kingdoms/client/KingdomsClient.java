@@ -48,7 +48,7 @@ public final class KingdomsClient {
         else mc.setScreen(new TalkScreen(p));
     }
 
-    private static boolean ours(net.minecraft.world.entity.Entity e) {
+    static boolean ours(net.minecraft.world.entity.Entity e) {
         return e instanceof AbstractEntityCitizen c && npcColonies.contains(c.getCitizenColonyHandler().getColonyId());
     }
 

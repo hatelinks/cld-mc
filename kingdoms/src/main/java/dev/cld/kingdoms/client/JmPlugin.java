@@ -41,6 +41,18 @@ public final class JmPlugin implements IClientPlugin {
     public void initialize(IClientAPI api) {
         this.api = api;
         KingdomsClient.mapPainter = () -> Minecraft.getInstance().execute(this::paint);
+        // в городе десятки жителей: их имена на карте сливаются в кашу, оставляем значок, имя уходит в подсказку
+        ClientEventRegistry.ENTITY_RADAR_UPDATE_EVENT.subscribe(KingdomsMod.NS, e -> {
+            var w = e.getWrappedEntity();
+            var entity = w.getEntityRef() == null ? null : w.getEntityRef().get();
+            if (entity == null || !KingdomsClient.ours(entity)) return;
+            var name = w.getCustomName();
+            if (name == null || name.getString().isEmpty()) return;
+            // правитель и должностные лица (их имена цветные) остаются подписанными
+            if (name.getString().indexOf('\u00a7') >= 0) return;
+            w.setEntityToolTips(List.of(name));
+            w.setCustomName("");
+        });
         ClientEventRegistry.MAPPING_EVENT.subscribe(KingdomsMod.NS, e -> {
             if (e.getStage() == MappingEvent.Stage.MAPPING_STARTED) paint();
         });

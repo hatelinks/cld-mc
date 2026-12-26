@@ -14,6 +14,8 @@ public final class Site {
     // высота центра, 0 пока неизвестна
     public int y;
     public int radius;
+    // земля поселения: застройка с небольшим запасом. 0, пока раскладка не посчитана
+    public int land;
     public long seed;
     public String name = "";
     // город, которому подчинена деревня или замок, -1 у столицы и городов
@@ -56,6 +58,7 @@ public final class Site {
         t.putInt("y", y);
         t.putInt("z", z);
         t.putInt("radius", radius);
+        t.putInt("land", land);
         t.putLong("seed", seed);
         t.putString("name", name);
         t.putInt("parent", parent);
@@ -88,6 +91,7 @@ public final class Site {
         s.y = t.getInt("y");
         s.z = t.getInt("z");
         s.radius = t.getInt("radius");
+        s.land = t.getInt("land");
         s.seed = t.getLong("seed");
         s.name = t.getString("name");
         s.parent = t.getInt("parent");
@@ -106,5 +110,12 @@ public final class Site {
         CompoundTag r = t.getCompound("roles");
         for (String role : r.getAllKeys()) s.roles.put(role, r.getInt(role));
         return s;
+    }
+
+    // радиус земли поселения: по ней идут закон, надписи входа, граница на карте и территория колонии.
+    // radius остаётся запасом места при составлении плана мира
+    public int land() {
+        if (land > 0) return Math.min(land, radius);
+        return Math.min(radius, (int) Math.round(radius * type.core * dev.cld.kingdoms.Cfg.SCALE.get()) + 60);
     }
 }

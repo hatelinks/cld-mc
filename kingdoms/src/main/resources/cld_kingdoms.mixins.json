@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "dev.cld.kingdoms.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["ClaimMixin", "StructureBlockMixin", "WorldgenBlockMixin"],
+  "mixins": ["ClaimMixin", "LocateMixin", "StructureBlockMixin", "WorldgenBlockMixin"],
   "injectors": {"defaultRequire": 1}
 }

@@ -27,7 +27,6 @@ public final class Stamp {
     private final boolean ruin;
     private final int sea;
     // высота земли по генератору в точках вдоль стены: одна на отрезок, чтобы стена шла ступенями, а не по каждой кочке
-    private final Map<Long, Integer> baseCache = new HashMap<>();
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
     public Stamp(ServerLevel level, CityPlan plan) {
@@ -50,6 +49,9 @@ public final class Stamp {
     // земля под деревьями и травой: y верхнего блока грунта
     public static int ground(ServerLevel level, int x, int z) {
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+        // над местом может висеть летающий остров tcw: землю ищем от рельефа, а не от самого верхнего блока
+        int relief = dev.cld.kingdoms.world.Heights.fast(level, x, z);
+        if (relief != Integer.MIN_VALUE && y > relief + 24) y = relief + 24;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, y, z);
         int min = level.getMinBuildHeight();
         for (int i = 0; i < 48 && y > min; i++) {
@@ -88,14 +90,76 @@ public final class Stamp {
 
     // высота земли по генератору на отрезке стены
     public int wallBase(int wx, int wz) {
-        long key = ((long) (wx >> 3) << 32) ^ ((wz >> 3) & 0xffffffffL);
-        Integer v = baseCache.get(key);
-        if (v != null) return v;
-        int cx = (wx >> 3 << 3) + 4, cz = (wz >> 3 << 3) + 4;
-        int h = dev.cld.kingdoms.world.Heights.base(level, cx, cz);
-        h = Math.max(h, sea);
-        baseCache.put(key, h);
-        return h;
+        return Math.max(grade().y(wx - plan.site.x, wz - plan.site.z), sea);
+    }
+
+    private Grade grade;
+
+    public Grade grade() {
+        if (grade == null) grade = new Grade(level, plan);
+        return grade;
+    }
+
+    private static final int NO_GRADE = Integer.MIN_VALUE;
+
+    // до какой высоты ровнять столбец: внутри поселения по общему профилю, за краем плавный переход к природной земле
+    private int target(int wx, int wz, int lx, int lz) {
+        double r = Math.hypot(lx, lz - plan.wcz);
+        int in = clearRadius() + 3;
+        if (r > in + 10) return NO_GRADE;
+        int s = grade().y(lx, lz);
+        if (r <= in) return s;
+        int g = ground(level, wx, wz);
+        double t = (r - in) / 10.0;
+        return (int) Math.round(s * (1 - t) + g * t);
+    }
+
+    private BlockState topSoil() {
+        return (nation == Nation.DESERT ? Blocks.SAND : Blocks.GRASS_BLOCK).defaultBlockState();
+    }
+
+    // срезает или подсыпает столбец до нужной высоты и закладывает пустоты под ним (пещеры, провалы)
+    public void shape(int wx, int wz, int target) {
+        int g = ground(level, wx, wz);
+        BlockState top = level.getBlockState(pos.set(wx, g, wz));
+        // море и озеро не засыпаем
+        if (!top.getFluidState().isEmpty() && g <= sea) return;
+        BlockState under = (nation == Nation.DESERT ? Blocks.SANDSTONE : Blocks.DIRT).defaultBlockState();
+        if (g > target) {
+            for (int y = target + 1; y <= g; y++) level.setBlock(pos.set(wx, y, wz), Blocks.AIR.defaultBlockState(), 2);
+        } else if (g < target) {
+            // над глубокой ямой кладём только перекрытие
+            int from = target - g > 14 ? target - 3 : g;
+            for (int y = from; y < target; y++) level.setBlock(pos.set(wx, y, wz), under, 2);
+        }
+        clearAbove(level, wx, target + 1, wz, 6);
+        BlockState at = level.getBlockState(pos.set(wx, target, wz));
+        if (g != target || !soil(at) || at.is(Blocks.SNOW_BLOCK) || at.is(Blocks.POWDER_SNOW) || !at.getFluidState().isEmpty()) {
+            level.setBlock(pos.set(wx, target, wz), topSoil(), 2);
+            // в холодном биоме выровненная земля не остаётся зелёным пятном среди снега
+            if (level.getBiome(pos).value().coldEnoughToSnow(pos) && level.getBlockState(pos.set(wx, target + 1, wz)).isAir()) {
+                level.setBlock(pos, Blocks.SNOW.defaultBlockState(), 2);
+            }
+        }
+        for (int y = target - 1; y >= target - 8; y--) {
+            BlockState st = level.getBlockState(pos.set(wx, y, wz));
+            if (!soil(st) || !st.getFluidState().isEmpty()) level.setBlock(pos, under, 2);
+        }
+    }
+
+    public BlockState pathBlock() {
+        return (nation == Nation.DESERT ? Blocks.CUT_SANDSTONE : nation == Nation.NORTH ? Blocks.GRAVEL : Blocks.DIRT_PATH).defaultBlockState();
+    }
+
+    // дорожка к дому: уже и проще улицы
+    private void path(int wx, int wz) {
+        int y = ground(level, wx, wz);
+        BlockState top = level.getBlockState(pos.set(wx, y, wz));
+        boolean wet = !top.getFluidState().isEmpty();
+        // через ручей кладём мостки, а в глубокой воде дорожек нет
+        if (wet && !level.getBlockState(pos.set(wx, y - 2, wz)).getFluidState().isEmpty()) return;
+        clearAbove(level, wx, y + 1, wz, 30);
+        set(wx, y, wz, wet ? nation.plank.defaultBlockState() : pathBlock());
     }
 
     private Block pave(int x, int z) {
@@ -146,13 +210,82 @@ public final class Stamp {
         }
     }
 
+    private void ruinRoad(int wx, int wz, int lx, int lz, boolean plaza) {
+        if (Math.hypot(lx, lz - plan.wcz) > plan.wall + 8) return;
+        int y = ground(level, wx, wz);
+        if (!level.getBlockState(pos.set(wx, y, wz)).getFluidState().isEmpty()) return;
+        if (plaza && lx == 0 && lz == 0) well(wx, y, wz);
+        int h = hash(wx, wz, 10);
+        // половина камней ушла в землю, остальные замшели
+        if (h < (plaza ? 3 : 5)) return;
+        set(wx, y, wz, h < 7 ? Blocks.MOSSY_COBBLESTONE : h < 9 ? Blocks.COBBLESTONE : Blocks.GRAVEL);
+    }
+
+    // остов дома на участке плана: стены разной высоты, столбы по углам, остатки пола, иногда сундук
+    private void ruinHouse(int wx, int wz, int lx, int lz) {
+        CityPlan.Lot lot = null;
+        for (CityPlan.Lot l : plan.lots) if (l.hit(lx, lz, 0)) lot = l;
+        if (lot == null) return;
+        // большой участок делим на дома не шире 12 блоков
+        int nx = Math.max(1, lot.w / 12), nz = Math.max(1, lot.d / 12);
+        int w = lot.w / nx - 1, d = lot.d / nz - 1;
+        int ix = Math.min(nx - 1, (lx - lot.x0) / (w + 1)), iz = Math.min(nz - 1, (lz - lot.z0) / (d + 1));
+        int x0 = lot.x0 + ix * (w + 1), z0 = lot.z0 + iz * (d + 1);
+        int cx = x0, cz = z0;
+        int u = lx - x0, v = lz - z0;
+        if (u < 0 || v < 0 || u >= w || v >= d || w < 5 || d < 5) return;
+        int y = ground(level, wx, wz);
+        if (!level.getBlockState(pos.set(wx, y, wz)).getFluidState().isEmpty()) return;
+        boolean edgeX = u == 0 || u == w - 1, edgeZ = v == 0 || v == d - 1;
+        int h = hash(wx * 3 + 1, wz * 5 + 2, 12);
+        if (edgeX && edgeZ) {
+            // угловой столб стоит дольше стен
+            int top = 2 + hash(wx, wz + 7, 4);
+            for (int i = 1; i <= top; i++) set(wx, y + i, wz, nation.log);
+            return;
+        }
+        if (edgeX || edgeZ) {
+            // дверной проём посреди южной стены
+            if (v == d - 1 && u == w / 2) return;
+            int top = h < 3 ? 0 : h < 7 ? 1 : h < 10 ? 2 : 3;
+            for (int i = 1; i <= top; i++) {
+                int m = hash(wx + i, wz - i, 10);
+                set(wx, y + i, wz, i == 1 ? (m < 5 ? Blocks.MOSSY_COBBLESTONE : nation.base) : m < 3 ? Blocks.MOSSY_STONE_BRICKS : m < 5 ? Blocks.CRACKED_STONE_BRICKS : nation.brick);
+            }
+            return;
+        }
+        // внутри: остатки пола, обломки, паутина
+        if (h < 6) set(wx, y, wz, h < 4 ? nation.plank : Blocks.COARSE_DIRT);
+        if (u == w / 2 && v == d / 2 && hash(cx + 303, cz + 303, 3) == 0) {
+            level.setBlock(pos.set(wx, y + 1, wz), Blocks.CHEST.defaultBlockState(), 2);
+            if (level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity chest) {
+                boolean rich = plan.site.type == SiteType.RUIN && hash(cx, cz, 4) == 0;
+                chest.setLootTable(rich ? net.minecraft.world.level.storage.loot.BuiltInLootTables.SIMPLE_DUNGEON
+                        : net.minecraft.world.level.storage.loot.BuiltInLootTables.VILLAGE_PLAINS_HOUSE, mix(plan.site.seed, wx * 31L + wz));
+            }
+            return;
+        }
+        if (h == 11) set(wx, y + 1, wz, Blocks.COBWEB);
+        else if (h == 10) set(wx, y + 1, wz, Blocks.MOSSY_COBBLESTONE_SLAB);
+    }
+
     // один столбец мира
     public void column(int wx, int wz) {
         int lx = plan.toLocalX(wx), lz = plan.toLocalZ(wz);
         int kind = plan.kind(lx, lz);
-        if (ruin && kind != CityPlan.WALL && kind != CityPlan.TOWER && kind != CityPlan.GATE) return;
+        if (ruin && kind != CityPlan.WALL && kind != CityPlan.TOWER && kind != CityPlan.GATE) {
+            // от города остались не только стены: битая мостовая, площадь с колодцем и остовы домов
+            if (kind == CityPlan.ROAD || kind == CityPlan.PLAZA) ruinRoad(wx, wz, lx, lz, kind == CityPlan.PLAZA);
+            else if (kind == CityPlan.LOT) ruinHouse(wx, wz, lx, lz);
+            return;
+        }
         // внутри стен и между домами деревни лес сводим целиком: кроны не должны закрывать дома и улицы
-        if (!ruin && kind != CityPlan.LOT && Math.hypot(lx, lz - plan.wcz) <= clearRadius()) fell(wx, wz);
+        if (!ruin && kind != CityPlan.LOT) {
+            // лес сводим и за стеной на десяток блоков, чтобы кроны не лежали на стене
+            if (Math.hypot(lx, lz - plan.wcz) <= clearRadius() + 9) fell(wx, wz);
+            int t = target(wx, wz, lx, lz);
+            if (t != NO_GRADE) shape(wx, wz, t);
+        }
         switch (kind) {
             case CityPlan.ROAD, CityPlan.PLAZA -> { if (Cfg.ROADS.get()) road(wx, wz, lx, lz, kind == CityPlan.PLAZA); }
             case CityPlan.WALL -> wall(wx, wz, lx, lz, WALL_H, plan.wall, plan.wcz);
@@ -161,6 +294,7 @@ public final class Stamp {
             case CityPlan.GATE -> gate(wx, wz, lx, lz, plan.gates, 6, GATE_H);
             case CityPlan.INNER_GATE -> gate(wx, wz, lx, lz, plan.innerGates, 5, INNER_H + 3);
             case CityPlan.FIELD -> field(wx, wz, lx, lz);
+            case CityPlan.PATH -> path(wx, wz);
             case CityPlan.NONE -> {
                 if (!pier(wx, wz, lx, lz) && Cfg.LAMPS.get()) lamp(wx, wz, lx, lz);
             }
@@ -258,6 +392,7 @@ public final class Stamp {
     }
 
     private void wall(int wx, int wz, int lx, int lz, int height, int radius, int cz) {
+        // верх стены идёт по сглаженному профилю, поэтому ступени редкие и ровные
         int base = wallBase(wx, wz);
         int top = base + height;
         double r = Math.hypot(lx, lz - cz);

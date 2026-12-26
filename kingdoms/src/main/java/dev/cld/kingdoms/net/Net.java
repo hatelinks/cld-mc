@@ -107,7 +107,7 @@ public final class Net {
             for (Site s : realm.sites) {
                 if (marks == Cfg.Marks.DISCOVERED && !s.discovered) continue;
                 var k = realm.kingdomOf(s);
-                out.add(new MapSite(s.id, s.type.ordinal(), k.nation.ordinal(), s.x, s.z, s.radius, s.name, k.name));
+                out.add(new MapSite(s.id, s.type.ordinal(), k.nation.ordinal(), s.x, s.z, s.land(), s.name, k.name));
             }
         }
         return new MapSites(Cfg.MAP_BORDERS.get(), out);

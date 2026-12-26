@@ -94,7 +94,7 @@ public final class Colonies {
     // записывает территорию за колонией, не загружая чанки. Работает кусками: from это номер столбца чанков, с которого продолжать.
     // Возвращает номер следующего столбца или -1, когда вся территория записана.
     public static int claim(ServerLevel level, IColony colony, Site site, int from, int maxChunks) {
-        int r = Cfg.CLAIM_TERRITORY.get() ? site.radius : Math.min(site.radius, 80);
+        int r = Cfg.CLAIM_TERRITORY.get() ? site.land() : Math.min(site.land(), 80);
         int cx0 = (site.x - r) >> 4, cx1 = (site.x + r) >> 4, cz0 = (site.z - r) >> 4, cz1 = (site.z + r) >> 4;
         int id = colony.getID();
         int n = 0;

@@ -103,14 +103,17 @@ public final class Residents {
             ICitizenData c = colony.getCitizenManager().getCivilian(e.getValue());
             if (c == null) continue;
             String title = Lore.title(k.nation, site.type, e.getKey(), c.isFemale());
-            String name = c.getName();
+            // прежние цвет и корону снимаем, чтобы не копились при повторном вызове
+            String name = c.getName().replaceAll("\u00a7.", "").replace("\u265b ", "");
             if (e.getKey().equals(RULER)) {
                 name = c.isFemale() ? Names.person(k.nation, site.seed + site.reign * 7919L, true) : Names.ruler(k.nation, site.seed + site.reign * 7919L);
             } else {
                 for (String t : Lore.allTitles()) if (name.startsWith(t + " ")) name = name.substring(t.length() + 1);
             }
             if (!name.startsWith(title + " ")) name = title + " " + name;
-            c.setName(name);
+            // правителя видно сразу: золотое имя с короной, у прочих должностных лиц жёлтое
+            boolean ruler = e.getKey().equals(RULER);
+            c.setName((ruler ? "\u00a76\u265b " : "\u00a7e") + name + "\u00a7r");
         }
     }
 

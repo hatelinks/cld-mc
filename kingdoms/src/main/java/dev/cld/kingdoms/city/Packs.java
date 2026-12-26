@@ -148,23 +148,52 @@ public final class Packs {
         return idx;
     }
 
-    // сторона, к краю которой ближе всего дверь на уровне земли
+    private static boolean door(BlockState st) {
+        return st != null && (st.getBlock() instanceof DoorBlock || st.getBlock() instanceof FenceGateBlock);
+    }
+
+    private static boolean open(BlockState st) {
+        return st == null || st.isAir() || door(st) || !st.blocksMotion();
+    }
+
+    // Фасад: с каждой стороны идём внутрь на уровне человека, пока не упрёмся в стену.
+    // Фасад там, откуда лучи чаще всего доходят до двери или ворот; глухие стены сбоку и сзади лучи не пускают.
+    // Стороны: 0 юг (+z), 1 запад, 2 север, 3 восток.
     private static int front(Blueprint bp, int ground) {
-        int sx = bp.getSizeX(), sz = bp.getSizeZ();
-        int best = -1, bestDist = Integer.MAX_VALUE;
+        int sx = bp.getSizeX(), sz = bp.getSizeZ(), sy = bp.getSizeY();
+        BlockState[][][] at = new BlockState[sy][sz][sx];
         for (BlockInfo info : bp.getBlockInfoAsList()) {
-            BlockState st = info.getState();
-            if (st == null) continue;
-            if (!(st.getBlock() instanceof DoorBlock) && !(st.getBlock() instanceof FenceGateBlock)) continue;
             BlockPos p = info.getPos();
-            if (p.getY() < ground - 1 || p.getY() > ground + 3) continue;
-            int[] d = {sz - 1 - p.getZ(), p.getX(), p.getZ(), sx - 1 - p.getX()};
-            for (int i = 0; i < 4; i++) {
-                if (d[i] < bestDist) {
-                    bestDist = d[i];
-                    best = i;
+            if (p.getY() >= 0 && p.getY() < sy && p.getZ() >= 0 && p.getZ() < sz && p.getX() >= 0 && p.getX() < sx) at[p.getY()][p.getZ()][p.getX()] = info.getState();
+        }
+        int[] doors = new int[4];
+        double[] depth = new double[4];
+        // пол бывает поднят на крыльцо, поэтому смотрим несколько высот
+        for (int lift = 0; lift < 4; lift++)
+        for (int side = 0; side < 4; side++) {
+            int y0 = Math.min(sy - 1, ground + lift), y1 = Math.min(sy - 1, ground + lift + 1);
+            boolean alongX = side == 0 || side == 2;
+            int width = alongX ? sx : sz, len = alongX ? sz : sx;
+            for (int t = 0; t < width; t++) {
+                int reach = 0;
+                for (int k = 0; k < len; k++) {
+                    int x = alongX ? t : (side == 1 ? k : sx - 1 - k);
+                    int z = alongX ? (side == 0 ? sz - 1 - k : k) : t;
+                    BlockState lo = at[y0][z][x], hi = at[y1][z][x];
+                    if (door(lo) || door(hi)) {
+                        doors[side]++;
+                        break;
+                    }
+                    if (!open(lo) || !open(hi)) break;
+                    reach++;
                 }
+                depth[side] += (double) reach / len / width;
             }
+        }
+        int best = -1;
+        for (int i = 0; i < 4; i++) {
+            if (doors[i] == 0) continue;
+            if (best < 0 || doors[i] > doors[best] || (doors[i] == doors[best] && depth[i] > depth[best])) best = i;
         }
         if (best >= 0) return best;
         BlockPos a = bp.getPrimaryBlockOffset();

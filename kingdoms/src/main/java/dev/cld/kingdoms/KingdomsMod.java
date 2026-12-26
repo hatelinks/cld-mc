@@ -31,6 +31,9 @@ public final class KingdomsMod {
     public KingdomsMod(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, Cfg.SPEC);
         modBus.addListener(Net::register);
+        var structureTypes = net.neoforged.neoforge.registries.DeferredRegister.create(net.minecraft.core.registries.Registries.STRUCTURE_TYPE, NS);
+        structureTypes.register("site", () -> dev.cld.kingdoms.world.SiteStructure.TYPE);
+        structureTypes.register(modBus);
         modBus.addListener((ModConfigEvent.Reloading e) -> {
             if (e.getConfig().getSpec() != Cfg.SPEC) return;
             var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();

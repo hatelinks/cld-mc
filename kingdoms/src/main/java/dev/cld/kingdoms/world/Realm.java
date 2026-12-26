@@ -63,7 +63,7 @@ public final class Realm extends SavedData {
         double bd = Double.MAX_VALUE;
         for (Site s : sites) {
             double d = s.dist(x, z);
-            if (d <= s.radius && d < bd) {
+            if (d <= s.land() && d < bd) {
                 bd = d;
                 best = s;
             }

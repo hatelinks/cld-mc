@@ -38,6 +38,9 @@ public final class CityBuilder {
         int settle;
         // с какого столбца чанков продолжать запись территории, -1 когда записана
         int claim;
+        // досветка: номер прохода, чанк в проходе, пауза до следующего прохода
+        Lights lights;
+        int lightPass, lightChunk, lightWait;
     }
 
     private static final Map<Integer, Work> WORK = new HashMap<>();
@@ -81,6 +84,12 @@ public final class CityBuilder {
         plan = new CityPlan(site, k, idx);
         PLANS.put(site.id, plan);
         STAMPS.put(site.id, new Stamp(level, plan));
+        if (site.land != plan.land) {
+            // земля поселения теперь известна точно: граница на карте сжимается до застройки
+            site.land = plan.land;
+            realm.setDirty();
+            dev.cld.kingdoms.net.Net.syncMap(level.getServer());
+        }
         if (!plan.missing.isEmpty()) {
             KingdomsMod.LOG.info("{}: в наборе {} нет или не поместились {} построек", site.name, k.pack, plan.missing.size());
         }
@@ -144,6 +153,22 @@ public final class CityBuilder {
         }
     }
 
+    // проверка света: сколько тёмных мест в загруженных чанках поселения, сколько чанков проверено и сколько всего
+    public static int[] dark(ServerLevel level, Realm realm, Site site) {
+        CityPlan plan = plan(level, realm, site);
+        if (plan == null) return new int[] {0, 0, 0};
+        Lights lights = new Lights(level, plan, STAMPS.get(site.id));
+        List<ChunkPos> all = chunks(plan);
+        int seen = 0;
+        for (ChunkPos c : all) {
+            if (!loaded(level, c.x, c.z)) continue;
+            lights.chunk(c, false);
+            seen++;
+        }
+        if (!lights.seen.isEmpty()) KingdomsMod.LOG.info("Тёмные места {}: {}", site.name, lights.seen);
+        return new int[] {lights.dark, seen, all.size()};
+    }
+
     private static boolean loaded(ServerLevel level, int cx, int cz) {
         return level.getChunkSource().getChunkNow(cx, cz) != null;
     }
@@ -182,7 +207,7 @@ public final class CityBuilder {
             }
             CityPlan.Lot hall = plan.lots.get(0);
             int x0 = site.x + hall.x0, z0 = site.z + hall.z0;
-            if (!ensure(level, x0 - 2, z0 - 2, x0 + hall.w + 2, z0 + hall.d + 2)) return;
+            if (!ensure(level, x0 - 5, z0 - 5, x0 + hall.w + 5, z0 + hall.d + 5)) return;
             phase = "hall";
             if (!placeLot(level, realm, site, plan, 0)) return;
             site.lot = 1;
@@ -232,7 +257,7 @@ public final class CityBuilder {
             if (w.lotTimer-- > 0 || Colonies.placing > 6) return;
             CityPlan.Lot lot = plan.lots.get(site.lot);
             int x0 = site.x + lot.x0, z0 = site.z + lot.z0;
-            if (!ensure(level, x0 - 2, z0 - 2, x0 + lot.w + 2, z0 + lot.d + 2)) return;
+            if (!ensure(level, x0 - 5, z0 - 5, x0 + lot.w + 5, z0 + lot.d + 5)) return;
             phase = "lot " + lot.bp.hut();
             if (!placeLot(level, realm, site, plan, site.lot)) return;
             site.lot++;
@@ -253,6 +278,33 @@ public final class CityBuilder {
                 Residents.populate(level, realm, site, colony, plan);
             }
             site.populated = true;
+        }
+        // досветка идёт последней, когда все блоки построек уже стоят
+        if (Cfg.LIGHT_FILL.get() && (site.type != SiteType.RUIN || Cfg.LIGHT_RUINS.get()) && w.lightPass < 3) {
+            if (Colonies.placing > 0) return;
+            if (w.lightWait-- > 0) return;
+            phase = "light";
+            if (w.lights == null) w.lights = new Lights(level, plan, stamp);
+            for (int ahead = 0; ahead < 8 && w.lightChunk + ahead < w.chunks.size(); ahead++) {
+                ChunkPos c = w.chunks.get(w.lightChunk + ahead);
+                level.getChunkSource().addRegionTicket(TICKET, c, 1, c);
+            }
+            long start = System.nanoTime();
+            while (w.lightChunk < w.chunks.size() && System.nanoTime() - start < Cfg.PLACE_MS.get() * 1_000_000L) {
+                ChunkPos c = w.chunks.get(w.lightChunk);
+                if (!loaded(level, c.x, c.z) || !loaded(level, c.x + 1, c.z) || !loaded(level, c.x - 1, c.z) || !loaded(level, c.x, c.z + 1) || !loaded(level, c.x, c.z - 1)) return;
+                w.lights.chunk(c, true);
+                w.lightChunk++;
+            }
+            if (w.lightChunk < w.chunks.size()) return;
+            KingdomsMod.LOG.info("Досветка {}: проход {}, факелов {}", site.name, w.lightPass + 1, w.lights.torches);
+            // следующий проход проверяет уже настоящий свет, поэтому ждём, пока движок его посчитает
+            boolean clean = w.lights.torches == 0;
+            w.lights.nextPass();
+            w.lightChunk = 0;
+            w.lightWait = 60;
+            w.lightPass = clean ? 3 : w.lightPass + 1;
+            if (w.lightPass < 3) return;
         }
         site.state = Site.BUILT;
         long day = level.getDayTime() / 24000L;
@@ -303,10 +355,30 @@ public final class CityBuilder {
         BlockState soil = (k.nation == dev.cld.kingdoms.world.Nation.DESERT ? Blocks.SAND : Blocks.GRASS_BLOCK).defaultBlockState();
         Integer landed = LANDED.get(site.id);
         boolean prepared = landed != null && landed == index;
-        for (int x = wx0 - 1; !prepared && x <= wx0 + lot.w; x++) {
-            for (int z = wz0 - 1; z <= wz0 + lot.d; z++) {
-                boolean rim = x < wx0 || z < wz0 || x >= wx0 + lot.w || z >= wz0 + lot.d;
+        Stamp stamper = STAMPS.get(site.id);
+        // вокруг участка земля сходит к природной за четыре блока: дом не стоит на отдельной тумбе
+        for (int x = wx0 - 4; !prepared && levelGround && stamper != null && x <= wx0 + lot.w + 3; x++) {
+            for (int z = wz0 - 4; z <= wz0 + lot.d + 3; z++) {
+                int d = Math.max(Math.max(wx0 - x, x - (wx0 + lot.w - 1)), Math.max(wz0 - z, z - (wz0 + lot.d - 1)));
+                if (d <= 0) continue;
+                int kind = plan.kind(x - site.x, z - site.z);
+                if (kind != CityPlan.NONE && kind != CityPlan.PATH) continue;
                 int g = Stamp.ground(level, x, z);
+                int target = (int) Math.round(gy + (g - gy) * (d - 1) / 4.0);
+                if (target == g) continue;
+                stamper.shape(x, z, target);
+                if (kind == CityPlan.PATH) level.setBlock(p.set(x, target, z), stamper.pathBlock(), 2);
+            }
+        }
+        for (int x = wx0; !prepared && x < wx0 + lot.w; x++) {
+            for (int z = wz0; z < wz0 + lot.d; z++) {
+                boolean rim = false;
+                int g = Stamp.ground(level, x, z);
+                // пустоты под домом закладываем
+                for (int y = Math.min(g, gy) - 1; levelGround && y >= gy - 8; y--) {
+                    BlockState below = level.getBlockState(p.set(x, y, z));
+                    if (below.isAir() || !below.getFluidState().isEmpty() || below.canBeReplaced()) level.setBlock(p, fill, 2);
+                }
                 if (g > gy) {
                     if (levelGround || !rim) {
                         for (int y = gy + 1; y <= g; y++) level.setBlock(p.set(x, y, z), Blocks.AIR.defaultBlockState(), 2);

@@ -18,7 +18,7 @@ public final class CityPlan {
     static final int ROW_DEPTH = 27;
     static final int MAX_DEPTH = 46;
 
-    public static final int NONE = 0, ROAD = 1, PLAZA = 2, WALL = 3, TOWER = 4, GATE = 5, LOT = 6, FIELD = 7, PIER = 8, INNER_WALL = 9, INNER_GATE = 10;
+    public static final int NONE = 0, ROAD = 1, PLAZA = 2, WALL = 3, TOWER = 4, GATE = 5, LOT = 6, FIELD = 7, PIER = 8, INNER_WALL = 9, INNER_GATE = 10, PATH = 11;
 
     public record Want(String hut, int level, String zone) {}
 
@@ -55,6 +55,8 @@ public final class CityPlan {
     public final int inner, icz;
     public final int plaza;
     public final int extent;
+    // радиус земли: самая дальняя постройка, стена или поле и запас 16 блоков
+    public final int land;
     public final int population;
     public final List<Lot> lots = new ArrayList<>();
     public final List<Field> fields = new ArrayList<>();
@@ -101,8 +103,9 @@ public final class CityPlan {
         this.wall = walled ? need : 0;
         int reach = walled ? wall : core;
         if (t == SiteType.CAPITAL && walled) {
-            this.icz = -(plaza + 2 + palaceDepth / 2) / 2;
-            this.inner = Math.max((int) (wall * 0.42), palaceDepth / 2 + plaza + 26);
+            // оба кольца стен и площадь с одним центром, дворец целиком внутри малого кольца
+            this.icz = 0;
+            this.inner = Math.max((int) (wall * 0.42), (int) Math.ceil(Math.hypot(plaza + 2 + palaceDepth, palace == null ? 0 : palace.w / 2.0)) + 8);
         } else {
             this.icz = 0;
             this.inner = 0;
@@ -234,6 +237,95 @@ public final class CityPlan {
             ext = Math.max(ext, Math.max(Math.abs(f.z0), Math.abs(f.z0 + f.d)) + 2);
         }
         this.extent = Math.min(ext, site.radius - 2);
+        double far = reach + Math.abs(wcz) + 12;
+        for (Lot l : lots) far = Math.max(far, Math.hypot(Math.max(Math.abs(l.x0), Math.abs(l.x0 + l.w)), Math.max(Math.abs(l.z0), Math.abs(l.z0 + l.d))));
+        for (Field f : fields) far = Math.max(far, Math.hypot(Math.max(Math.abs(f.x0), Math.abs(f.x0 + f.w)), Math.max(Math.abs(f.z0), Math.abs(f.z0 + f.d))));
+        this.land = Math.min(site.radius, (int) Math.ceil(far) + 16);
+        if (t != SiteType.RUIN) layPaths();
+    }
+
+    // дорожки: у каждого дома обход вокруг (где у схемы вход, мы не знаем) и выход к ближайшей улице.
+    // Улицы сходятся к площади, за стену дорожка может попасть только через ворота.
+    private final java.util.HashSet<Long> paths = new java.util.HashSet<>();
+
+    private static long pk(int x, int z) { return ((long) x << 32) ^ (z & 0xffffffffL); }
+
+    private boolean walkable(int lx, int lz) {
+        int k = base(lx, lz);
+        if (k == NONE || k == ROAD || k == PLAZA) return true;
+        return (k == GATE || k == INNER_GATE) && road(lx, lz);
+    }
+
+    private void layPaths() {
+        for (Lot l : lots) {
+            for (int x = l.x0 - 1; x <= l.x0 + l.w; x++) {
+                for (int z = l.z0 - 1; z <= l.z0 + l.d; z++) {
+                    boolean ring = x == l.x0 - 1 || z == l.z0 - 1 || x == l.x0 + l.w || z == l.z0 + l.d;
+                    if (ring && base(x, z) == NONE) paths.add(pk(x, z));
+                }
+            }
+        }
+        // волна от всех улиц и площади по клеткам 2 на 2
+        int r = extent / 2 + 1, n = r * 2 + 1;
+        int[] dist = new int[n * n];
+        java.util.Arrays.fill(dist, -1);
+        boolean[] ok = new boolean[n * n];
+        java.util.ArrayDeque<Integer> queue = new java.util.ArrayDeque<>();
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                int lx = (i - r) * 2, lz = (j - r) * 2;
+                ok[i * n + j] = walkable(lx, lz) && walkable(lx + 1, lz + 1) && walkable(lx + 1, lz) && walkable(lx, lz + 1);
+                int k = base(lx, lz);
+                if (ok[i * n + j] && (k == ROAD || k == PLAZA)) {
+                    dist[i * n + j] = 0;
+                    queue.add(i * n + j);
+                }
+            }
+        }
+        int[] di = {1, -1, 0, 0}, dj = {0, 0, 1, -1};
+        while (!queue.isEmpty()) {
+            int c = queue.poll(), i = c / n, j = c % n;
+            for (int d = 0; d < 4; d++) {
+                int a = i + di[d], b = j + dj[d];
+                if (a < 0 || b < 0 || a >= n || b >= n || !ok[a * n + b] || dist[a * n + b] >= 0) continue;
+                dist[a * n + b] = dist[c] + 1;
+                queue.add(a * n + b);
+            }
+        }
+        for (Lot l : lots) {
+            // от обхода дома к улице идём с той клетки, откуда ближе всего
+            int best = -1;
+            for (int x = l.x0 - 2; x <= l.x0 + l.w + 1; x += 2) {
+                for (int z = l.z0 - 2; z <= l.z0 + l.d + 1; z += 2) {
+                    boolean ring = x <= l.x0 - 1 || z <= l.z0 - 1 || x >= l.x0 + l.w || z >= l.z0 + l.d;
+                    if (!ring) continue;
+                    int i = Math.floorDiv(x, 2) + r, j = Math.floorDiv(z, 2) + r;
+                    if (i < 0 || j < 0 || i >= n || j >= n || dist[i * n + j] < 0) continue;
+                    if (best < 0 || dist[i * n + j] < dist[best]) best = i * n + j;
+                }
+            }
+            int c = best;
+            while (c >= 0 && dist[c] > 0) {
+                int i = c / n, j = c % n;
+                int lx = (i - r) * 2, lz = (j - r) * 2;
+                paths.add(pk(lx, lz));
+                paths.add(pk(lx + 1, lz));
+                paths.add(pk(lx, lz + 1));
+                paths.add(pk(lx + 1, lz + 1));
+                int next = -1;
+                for (int d = 0; d < 4; d++) {
+                    int a = i + di[d], b = j + dj[d];
+                    if (a < 0 || b < 0 || a >= n || b >= n || dist[a * n + b] < 0) continue;
+                    if (dist[a * n + b] < dist[c] && (next < 0 || dist[a * n + b] < dist[next])) next = a * n + b;
+                }
+                c = next;
+            }
+        }
+    }
+
+    public int kind(int lx, int lz) {
+        int k = base(lx, lz);
+        return k == NONE && paths.contains(pk(lx, lz)) ? PATH : k;
     }
 
     private double rowDist(int[] row) {
@@ -533,7 +625,7 @@ public final class CityPlan {
     }
 
     // что стоит в местной точке: дорога, стена, участок
-    public int kind(int lx, int lz) {
+    private int base(int lx, int lz) {
         if (wall > 0) {
             double r = Math.hypot(lx, lz - wcz);
             for (int[] g : gates) {

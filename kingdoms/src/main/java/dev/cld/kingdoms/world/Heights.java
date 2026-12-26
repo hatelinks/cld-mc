@@ -22,6 +22,16 @@ public final class Heights {
         return level.getChunkSource().getGenerator().getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, level.getChunkSource().randomState());
     }
 
+    // высота рельефа, если её можно узнать быстро (мир tcw), иначе MIN_VALUE
+    public static int fast(ServerLevel level, int x, int z) {
+        if (!HAS_TCW) return Integer.MIN_VALUE;
+        if (cachedLevel != level) {
+            cachedLevel = level;
+            tcw = TcwHeights.of(level);
+        }
+        return tcw == null ? Integer.MIN_VALUE : ((TcwHeights) tcw).height(x, z);
+    }
+
     public static void clear() {
         cachedLevel = null;
         tcw = null;
