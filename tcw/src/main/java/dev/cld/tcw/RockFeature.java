@@ -40,6 +40,9 @@ public final class RockFeature extends Feature<NoneFeatureConfiguration> {
             for (int i = 0; i < 16; i++) {
                 int x = o.getX() + i, z = o.getZ() + j, top = sf.at(i, j) - 1;
                 if (top < 62) continue;
+                // у самой реки берег земляной, скалу там не красим
+                Terrain.Column c = Worlds.column(t, x, z);
+                if (c.riverGap < 3.5 && top - c.riverLevel < 3.5) continue;
                 int slope = sf.slope(i, j);
                 boolean high = top > snow - 60;
                 if (slope >= 3 || (slope >= 2 && high)) {
