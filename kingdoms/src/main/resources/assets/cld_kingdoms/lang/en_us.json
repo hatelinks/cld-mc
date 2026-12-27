@@ -244,6 +244,8 @@
   "cld_kingdoms.configuration.story_prologue_scene": "Prologue as a scene",
   "cld_kingdoms.configuration.talk": "Talk to citizens",
   "cld_kingdoms.configuration.tax_by_wealth": "Tax by settlement wealth",
+  "cld_kingdoms.configuration.tax_from_colonies": "Settlement tax by War n Taxes",
+  "cld_kingdoms.configuration.tax_from_colonies_share": "Share of War n Taxes tax to treasury, %",
   "cld_kingdoms.configuration.throne_dais": "Throne dais",
   "cld_kingdoms.configuration.title": "Kingdoms",
   "cld_kingdoms.configuration.treasury_gift": "Treasury gift",
