@@ -52,7 +52,7 @@ final class Script {
     record Step(int no, String text, String op, Map<String, String> opt, String rest) {}
 
     private static final Pattern TAIL = Pattern.compile("(^|\\s+)([a-z_]+)=(\\S*)\\s*$");
-    private static final java.util.Set<String> TAIL_OPTS = java.util.Set.of("newworld", "surface", "shot", "measure", "use_entity", "pause", "wait_chunks");
+    private static final java.util.Set<String> TAIL_OPTS = java.util.Set.of("newworld", "surface", "shot", "measure", "use_entity", "pause", "wait_chunks", "view");
     private static final Pattern LINE = Pattern.compile("^(\\S+)((?:\\s+[a-z_]+=\\S*)*)\\s*(.*)$");
     // одинаковые условия для замера: день, ясно, без мобов, игрок-наблюдатель над точкой спавна
     private static final String SETUP = "difficulty peaceful;gamerule doDaylightCycle false;gamerule doWeatherCycle false;"
@@ -100,7 +100,7 @@ final class Script {
         String a = at.cfg.getProperty("autoshot", stopOnFail && at.cfg.getProperty("script", "").isBlank() ? "false" : "true").trim();
         autoAll = a.equals("true");
         if (!autoAll && !a.equals("false")) for (String x : a.split(",")) autoOps.add(x.trim());
-        for (String x : at.cfg.getProperty("autoshot_skip", "log,mark,endmark,spin,fly,focus,jfr,quit,screen,shot,measure,pause").split(",")) autoSkip.add(x.trim());
+        for (String x : at.cfg.getProperty("autoshot_skip", "log,mark,endmark,spin,fly,focus,jfr,quit,screen,shot,view,measure,pause").split(",")) autoSkip.add(x.trim());
         autoEvery = Double.parseDouble(at.cfg.getProperty("autoshot_every", "0").trim());
         autoWidth = at.num("autoshot_width", 640);
         autoMax = at.num("autoshot_max", 300);
@@ -350,7 +350,9 @@ final class Script {
                 Probe.Feed f = k == 0 ? at.probe.log : k == 1 ? at.probe.chat : k == 2 ? at.probe.titles : at.probe.replies;
                 if (tmp == null) tmp = Pattern.compile(a);
                 // ищем с начала прошлого шага: строка могла прийти сразу после команды
-                long from = "step".equals(s.opt.get("since")) ? markCur[k] : markPrev[k];
+                // since=start: с самого запуска игры (строка могла пройти, пока грузился мир)
+                String since = s.opt.getOrDefault("since", "");
+                long from = "start".equals(since) ? 0 : "step".equals(since) ? markCur[k] : markPrev[k];
                 String hit = f.find(from, (Pattern) tmp);
                 if (hit != null) return done("\"" + cut(hit) + "\"");
                 return late(s, 120) ? fail("не дождался") : null;
@@ -368,12 +370,16 @@ final class Script {
             case "look" -> {
                 if (mc.player == null) return fail("нет мира");
                 String[] p = a.split("\\s+");
+                // держим поворот несколько тиков: пакет телепорта от сервера мог прийти позже и вернуть старый
                 mc.player.setYRot(Float.parseFloat(p[0]));
                 if (p.length > 1) mc.player.setXRot(Float.parseFloat(p[1]));
-                return done(null);
+                mc.player.yRotO = mc.player.getYRot();
+                mc.player.xRotO = mc.player.getXRot();
+                return ++wait < 5 ? null : done(null);
             }
             case "surface" -> { return surface(mc, s); }
             case "shot" -> { return shot(mc, s); }
+            case "view" -> { return view(mc, s); }
             case "use_entity" -> { return useEntity(mc, s); }
             case "use_block" -> {
                 if (mc.player == null || mc.gameMode == null) return fail("нет мира");
@@ -395,7 +401,8 @@ final class Script {
             }
             case "type" -> {
                 if (mc.screen == null) return fail("нет экрана");
-                for (char c : a.toCharArray()) mc.screen.charTyped(c, 0);
+                // пробел в конце строки сценария теряется, его пишут как \s
+                for (char c : a.replace("\\s", " ").toCharArray()) mc.screen.charTyped(c, 0);
                 return done(null);
             }
             case "press" -> {
@@ -716,6 +723,83 @@ final class Script {
         if (s.startsWith("~")) return cur + (s.length() > 1 ? Double.parseDouble(s.substring(1)) : 0);
         return Double.parseDouble(s);
     }
+
+    // Облёт точки: n снимков с круга радиуса r на высоте h над землёй, камера смотрит в центр, и один снимок сверху с высоты top.
+    // view x z [r=70] [h=35] [n=4] [top=120] имя. Файлы screenshots/<шаг>-<имя>-<номер или top>.png в папке прогона
+    private Boolean view(Minecraft mc, Step s) throws Exception {
+        MinecraftServer srv = mc.getSingleplayerServer();
+        if (srv == null || mc.player == null) return fail("нет мира");
+        // ключи k=v могут стоять где угодно в строке, остальное по порядку: x, z, имя
+        List<String> pos = new ArrayList<>();
+        for (String tok : s.rest.trim().split("\\s+")) {
+            int e = tok.indexOf('=');
+            if (e > 0) s.opt.put(tok.substring(0, e), tok.substring(e + 1));
+            else if (!tok.isEmpty()) pos.add(tok);
+        }
+        String[] p = pos.toArray(new String[0]);
+        if (p.length < 2) return fail("нужны x и z");
+        int n = Integer.parseInt(s.opt.getOrDefault("n", "4"));
+        double rad = Double.parseDouble(s.opt.getOrDefault("r", "70")), h = Double.parseDouble(s.opt.getOrDefault("h", "35"));
+        double top = Double.parseDouble(s.opt.getOrDefault("top", "120"));
+        String name = p.length > 2 ? p[2].replaceAll("[^A-Za-z0-9_.-]", "_") : "view" + s.no;
+        // st: номер снимка * 3 + фаза (0 телепорт, 1 ждём сервер, 2 ждём чанки и снимаем)
+        int shot = st / 3, phase = st % 3;
+        if (shot > n) return done(name + " снимков " + (n + 1));
+        if (phase == 0) {
+            int x0 = (int) Math.floor(coord(p[0], mc.player.getX())), z0 = (int) Math.floor(coord(p[1], mc.player.getZ()));
+            var uuid = mc.player.getUUID();
+            boolean fromTop = shot == n;
+            double ang = Math.PI * 2 * shot / Math.max(1, n);
+            tmp = srv.submit(() -> {
+                ServerPlayer sp = srv.getPlayerList().getPlayer(uuid);
+                ServerLevel lvl = sp.serverLevel();
+                lvl.getChunk(x0 >> 4, z0 >> 4);
+                int y = lvl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x0, z0);
+                double x = fromTop ? x0 + 0.5 : x0 + 0.5 + Math.cos(ang) * rad, z = fromTop ? z0 + 0.5 : z0 + 0.5 + Math.sin(ang) * rad;
+                double cy = fromTop ? y + top : y + h;
+                if (!fromTop) {
+                    // точка круга может попасть в склон: поднимаем камеру над землёй под ней
+                    int cx = (int) Math.floor(x), cz = (int) Math.floor(z);
+                    lvl.getChunk(cx >> 4, cz >> 4);
+                    cy = Math.max(cy, lvl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, cx, cz) + 3);
+                }
+                float yaw = fromTop ? 180 : (float) Math.toDegrees(Math.atan2(-(x0 + 0.5 - x), z0 + 0.5 - z));
+                float pitch = fromTop ? 90 : (float) Math.toDegrees(Math.atan2(cy + 1.6 - y, rad));
+                sp.teleportTo(lvl, x, cy, z, yaw, pitch);
+                if (sp.getAbilities().mayfly) {
+                    sp.getAbilities().flying = true;
+                    sp.onUpdateAbilities();
+                }
+                return null;
+            });
+            saved = mc.options.hideGui;
+            mc.options.hideGui = !flag(s, "hud", false);
+            if (mc.options.hideGui) mc.getToasts().clear();
+            st++;
+            wait = 0;
+            viewT = System.nanoTime();
+            return null;
+        }
+        if (phase == 1) {
+            if (!((CompletableFuture<?>) tmp).isDone()) return (System.nanoTime() - viewT) / 1e9 > 60 ? fail("телепорт не прошёл") : null;
+            st++;
+            wait = 0;
+            return null;
+        }
+        // после телепорта даём секциям собраться, но не дольше 30 с на снимок
+        if (++wait < 20) return null;
+        if (!chunksReady(mc) && (System.nanoTime() - viewT) / 1e9 < 30) return null;
+        String file = String.format("screenshots/%03d-%s-%s.png", s.no, name, shot == n ? "top" : String.valueOf(shot + 1));
+        save(mc, at.runDir.resolve(file), Integer.parseInt(s.opt.getOrDefault("width", "0")));
+        if (cur.shot.isEmpty() || shot == n) cur.shot = file;
+        at.line("  shot " + file);
+        mc.options.hideGui = saved;
+        st++;
+        return null;
+    }
+
+    private boolean saved;
+    private long viewT;
 
     // скриншот без HUD (hud=true оставить), сначала ждёт прорисовки чанков (chunks=false не ждать), имя в screenshots/autotest-<имя>-<время>.png
     private Boolean shot(Minecraft mc, Step s) {
