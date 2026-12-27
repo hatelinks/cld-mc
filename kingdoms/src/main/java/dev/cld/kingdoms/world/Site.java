@@ -36,6 +36,8 @@ public final class Site {
     public boolean discovered;
     // сколько чанков застройки уже обработано и сколько участков поставлено
     public int stamp, lot;
+    // поколение раскладки: 0 старые поселения, 1 столица с замком короля. Начатое поселение своё поколение не меняет
+    public int rev;
     // жители созданы
     public boolean populated;
     // жители с должностями: номер жителя в колонии по ключу должности
@@ -77,6 +79,7 @@ public final class Site {
         t.putBoolean("discovered", discovered);
         t.putInt("stamp", stamp);
         t.putInt("lot", lot);
+        t.putInt("rev", rev);
         t.putBoolean("populated", populated);
         t.putInt("reign", reign);
         t.putInt("cell_y", cellY);
@@ -112,6 +115,7 @@ public final class Site {
         s.discovered = t.getBoolean("discovered");
         s.stamp = t.getInt("stamp");
         s.lot = t.getInt("lot");
+        s.rev = t.getInt("rev");
         s.populated = t.getBoolean("populated");
         s.reign = t.getInt("reign");
         s.cellY = t.contains("cell_y") ? t.getInt("cell_y") : NO_CELL;

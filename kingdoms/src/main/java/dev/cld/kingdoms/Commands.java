@@ -666,7 +666,7 @@ public final class Commands {
             }
             if (plan != null) {
                 StringBuilder sb = new StringBuilder("   lots:");
-                for (CityPlan.Lot l : plan.lots) sb.append(' ').append(l.bp.hut().replace("blockhut", "")).append(l.level);
+                for (CityPlan.Lot l : plan.lots) sb.append(' ').append(l.bp == null ? "castle" : l.bp.hut().replace("blockhut", "")).append(l.level);
                 sb.append(" | missing:");
                 for (CityPlan.Want w : plan.missing) sb.append(' ').append(w.hut().replace("blockhut", ""));
                 final String lots = sb.toString();

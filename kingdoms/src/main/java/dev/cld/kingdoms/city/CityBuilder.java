@@ -100,7 +100,9 @@ public final class CityBuilder {
         java.util.concurrent.CompletableFuture<CityPlan> job = PLANNING.get(site.id);
         if (job == null) {
             double[] radii = site.shape == Shape.TERRAIN ? terrainRadii(level, site) : null;
-            PLANNING.put(site.id, java.util.concurrent.CompletableFuture.supplyAsync(() -> new CityPlan(site, k, idx, radii)));
+            // нетронутая столица старого мира тоже получает замок
+            if (site.rev < 1 && site.lot == 0 && site.stamp == 0 && site.colonyId < 0) site.rev = 1;
+            PLANNING.put(site.id, java.util.concurrent.CompletableFuture.supplyAsync(() -> new CityPlan(site, k, idx, radii), dev.cld.kingdoms.world.Realms.WORK));
             return null;
         }
         if (!job.isDone()) return null;
@@ -305,7 +307,7 @@ public final class CityBuilder {
                     }
                 }
             }
-            if (worst > 1 && steps++ < 8) uneven.append(' ').append(lot.bp.hut()).append(' ').append(badX).append(',').append(badZ).append(" ступень ").append(worst);
+            if (worst > 1 && steps++ < 8) uneven.append(' ').append(lot.bp == null ? "castle" : lot.bp.hut()).append(' ').append(badX).append(',').append(badZ).append(" ступень ").append(worst);
         }
         if (steps > 0) KingdomsMod.LOG.info("Дома не вровень {}: всего {}, первые{}", site.name, steps, uneven);
         return new int[] {lights.dark, seen, all.size(), water, steps, inner == 0 ? 0 : empty * 100 / inner};
@@ -425,8 +427,8 @@ public final class CityBuilder {
             CityPlan.Lot lot = plan.lots.get(site.lot);
             int x0 = site.x + lot.x0, z0 = site.z + lot.z0;
             if (!ensure(level, x0 - 5, z0 - 5, x0 + lot.w + 5, z0 + lot.d + 5)) return;
-            phase = "lot " + lot.bp.hut();
-            if (!placeLot(level, realm, site, plan, site.lot)) return;
+            phase = lot.bp == null ? "castle" : "lot " + lot.bp.hut();
+            if (lot.bp == null ? !Castle.place(level, site, k, lot, site.lot, STAMPS.get(site.id)) : !placeLot(level, realm, site, plan, site.lot)) return;
             site.lot++;
             w.lotTimer = Math.max(1, 20 / Cfg.PLOTS_PER_SECOND.get());
             w.settle = 0;

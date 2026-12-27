@@ -481,7 +481,7 @@ public final class Stamp {
         set(wx, y, wz, plaza && ((lx + lz) & 1) == 0 ? nation.cap : pave(wx, wz));
         if (plaza && Math.abs(lx) <= 1 && Math.abs(lz) <= 1) wellColumn(wx, y, wz, lx, lz);
         if (plaza && plan.plaza >= 9) stall(wx, y, wz, lx, lz);
-        if (plaza && plan.plaza >= 12 && plan.site.type == dev.cld.kingdoms.world.SiteType.CAPITAL && Cfg.THRONE.get()) {
+        if (plaza && plan.plaza >= 12 && plan.site.type == dev.cld.kingdoms.world.SiteType.CAPITAL && Cfg.THRONE.get() && plan.castle == null) {
             if (Cfg.PALACE.get()) hall(wx, y, wz, lx, lz);
             else throne(wx, y, wz, lx, lz);
         }
