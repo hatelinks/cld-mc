@@ -18,12 +18,23 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.FloatTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.animal.horse.Horse;
 import net.minecraft.world.entity.animal.horse.Llama;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.levelgen.Heightmap;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
@@ -37,12 +48,107 @@ public final class Caravans {
     private static final Map<UUID, Long> NEXT = new HashMap<>();
     private static final Random RND = new Random();
 
-    public static void clear() { NEXT.clear(); }
+    // лошадь с повозкой и части повозки: их каждый тик поворачиваем за лошадью
+    private static final Map<Horse, List<Display>> CARTS = new HashMap<>();
+
+    public static void clear() {
+        NEXT.clear();
+        CARTS.clear();
+    }
+
+    // зовётся каждый тик: повозка смотрит туда же, куда лошадь
+    public static void turn() {
+        if (CARTS.isEmpty()) return;
+        Iterator<Map.Entry<Horse, List<Display>>> it = CARTS.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<Horse, List<Display>> e = it.next();
+            Horse h = e.getKey();
+            if (!h.isAlive() || h.isRemoved()) {
+                // лошади нет: повозка без неё в воздухе не висит
+                for (Display d : e.getValue()) d.discard();
+                it.remove();
+                continue;
+            }
+            float yaw = h.yBodyRot;
+            for (Display d : e.getValue()) {
+                if (d.getVehicle() != h) d.startRiding(h, true);
+                d.setYRot(yaw);
+            }
+        }
+    }
+
+    // караваны без хозяина (перезапуск сервера, хозяин погиб) убираем вместе с повозкой
+    private static void sweep(ServerLevel level, ServerPlayer p) {
+        for (Entity e : level.getEntities((Entity) null, p.getBoundingBox().inflate(128), o -> o.getPersistentData().contains(TAG))) {
+            Entity m = level.getEntity(e.getPersistentData().getInt(TAG));
+            if (m instanceof Soldier s && s.isAlive() && s.duty == Soldier.CARAVAN) continue;
+            if (e instanceof Soldier) continue;
+            e.discard();
+        }
+    }
+
+    // часть повозки: брусок из блока, середина низа в точке x y z от ног лошади, deg это поворот вокруг оси колеса
+    private static void part(ServerLevel level, Horse horse, List<Display> out, double lift, BlockState state, double x, double y, double z, double sx, double sy, double sz, float deg) {
+        Display.BlockDisplay d = EntityType.BLOCK_DISPLAY.create(level);
+        if (d == null) return;
+        org.joml.Quaternionf q = new org.joml.Quaternionf().rotationX((float) Math.toRadians(deg));
+        // блок рисуется от угла, поэтому сдвигаем на половину размера с учётом поворота
+        org.joml.Vector3f half = q.transform(new org.joml.Vector3f((float) sx / 2, (float) sy / 2, (float) sz / 2));
+        CompoundTag tag = d.saveWithoutId(new CompoundTag());
+        CompoundTag tr = new CompoundTag();
+        tr.put("translation", floats((float) x - half.x, (float) (y + sy / 2 - lift) - half.y, (float) z - half.z));
+        tr.put("scale", floats((float) sx, (float) sy, (float) sz));
+        tr.put("left_rotation", floats(q.x, q.y, q.z, q.w));
+        tr.put("right_rotation", floats(0, 0, 0, 1));
+        tag.put("transformation", tr);
+        tag.put("block_state", NbtUtils.writeBlockState(state));
+        tag.putInt("teleport_duration", 3);
+        tag.putFloat("view_range", 1.5f);
+        d.load(tag);
+        d.moveTo(horse.getX(), horse.getY(), horse.getZ(), horse.yBodyRot, 0);
+        d.getPersistentData().putInt(TAG, horse.getPersistentData().getInt(TAG));
+        level.addFreshEntity(d);
+        d.startRiding(horse, true);
+        out.add(d);
+    }
+
+    private static ListTag floats(float... v) {
+        ListTag l = new ListTag();
+        for (float f : v) l.add(FloatTag.valueOf(f));
+        return l;
+    }
+
+    // двухколёсная повозка за лошадью: настил, борта, оглобли, колёса и груз
+    private static void cart(ServerLevel level, Horse horse) {
+        List<Display> parts = new ArrayList<>();
+        double lift = horse.getPassengerRidingPosition(horse).y - horse.getY();
+        BlockState plank = Blocks.SPRUCE_PLANKS.defaultBlockState(), dark = Blocks.DARK_OAK_PLANKS.defaultBlockState();
+        BlockState bar = Blocks.STRIPPED_SPRUCE_WOOD.defaultBlockState(), rim = Blocks.STRIPPED_DARK_OAK_WOOD.defaultBlockState();
+        double cz = -3.1;
+        part(level, horse, parts, lift, plank, 0, 0.55, cz, 1.5, 0.14, 2.4, 0);
+        for (int side = -1; side <= 1; side += 2) {
+            part(level, horse, parts, lift, dark, side * 0.72, 0.69, cz, 0.08, 0.42, 2.4, 0);
+            part(level, horse, parts, lift, bar, side * 0.56, 0.72, -0.85, 0.08, 0.08, 2.1, 0);
+            // колесо из двух брусков крест-накрест: издали читается как круг
+            part(level, horse, parts, lift, rim, side * 0.86, 0.06, cz, 0.12, 0.9, 0.9, 0);
+            part(level, horse, parts, lift, rim, side * 0.87, 0.06, cz, 0.1, 0.9, 0.9, 45);
+        }
+        part(level, horse, parts, lift, dark, 0, 0.69, cz + 1.16, 1.36, 0.42, 0.08, 0);
+        part(level, horse, parts, lift, dark, 0, 0.69, cz - 1.16, 1.36, 0.42, 0.08, 0);
+        part(level, horse, parts, lift, bar, 0, 0.5, cz, 1.6, 0.1, 0.1, 0);
+        part(level, horse, parts, lift, Blocks.BARREL.defaultBlockState(), -0.3, 0.69, cz + 0.6, 0.66, 0.66, 0.66, 0);
+        part(level, horse, parts, lift, Blocks.HAY_BLOCK.defaultBlockState(), 0.32, 0.69, cz - 0.1, 0.62, 0.62, 0.62, 0);
+        part(level, horse, parts, lift, Blocks.WHITE_WOOL.defaultBlockState(), -0.28, 0.69, cz - 0.6, 0.5, 0.4, 0.6, 0);
+        part(level, horse, parts, lift, Blocks.BARREL.defaultBlockState(), 0.3, 0.69, cz - 0.82, 0.5, 0.5, 0.5, 0);
+        CARTS.put(horse, parts);
+    }
 
     // зовётся раз в секунду
     public static void tick(MinecraftServer server, Realm realm) {
-        if (!Cfg.CARAVANS.get() || server.getTickCount() % 200 != 47) return;
+        if (server.getTickCount() % 200 != 47) return;
         ServerLevel level = server.overworld();
+        for (ServerPlayer p : level.players()) sweep(level, p);
+        if (!Cfg.CARAVANS.get()) return;
         long now = level.getGameTime();
         if (level.isNight()) return;
         for (ServerPlayer p : level.players()) {
@@ -103,7 +209,20 @@ public final class Caravans {
         master.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
         master.setCustomName(Component.translatable("cld_kingdoms.caravan.master", origin.name));
         master.getPersistentData().putInt(TAG, master.getId());
-        for (int i = 0; i < 2; i++) {
+        // вместо одной ламы лошадь с повозкой
+        boolean carted = false;
+        Horse horse = Cfg.CARAVAN_CART.get() ? EntityType.HORSE.create(level) : null;
+        if (horse != null) {
+            horse.moveTo(x + 0.5, y, z + 0.5, p.getYRot(), 0);
+            horse.setTamed(true);
+            horse.setPersistenceRequired();
+            horse.getPersistentData().putInt(TAG, master.getId());
+            level.addFreshEntity(horse);
+            horse.setLeashedTo(master, true);
+            cart(level, horse);
+            carted = true;
+        }
+        for (int i = carted ? 1 : 0; i < 2; i++) {
             Llama llama = EntityType.LLAMA.create(level);
             if (llama == null) continue;
             llama.moveTo(x + 0.5 + RND.nextInt(3) - 1, y, z + 0.5 + RND.nextInt(3) - 1, 0, 0);

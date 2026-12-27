@@ -88,6 +88,7 @@
   "cld_kingdoms.configuration.capital_max": "Жителей в столице, до",
   "cld_kingdoms.configuration.capital_min": "Жителей в столице, от",
   "cld_kingdoms.configuration.capital_radius": "Территория столицы",
+  "cld_kingdoms.configuration.caravan_cart": "Повозка в караване",
   "cld_kingdoms.configuration.caravan_chance": "Шанс каравана, %",
   "cld_kingdoms.configuration.caravan_guards": "Охрана каравана",
   "cld_kingdoms.configuration.caravan_pause_minutes": "Пауза между караванами, мин",

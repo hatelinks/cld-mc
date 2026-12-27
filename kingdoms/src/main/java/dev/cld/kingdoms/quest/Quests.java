@@ -631,6 +631,7 @@ public final class Quests {
     // нечисть логова выходит, когда игрок подошёл: до этого в мире ничего нет
     private static void onTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) {
         var server = e.getServer();
+        dev.cld.kingdoms.trade.Caravans.turn();
         if (server.getTickCount() % 20 != 7) return;
         Realm realm = Realm.get(server);
         ServerLevel level = server.overworld();

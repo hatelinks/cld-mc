@@ -45,26 +45,37 @@ public final class TalkScreen extends Screen {
         lines = font.split(data.text(), mid - x0 - 16);
         int n = data.topics().size() + 1;
         int paneH = h - 24;
-        int bh = Math.max(11, Math.min(16, paneH / n));
-        int fit = Math.max(2, paneH / bh);
-        // не влезли: последней строкой идёт переход к следующим темам
-        boolean paged = n > fit;
-        int per = paged ? fit - 1 : fit;
-        if (first >= n || first < 0) first = 0;
-        for (int i = first; i < n && i - first < per; i++) {
-            boolean bye = i == n - 1;
-            String topic = bye ? "bye" : data.topics().get(i);
-            Component label = topic.equals("pay") ? Component.translatable("cld_kingdoms.talk.topic.pay", data.debt())
+        int rw = x0 + w - mid - 12, room = rw - 7;
+        // длинная тема занимает строку двойной высоты и идёт в две строки обычным шрифтом
+        Component[] labels = new Component[n];
+        int[] hs = new int[n];
+        int total = 0;
+        for (int i = 0; i < n; i++) {
+            String topic = i == n - 1 ? "bye" : data.topics().get(i);
+            labels[i] = topic.equals("pay") ? Component.translatable("cld_kingdoms.talk.topic.pay", data.debt())
                     : topic.indexOf(':') > 0 ? Component.translatable("cld_kingdoms.talk.topic." + topic.substring(0, topic.lastIndexOf('_', topic.indexOf(':'))) + "_go", topic.substring(topic.indexOf(':') + 1))
                     : Component.translatable("cld_kingdoms.talk.topic." + topic);
-            addRenderableWidget(new Row(mid + 6, y0 + 20 + (i - first) * bh, x0 + w - mid - 12, bh - 1, label, b -> {
+            hs[i] = font.width(labels[i]) > room ? 22 : 13;
+            total += hs[i];
+        }
+        // не влезли: последней строкой идёт переход к следующим темам
+        boolean paged = total > paneH;
+        if (first >= n || first < 0 || !paged) first = 0;
+        int y = y0 + 20, bottom = y0 + 20 + paneH - (paged ? 13 : 0);
+        int i = first;
+        for (; i < n && (y + hs[i] <= bottom || i == first); i++) {
+            boolean bye = i == n - 1;
+            String topic = bye ? "bye" : data.topics().get(i);
+            addRenderableWidget(new Row(mid + 6, y, rw, hs[i] - 1, labels[i], b -> {
                 if (bye) onClose();
                 else PacketDistributor.sendToServer(new Net.TalkAsk(entity, topic));
             }));
+            y += hs[i];
         }
         if (paged) {
-            addRenderableWidget(new Row(mid + 6, y0 + 20 + per * bh, x0 + w - mid - 12, bh - 1, Component.translatable("cld_kingdoms.talk.topic.more"), b -> {
-                first = first + per >= n ? 0 : first + per;
+            int next = i >= n ? 0 : i;
+            addRenderableWidget(new Row(mid + 6, y0 + 20 + paneH - 13, rw, 12, Component.translatable("cld_kingdoms.talk.topic.more"), b -> {
+                first = next;
                 rebuildWidgets();
             }));
         }
@@ -93,7 +104,7 @@ public final class TalkScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
         if (mx >= mid) {
-            // темы прокручиваются, только если не влезли
+            // темы прокручиваются, только если не влезли (init сам вернёт к началу, если влезли)
             int n = data.topics().size() + 1;
             first = Math.max(0, Math.min(n - 1, first - (int) Math.signum(dy)));
             rebuildWidgets();
