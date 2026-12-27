@@ -44,7 +44,7 @@ public final class Cfg {
 
     // законы
     public static final ModConfigSpec.BooleanValue FREE_BLOCKS, CRIME, JAIL;
-    public static final ModConfigSpec.IntValue FINE_THEFT, FINE_THEFT_MAX, FINE_BRAWL, FINE_KILL, WANTED_DEBT, JAIL_SECONDS_PER_EMERALD, JAIL_MAX_SECONDS, MOVE_FEE;
+    public static final ModConfigSpec.IntValue FINE_THEFT, FINE_THEFT_MAX, FINE_BRAWL, FINE_KILL, WANTED_DEBT, WITNESS_RADIUS, JAIL_SECONDS_PER_EMERALD, JAIL_MAX_SECONDS, MOVE_FEE;
     public static final ModConfigSpec.ConfigValue<String> LOCKPICK;
     public static final ModConfigSpec.DoubleValue LOCKPICK_CHANCE;
     public static final ModConfigSpec.BooleanValue MOVE_IN, OPEN_CHESTS;
@@ -53,7 +53,7 @@ public final class Cfg {
     public static final ModConfigSpec.BooleanValue TITLES, TALK;
     public static final ModConfigSpec.BooleanValue QUESTS;
     public static final ModConfigSpec.IntValue QUEST_MAX, QUEST_REAL, QUEST_DROP_REP, QUEST_HUNT_RANGE, QUEST_LETTER_DIST;
-    public static final ModConfigSpec.BooleanValue QUEST_LAIRS, QUEST_TRIALS, QUEST_ARROW, QUEST_TRACKER_RIGHT, QUEST_SHARED, PALACE_GATE, BANDITS, STORY, STORY_SCENE, WARS, WAR_NEWS, WAR_PRISON, SQUADS, MARKET, CARAVANS, LOANS, WORKSHOPS, HOMES, FAITH, ARENA, CRESTS, CITY_SOUNDS, WALL_GUARDS, THRONE, QUEST_BOOK, QUEST_HUD, COUNCIL, REALM_CREST, PVP_WAR, RAID_WAR, COLONY_ATTACKS, COURT, RAID_HELP, CULTURE, MERCS, HARDER, COUPS, OATHS, SEA_ROUTES, PALACE, ROYAL_CASTLE, UNIQUE_SHAPES, LANDMARKS, CARAVAN_CART;
+    public static final ModConfigSpec.BooleanValue QUEST_LAIRS, QUEST_TRIALS, QUEST_ARROW, QUEST_TRACKER_RIGHT, QUEST_SHARED, PALACE_GATE, BANDITS, STORY, STORY_SCENE, WARS, WAR_NEWS, WAR_PRISON, SQUADS, MARKET, CARAVANS, LOANS, WORKSHOPS, HOMES, FAITH, ARENA, CRESTS, CITY_SOUNDS, WALL_GUARDS, THRONE, QUEST_BOOK, QUEST_HUD, COUNCIL, REALM_CREST, PVP_WAR, RAID_WAR, COLONY_ATTACKS, COURT, RAID_HELP, CULTURE, MERCS, HARDER, COUPS, OATHS, SEA_ROUTES, PALACE, ROYAL_CASTLE, UNIQUE_SHAPES, LANDMARKS, CARAVAN_CART, WITNESSES;
     public static final ModConfigSpec.IntValue WAR_CHANCE, WAR_RANSOM, SQUAD_DRAFT, SQUAD_KNIGHT, SQUAD_COUNCIL, SQUAD_KING, CARAVAN_CHANCE, CARAVAN_PAUSE, CARAVAN_GUARDS, CARAVAN_HONOR, CARAVAN_REP, CARAVAN_FINE, LOAN, LOAN_RATE, LOAN_DAYS, WORKSHOP_PRICE, HOME_PRICE, HOME_RADIUS, ARENA_FEE, ARENA_PRIZE, WALL_GUARD_MAX, DONATE, DUEL_HEALTH, DUEL_DAMAGE, COUP_RANK, COUP_SUPPORT, COUP_BETRAY, COUP_FINE, COUP_GUARD, COUP_HONOR, COUP_UNREST, OATH_TAX, OATH_GUARDS, TOURNEY_DAYS, ARENA_BET, FAMINE, GRAIN_COST, RAID_NEWBIE, PROCLAIM_CITIZENS, PROCLAIM_HONOR, COLONY_ATTACK_CHANCE, COLONY_ATTACK_SIZE, CULTURE_RANK, MERC_PRICE, MERC_MAX, HELP_CALM, HELP_HAPPY, COURT_BUILD, RAID_REWARD, SEA_FARE, BANDIT_CHANCE, BANDIT_PAUSE, BANDIT_SAFE, BANDIT_REP;
     public static final ModConfigSpec.DoubleValue QUEST_REWARD;
     public static final ModConfigSpec.EnumValue<Marks> MAP_MARKS;
@@ -158,6 +158,8 @@ public final class Cfg {
         FINE_BRAWL = b.comment("Штраф за удар жителя").defineInRange("fine_brawl", 4, 0, 1000);
         FINE_KILL = b.comment("Штраф за убийство жителя").defineInRange("fine_kill", 48, 0, 10000);
         WANTED_DEBT = b.comment("С какого долга стража нападает на игрока").defineInRange("wanted_debt", 24, 1, 10000);
+        WITNESSES = b.comment("Свидетели: штраф и розыск держатся, пока жив хоть один житель или боец, видевший преступление. Убиты все свидетели или никто не видел: долг по делу списывается").define("witnesses", true);
+        WITNESS_RADIUS = b.comment("На сколько блоков житель видит преступление").defineInRange("witness_radius", 24, 4, 64);
         JAIL = b.comment("Тюрьма: кто погиб в розыске на земле королевства, просыпается в камере. Можно отсидеть, выкупиться или вскрыть дверь отмычкой").define("jail", true);
         JAIL_SECONDS_PER_EMERALD = b.comment("Секунд в камере за изумруд долга").defineInRange("jail_seconds_per_emerald", 10, 1, 600);
         JAIL_MAX_SECONDS = b.comment("Самый долгий срок").defineInRange("jail_max_seconds", 600, 10, 7200);

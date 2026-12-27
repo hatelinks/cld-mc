@@ -67,7 +67,58 @@ public final class Law {
     private static final Map<UUID, Integer> TO_CELL = new HashMap<>();
     private static final Map<UUID, int[]> JAIL_SOON = new HashMap<>();
 
+    // дело игрока перед державой: кто видел его преступления и сколько за них начислено
+    private static final class Case {
+        final java.util.Set<UUID> seen = new java.util.HashSet<>();
+        int amount;
+    }
+
+    private static final Map<UUID, Map<Integer, Case>> CASES = new HashMap<>();
+
+    // свидетели: жители и бойцы рядом, которые не спят и видят игрока. Свои бойцы игрока не доносят
+    private static void witnesses(ServerPlayer p, Case c) {
+        double r = Cfg.WITNESS_RADIUS.get();
+        for (net.minecraft.world.entity.LivingEntity e : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, p.getBoundingBox().inflate(r, r / 2, r))) {
+            if (!e.isAlive() || e.isSleeping() || e.distanceToSqr(p) > r * r) continue;
+            boolean npc = e instanceof AbstractEntityCitizen ac ? siteOf(ac) != null
+                    : e instanceof dev.cld.kingdoms.squad.Soldier so && !p.getUUID().equals(so.owner());
+            if (npc && e.hasLineOfSight(p)) c.seen.add(e.getUUID());
+        }
+    }
+
+    // свидетелей не осталось: начисленное по делу списывается, розыск уходит
+    private static void settle(ServerPlayer p, Realm realm, int kingdom) {
+        Map<Integer, Case> m = CASES.get(p.getUUID());
+        Case c = m == null ? null : m.get(kingdom);
+        if (c == null || !c.seen.isEmpty()) return;
+        m.remove(kingdom);
+        Kingdom k = realm.kingdom(kingdom);
+        int debt = realm.debt(p.getUUID(), kingdom);
+        int off = Math.min(debt, c.amount);
+        if (off <= 0 || k == null) return;
+        realm.setDebt(p.getUUID(), kingdom, debt - off);
+        realm.setDirty();
+        p.sendSystemMessage(tr("law.no_witness", off, k.name).withStyle(ChatFormatting.GREEN));
+        sync(p, realm, kingdom);
+        dev.cld.kingdoms.quest.Quests.sync(p);
+    }
+
+    // свидетель погиб: вычёркиваем его из всех дел
+    private static void witnessDied(ServerLevel level, UUID dead) {
+        if (CASES.isEmpty()) return;
+        Realm realm = Realm.get(level);
+        for (var e : new HashMap<>(CASES).entrySet()) {
+            boolean hit = false;
+            for (Case c : e.getValue().values()) hit |= c.seen.remove(dead);
+            if (!hit) continue;
+            ServerPlayer p = level.getServer().getPlayerList().getPlayer(e.getKey());
+            if (p == null) continue;
+            for (int kingdom : new java.util.ArrayList<>(e.getValue().keySet())) settle(p, realm, kingdom);
+        }
+    }
+
     public static void clear() {
+        CASES.clear();
         CLICKS.clear();
         OPENED.clear();
         BRAWL.clear();
@@ -204,12 +255,15 @@ public final class Law {
     private static void onDeath(LivingDeathEvent e) {
         if (e.getEntity().level().isClientSide) return;
         if (e.getEntity() instanceof AbstractEntityCitizen c && on(c.level())) {
+            // сначала штраф за убийство (его видят оставшиеся), потом погибший выбывает из свидетелей
             if (e.getSource().getEntity() instanceof ServerPlayer p) {
                 Site site = siteOf(c);
                 if (site != null) fine(p, Realm.get(p.serverLevel()), site, Cfg.FINE_KILL.get(), "kill");
             }
+            witnessDied((ServerLevel) c.level(), c.getUUID());
             return;
         }
+        if (e.getEntity() instanceof dev.cld.kingdoms.squad.Soldier so && so.level() instanceof ServerLevel sl) witnessDied(sl, so.getUUID());
         if (e.getEntity() instanceof ServerPlayer p && on(p.level()) && Cfg.JAIL.get()) {
             ServerLevel level = p.serverLevel();
             Realm realm = Realm.get(level);
@@ -248,6 +302,12 @@ public final class Law {
         int before = realm.debt(p.getUUID(), k.id);
         int debt = before + amount;
         realm.setDebt(p.getUUID(), k.id, debt);
+        Case kase = null;
+        if (Cfg.WITNESSES.get()) {
+            kase = CASES.computeIfAbsent(p.getUUID(), u -> new HashMap<>()).computeIfAbsent(k.id, i -> new Case());
+            kase.amount += amount;
+            witnesses(p, kase);
+        }
         dev.cld.kingdoms.quest.Quests.onFine(realm, p, site, amount);
         p.sendSystemMessage(tr("law.fined", tr("law.reason." + reason), amount, debt, k.name).withStyle(ChatFormatting.GOLD));
         int wanted = Cfg.WANTED_DEBT.get();
@@ -257,6 +317,10 @@ public final class Law {
         }
         else if (debt < wanted) p.sendSystemMessage(payHint(tr("law.pay_hint", wanted)));
         sync(p, realm, k.id);
+        if (kase != null) {
+            if (!kase.seen.isEmpty()) p.displayClientMessage(tr("law.witnesses", kase.seen.size()), true);
+            settle(p, realm, k.id);
+        }
     }
 
     private static MutableComponent payHint(MutableComponent text) {
