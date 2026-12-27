@@ -459,7 +459,7 @@ public final class Stamp {
     // Тронный зал (ответ 145): каменный зал у северного края дворцовой площади, вход с площади и из боковых дверей,
     // внутри ковёр к трону на помосте, колонны и фонари под потолком. Ставится по столбцу, как вся мостовая.
     private void hall(int wx, int y, int wz, int lx, int lz) {
-        int dx = lx, dz = lz + 7;
+        int dx = lx, dz = lz + 8;
         if (Math.abs(dx) > 5 || Math.abs(dz) > 4) return;
         boolean wallX = Math.abs(dx) == 5, wallZ = Math.abs(dz) == 4;
         set(wx, y, wz, nation.cap);
