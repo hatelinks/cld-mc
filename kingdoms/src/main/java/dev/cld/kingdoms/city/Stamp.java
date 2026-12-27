@@ -177,6 +177,44 @@ public final class Stamp {
         }
     }
 
+    private final StringBuilder drainLog = new StringBuilder();
+    private int drainSeen;
+
+    // первые источники воды, найденные на сухой земле: по ним видно, откуда вода
+    public String drainNote() {
+        String s = drainLog.length() == 0 ? "" : ", источники" + drainLog;
+        drainLog.setLength(0);
+        drainSeen = 0;
+        return s;
+    }
+
+    // Засыпает воду и лаву на сухой земле чанка, кроме участков домов, площади, полей и причала. Возвращает число столбцов.
+    public int drain(net.minecraft.world.level.ChunkPos c) {
+        int n = 0;
+        BlockState under = (nation == Nation.DESERT ? Blocks.SANDSTONE : Blocks.DIRT).defaultBlockState();
+        for (int dx = 0; dx < 16; dx++) {
+            for (int dz = 0; dz < 16; dz++) {
+                int wx = c.getMinBlockX() + dx, wz = c.getMinBlockZ() + dz;
+                int lx = wx - plan.site.x, lz = wz - plan.site.z;
+                if (ruin || !dry(lx, lz)) continue;
+                int kind = plan.kind(lx, lz);
+                if (kind == CityPlan.LOT || kind == CityPlan.PLAZA || kind == CityPlan.FIELD || kind == CityPlan.PIER) continue;
+                int g = ground(level, wx, wz);
+                BlockState top = level.getBlockState(pos.set(wx, g, wz));
+                if (top.getFluidState().isEmpty()) continue;
+                if (top.getFluidState().isSource() && drainSeen++ < 6) drainLog.append(' ').append(wx).append(',').append(g).append(',').append(wz);
+                for (int y = g - 1; y > g - 12; y--) {
+                    if (level.getBlockState(pos.set(wx, y, wz)).getFluidState().isEmpty()) break;
+                    level.setBlock(pos, under, 2);
+                }
+                boolean way = kind == CityPlan.ROAD || kind == CityPlan.PATH || kind == CityPlan.GATE;
+                level.setBlock(pos.set(wx, g, wz), way ? pave(wx, wz).defaultBlockState() : topSoil(), 2);
+                n++;
+            }
+        }
+        return n;
+    }
+
     private static boolean frozen(BlockState st) {
         return st.is(Blocks.ICE) || st.is(Blocks.FROSTED_ICE);
     }

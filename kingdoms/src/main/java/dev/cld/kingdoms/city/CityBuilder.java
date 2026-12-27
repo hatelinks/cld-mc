@@ -40,7 +40,7 @@ public final class CityBuilder {
         int claim;
         // досветка: номер прохода, чанк в проходе, пауза до следующего прохода
         Lights lights;
-        int lightPass, lightChunk, lightWait;
+        int lightPass, lightChunk, lightWait, drained;
     }
 
     private static final Map<Integer, Work> WORK = new HashMap<>();
@@ -58,7 +58,10 @@ public final class CityBuilder {
     private static final List<Site> active = new ArrayList<>();
     private static int scan;
 
+    private static final Map<Integer, java.util.concurrent.CompletableFuture<CityPlan>> PLANNING = new HashMap<>();
+
     public static void clear() {
+        PLANNING.clear();
         WORK.clear();
         PLANS.clear();
         STAMPS.clear();
@@ -87,7 +90,22 @@ public final class CityBuilder {
             else site.shape = Shape.pick(k.nation, site.type, site.seed, site.port > 0, hill(level, site));
             realm.setDirty();
         }
-        plan = new CityPlan(site, k, idx, site.shape == Shape.TERRAIN ? terrainRadii(level, site) : null);
+        // раскладка столицы считается секунду-две: в фоне, стройка ждёт
+        java.util.concurrent.CompletableFuture<CityPlan> job = PLANNING.get(site.id);
+        if (job == null) {
+            double[] radii = site.shape == Shape.TERRAIN ? terrainRadii(level, site) : null;
+            PLANNING.put(site.id, java.util.concurrent.CompletableFuture.supplyAsync(() -> new CityPlan(site, k, idx, radii)));
+            return null;
+        }
+        if (!job.isDone()) return null;
+        PLANNING.remove(site.id);
+        try {
+            plan = job.join();
+        } catch (RuntimeException e) {
+            KingdomsMod.LOG.error("Раскладка {} не получилась", site.name, e);
+            BROKEN.add(site.id);
+            return null;
+        }
         PLANS.put(site.id, plan);
         STAMPS.put(site.id, new Stamp(level, plan));
         if (site.land != plan.land) {
@@ -422,6 +440,7 @@ public final class CityBuilder {
             if (w.lightWait-- > 0) return;
             phase = "light";
             if (w.lights == null) w.lights = new Lights(level, plan, stamp);
+            if (w.lightChunk == 0) w.drained = 0;
             for (int ahead = 0; ahead < 8 && w.lightChunk + ahead < w.chunks.size(); ahead++) {
                 ChunkPos c = w.chunks.get(w.lightChunk + ahead);
                 level.getChunkSource().addRegionTicket(TICKET, c, 1, c);
@@ -430,11 +449,13 @@ public final class CityBuilder {
             while (w.lightChunk < w.chunks.size() && System.nanoTime() - start < Cfg.PLACE_MS.get() * 1_000_000L) {
                 ChunkPos c = w.chunks.get(w.lightChunk);
                 if (!loaded(level, c.x, c.z) || !loaded(level, c.x + 1, c.z) || !loaded(level, c.x - 1, c.z) || !loaded(level, c.x, c.z + 1) || !loaded(level, c.x, c.z - 1)) return;
+                // вода, которая натекла на улицы после стройки (пруд из схемы на склоне, родник), засыпается в каждом проходе
+                w.drained += stamp.drain(c);
                 w.lights.chunk(c, true);
                 w.lightChunk++;
             }
             if (w.lightChunk < w.chunks.size()) return;
-            KingdomsMod.LOG.info("Досветка {}: проход {}, фонарей {}", site.name, w.lightPass + 1, w.lights.torches);
+            KingdomsMod.LOG.info("Досветка {}: проход {}, фонарей {}, засыпано воды {}{}", site.name, w.lightPass + 1, w.lights.torches, w.drained, stamp.drainNote());
             // следующий проход проверяет уже настоящий свет, поэтому ждём, пока движок его посчитает
             boolean clean = w.lights.torches == 0;
             w.lights.nextPass();
@@ -501,8 +522,10 @@ public final class CityBuilder {
         // внутри выровненной земли уровень дома задан общим профилем: земля вокруг уже подведена к нему
         Stamp graded = STAMPS.get(site.id);
         if (graded != null && Cfg.LEVEL_GROUND.get() && graded.shaped(lot.cx(), lot.cz())) gy = Math.max(graded.grade().lotY(index), level.getSeaLevel());
+        // предел подсыпки только там, где общего профиля нет: над ямой или расщелиной дом иначе садился на несколько этажей ниже улицы
         int limit = Cfg.LEVEL_MAX.get();
-        if (Math.abs(gy - gc) > limit) gy = gc + Integer.signum(gy - gc) * limit;
+        boolean byGrade = graded != null && Cfg.LEVEL_GROUND.get() && graded.shaped(lot.cx(), lot.cz());
+        if (!byGrade && Math.abs(gy - gc) > limit) gy = gc + Integer.signum(gy - gc) * limit;
         int bottom = gy - bp.ground() + 1;
         boolean levelGround = Cfg.LEVEL_GROUND.get();
         BlockState fill = k.nation.base.defaultBlockState();
@@ -542,7 +565,7 @@ public final class CityBuilder {
                 } else {
                     Stamp.clearAbove(level, x, g + 1, z, bp.sy() + 30);
                     if (levelGround) {
-                        int from = Math.max(g + 1, gy - 24);
+                        int from = Math.max(g + 1, gy - 40);
                         for (int y = from; y <= gy; y++) level.setBlock(p.set(x, y, z), y == gy && rim ? soil : fill, 2);
                     }
                 }
