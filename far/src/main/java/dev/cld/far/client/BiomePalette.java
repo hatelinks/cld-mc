@@ -141,7 +141,12 @@ final class BiomePalette implements TileMesh.Palette {
         int leaves = b != null ? b.getFoliageColor() : 0x59AE30;
         int kind = dev.cld.far.gen.ColumnTile.OAK;
         if (p.contains("cherry")) { kind = dev.cld.far.gen.ColumnTile.CHERRY; leaves = 0xF2B8D8; }
-        else if (p.contains("birch")) { kind = dev.cld.far.gen.ColumnTile.BIRCH; leaves = net.minecraft.world.level.FoliageColor.getBirchColor(); }
+        // холодные биомы: ели. WWOO даёт им красную листву (у него там клёны), и наш дуб с цветом биома
+        // выходил красным лесом на снегу (заснеженные равнины, ледяные пики, 1.5.4)
+        else if (p.contains("snowy") || p.contains("frozen") || p.contains("ice") || b != null && b.getBaseTemperature() < 0.15f) {
+            kind = dev.cld.far.gen.ColumnTile.SPRUCE;
+            leaves = net.minecraft.world.level.FoliageColor.getEvergreenColor();
+        } else if (p.contains("birch")) { kind = dev.cld.far.gen.ColumnTile.BIRCH; leaves = net.minecraft.world.level.FoliageColor.getBirchColor(); }
         else if (p.contains("taiga") || p.contains("grove") || p.contains("subalpine") || p.contains("spruce") || p.contains("pine") || p.contains("windswept")) {
             kind = dev.cld.far.gen.ColumnTile.SPRUCE;
             leaves = net.minecraft.world.level.FoliageColor.getEvergreenColor();
