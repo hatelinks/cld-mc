@@ -36,6 +36,21 @@ b = Build('name', mode='vanilla')        # 'pack' для модов сборки
 | `mirror_x(x1,x2,cx)` | отразить часть (симметричный фасад) |
 | `furniture.place(b, key, x,y,z, front, wood, color, stone)` | мебель из каталога (`furniture.md`) |
 
+### Памятники: `scripts/monument.py` (`import monument as M`)
+| Функция | Что |
+|---|---|
+| `arch_open(u, v, w, hs, kind)`, `arch_height(w, hs, kind)` | профиль проёма: `round`, `pointed` (равносторонняя), `lancet` (острая), `segment` (пологая), `flat` |
+| `opening(b, x,y,z, axis, w, hs, kind, fill, frame, depth, out, keystone, sill)` | проём в стене с архивольтом и замковым камнем, возвращает клетки |
+| `lancet(b, ..., glass, frame, mullion)` | готическое окно с витражом и средником |
+| `rose(b, cx,cy,cz, r, axis, glass, frame, spokes, center, rings)` | роза-окно: обод, спицы, кольца, витраж секторами |
+| `Oval(cx, cz, a0, b0, a1, b1)` | вложенные овалы: `depth(x,z)` глубина от внутреннего, `bay(x,z,n,phase)` пролёт и смещение по периметру, `normal`, `cells(d1,d2)` |
+| `ring(b, ov, d1, d2, y1, y2, block)`, `arcade_ring(b, ov, d1, d2, y0, h, n, wall, w, hs, kind)` | кольцо стены и ярус аркады по овалу (n равных пролётов) |
+| `seating(b, ov, d1, d2, y0, rise, seat, step, ...)` | ряды трибун со ступенями и радиальными проходами |
+| `column(b, x,z, y1,y2, order, mat, out)`, `round_column(...)`, `ORDERS_MAT` | колонны ордеров (тосканский, дорический, ионический, коринфский), полуколонны у стены |
+| `buttress(...)`, `flying_buttress(b, pier, wall, block, stair)` | ступенчатый контрфорс и аркбутан в любом направлении |
+| `vault(b, x1,z1,x2,z2, y_spring, axis, block, kind, stair, rib, rib_every, top)` | свод над пролётом с нервюрами |
+| `spire(b, cx,cz, y, r, h, block, edge)`, `pinnacle(...)`, `statue(b, x,y,z, facing, mat)` | шпиль восьмигранный, пинакль, условная статуя в нише |
+
 Формы ступеней, заборов, стен, панелей пересчитываются при сохранении (`shapes.finalize`, `b.auto_shapes = False` выключает).
 
 ## 3. Сохранение
