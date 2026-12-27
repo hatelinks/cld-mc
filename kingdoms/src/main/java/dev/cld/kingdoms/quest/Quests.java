@@ -560,6 +560,8 @@ public final class Quests {
         if (!(e.getEntity().level() instanceof ServerLevel level)) return;
         var target = e.getEntity();
         var from = e.getSource().getEntity();
+        // команду /kill и пустоту не отменяем, иначе бойца не убрать
+        if (e.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         if (target.getPersistentData().contains(DUEL_TAG)) {
             Quest q = byId(Realm.get(level.getServer()), target.getPersistentData().getInt(DUEL_TAG));
             if (q == null || !(from instanceof ServerPlayer p) || !p.getUUID().equals(q.player)) e.setCanceled(true);
