@@ -50,6 +50,8 @@ done
 # статическая проверка наших новых jar вместе (зависимости, миксины)
 set=$(mktemp -d)
 for j in "$tmp"/*.jar; do cp "$(cat "$j")" "$set/"; done
+# чужие обязательные моды для проверки зависимостей: DEPS="путь/a.jar путь/b.jar"
+for d in $DEPS; do [ -f "$d" ] && ls "$set"/*.jar >/dev/null 2>&1 && cp "$d" "$set/"; done
 if ls "$set"/*.jar >/dev/null 2>&1; then
   python3 -I qa/check_mods.py "$set" || fail=1
 fi
