@@ -329,4 +329,25 @@ public final class Colonies {
     public static BlockState fillNow;
     // сколько построек ещё ставится очередью
     public static int placing;
+
+    // Помощь игрока поднимает счастье жителей (ответ 25): после сделанного задания у каждого жителя поселения
+    // на несколько дней появляется своя строка счастья. Новое задание продлевает срок.
+    public static void cheer(net.minecraft.server.level.ServerLevel level, dev.cld.kingdoms.world.Site site) {
+        int days = dev.cld.kingdoms.Cfg.HELP_HAPPY.get();
+        if (days <= 0 || site.colonyId < 0) return;
+        try {
+            var colony = com.minecolonies.api.colony.IColonyManager.getInstance().getColonyByWorld(site.colonyId, level);
+            if (colony == null) return;
+            for (var c : colony.getCitizenManager().getCitizens()) {
+                var h = c.getCitizenHappinessHandler();
+                if (h.getModifier(HELP) != null) h.resetModifier(HELP);
+                else h.addModifier(new com.minecolonies.api.entity.citizen.happiness.ExpirationBasedHappinessModifier(HELP, 2.0,
+                        new com.minecolonies.api.entity.citizen.happiness.StaticHappinessSupplier(2.0), days));
+            }
+        } catch (Throwable e) {
+            dev.cld.kingdoms.KingdomsMod.LOG.warn("Счастье жителей {} не изменено: {}", site.name, e.toString());
+        }
+    }
+
+    private static final String HELP = "kingdomshelp";
 }

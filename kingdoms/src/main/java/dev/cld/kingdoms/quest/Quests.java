@@ -484,6 +484,7 @@ public final class Quests {
         dev.cld.kingdoms.war.Players.onDone(realm, p, q, home);
         // помощь игрока успокаивает людей (ответ 25)
         if (home != null && home.unrest > 0) home.unrest = Math.max(0, home.unrest - Cfg.HELP_CALM.get());
+        if (home != null) dev.cld.kingdoms.city.Colonies.cheer(p.serverLevel(), home);
         // испытание пройдено: ранг сразу
         if (q.trial > 0 && home != null && realm.kingdomOf(home) != null) rise(realm, p, realm.kingdomOf(home), q.trial);
         int after = level(realm.rep(p.getUUID(), q.site));

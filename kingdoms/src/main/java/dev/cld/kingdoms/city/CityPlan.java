@@ -278,6 +278,8 @@ public final class CityPlan {
         int filledCount = lots.size() - filledFrom;
         // кому не хватило места внутри стен, селится в посаде за стеной
         for (Want w : sorted) if (w != null) outside.add(w);
+        // портовый склад с краном встаёт первым со стороны воды, рядом с пристанью
+        if (port > 0 && site.rev >= 2 && Cfg.LANDMARKS.get() && Cfg.PORTS.get() && t != SiteType.RUIN) outside.add(0, new Want(Landmark.PREFIX + "harbor", 1, "out"));
 
         // за стенами: фермы, пастухи, лесорубы, рыбак, кладбище, посад. В деревне стен нет, дворы стоят сразу за домами
         int ring = walled ? reach + 16 : Math.max(plaza + 18, reach - 14);
@@ -297,7 +299,7 @@ public final class CityPlan {
                 int lap = slot / slots;
                 double a = a0 + (slot % slots) * 2 * Math.PI / slots + lap * 0.09;
                 // рыбак встаёт со стороны воды
-                if (w.hut.equals("blockhutfisherman") && port > 0 && tries < slots) {
+                if ((w.hut.equals("blockhutfisherman") || w.hut.equals(Landmark.PREFIX + "harbor")) && port > 0 && tries < slots) {
                     double want = port == 1 ? Math.PI / 2 : port == 2 ? Math.PI : port == 3 ? -Math.PI / 2 : 0;
                     a = want + (tries - 1) * 0.35;
                 }

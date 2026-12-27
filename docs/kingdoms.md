@@ -1,6 +1,6 @@
 # cld_kingdoms «Королевства»
 
-Версия 0.21.0. Клиент и сервер. Нужны MineColonies 1.1.1164+, Structurize, BlockUI, Domum Ornamentum, MultiPiston. tcw не обязателен, но с ним план считается по его генератору.
+Версия 0.22.0. Клиент и сервер. Нужны MineColonies 1.1.1164+, Structurize, BlockUI, Domum Ornamentum, MultiPiston. tcw не обязателен, но с ним план считается по его генератору.
 В одном jar два мода: `cld_kingdoms` и `minecolonytax` 5.0.9 (форк War 'n Taxes, MIT, автор mchivelli, папка `kingdoms/wnt/`, список наших правок в `wnt/README.md`). Отдельный jar War 'n Taxes из сборки убрать, иначе два мода с одним modId.
 
 ## Что делает (первый выпуск: города с жителями, без заданий и сюжета)
@@ -277,3 +277,8 @@ LIBS=... MODS=... kingdoms/test/bot/build.sh                                    
 - Если War n Taxes колонии ничего не начислил (колония без игроков рядом дольше порога неактивности), доход считается по прежней модели (`base * tax * wealth`). Непостроенные поселения всегда по прежней модели.
 - Настройки `tax_from_colonies`, `tax_from_colonies_share`.
 - В игре не проверено. Проверка: `/kingdoms status` казна до и после смены дня рядом с построенной столицей, в логе War n Taxes строка Claimed.
+
+## 0.22.0 (27.12): портовый склад и счастье жителей
+- `buildings/town/build.py harbor <народ>`: портовый склад 13 x 11 с краном (пакгауз, лодочный сарай, склад с плоской крышей), шаблоны `harbor_<народ>.nbt`. `CityPlan`: в портовом поселении (`rev >= 2`, `landmarks`, `ports`) склад встаёт первым за стеной со стороны воды, как рыбак. Сам причал и мостки по-прежнему кладёт `Stamp.pier` по воде.
+- `Colonies.cheer`: сделанное задание даёт каждому жителю поселения строку счастья `kingdomshelp` на `help_happy_days` дней (вес 2, значение 2), новое задание продлевает срок. Название строки в lang ключом MineColonies `com.minecolonies.coremod.gui.townhall.happiness.kingdomshelp`.
+- Проверено: validate и critique 100, сервер в облаке без расхождений. В игре не проверено.

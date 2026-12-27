@@ -19,7 +19,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-// Городские здания без хижины MineColonies: храм, часовня, арена, дом игрока.
+// Городские здания без хижины MineColonies: храм, часовня, арена, портовый склад, дом игрока.
 // Проекты сделаны скиллом minecraft-master-builder (kingdoms/buildings/town), в моде лежат шаблонами .nbt, свой у каждого народа.
 // В шаблоне вход смотрит на север, участок плана поворачивает его входом к улице.
 public final class Landmark {
@@ -38,6 +38,7 @@ public final class Landmark {
             case "temple" -> new int[]{17, 27, 34};
             case "chapel" -> new int[]{9, 13, 18};
             case "arena" -> new int[]{29, 27, 14};
+            case "harbor" -> new int[]{13, 11, 14};
             default -> new int[]{9, 11, 16};
         };
     }

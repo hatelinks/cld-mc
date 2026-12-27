@@ -636,6 +636,7 @@ C = {
     'mercenary_max': ('Наёмников не больше', 'Mercenaries at most'),
     'difficulty_scaling': ('Сила врагов по сложности', 'Enemy strength by difficulty'),
     'help_calms_unrest': ('Задание снижает недовольство', 'Task lowers unrest'),
+    'help_happy_days': ('Счастье жителей за задание, дней', 'Citizen happiness per task, days'),
     'arena_tourney_days': ('Турнир раз в дней', 'Tournament every days'),
     'arena_bet': ('Ставка на арене', 'Arena bet'),
     'court': ('Двор короля', 'King court'),
@@ -685,6 +686,8 @@ en['key.cld_kingdoms.squad'] = 'Troop menu'
 ru['entity.cld_kingdoms.soldier'] = 'Воин державы'
 en['entity.cld_kingdoms.soldier'] = 'Realm warrior'
 ru['key.categories.cld_kingdoms'] = 'Королевства'
+ru['com.minecolonies.coremod.gui.townhall.happiness.kingdomshelp'] = 'Помощь странника'
+en['com.minecolonies.coremod.gui.townhall.happiness.kingdomshelp'] = 'Help of a wanderer'
 en['key.categories.cld_kingdoms'] = 'Kingdoms'
 for name, d in (('ru_ru', ru), ('en_us', en)):
     with open(os.path.join(ROOT, name + '.json'), 'w', encoding='utf-8') as f:
