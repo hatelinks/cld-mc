@@ -128,7 +128,8 @@ public final class Stamp {
         int g = ground(level, wx, wz);
         BlockState top = level.getBlockState(pos.set(wx, g, wz));
         // море и озеро за стеной не засыпаем, а внутри стен воды и лавы быть не должно: засыпаем до общего профиля
-        boolean wet = !top.getFluidState().isEmpty();
+        // замёрзшая вода тоже вода: фонари растопят лёд, и внутри стен появится озеро
+        boolean wet = !top.getFluidState().isEmpty() || frozen(top);
         if (wet && g <= sea && !dry(wx - plan.site.x, wz - plan.site.z)) return;
         // засыпанное место не ниже воды, иначе она натечёт обратно от соседей
         if (wet && target < g) target = g;
@@ -142,7 +143,7 @@ public final class Stamp {
         }
         clearAbove(level, wx, target + 1, wz, 6);
         BlockState at = level.getBlockState(pos.set(wx, target, wz));
-        if (g != target || !soil(at) || at.is(Blocks.SNOW_BLOCK) || at.is(Blocks.POWDER_SNOW) || !at.getFluidState().isEmpty()) {
+        if (g != target || !soil(at) || at.is(Blocks.SNOW_BLOCK) || at.is(Blocks.POWDER_SNOW) || !at.getFluidState().isEmpty() || frozen(at)) {
             level.setBlock(pos.set(wx, target, wz), topSoil(), 2);
         }
         // в холодном биоме выровненная земля не остаётся зелёным пятном среди снега
@@ -154,6 +155,10 @@ public final class Stamp {
             BlockState st = level.getBlockState(pos.set(wx, y, wz));
             if (!soil(st) || !st.getFluidState().isEmpty()) level.setBlock(pos, under, 2);
         }
+    }
+
+    private static boolean frozen(BlockState st) {
+        return st.is(Blocks.ICE) || st.is(Blocks.FROSTED_ICE);
     }
 
     // внутри стен (в деревне внутри застройки) земля сухая
@@ -304,7 +309,8 @@ public final class Stamp {
         // пруд на месте будущего дома внутри стен засыпаем заранее, иначе дом пропускался, а вода растекалась по улицам
         if (!ruin && kind == CityPlan.LOT && dry(lx, lz)) {
             int g = ground(level, wx, wz);
-            if (!level.getBlockState(pos.set(wx, g, wz)).getFluidState().isEmpty()) shape(wx, wz, Math.max(g, grade().y(lx, lz)));
+            BlockState on = level.getBlockState(pos.set(wx, g, wz));
+            if (!on.getFluidState().isEmpty() || frozen(on)) shape(wx, wz, Math.max(g, grade().y(lx, lz)));
         }
         switch (kind) {
             case CityPlan.ROAD, CityPlan.PLAZA -> { if (Cfg.ROADS.get()) road(wx, wz, lx, lz, kind == CityPlan.PLAZA); }
