@@ -9,7 +9,7 @@
 - С 1.3.0 у меню звуки: фон природы синтезом (ветер, вьюга, дождь, птицы днём, сверчки ночью), гром игры рядом (сразу, громко) и вдалеке (тихо, ниже, с задержкой), капли дождя игры. Ползунок «Звуки меню» в настройках звука, музыка в непогоду тише.
 - С 1.4.0 экран «TC Моды» (общий экран настроек сборки ведёт этот мод): кнопка в правом верхнем углу настроек и меню паузы, слева разделы, справа настройки с кнопкой «Сброс».
 - С 1.6.0 список разделов «TC Моды» прокручивается (колесо, полоса прокрутки), длинные названия в две строки, колонки на тёмных подложках, CLD Test Panel красной плашкой с жёлтым текстом.
-- С 1.7.0 иконка игры в Dock на macOS: при загрузке (запуск, загрузка и сохранение мира, вход на сервер) вращается уроборос, в остальное время логотип TC. Настройка «Иконка в Dock» в «TC Моды», ключ `dockIcon`.
+- С 1.7.0 иконка игры в Dock на macOS: при загрузке (запуск, загрузка и сохранение мира, вход на сервер) вращается уроборос, в остальное время логотип TC: по умолчанию буквы поменьше и блок травы в изометрии в углу, можно только буквы. Настройка «Иконка в Dock» в «TC Моды» (TC и блок травы, Буквы TC, Выкл.), ключи `dockIcon` и `dockLogo`.
 - С 1.5.0 пейзаж считается в отдельном потоке, слои сдвигаются за мышью, днём пролетают птицы, летними ночами светлячки, осенью листопад, весной лепестки. Замер запуска игры в `logs/cld_startup.log` и в разделе «Скорость запуска». Свои надписи у логотипа.
 
 ## Сборка
@@ -21,7 +21,7 @@ LIBS=/mnt/project-files/libs menu/build.sh   # menu/dist/cld_menu-neoforge-1.21.
 | Файл | За что отвечает |
 |---|---|
 | `dock/DockIcon` | С 1.7.0. Каждый кадр (`RenderFrameEvent.Post`): загрузка это оверлей или экраны `LevelLoadingScreen`, `ReceivingLevelScreen`, `ConnectScreen`, `ProgressScreen`, `GenericMessageScreen`; тогда уроборос 10 кадров в секунду (PNG 256), иначе логотип TC (PNG 512, один раз). Пока оверлей NeoForge рисует cld_earlywindow (свойство `cld.earlywindow.dock`), крутит он. Выключили: вернуть траву через ванильный `MacosUtil.loadIcon`. `dockIcon` читает из файла сам: `Window.setIcon` зовётся раньше конструктора мода. |
-| `dock/DockArt` | Картинки без Minecraft и AWT: плашка как у иконок macOS (824 из 1024, ободок `#173D26`), уроборос той же сеткой, что экран загрузки, буквы TC (лицо `#ECE7DA`, бока цветами `Logo`), PNG через Deflater. Превью `tools/DockPreview.java` (папку с PNG 1024, 512, 256 и 105 кадров). Копия в earlywindow. |
+| `dock/DockArt` | Картинки без Minecraft и AWT: плашка как у иконок macOS (824 из 1024, ободок `#173D26`), уроборос той же сеткой, что экран загрузки, буквы TC (лицо `#ECE7DA`, бока цветами `Logo`), блок травы в изометрии 2:1 с текстурой 16x16 из хеша (`grassBlock`), PNG через Deflater. Превью `tools/DockPreview.java` (папку с PNG 1024, 512, 256 и 105 кадров). Копия в earlywindow. |
 | `dock/MacDock` | `objc_msgSend` LWJGL: `NSData`, `NSImage`, `NSApplication.setApplicationIconImage`, в autorelease pool. Только главный поток, не macOS ничего не делает. Копия в earlywindow. |
 | `mixin/WindowIconMixin` | `Window.setIcon` HEAD cancel, если иконка Dock включена и это macOS (без травы между кадрами). |
 | `MenuMod` | Подписывает `TitleButtons.onInit` на `ScreenEvent.Init.Post`. |
@@ -50,7 +50,7 @@ LIBS=/mnt/project-files/libs menu/build.sh   # menu/dist/cld_menu-neoforge-1.21.
 
 ## Настройки
 В игре: Настройки или Esc, кнопка «TC Моды» справа вверху, раздел «Главное меню». Тот же файл:
-`config/cld_menu.properties` (создаётся сам): `weather` (auto, clear, rain, thunder, snow, fog, blizzard, rainbow), `season` (auto, winter, spring, summer, autumn), `time` (auto или 21:30), `fps` (60), `sounds` (громкость звуков меню 0..1, 0.7), `musicInStorm` (доля громкости музыки в грозу, дождь и метель, 0.45), `dockIcon` (true, иконка в Dock на macOS). Название меняется в lang-файле.
+`config/cld_menu.properties` (создаётся сам): `weather` (auto, clear, rain, thunder, snow, fog, blizzard, rainbow), `season` (auto, winter, spring, summer, autumn), `time` (auto или 21:30), `fps` (60), `sounds` (громкость звуков меню 0..1, 0.7), `musicInStorm` (доля громкости музыки в грозу, дождь и метель, 0.45), `dockIcon` (true, иконка в Dock на macOS), `dockLogo` (block или letters). Название меняется в lang-файле.
 В главном меню F9 следующая погода, Shift+F9 время года, Ctrl+F9 плюс два часа (для проверки, не сохраняется).
 
 ## Превью вне игры

@@ -97,7 +97,8 @@ public final class DockArt {
     private static final String[] T = {"######", "######", "..##..", "..##..", "..##..", "..##..", "..##..", "..##.."};
     private static final String[] C = {".#####", "######", "##....", "##....", "##....", "##....", "######", ".#####"};
 
-    public static int[] logo(int n) {
+    // Логотип: только буквы TC (block = false) или буквы поменьше и блок травы в углу (block = true).
+    public static int[] logo(int n, boolean block) {
         int[] px = plate(n);
         int gw = 13, gh = 8;
         boolean[] g = new boolean[gw * gh];
@@ -106,10 +107,14 @@ public final class DockArt {
                 g[y * gw + x] = T[y].charAt(x) == '#';
                 g[y * gw + 7 + x] = C[y].charAt(x) == '#';
             }
-        float cell = n * 0.044f;
+        float cell = n * (block ? 0.036f : 0.046f);
         float depth = cell * 0.9f, line = Math.max(1f, cell * 0.16f);
         float w = gw * cell, h = gh * cell;
-        float x0 = (n - w - depth) / 2f, y0 = (n - h - depth) / 2f - n * 0.03f;
+        float x0 = (n - w - depth) / 2f, y0 = (n - h - depth) / 2f;
+        if (block) {
+            x0 -= n * 0.07f;
+            y0 -= n * 0.08f;
+        }
         int steps = Math.max(8, Math.round(depth));
         for (int y = 0; y < n; y++) {
             for (int x = 0; x < n; x++) {
@@ -129,11 +134,79 @@ public final class DockArt {
                 if (c >= 0) px[y * n + x] = 0xFF000000 | c;
             }
         }
-        // полоска изумруда под буквами, как полоски на экране загрузки
-        int bw = Math.round(w * 0.56f), bh = Math.max(1, Math.round(cell * 0.5f));
-        int bx = Math.round(x0 + (w + depth - bw) / 2f), by = Math.round(y0 + h + depth + cell * 1.1f);
-        fill(px, n, bx, by, bw, bh, EMERALD);
+        if (block) grassBlock(px, n, n * 0.70f, n * 0.575f, n * 0.115f);
         return px;
+    }
+
+    // Блок травы в изометрии: верх ромбом, две боковые грани, текстура 16x16 как у Minecraft.
+    // cx, top: верхний угол ромба, hw: половина ширины блока.
+    private static void grassBlock(int[] px, int n, float cx, float top, float hw) {
+        float hh = hw / 2, side = hw * 1.12f;
+        float edge = Math.max(1f, hw * 0.05f);
+        int x1 = (int) (cx - hw - edge - 1), x2 = (int) (cx + hw + edge + 2);
+        int y1 = (int) (top - edge - 1), y2 = (int) (top + 2 * hh + side + edge + 2);
+        for (int y = Math.max(0, y1); y < Math.min(n, y2); y++) {
+            for (int x = Math.max(0, x1); x < Math.min(n, x2); x++) {
+                float px0 = x + 0.5f, py0 = y + 0.5f;
+                int c = blockPixel(px0, py0, cx, top, hw, hh, side);
+                if (c < 0) {
+                    // тёмная обводка по силуэту блока
+                    boolean ring = false;
+                    for (int k = 0; k < 8 && !ring; k++) {
+                        double a = k * Math.PI / 4;
+                        ring = blockPixel(px0 + (float) Math.cos(a) * edge, py0 + (float) Math.sin(a) * edge, cx, top, hw, hh, side) >= 0;
+                    }
+                    if (ring) px[y * n + x] = 0xFF000000 | OUTLINE;
+                    continue;
+                }
+                px[y * n + x] = 0xFF000000 | c;
+            }
+        }
+    }
+
+    private static int blockPixel(float x, float y, float cx, float top, float hw, float hh, float side) {
+        // верх: начало в верхнем углу, оси к правому и левому углам
+        float dx = x - cx, dy = y - top;
+        float u = (dx / hw + dy / hh) / 2, v = (dy / hh - dx / hw) / 2;
+        if (u >= 0 && u < 1 && v >= 0 && v < 1) return shade(grassTop(u, v), 1f);
+        // левая грань: от левого угла к нижнему, вниз на side
+        float lx = x - (cx - hw), ly = y - (top + hh);
+        float lu = lx / hw, lv = (ly - lu * hh) / side;
+        if (lu >= 0 && lu < 1 && lv >= 0 && lv < 1) return shade(grassSide(lu, lv), 0.78f);
+        // правая грань: от нижнего угла к правому
+        float rx = x - cx, ry = y - (top + 2 * hh);
+        float ru = rx / hw, rv = (ry + ru * hh) / side;
+        if (ru >= 0 && ru < 1 && rv >= 0 && rv < 1) return shade(grassSide(ru, rv), 0.6f);
+        return -1;
+    }
+
+    private static final int[] GRASS = {0x5E9C3A, 0x6FAE45, 0x7DBB52, 0x538C33, 0x8AC85C};
+    private static final int[] DIRT = {0x866043, 0x79553A, 0x96704F, 0x6B4A31, 0xA27B57};
+
+    private static int grassTop(float u, float v) {
+        int tx = Math.min(15, (int) (u * 16)), ty = Math.min(15, (int) (v * 16));
+        return GRASS[hash(tx, ty, 1) % GRASS.length];
+    }
+
+    private static int grassSide(float u, float v) {
+        int tx = Math.min(15, (int) (u * 16)), ty = Math.min(15, (int) (v * 16));
+        // трава свисает на 3-5 пикселей неровной кромкой
+        int fringe = 3 + hash(tx, 0, 7) % 3;
+        if (ty < fringe) return GRASS[hash(tx, ty, 3) % GRASS.length];
+        return DIRT[hash(tx, ty, 5) % DIRT.length];
+    }
+
+    private static int hash(int x, int y, int s) {
+        int h = x * 374761393 + y * 668265263 + s * 1442695041;
+        h = (h ^ (h >>> 13)) * 1274126177;
+        return (h ^ (h >>> 16)) & 0x7FFFFFFF;
+    }
+
+    private static int shade(int rgb, float k) {
+        int r = Math.min(255, Math.round(((rgb >> 16) & 255) * k));
+        int g = Math.min(255, Math.round(((rgb >> 8) & 255) * k));
+        int b = Math.min(255, Math.round((rgb & 255) * k));
+        return (r << 16) | (g << 8) | b;
     }
 
     private static boolean hit(boolean[] g, int gw, int gh, float fx, float fy, float cell) {

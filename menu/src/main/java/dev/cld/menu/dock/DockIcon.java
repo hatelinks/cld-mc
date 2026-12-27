@@ -11,7 +11,7 @@ import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import net.minecraft.client.gui.screens.Screen;
 
 // Иконка игры в Dock на macOS: пока что-то грузится (запуск, загрузка и сохранение мира) крутится уроборос,
-// в остальное время логотип TC. Во время первой загрузки уроборос крутит cld_earlywindow, если он стоит.
+// в остальное время логотип TC (с блоком травы в углу или только буквы). Во время первой загрузки уроборос крутит cld_earlywindow, если он стоит.
 public final class DockIcon {
     private enum State { NONE, SPIN, LOGO }
 
@@ -22,6 +22,7 @@ public final class DockIcon {
     private static long last;
     private static byte[] logo;
     private static Boolean enabled;
+    private static boolean block = true;
 
     private DockIcon() {}
 
@@ -41,14 +42,20 @@ public final class DockIcon {
                         p.load(in);
                     }
                     enabled = !"false".equalsIgnoreCase(p.getProperty("dockIcon", "true").trim());
+                    block = !"letters".equalsIgnoreCase(p.getProperty("dockLogo", "block").trim());
                 }
             } catch (Exception ignored) {}
         }
         return enabled;
     }
 
-    public static void setEnabled(boolean on) {
+    public static void setEnabled(boolean on, boolean withBlock) {
         enabled = on;
+        if (block != withBlock) {
+            block = withBlock;
+            logo = null;
+            if (state == State.LOGO) state = State.SPIN;
+        }
     }
 
     // каждый кадр, главный поток
@@ -74,7 +81,7 @@ public final class DockIcon {
             MacDock.set(DockArt.png(DockArt.ouroboros(256, (now - T0) / 1e9 * 0.6), 256));
         } else if (state != State.LOGO) {
             state = State.LOGO;
-            if (logo == null) logo = DockArt.png(DockArt.logo(512), 512);
+            if (logo == null) logo = DockArt.png(DockArt.logo(512, block), 512);
             MacDock.set(logo);
         }
     }
