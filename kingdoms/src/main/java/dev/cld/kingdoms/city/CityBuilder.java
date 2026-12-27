@@ -90,10 +90,8 @@ public final class CityBuilder {
         if (k == null) return null;
         Packs.Index idx = Packs.get(k.pack, level.registryAccess());
         if (idx == null) return null;
-        if (site.shape < 0) {
-            // начатые до 0.4.0 поселения остаются круглыми, новые получают форму по месту
-            if (site.stamp > 0 || site.state == Site.BUILT || site.colonyId >= 0) site.shape = Shape.LEGACY;
-            else site.shape = Shape.pick(k.nation, site.type, site.seed, site.port > 0, hill(level, site));
+        if (site.shape < 0 || site.sig == null) {
+            assign(level, realm, site, k);
             realm.setDirty();
         }
         // раскладка столицы считается секунду-две: в фоне, стройка ждёт
@@ -150,6 +148,48 @@ public final class CityBuilder {
     }
 
     // центр заметно выше окрестностей: место для цитадели
+    private static boolean started(Site s) {
+        return s.stamp > 0 || s.lot > 0 || s.state == Site.BUILT || s.colonyId >= 0;
+    }
+
+    // наименьшая непохожесть на контуры, уже занятые в мире
+    private static double apart(Realm realm, Site site, byte[] sig) {
+        double best = 9;
+        for (Site o : realm.sites) if (o != site && o.sig != null) best = Math.min(best, Shape.differ(sig, o.sig));
+        return best;
+    }
+
+    // Выбор формы и своего контура. Начатые поселения остаются как были, новые получают контур,
+    // непохожий на все уже выбранные в мире.
+    public static void assign(ServerLevel level, Realm realm, Site site, Kingdom k) {
+        if (site.shape < 0) {
+            // начатые до 0.4.0 поселения остаются круглыми, новые получают форму по месту
+            if (started(site)) site.shape = Shape.LEGACY;
+            else site.shape = Shape.pick(k.nation, site.type, site.seed, site.port > 0, hill(level, site));
+        }
+        double[] radii = site.shape == Shape.TERRAIN ? terrainRadii(level, site) : null;
+        if (started(site) || site.shape == Shape.LEGACY || !Cfg.UNIQUE_SHAPES.get()) {
+            site.sig = Shape.of(site.shape, site.seed, site.form, site.type, site.port, radii).sig();
+            return;
+        }
+        int bestForm = 1;
+        double bestGap = -1;
+        byte[] bestSig = null;
+        for (int form = 1; form <= 300; form++) {
+            byte[] sig = Shape.of(site.shape, site.seed, form, site.type, site.port, radii).sig();
+            double gap = apart(realm, site, sig);
+            if (gap > bestGap) {
+                bestGap = gap;
+                bestForm = form;
+                bestSig = sig;
+            }
+            if (gap >= Shape.APART) break;
+        }
+        site.form = bestForm;
+        site.sig = bestSig;
+        KingdomsMod.LOG.info("Форма {}: {}, свой контур {}, до ближайшего чужого {}", site.name, Shape.KEYS[site.shape], bestForm, bestGap > 8 ? "нет других" : String.format("%.2f", bestGap));
+    }
+
     private static boolean hill(ServerLevel level, Site s) {
         int r = core(s);
         int h0 = dev.cld.kingdoms.world.Heights.base(level, s.x, s.z);

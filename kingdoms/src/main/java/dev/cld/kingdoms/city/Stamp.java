@@ -176,14 +176,31 @@ public final class Stamp {
             level.setBlock(pos.set(wx, target, wz), topSoil(), 34);
         }
         // в холодном биоме выровненная земля не остаётся зелёным пятном среди снега
-        if ((snowy || level.getBiome(pos.set(wx, target, wz)).value().coldEnoughToSnow(pos)) && level.getBlockState(pos.set(wx, target + 1, wz)).isAir()
-                && Blocks.SNOW.defaultBlockState().canSurvive(level, pos)) {
+        // под срубленным деревом снега не было: смотрим и на соседей, иначе снег ляжет рваными пятнами
+        if (!snowy) snowy = level.getBiome(pos.set(wx, target, wz)).value().coldEnoughToSnow(pos) || snowNear(wx, wz);
+        if (snowy && level.getBlockState(pos.set(wx, target + 1, wz)).isAir() && Blocks.SNOW.defaultBlockState().canSurvive(level, pos)) {
             level.setBlock(pos, Blocks.SNOW.defaultBlockState(), 34);
+            // трава под снегом белая и с боков: на уступах не видно голой земли
+            BlockState below = level.getBlockState(pos.set(wx, target, wz));
+            if (below.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.SNOWY)) {
+                level.setBlock(pos, below.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.SNOWY, true), 34);
+            }
         }
         for (int y = target - 1; y >= target - 8; y--) {
             BlockState st = level.getBlockState(pos.set(wx, y, wz));
             if (!soil(st) || !st.getFluidState().isEmpty()) level.setBlock(pos, under, 34);
         }
+    }
+
+    // лежит ли снег в трёх блоках от столбца хотя бы с одной стороны
+    private boolean snowNear(int wx, int wz) {
+        for (int i = 0; i < 4; i++) {
+            int x = wx + (i == 0 ? 3 : i == 1 ? -3 : 0), z = wz + (i == 2 ? 3 : i == 3 ? -3 : 0);
+            if (!level.hasChunkAt(pos.set(x, 0, z))) continue;
+            int g = ground(level, x, z);
+            if (level.getBlockState(pos.set(x, g + 1, z)).is(Blocks.SNOW) || level.getBlockState(pos.set(x, g, z)).is(Blocks.SNOW_BLOCK)) return true;
+        }
+        return false;
     }
 
     private final StringBuilder drainLog = new StringBuilder();

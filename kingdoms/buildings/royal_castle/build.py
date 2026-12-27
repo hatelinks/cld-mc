@@ -13,7 +13,11 @@ import furniture as F
 
 # стиль народа: mid (срединные земли), north (север), desert (пустыня); python3 -B build.py north
 STYLE = next((a for a in sys.argv[1:] if a in ('mid', 'north', 'desert')), 'mid')
-b = Build('royal_castle_' + STYLE, mode='vanilla')
+# вариант плана для разных столиц одного народа: v1 круглые башни с шатрами, v2 квадратные угловые башни
+# и полубашни на длинных куртинах, v3 шпили на надвратных башнях, открытые площадки спереди и башенки на трёх куртинах
+VAR = next((int(a[1]) for a in sys.argv[1:] if a in ('v1', 'v2', 'v3')), 1)
+NAME = 'royal_castle_' + STYLE + ('' if VAR == 1 else '_%d' % VAR)
+b = Build(NAME, mode='vanilla')
 W = 'stone_bricks'
 TRIM = 'chiseled_stone_bricks'
 ST = 'stone_brick_stairs'
@@ -724,23 +728,112 @@ for cx, cz in CORNERS:
     if b.name_at(cx - sx, 7, cz) in (None, 'minecraft:air') and b.name_at(cx - sx, 7, cz - d) in (None, 'minecraft:air'):
         b.bed(cx - sx, 7, cz, 'brown_bed', 'north' if d == 1 else 'south')
 
-# шатры из сланца на угловых башнях и флагштоки: силуэт королевского замка
+# крыши угловых башен и флагштоки: силуэт королевского замка, свой у каждого варианта
+ROOF = 'mangrove_planks' if STYLE == 'north' else 'deepslate_tiles'
+EMPTY = (None, 'minecraft:air')
+
+def free_column(x, z, y1, y2):
+    return all(b.name_at(x, y, z) in EMPTY for y in range(y1, y2 + 1))
+
+# квадратная оболочка вокруг круглой башни: углы достраиваются, посередине граней остаются ниши с бойницами
+def square_shell(cx, cz):
+    for dx in range(-5, 6):
+        for dz in range(-5, 6):
+            if math.hypot(dx, dz) <= 4.6 or min(abs(dx), abs(dz)) <= 1:
+                continue
+            x, z = cx + dx, cz + dz
+            if not free_column(x, z, 2, TOP + 3):
+                continue
+            b.pillar(x, z, -3, TT + 1, W)
+            if max(abs(dx), abs(dz)) == 5 and (dx + dz) % 2 == 0:
+                b.set(x, TT + 2, z, W)
+            if abs(dx) == 5 and abs(dz) == 5:
+                b.set(x, TT + 2, z, W); b.set(x, TT + 3, z, WALL)
+            # пояса, откос у земли и вынос под парапетом на ступенях, как у средних башен
+            for ex, ez in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                if max(abs(dx + ex), abs(dz + ez)) != 6:
+                    continue
+                ox, oz = x + ex, z + ez
+                f = INV[normal(ex, ez)]
+                if b.name_at(ox, 1, oz) in EMPTY and b.name_at(ox, 0, oz) in SOFT:
+                    b.stairs(ox, 1, oz, ST, f)
+                for y in (6, 9, 12, 15, TT - 1):
+                    if b.name_at(ox, y, oz) in EMPTY:
+                        b.stairs(ox, y, oz, ST, f, half='top')
+
+# полубашня на куртине: сплошная, с зубцами, выше стены на три блока
+def half_tower(cx, cz):
+    cells = [(cx + dx, cz + dz, dx, dz) for dx in range(-3, 4) for dz in range(-3, 4) if math.hypot(dx, dz) <= 2.7]
+    for x, z, dx, dz in cells:
+        if not free_column(x, z, 2, TOP + 4):
+            continue
+        b.pillar(x, z, -3, TOP + 2, W)
+        if math.hypot(dx, dz) > 1.8:
+            b.set(x, TOP + 3, z, W)
+            if (dx + dz) % 2 == 0:
+                b.set(x, TOP + 4, z, W)
+        else:
+            b.set(x, TOP + 3, z, 'smooth_stone_slab')
+
 for cx, cz in CORNERS:
+    front = cz == 0
+    if VAR == 2:
+        square_shell(cx, cz)
     if STYLE == 'desert':
         # в пустыне вместо шатров купола из позеленевшей меди с золотым навершием
-        b.dome(cx, TT + 3, cz, 5, 'waxed_oxidized_cut_copper')
-        b.set(cx, TT + 9, cz, 'gold_block'); b.set(cx, TT + 10, cz, 'lightning_rod', facing='up')
-    else:
-        M.spire(b, cx, cz, TT + 3, 5, 9, 'mangrove_planks' if STYLE == 'north' else 'deepslate_tiles')
-    # дозорная площадка под шатром: жаровня, запас стрел, стойка с копьями
+        if not (VAR == 3 and front):
+            b.dome(cx, TT + 3, cz, 5, 'waxed_oxidized_cut_copper')
+            b.set(cx, TT + 9, cz, 'gold_block'); b.set(cx, TT + 10, cz, 'lightning_rod', facing='up')
+    elif VAR == 2:
+        M.spire(b, cx, cz, TT + 3, 5, 7, ROOF, octagon=False)
+    elif not (VAR == 3 and front):
+        M.spire(b, cx, cz, TT + 3, 5, 9, ROOF)
+    # дозорная площадка: жаровня, запас стрел, стойка с копьями
     for dx, dz, blk, kw in ((2, 0, 'campfire', {}), (-2, 1, 'barrel', {'facing': 'up'}), (-2, -1, 'fletching_table', {}), (0, 2, 'target', {})):
         b.set(cx + dx, TT, cz + dz, W)
         b.set(cx + dx, TT + 1, cz + dz, blk, **kw)
     b.set(cx - 1, TT, cz - 2, W); b.set(cx, TT, cz - 2, W)
     F.place(b, 'weapon_rack', cx - 1, TT + 1, cz - 2, front='south')
-    if STYLE != 'desert':
-        b.pillar(cx, cz, TT + 12, TT + 14, 'spruce_fence')
-        b.set(cx, TT + 15, cz, 'lightning_rod', facing='up')
+    if VAR == 3 and front:
+        # открытая площадка со знаменем на мачте
+        b.set(cx, TT, cz, W)
+        b.pillar(cx, cz, TT + 1, TT + 6, 'spruce_fence')
+        b.set(cx, TT + 7, cz, 'lightning_rod', facing='up')
+    elif STYLE != 'desert':
+        top = TT + (10 if VAR == 2 else 12)
+        b.pillar(cx, cz, top, top + 2, 'spruce_fence')
+        b.set(cx, top + 3, cz, 'lightning_rod', facing='up')
+
+if VAR == 2:
+    for cx, cz in ((-1, 12), (-1, 37), (X2 + 1, 12), (X2 + 1, 37)):
+        half_tower(cx, cz)
+    # двор: сад королевы вместо пустой травы
+    flowers = ['poppy', 'cornflower', 'oxeye_daisy', 'allium', 'azure_bluet']
+    for x in range(12, 19):
+        for z in range(27, 33):
+            if STYLE == 'desert' and (x + z) % 2 == 0 and b.name_at(x, 1, z) in EMPTY and b.name_at(x, 0, z) in ('minecraft:grass_block', 'minecraft:coarse_dirt', 'minecraft:podzol'):
+                # в пустыне вместо цветов сухой сад: кусты и кактусы не по соседству
+                b.set(x, 1, z, 'dead_bush')
+            elif (x + z) % 2 == 0 and b.name_at(x, 0, z) == 'minecraft:grass_block' and b.name_at(x, 1, z) in EMPTY:
+                b.set(x, 1, z, flowers[(x * 3 + z) % len(flowers)])
+if VAR == 3:
+    for cx, cz in ((-1, 10), (-1, 39), (X2 + 1, 10), (X2 + 1, 39), (9, Z2 + 1), (36, Z2 + 1)):
+        half_tower(cx, cz)
+    # высокие шпили на надвратных башнях
+    for cx in (17, 28):
+        if STYLE == 'desert':
+            b.dome(cx, GT + 3, -3, 3, 'waxed_oxidized_cut_copper')
+            b.set(cx, GT + 7, -3, 'gold_block')
+        else:
+            M.spire(b, cx, -3, GT + 3, 4, 11, ROOF)
+    # двор: плац с мишенями вместо травы
+    for x in range(27, 34):
+        for z in range(28, 36):
+            if b.name_at(x, 0, z) == 'minecraft:grass_block' and b.name_at(x, 1, z) in EMPTY:
+                b.set(x, 0, z, 'coarse_dirt' if (x * 7 + z * 3) % 4 else 'gravel')
+    for x, z in ((28, 34), (32, 34)):
+        if b.name_at(x, 1, z) in EMPTY:
+            b.set(x, 1, z, 'hay_block'); b.set(x, 2, z, 'target')
 
 # ---------- фасады: градиент, мох у воды, износ ----------
 outer = []
@@ -824,7 +917,7 @@ if __name__ == '__main__':
     out = os.path.join(here, 'out')
     os.makedirs(out, exist_ok=True)
     fmts = ('nbt', 'materials', 'png') if '--quick' not in sys.argv else ('nbt', 'png')
-    print(b.save_all(os.path.join(out, 'royal_castle_' + STYLE), formats=fmts))
+    print(b.save_all(os.path.join(out, NAME), formats=fmts))
     print(b.size(), len(b.blocks))
     if '--mod' in sys.argv:
-        export_mod(os.path.join(here, '..', '..', 'src', 'main', 'resources', 'data', 'cld_kingdoms', 'structure', 'royal_castle_' + STYLE + '.nbt'))
+        export_mod(os.path.join(here, '..', '..', 'src', 'main', 'resources', 'data', 'cld_kingdoms', 'structure', NAME + '.nbt'))

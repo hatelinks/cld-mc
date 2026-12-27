@@ -193,6 +193,8 @@ public final class Commands {
                 .then(literal("biome").requires(s -> s.hasPermission(2)).executes(Commands::biome))
                 .then(literal("light").requires(s -> s.hasPermission(2))
                         .then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(Commands::light)))
+                // формы всех поселений мира и число повторов: /kingdoms shapes
+                .then(literal("shapes").requires(s -> s.hasPermission(2)).executes(Commands::shapes))
                 // форма ещё не начатого поселения: /kingdoms shape <форма> <поселение>
                 .then(literal("shape").requires(s -> s.hasPermission(2))
                         .then(argument("shape", StringArgumentType.word())
@@ -300,6 +302,7 @@ public final class Commands {
             src.sendSuccess(() -> cmd("/kingdoms place <вид> [народ] [держава|new]", "help.place"), false);
             src.sendSuccess(() -> cmd("/kingdoms status", "help.status"), false);
             src.sendSuccess(() -> cmd("/kingdoms shape ", "help.shape"), false);
+            src.sendSuccess(() -> cmd("/kingdoms shapes", "help.shapes"), false);
             src.sendSuccess(() -> cmd("/kingdoms plan", "help.plan"), false);
         }
         return 1;
@@ -490,6 +493,47 @@ public final class Commands {
         return n;
     }
 
+    // выбирает форму каждому поселению мира, печатает таблицу и считает одинаковые контуры
+    private static int shapes(CommandContext<CommandSourceStack> c) {
+        ServerLevel level = c.getSource().getServer().overworld();
+        Realm realm = Realm.get(level);
+        java.util.List<Site> all = new java.util.ArrayList<>();
+        for (Site s : realm.sites) {
+            dev.cld.kingdoms.world.Kingdom k = realm.kingdomOf(s);
+            if (k == null) continue;
+            if (s.shape < 0 || s.sig == null) dev.cld.kingdoms.city.CityBuilder.assign(level, realm, s, k);
+            all.add(s);
+        }
+        realm.setDirty();
+        int same = 0;
+        double closest = 9;
+        String pair = "";
+        for (int i = 0; i < all.size(); i++) {
+            Site a = all.get(i);
+            double near = 9;
+            for (int j = 0; j < all.size(); j++) {
+                if (i == j) continue;
+                Site b = all.get(j);
+                double d = dev.cld.kingdoms.city.Shape.differ(a.sig, b.sig);
+                near = Math.min(near, d);
+                if (j > i && d < dev.cld.kingdoms.city.Shape.APART) same++;
+                if (j > i && d < closest) {
+                    closest = d;
+                    pair = a.name + " и " + b.name;
+                }
+            }
+            String line = a.name + " (" + a.type.key + "): " + dev.cld.kingdoms.city.Shape.KEYS[a.shape] + ", контур " + a.form + ", до ближайшего " + String.format("%.2f", near);
+            KingdomsMod.LOG.info("Форма: {}", line);
+            if (i < 60) c.getSource().sendSuccess(() -> Component.literal(line), false);
+        }
+        int total = all.size(), dup = same;
+        String sum = String.format("%.2f", closest);
+        KingdomsMod.LOG.info("Формы поселений: всего {}, одинаковых пар {}, самые похожие {} ({})", total, dup, pair, sum);
+        String who = pair;
+        c.getSource().sendSuccess(() -> tr("cmd.shapes", total, dup, who, sum), false);
+        return total;
+    }
+
     private static int shape(CommandContext<CommandSourceStack> c) {
         ServerLevel level = c.getSource().getServer().overworld();
         Site s = site(c);
@@ -503,6 +547,8 @@ public final class Commands {
             return 0;
         }
         s.shape = kind;
+        s.form = 0;
+        s.sig = null;
         Realm.get(level).setDirty();
         dev.cld.kingdoms.city.CityBuilder.forget(s.id);
         c.getSource().sendSuccess(() -> tr("cmd.shape", s.name, tr("shape." + dev.cld.kingdoms.city.Shape.KEYS[kind])), true);

@@ -131,7 +131,7 @@ public final class CityPlan {
         this.castle = castle;
         this.wcz = t == SiteType.CASTLE ? -(plaza + 2 + palaceDepth / 2) : 0;
         int kind = site.shape < 0 ? Shape.CIRCLE : site.shape;
-        this.shape = Shape.of(kind, site.seed, t, site.port, radii);
+        this.shape = Shape.of(kind, site.seed, site.form, t, site.port, radii);
         int need = t == SiteType.CASTLE ? Math.max(core, palaceDepth / 2 + plaza + 22) : core;
         if (castle != null) {
             // городская стена обходит замок с запасом при любой форме города

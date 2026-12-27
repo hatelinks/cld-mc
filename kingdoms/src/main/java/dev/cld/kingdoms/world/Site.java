@@ -18,6 +18,10 @@ public final class Site {
     public int land;
     // форма поселения (city/Shape), -1 пока не выбрана
     public int shape = -1;
+    // номер своего контура: 0 общий контур старых версий, от 1 неповторимый (city/Shape.unique)
+    public int form;
+    // подпись контура для сверки с другими поселениями, null пока форма не выбрана
+    public byte[] sig;
     public long seed;
     public String name = "";
     // город, которому подчинена деревня или замок, -1 у столицы и городов
@@ -66,6 +70,8 @@ public final class Site {
         t.putInt("radius", radius);
         t.putInt("land", land);
         t.putInt("shape", shape + 1);
+        t.putInt("form", form);
+        if (sig != null) t.putByteArray("sig", sig);
         t.putLong("seed", seed);
         t.putString("name", name);
         t.putInt("parent", parent);
@@ -102,6 +108,8 @@ public final class Site {
         s.radius = t.getInt("radius");
         s.land = t.getInt("land");
         s.shape = t.getInt("shape") - 1;
+        s.form = t.getInt("form");
+        if (t.contains("sig")) s.sig = t.getByteArray("sig");
         s.seed = t.getLong("seed");
         s.name = t.getString("name");
         s.parent = t.getInt("parent");

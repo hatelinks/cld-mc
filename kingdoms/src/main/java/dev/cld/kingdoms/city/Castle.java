@@ -17,11 +17,11 @@ import java.util.HashMap;
 import java.util.Map;
 
 // Замок короля в столице. Проект сделан скиллом minecraft-master-builder (kingdoms/buildings/castle_*), в моде лежит шаблоном .nbt.
-// Ставится полосами по восемь блоков за тик, воротами на юг, к площади.
+// Ставится полосами по два блока за тик, воротами на юг, к площади.
 public final class Castle {
     // размер шаблона и на сколько слоёв он уходит в землю
-    public static final int W = 62, D = 69, H = 36, SUNK = 3;
-    private static final int STRIP = 8;
+    public static final int W = 62, D = 69, H = 38, SUNK = 3;
+    private static final int STRIP = 2;
     // на какой полосе остановилась постановка
     private static final Map<Integer, Integer> AT = new HashMap<>();
 
@@ -29,16 +29,31 @@ public final class Castle {
 
     public static boolean has(Nation n) { return true; }
 
-    // у каждого народа свой шаблон: серый камень и сланцевые шатры, тёмный сланец и красные шатры, песчаник и медные купола
-    private static ResourceLocation template(Nation n) {
-        return ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, "royal_castle_" + (n == Nation.NORTH ? "north" : n == Nation.DESERT ? "desert" : "mid"));
+    // У каждого народа свой шаблон: серый камень и сланцевые шатры, тёмный сланец и красные шатры, песчаник и медные купола.
+    // Столицы одного народа получают разные варианты: круглые башни с шатрами, квадратные башни с полубашнями
+    // на куртинах, шпили над воротами с открытыми площадками спереди.
+    private static ResourceLocation template(Nation n, int variant) {
+        String name = "royal_castle_" + (n == Nation.NORTH ? "north" : n == Nation.DESERT ? "desert" : "mid");
+        return ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, variant == 0 ? name : name + "_" + (variant + 1));
+    }
+
+    // номер варианта: какая по счёту это столица своего народа в мире
+    public static int variant(dev.cld.kingdoms.world.Realm realm, Site site, Kingdom k) {
+        int n = 0;
+        for (Site o : realm.sites) {
+            if (o.id >= site.id || o.type != dev.cld.kingdoms.world.SiteType.CAPITAL) continue;
+            Kingdom ok = realm.kingdomOf(o);
+            if (ok != null && ok.nation == k.nation) n++;
+        }
+        return n % 3;
     }
 
     public static void clear() { AT.clear(); }
 
     // true, когда замок стоит целиком
     public static boolean place(ServerLevel level, Site site, Kingdom k, CityPlan.Lot lot, int index, Stamp stamp) {
-        StructureTemplate t = level.getStructureManager().get(template(k.nation)).orElse(null);
+        int variant = variant(dev.cld.kingdoms.world.Realm.get(level), site, k);
+        StructureTemplate t = level.getStructureManager().get(template(k.nation, variant)).orElse(null);
         if (t == null) {
             KingdomsMod.LOG.error("{}: шаблон замка не найден, замок пропущен", site.name);
             return true;
@@ -73,7 +88,7 @@ public final class Castle {
             return false;
         }
         AT.remove(site.id);
-        KingdomsMod.LOG.info("{}: замок короля поставлен у {} {} {}", site.name, wx0 + W / 2, gy, wz0 + D / 2);
+        KingdomsMod.LOG.info("{}: замок короля (вариант {}) поставлен у {} {} {}", site.name, variant + 1, wx0 + W / 2, gy, wz0 + D / 2);
         return true;
     }
 }
