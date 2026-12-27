@@ -109,8 +109,8 @@ def connections(b, pos):
         c = False
         if is_full(on):
             c = True
-        elif k != 'pane' and _stairs(o) and op.get('facing') == OPP[d]:
-            # у ступени полная задняя грань со стороны facing, к ней забор и стена цепляются
+        elif _stairs(o) and op.get('facing') == OPP[d]:
+            # у ступени полная задняя грань со стороны facing, к ней цепляются забор, стена и панель
             c = True
         elif k in ('fence', 'nether_fence') and ok == k:
             c = True
@@ -128,10 +128,24 @@ def connections(b, pos):
         tall = is_full(an) or _kind(an) == 'wall' or (an or '').endswith('_slab') and ap.get('type') in ('bottom', 'double') \
             or (an or '').endswith('_stairs') and ap.get('half') == 'bottom'
         for d in HORIZ:
-            new[d] = ('tall' if tall else 'low') if conn[d] else 'none'
-        straight = (conn['north'] and conn['south'] and not conn['east'] and not conn['west']) or \
-                   (conn['east'] and conn['west'] and not conn['north'] and not conn['south'])
-        new['up'] = 'false' if straight and _kind(an) != 'wall' else 'true'
+            # стена сверху закрывает только те стороны, куда сама соединена; столбик без сторон их не закрывает
+            td = (ap.get(d, 'none') != 'none') if _kind(an) == 'wall' else tall
+            new[d] = ('tall' if td else 'low') if conn[d] else 'none'
+        # столбик как в игре: одиночная или несимметричная стена со столбиком; прямая и крест без него,
+        # если хоть одна пара противоположных сторон высокая или сверху ничего не держится на столбике
+        if _kind(an) == 'wall' and ap.get('up', 'true') == 'true':
+            up = True
+        elif conn['north'] != conn['south'] or conn['east'] != conn['west'] or not any(conn.values()):
+            up = True
+        elif (new['north'] == 'tall' and new['south'] == 'tall') or (new['east'] == 'tall' and new['west'] == 'tall'):
+            up = False
+        else:
+            ash = (an or '').split(':')[-1]
+            # тег wall_post_override (факелы, таблички, флаги, плиты) или блок сверху стоит на центре: громоотвод,
+            # цепь, забор, панель, фонарь, свеча, горшок
+            up = any(t in ash for t in ('torch', 'sign', 'banner', 'pressure_plate', 'lantern', 'skull', 'head', '_rod',
+                                        'chain', 'fence', 'pane', 'bars', 'candle', 'pot')) or tall
+        new['up'] = 'true' if up else 'false'
     else:
         for d in HORIZ:
             new[d] = 'true' if conn[d] else 'false'
@@ -175,8 +189,37 @@ def finalize(b):
             if sh and sh != p['shape']:
                 p['shape'] = sh
                 b.blocks[pos] = state_str(n, p); fixed += 1
-    for pos in list(b.blocks):
+    # сверху вниз: столбик стены зависит от стены над ней
+    for pos in sorted(b.blocks, key=lambda p: -p[1]):
         ns = connections(b, pos)
         if ns and ns != b.blocks[pos]:
             b.blocks[pos] = ns; fixed += 1
+    for pos in list(b.blocks):
+        n, p = parse_state(b.blocks[pos])
+        if n == 'minecraft:note_block':
+            inst = note_instrument(b.blocks.get((pos[0], pos[1] - 1, pos[2])))
+            if p.get('instrument') != inst:
+                p['instrument'] = inst; b.blocks[pos] = state_str(n, p); fixed += 1
     return fixed
+
+def note_instrument(below):
+    # звук нотного блока задаёт блок под ним, игра пересчитывает его при постановке
+    n = parse_state(below)[0].split(':')[-1] if below else 'air'
+    table = (('gold_block', 'bell'), ('clay', 'flute'), ('packed_ice', 'chime'), ('bone_block', 'xylophone'),
+             ('iron_block', 'iron_xylophone'), ('soul_sand', 'cow_bell'), ('pumpkin', 'didgeridoo'),
+             ('emerald_block', 'bit'), ('hay_block', 'banjo'), ('glowstone', 'pling'))
+    for k, v in table:
+        if n == k:
+            return v
+    if n.endswith('_wool'):
+        return 'guitar'
+    if any(k in n for k in ('planks', '_log', '_wood', 'bookshelf', 'chest', 'barrel', 'note_block', 'crafting_table',
+                            'stem', 'hyphae', 'bamboo_block', 'jukebox', 'lectern')):
+        return 'bass'
+    if any(k in n for k in ('glass', 'sea_lantern', 'beacon')):
+        return 'hat'
+    if n in ('sand', 'red_sand', 'gravel', 'concrete_powder') or n.endswith('concrete_powder') or n == 'suspicious_sand':
+        return 'snare'
+    if n in ('air', 'cave_air') or any(k in n for k in ('dirt', 'grass', 'wool', 'carpet', 'leaves', 'slab', 'stairs')):
+        return 'harp'
+    return 'basedrum'

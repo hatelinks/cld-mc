@@ -47,6 +47,14 @@ def facades(b):
                         and s.split(':')[1].split('[')[0] not in SKIP_GROUND:
                     cells[(u, y)] = (d, s)
                     break
+        # подвал, гипогей, фундамент под землёй: ряды уже 60% самого широкого ниже основания фасада не считаем
+        cnt = {}
+        for (u, y) in cells:
+            cnt[y] = cnt.get(y, 0) + 1
+        if cnt:
+            widest = max(cnt.values())
+            base = min(y for y, c in cnt.items() if c >= 0.6 * widest)
+            cells = {k: v for k, v in cells.items() if k[1] >= base}
         out[side] = cells
     return out
 
@@ -106,7 +114,13 @@ def analyse(b):
             l = lum(s)
             if l is not None:
                 band.setdefault(y, []).append(l)
-    ys = sorted(band)
+    # подвал или гипогей виден лучами только узкой полосой: низ фасада это первый ряд шириной от 60% самого широкого
+    if band:
+        widest = max(len(v) for v in band.values())
+        ys = sorted(y for y in band if len(band[y]) >= 0.6 * widest)
+        ys = [y for y in sorted(band) if ys and y >= ys[0]]
+    else:
+        ys = []
     # переход от цоколя к стене: два нижних ряда темнее трёх следующих
     if len(ys) >= 5:
         a = sum(sum(band[y]) / len(band[y]) for y in ys[:2]) / 2

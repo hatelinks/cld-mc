@@ -1,6 +1,7 @@
 #!/bin/sh
 # Проверка постройки на настоящем сервере NeoForge 21.1.248 без игры:
 # датапаки построек ставятся /place template на плоском мире, мир сохраняется, потом блоки сверяются с .nbt.
+# SPAN: размер участка forceload от угла постройки (72 по умолчанию, для больших построек 160).
 # Запуск: server_test.sh <папка с модами или -> <имя:x:z> ... (датапаки *_datapack.zip берутся из DATAPACKS)
 #   DATAPACKS="a_datapack.zip b_datapack.zip" NBTS="a.nbt b.nbt" server_test.sh mods/ a:0:0 b:48:0
 set -eu
@@ -45,7 +46,7 @@ send "datapack list" 3
 for p in "$@"; do
   n=${p%%:*}; r=${p#*:}; x=${r%%:*}; z=${r#*:}
   # forceload не больше 256 чанков за раз, поэтому по участку на постройку
-  send "forceload add $((x - 8)) $((z - 8)) $((x + 72)) $((z + 72))" 6
+  send "forceload add $((x - 8)) $((z - 8)) $((x + ${SPAN:-72})) $((z + ${SPAN:-72}))" 6
   send "place template mmb:$n $x -60 $z" 5
 done
 send "save-all flush" 15
