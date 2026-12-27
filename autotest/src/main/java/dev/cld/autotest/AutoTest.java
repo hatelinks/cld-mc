@@ -62,6 +62,11 @@ public final class AutoTest {
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             if (started && !done) {
                 line("game_closed: игра закрылась до конца сценария");
+                // краш игры пишет краш-репорт и потом закрывает JVM: берём его в отчёт об остановке
+                Path cr = Resume.newest(FMLPaths.GAMEDIR.get().resolve("crash-reports"), "crash-", startedMs);
+                if (script != null) script.markStatus("closed");
+                stop(cr != null ? "crash" : "closed", cr != null ? "краш игры, краш-репорт " + cr.getFileName() : "игра закрылась до конца сценария (окно закрыли или процесс остановили)",
+                        cr == null ? null : Resume.crashHead(cr));
                 writeReport(false);
             }
         }, "cld_autotest-shutdown"));
@@ -81,6 +86,8 @@ public final class AutoTest {
 
     private void frame(RenderFrameEvent.Post e) {
         long now = System.nanoTime();
+        // при загрузке мира игра рисует кадры без тиков: живой считается и по кадрам
+        lastTick = now;
         if (lastFrame != 0) {
             long dt = now - lastFrame;
             probe.frame(dt, now);
@@ -96,6 +103,7 @@ public final class AutoTest {
     }
 
     private void tick(ClientTickEvent.Post e) {
+        lastTick = System.nanoTime();
         // выход из мира (disconnect) сам крутит тики игры, пока ждёт сервер: вложенный тик пропускаем
         if (busy) return;
         busy = true;
@@ -130,6 +138,7 @@ public final class AutoTest {
             }
             script = Script.load(this);
             if (script == null) finish();
+            else hangDog();
             return;
         }
         if (!done) {
@@ -200,7 +209,10 @@ public final class AutoTest {
     private void finish() {
         done = true;
         probe.close();
-        if (script != null) script.summary();
+        if (script != null) {
+            script.summary();
+            script.finishState(Minecraft.getInstance());
+        }
         // после сценария окно больше не держим в фокусе, игрок может играть дальше
         probe.focus = false;
         writeReport(true);
@@ -295,6 +307,59 @@ public final class AutoTest {
             for (int i = 0; i < 900 && !srv.isShutdown(); i++) Thread.sleep(100);
             if (!srv.isShutdown()) LOG.warn(stacks("AUTOTEST сервер не остановился за 90 с после halt, стеки потоков:\n"));
         } catch (InterruptedException ignored) {}
+    }
+
+    private volatile long lastTick = System.nanoTime();
+
+    // сторож зависаний: тики клиента стоят hang_s секунд, значит игра зависла. Пишем отчёт со стеками потоков,
+    // шаг остаётся на диске, через hang_exit_s секунд закрываем процесс, чтобы следующий запуск продолжил с этого шага
+    private void hangDog() {
+        int hangS = num("hang_s", 120), exitS = num("hang_exit_s", 120);
+        if (hangS <= 0) return;
+        Thread t = new Thread(() -> {
+            boolean said = false;
+            while (!done) {
+                try {
+                    Thread.sleep(5000);
+                } catch (InterruptedException ex) {
+                    return;
+                }
+                if (done) return;
+                long idle = (System.nanoTime() - lastTick) / 1_000_000_000L;
+                if (idle < hangS) {
+                    if (said) {
+                        line("hang: игра снова отвечает");
+                        script.markStatus("running");
+                        said = false;
+                    }
+                    continue;
+                }
+                if (!said) {
+                    said = true;
+                    script.markStatus("hang");
+                    stop("hang", "игра не отвечает " + idle + " с: тики клиента стоят", stacks("Стеки потоков:\n"));
+                    writeReport(false);
+                }
+                if (exitS > 0 && idle >= hangS + exitS) {
+                    line("hang: игра так и не ответила, закрываю процесс");
+                    writeReport(false);
+                    Runtime.getRuntime().halt(3);
+                }
+            }
+        }, "cld_autotest-hang");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    // отчёт об остановке: stop.md в папке прогона и копия cld_autotest/last_stop.md
+    void stop(String kind, String why, String extra) {
+        List<String> tail;
+        synchronized (this) {
+            String[] all = out.toString().split("\n");
+            tail = new ArrayList<>(Arrays.asList(all).subList(Math.max(0, all.length - 40), all.length));
+        }
+        Resume.writeStop(runDir, kind, why, script == null ? null : script.res, tail, probe.log.tail(30), extra);
+        line("stop: " + kind + ": " + why + ", подробности в " + runDir.resolve("stop.md"));
     }
 
     static long usedMb() {

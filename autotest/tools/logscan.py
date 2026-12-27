@@ -87,6 +87,26 @@ def scan_crash(path):
             'suspected': sus.group(1).strip() if sus else '', 'ours': bool(OURS.search('\n'.join(exc)))}
 
 
+def scan_ips(p):
+    out = []
+    try:
+        with open(p, encoding='utf-8', errors='replace') as f:
+            t = f.read()
+        body = json.loads(t[t.index('\n') + 1:])
+        imgs = body.get('usedImages', [])
+        for i, th in enumerate(body.get('threads', [])):
+            if i != 0 and not th.get('triggered'):
+                continue
+            out.append('поток %s%s' % ('главный' if i == 0 else i, ' (упал)' if th.get('triggered') else ''))
+            for fr in th.get('frames', [])[:14]:
+                im = imgs[fr['imageIndex']] if fr.get('imageIndex', -1) < len(imgs) else {}
+                if fr.get('symbol'):
+                    out.append('    %s %s' % (im.get('name', '?'), fr['symbol']))
+    except Exception as e:
+        out.append('не разобрать: %s' % e)
+    return {'file': os.path.basename(p), 'description': 'отчёт macOS о сбое java', 'exception': out, 'suspected': '', 'ours': False}
+
+
 def main():
     game, run = sys.argv[1], sys.argv[2]
     started = 0
@@ -114,6 +134,11 @@ def main():
             with open(p, encoding='utf-8', errors='replace') as f:
                 head = [x.rstrip() for x in f][:12]
             crashes.append({'file': n, 'description': 'сбой JVM', 'exception': head, 'suspected': '', 'ours': False})
+    # отчёт macOS о сбое java (collect_run.sh кладёт его в папку прогона): стек главного потока и упавшего,
+    # по главному видно, что делало окно (например, разворачивалось двойным кликом по заголовку)
+    for n in sorted(os.listdir(run)):
+        if n.startswith('java-') and n.endswith('.ips'):
+            crashes.append(scan_ips(os.path.join(run, n)))
     res['crashes'] = crashes
     with open(os.path.join(run, 'logs.json'), 'w', encoding='utf-8') as f:
         json.dump(res, f, ensure_ascii=False, indent=1)
