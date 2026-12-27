@@ -76,9 +76,9 @@ public final class KingdomsClient {
                 colors[i] = byNation[Math.max(0, Math.min(2, s.nation()))];
                 names[i] = s.name() + " (" + s.kingdom() + ")";
                 if (s.type() >= 16) {
-                    names[i] = net.minecraft.client.resources.language.I18n.get(s.type() == 17 ? "cld_kingdoms.map.monument_ruin" : "cld_kingdoms.map.monument",
+                    names[i] = net.minecraft.client.resources.language.I18n.get(s.type() == 18 ? "cld_kingdoms.map.monument_cave" : s.type() == 17 ? "cld_kingdoms.map.monument_ruin" : "cld_kingdoms.map.monument",
                             net.minecraft.client.resources.language.I18n.get("cld_kingdoms.monument." + s.name()), s.kingdom());
-                    if (s.type() == 17) colors[i] = 0xFFB0B0B0;
+                    if (s.type() != 16) colors[i] = 0xFFB0B0B0;
                 }
             }
             c.getMethod("set", String.class, double[].class, double[].class, int[].class, String[].class).invoke(null, "cld_kingdoms", xs, zs, colors, names);

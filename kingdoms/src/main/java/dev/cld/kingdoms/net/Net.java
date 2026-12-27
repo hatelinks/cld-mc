@@ -207,7 +207,7 @@ public final class Net {
                 if (m.found.isEmpty() && marks == Cfg.Marks.DISCOVERED) continue;
                 var k = realm.kingdom(m.kingdom);
                 if (k == null) continue;
-                out.add(new MapSite(1000 + m.id, m.ruin ? 17 : 16, k.nation.ordinal(), m.x, m.z, 0, m.kind, k.name, new int[0]));
+                out.add(new MapSite(1000 + m.id, m.cave ? 18 : m.ruin ? 17 : 16, k.nation.ordinal(), m.x, m.z, 0, m.kind, k.name, new int[0]));
             }
         }
         return new MapSites(Cfg.MAP_BORDERS.get(), out);

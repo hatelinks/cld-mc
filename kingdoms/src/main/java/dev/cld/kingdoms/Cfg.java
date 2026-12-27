@@ -12,7 +12,7 @@ public final class Cfg {
     public static final ModConfigSpec.IntValue KINGDOMS_MIN, KINGDOMS_MAX;
     public static final ModConfigSpec.BooleanValue NATION_NORTH, NATION_MIDLAND, NATION_DESERT;
     public static final ModConfigSpec.IntValue CITIES, CASTLES, VILLAGES_MIN, VILLAGES_MAX;
-    public static final ModConfigSpec.DoubleValue RUIN_CHANCE, MONUMENT_RUINS;
+    public static final ModConfigSpec.DoubleValue RUIN_CHANCE, MONUMENT_RUINS, MONUMENT_CAVES;
     public static final ModConfigSpec.BooleanValue MONUMENTS, MONUMENT_MAPS;
     public static final ModConfigSpec.IntValue MONUMENT_NEAR, MONUMENT_MS, MONUMENT_GUARDS, MONUMENT_MAP_PRICE;
     public static final ModConfigSpec.IntValue CITY_DIST_MIN, CITY_DIST_MAX, SPAWN_DIST_MIN, SPAWN_DIST_MAX;
@@ -87,6 +87,7 @@ public final class Cfg {
         RUIN_CHANCE = b.comment("Шанс, что в королевстве есть руины павшего города").defineInRange("ruin_chance", 0.35, 0.0, 1.0);
         MONUMENTS = b.comment("Памятники: знаменитые здания своего народа у земель королевства").define("monuments", true);
         MONUMENT_RUINS = b.comment("Шанс, что у королевства кроме целых памятников есть ещё руины одного из них").defineInRange("monument_ruins", 0.6, 0.0, 1.0);
+        MONUMENT_CAVES = b.comment("Шанс, что у королевства есть пещерный памятник: то же здание в своде под землёй, с ловушками").defineInRange("monument_caves", 0.35, 0.0, 1.0);
         MONUMENT_NEAR = b.comment("За сколько блоков до игрока памятник начинает ставиться").defineInRange("monument_near", 180, 64, 512);
         MONUMENT_MS = b.comment("Сколько миллисекунд за тик уходит на постановку памятника").defineInRange("monument_ms", 6, 1, 40);
         MONUMENT_GUARDS = b.comment("Стражников у целого памятника").defineInRange("monument_guards", 6, 0, 8);

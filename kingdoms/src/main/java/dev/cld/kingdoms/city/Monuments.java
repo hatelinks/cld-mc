@@ -49,7 +49,7 @@ public final class Monuments {
     // разобранный шаблон: блоки по чанкам и снизу вверх
     private static final class Data {
         BlockState[] palette;
-        // x, y, z в шаблоне по 8 бит и номер состояния
+        // x, y, z в шаблоне по 10 бит и номер состояния
         int[] pos, state;
         // слой земли в шаблоне почти пустой: это первый слой над землёй, а не сама земля
         boolean above;
@@ -105,7 +105,7 @@ public final class Monuments {
             CompoundTag b = list.getCompound(i);
             ListTag p = b.getList("pos", Tag.TAG_INT);
             int x = p.getInt(0), y = p.getInt(1), z = p.getInt(2);
-            pos[i] = x << 16 | y << 8 | z;
+            pos[i] = x << 20 | y << 10 | z;
             state[i] = b.getInt("state");
             if (y == ground) {
                 all++;
@@ -118,7 +118,7 @@ public final class Monuments {
             int cx = ((x0 + x) >> 4) - (x0 >> 4), cz = ((z0 + z) >> 4) - (z0 >> 4);
             keys[i] = ((long) (cx * 64 + cz) << 44) | ((long) y << 32) | i;
         }
-        d.above = air * 2 > all;
+        d.above = !m.cave && air * 2 > all;
         Arrays.sort(keys);
         d.pos = new int[n];
         d.state = new int[n];
@@ -176,7 +176,7 @@ public final class Monuments {
                     }
                 }, Realms.WORK);
                 job = j;
-                KingdomsMod.LOG.info("Памятник {}{} у {} {}: начинаем ставить", m.kind, m.ruin ? " (руины)" : "", m.x, m.z);
+                KingdomsMod.LOG.info("Памятник {}{} у {} {}: начинаем ставить", m.kind, m.cave ? " (пещера)" : m.ruin ? " (руины)" : "", m.x, m.z);
                 return;
             }
         }
@@ -225,13 +225,16 @@ public final class Monuments {
                 List<Integer> hs = new ArrayList<>();
                 for (int x = x0; x < x0 + k.w(); x += 6) for (int z = z0; z < z0 + k.d(); z += 6) hs.add(Stamp.ground(level, x, z));
                 hs.sort(null);
-                m.y = Math.max(hs.get(hs.size() / 2), level.getSeaLevel() + 1);
+                // свод пещеры не должен выйти наружу в низине: берём самый низкий замер
+                m.y = m.cave ? hs.get(0) : Math.max(hs.get(hs.size() / 2), level.getSeaLevel() + 1);
                 realm.setDirty();
             }
             j.y0 = m.y - k.ground() + (j.data.above ? 1 : 0);
             Kingdom kd = realm.kingdom(m.kingdom);
             BlockState fill = (kd == null ? Blocks.STONE : kd.nation.base).defaultBlockState();
             int w = k.w() + pad * 2, d = k.d() + pad * 2;
+            // пещере подсыпка и откос не нужны: шаблон без воздуха снаружи свода, камень мира остаётся
+            if (m.cave) j.column = w * d;
             for (; j.column < w * d; j.column++) {
                 if ((j.column & 31) == 0 && System.nanoTime() > end) return;
                 int x = x0 - pad + j.column / d, z = z0 - pad + j.column % d;
@@ -268,7 +271,7 @@ public final class Monuments {
         for (; i < n; i++) {
             if ((i & 63) == 0 && System.nanoTime() > end) break;
             int ps = d.pos[i];
-            int x = x0 + (ps >> 16), y = j.y0 + (ps >> 8 & 255), z = z0 + (ps & 255);
+            int x = x0 + (ps >> 20), y = j.y0 + (ps >> 10 & 1023), z = z0 + (ps & 1023);
             if ((i & 63) == 0 && !loaded(level, x, z)) break;
             BlockState st = d.palette[d.state[i]];
             if (st.is(Blocks.STRUCTURE_VOID)) continue;
@@ -291,11 +294,38 @@ public final class Monuments {
         m.placed = i;
         if (t % 40 == 0) realm.setDirty();
         if (i < n) return;
-        snow(level, m, j.y0);
+        if (m.cave) shaft(level, m, j.y0);
+        else snow(level, m, j.y0);
         m.state = Monument.BUILT;
         realm.setDirty();
         job = null;
-        KingdomsMod.LOG.info("Памятник {}{} поставлен у {} {} {}, блоков {}", m.kind, m.ruin ? " (руины)" : "", m.x, m.y, m.z, n);
+        KingdomsMod.LOG.info("Памятник {}{} поставлен у {} {} {}, блоков {}", m.kind, m.cave ? " (пещера)" : m.ruin ? " (руины)" : "", m.x, m.y, m.z, n);
+    }
+
+    // вход пещеры стоит по самой низкой точке участка: если над ним земля, пробиваем колодец до неба
+    private static void shaft(ServerLevel level, Monument m, int y0) {
+        Monument.Cave c = Monument.cave(m.kind);
+        if (c == null) return;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        int ex = m.x0() + c.ex(), ez = m.z0() + c.ez(), from = y0 + c.surface() + 1;
+        for (int x = ex - 3; x <= ex + 3; x++) {
+            for (int z = ez - 3; z <= ez + 3; z++) {
+                if (!loaded(level, x, z)) continue;
+                int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z);
+                for (int y = from; y <= Math.min(top, from + 40); y++) {
+                    if (!level.getBlockState(p.set(x, y, z)).isAir()) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+                }
+            }
+        }
+        // в глубокий колодец ведёт лестница по стене, иначе вход это падение насмерть
+        if (!loaded(level, ex - 4, ez)) return;
+        int top = Math.min(level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, ex - 4, ez), from + 40);
+        if (top - from < 3) return;
+        BlockState ladder = Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, net.minecraft.core.Direction.EAST);
+        for (int y = from; y < top; y++) {
+            if (!level.getBlockState(p.set(ex - 4, y, ez)).isFaceSturdy(level, p, net.minecraft.core.Direction.EAST)) level.setBlock(p, Blocks.STONE_BRICKS.defaultBlockState(), 2 | 16);
+            level.setBlock(p.set(ex - 3, y, ez), ladder, 2 | 16);
+        }
     }
 
     // в снежном биоме открытый верх участка под снегом, иначе памятник стоит зелёной заплатой
@@ -323,12 +353,14 @@ public final class Monuments {
         for (ServerPlayer p : level.players()) {
             Monument m = realm.monumentAt(p.getX(), p.getZ(), 12);
             if (m != null && m.state != Monument.BUILT) m = null;
+            // над пещерой можно пройти и не заметить: найдена, когда игрок спустился
+            if (m != null && m.cave && p.getY() > m.y - 4) m = null;
             int now = m == null ? -1 : m.id;
             Integer was = WHERE.put(p.getUUID(), now);
             if (m == null || (was != null && was == now)) continue;
             Kingdom k = realm.kingdom(m.kingdom);
             Component name = Component.translatable("cld_kingdoms.monument." + m.kind);
-            Component sub = Component.translatable(m.ruin ? "cld_kingdoms.monument.sub_ruin" : "cld_kingdoms.monument.sub", k == null ? "" : k.name);
+            Component sub = Component.translatable(m.cave ? "cld_kingdoms.monument.sub_cave" : m.ruin ? "cld_kingdoms.monument.sub_ruin" : "cld_kingdoms.monument.sub", k == null ? "" : k.name);
             if (Cfg.TITLES.get()) {
                 p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket(10, 60, 20));
                 p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket(sub));
@@ -336,7 +368,7 @@ public final class Monuments {
             }
             if (m.found.add(p.getUUID())) {
                 realm.setDirty();
-                p.sendSystemMessage(Component.translatable(m.ruin ? "cld_kingdoms.monument.found_ruin" : "cld_kingdoms.monument.found", name, k == null ? "" : k.name).withStyle(ChatFormatting.YELLOW));
+                p.sendSystemMessage(Component.translatable(m.cave ? "cld_kingdoms.monument.found_cave" : m.ruin ? "cld_kingdoms.monument.found_ruin" : "cld_kingdoms.monument.found", name, k == null ? "" : k.name).withStyle(ChatFormatting.YELLOW));
                 net.minecraft.advancements.AdvancementHolder adv = level.getServer().getAdvancements().get(ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, "monument/" + m.kind));
                 if (adv != null) p.getAdvancements().award(adv, "found");
                 dev.cld.kingdoms.net.Net.syncMap(level.getServer());
@@ -359,7 +391,7 @@ public final class Monuments {
         if (guards <= 0) return;
         long now = level.getGameTime();
         for (Monument m : realm.monuments) {
-            if (m.ruin || m.state != Monument.BUILT) continue;
+            if (m.ruin || m.cave || m.state != Monument.BUILT) continue;
             Monument.Kind k = m.kind();
             Kingdom kd = realm.kingdom(m.kingdom);
             if (k == null || kd == null) continue;
@@ -403,12 +435,12 @@ public final class Monuments {
         DEAD.put(key, level.getGameTime() + 24000L);
     }
 
-    // ближайший памятник под имя: monument, monument_ruin, monument_<вид>
+    // ближайший памятник под имя: monument, monument_ruin, monument_cave, monument_<вид>
     public static Monument nearest(Realm realm, String name, double x, double z) {
         String kind = name.length() > 9 ? name.substring(9) : "";
         Monument best = null;
         for (Monument m : realm.monuments) {
-            if (kind.isEmpty() ? m.ruin : kind.equals("ruin") ? !m.ruin : !m.kind.equals(kind) || m.ruin) continue;
+            if (kind.equals("cave") ? !m.cave : kind.equals("ruin") ? !m.ruin : m.ruin || m.cave || (!kind.isEmpty() && !m.kind.equals(kind))) continue;
             if (best == null || m.dist(x, z) < best.dist(x, z)) best = m;
         }
         return best;

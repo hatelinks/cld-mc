@@ -26,6 +26,23 @@ public final class Monument {
             new Kind("stave_church", Nation.NORTH, 63, 54, 53, 2),
     };
 
+    // пещерные версии: свод под землёй, ground это слой пола входа (его ставим на уровень земли),
+    // ex и ez место входа в шаблоне. У собора пещеры нет: слишком высокий
+    public record Cave(String key, int w, int h, int d, int surface, int ex, int ez) {}
+
+    public static final Cave[] CAVES = {
+            new Cave("bodiam_castle", 118, 57, 262, 46, 58, 5),
+            new Cave("colosseum", 191, 84, 292, 73, 95, 5),
+            new Cave("djenne_mosque", 129, 64, 248, 54, 64, 5),
+            new Cave("alhambra", 123, 62, 241, 52, 61, 5),
+            new Cave("stave_church", 99, 86, 212, 75, 49, 5),
+    };
+
+    public static Cave cave(String key) {
+        for (Cave c : CAVES) if (c.key.equals(key)) return c;
+        return null;
+    }
+
     public static Kind kind(String key) {
         for (Kind k : KINDS) if (k.key.equals(key)) return k;
         return null;
@@ -35,6 +52,8 @@ public final class Monument {
     public String kind = "";
     public int kingdom;
     public boolean ruin;
+    // пещерная версия: вход с поверхности, сам памятник в своде под землёй
+    public boolean cave;
     // середина участка
     public int x, z;
     // высота земли под памятником, 0 пока не мерили в мире
@@ -45,9 +64,15 @@ public final class Monument {
     // кто из игроков уже нашёл памятник
     public final Set<UUID> found = new HashSet<>();
 
-    public Kind kind() { return kind(kind); }
+    // размеры участка: у пещеры свои, слой земли у неё это пол входа
+    public Kind kind() {
+        Kind k = kind(kind);
+        if (!cave || k == null) return k;
+        Cave c = cave(kind);
+        return c == null ? null : new Kind(k.key, k.nation, c.w, c.h, c.d, c.surface);
+    }
 
-    public String template() { return ruin ? kind + "_ruin" : kind; }
+    public String template() { return cave ? kind + "_cave" : ruin ? kind + "_ruin" : kind; }
 
     public int x0() { return x - kind().w / 2; }
 
@@ -67,6 +92,7 @@ public final class Monument {
         t.putString("kind", kind);
         t.putInt("kingdom", kingdom);
         t.putBoolean("ruin", ruin);
+        t.putBoolean("cave", cave);
         t.putInt("x", x);
         t.putInt("y", y);
         t.putInt("z", z);
@@ -84,6 +110,7 @@ public final class Monument {
         m.kind = t.getString("kind");
         m.kingdom = t.getInt("kingdom");
         m.ruin = t.getBoolean("ruin");
+        m.cave = t.getBoolean("cave");
         m.x = t.getInt("x");
         m.y = t.getInt("y");
         m.z = t.getInt("z");
