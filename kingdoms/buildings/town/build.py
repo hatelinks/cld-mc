@@ -1,5 +1,5 @@
 # Городские здания cld_kingdoms: храм, часовня, арена и дом игрока для трёх народов.
-# Запуск: build.py <temple|chapel|arena|house> <mid|north|desert> [--mod]
+# Запуск: build.py <temple|chapel|arena|house|harbor> <mid|north|desert> [--mod]
 # Образцы. Храм срединных земель: приходская церковь XII-XIV веков (башня над входом, неф, апсида, контрфорсы).
 # Храм севера: ставкирка (Боргунн, Урнес): ярусы крутых крыш, столбы-ставы, головы драконов на коньках.
 # Храм пустыни: купольная мечеть с порталом-айваном и минаретом (Каир, Магриб).
@@ -13,7 +13,7 @@ from mcb import Build
 import furniture as F
 import monument as M
 
-KIND = next((a for a in sys.argv[1:] if a in ('temple', 'chapel', 'arena', 'house')), 'temple')
+KIND = next((a for a in sys.argv[1:] if a in ('temple', 'chapel', 'arena', 'house', 'harbor')), 'temple')
 NAT = next((a for a in sys.argv[1:] if a in ('mid', 'north', 'desert')), 'mid')
 NAME = '%s_%s' % (KIND, NAT)
 b = Build(NAME, mode='vanilla')
@@ -829,7 +829,144 @@ def house():
     return W, D
 
 
-W, D = {'temple': temple, 'chapel': chapel, 'arena': arena, 'house': house}[KIND]()
+# ================= портовый склад =================
+# Образец: ганзейский пакгауз с краном-журавлём, у севера лодочный сарай-науст, у пустыни караван-сарай у воды.
+def harbor():
+    W, D = 13, 11
+    lot(W, D)
+    X1, Z1, X2, Z2 = 1, 2, 9, 9
+    MX = 5
+    WH = 4
+    b.fill(X1, -1, Z1, X2, 0, Z2, P['solid'])
+    b.scatter(b.cells(X1 + 1, 0, Z1 + 1, X2 - 1, 0, Z2 - 1), P['floor'], seed=4)
+    if NAT == 'north':
+        for y in range(1, WH + 1):
+            for c in b.cells(X1, y, Z1, X2, y, Z2):
+                if c[0] in (X1, X2):
+                    b.set(*c, 'spruce_log', axis='z')
+                elif c[2] in (Z1, Z2):
+                    b.set(*c, 'spruce_log', axis='x')
+        b.fill(X1, 1, Z1, X2, 1, Z1, P['solid']); b.fill(X1, 1, Z2, X2, 1, Z2, P['solid'])
+        b.fill(X1, 1, Z1, X1, 1, Z2, P['solid']); b.fill(X2, 1, Z1, X2, 1, Z2, P['solid'])
+        posts(X1, Z1, X2, Z2, 1, WH, 'dark_oak_log', step=4)
+    elif NAT == 'mid':
+        walls(X1, Z1, X2, Z2, 1, 2, 20)
+        for y in (3, 4):
+            for c in b.cells(X1, y, Z1, X2, y, Z2):
+                if c[0] in (X1, X2) or c[2] in (Z1, Z2):
+                    b.set(*c, 'bricks' if (c[0] + c[1] + c[2]) % 5 else 'granite')
+        posts(X1, Z1, X2, Z2, 1, WH, 'stripped_spruce_log', step=4)
+    else:
+        walls(X1, Z1, X2, Z2, 1, WH, 20)
+        posts(X1, Z1, X2, Z2, 1, WH, 'cut_sandstone', step=4)
+    b.fill(X1 + 1, 1, Z1 + 1, X2 - 1, WH, Z2 - 1, 'air')
+    plinth(X1, Z1, X2, Z2, skip={(MX - 1, Z1 - 1), (MX, Z1 - 1), (MX + 1, Z1 - 1)})
+    # ворота склада в два блока и калитка сбоку
+    for x in (MX - 1, MX):
+        for y in (1, 2, 3):
+            b.set(x, y, Z1, 'air')
+        b.set(x, 0, Z1 - 1, P['solid']); b.set(x, 0, 0, P['solid'])
+    b.set(MX - 1, 1, Z1, P['wfence'].replace('_fence', '_fence_gate'), facing='north', open='false')
+    b.set(MX, 1, Z1, P['wfence'].replace('_fence', '_fence_gate'), facing='north', open='false')
+    b.stairs(MX - 2, 4, Z1 - 1, P['pstair'], 'south', half='top'); b.stairs(MX + 1, 4, Z1 - 1, P['pstair'], 'south', half='top')
+    b.set(MX - 1, 4, Z1 - 1, P['pslab'], type='top'); b.set(MX, 4, Z1 - 1, P['pslab'], type='top')
+    b.set(MX - 2, 1, Z1 - 1, P['wfence']); b.set(MX - 2, 2, Z1 - 1, P['wfence']); b.set(MX - 2, 3, Z1 - 1, P['wfence'])
+    b.set(MX + 1, 1, Z1 - 1, P['wfence']); b.set(MX + 1, 2, Z1 - 1, P['wfence']); b.set(MX + 1, 3, Z1 - 1, P['wfence'])
+    b.set(MX - 2, 0, Z1 - 1, P['solid']); b.set(MX + 1, 0, Z1 - 1, P['solid'])
+    # окна
+    for (x, z, out) in ((X1, 4, 'west'), (X1, 7, 'west'), (3, Z2, 'south'), (7, Z2, 'south'), (8, Z1, 'north'), (2, Z1, 'north')):
+        b.set(x, 2, z, P['glass']); b.set(x, 3, z, P['glass'])
+        if out == 'west':
+            b.stairs(x - 1, 1, z, P['pstair'], 'east', half='top') if False else None
+            b.set(x - 1, 3, z - 1, P['trap'], facing='west', half='bottom', open='true')
+            b.set(x - 1, 3, z + 1, P['trap'], facing='west', half='bottom', open='true')
+    # крыша
+    if NAT == 'desert':
+        b.fill(X1, WH + 1, Z1, X2, WH + 1, Z2, 'smooth_sandstone')
+        for x in range(X1, X2 + 1):
+            for z in (Z1, Z2):
+                b.set(x, WH + 2, z, 'cut_sandstone' if x % 2 else 'sandstone_wall')
+        for z in range(Z1 + 1, Z2):
+            for x in (X1, X2):
+                b.set(x, WH + 2, z, 'cut_sandstone' if z % 2 else 'sandstone_wall')
+        for z in (3, 5, 7):
+            b.set(X1 - 1, WH, z, 'acacia_fence')
+        b.dome(MX, WH + 2, 6, 2, 'oxidized_cut_copper') if False else None
+        # тюки и кувшины на крыше под навесом
+        for x, z in ((3, 4), (7, 4), (3, 7), (7, 7)):
+            b.set(x, WH + 2, z, 'acacia_fence'); b.set(x, WH + 3, z, 'acacia_fence')
+        for x in range(3, 8):
+            for z in range(4, 8):
+                b.set(x, WH + 4, z, 'cyan_wool' if (x + z) % 2 else 'white_wool')
+        b.set(4, WH + 2, 5, 'barrel', facing='up'); b.set(5, WH + 2, 6, 'decorated_pot'); b.set(6, WH + 2, 5, 'hay_block', axis='y')
+        b.set(5, WH + 3, 5, 'lantern', hanging='true')
+        for y in range(1, WH + 1):
+            b.set(X2 - 1, y, Z2 - 1, 'ladder', facing='north')
+        b.set(X2 - 1, WH + 1, Z2 - 1, 'acacia_trapdoor', facing='north', half='top', open='false')
+    else:
+        b.fill(X1 + 1, WH + 1, Z1 + 1, X2 - 1, WH + 1, Z2 - 1, P['plank'])
+        b.gable_roof(X1 - 1, WH + 1, Z1 - 1, X2 + 1, Z2 + 1, P['roof'] if NAT == 'north' else 'dark_oak_stairs', axis='x', fill='spruce_planks')
+        for z in range(Z1 + 1, Z2):
+            for y in range(WH + 1, WH + 6):
+                for x in (X1, X2):
+                    if free(x, y, z) and abs(z - 5.5) < (WH + 5 - y):
+                        b.set(x, y, z, 'spruce_planks')
+        b.set(X1, WH + 2, 5, 'glass_pane'); b.set(X1, WH + 2, 6, 'glass_pane')
+        # чердак с товаром
+        for y in range(1, WH + 1):
+            b.set(X2 - 1, y, Z2 - 1, 'ladder', facing='north')
+        b.set(X2 - 1, WH + 1, Z2 - 1, P['trap'], facing='north', half='top', open='false')
+        b.set(2, WH + 2, 5, 'barrel', facing='up'); b.set(3, WH + 2, 6, 'chest', facing='north'); b.set(5, WH + 2, 5, 'hay_block', axis='y')
+        b.set(6, WH + 2, 6, 'barrel', facing='north'); b.set(4, WH + 2, 6, 'lantern')
+        # люк чердака с балкой над краном
+        b.set(X2, WH + 2, 5, 'air'); b.set(X2, WH + 2, 6, 'air')
+        b.set(X2, WH + 2, 5, P['trap'], facing='east', half='bottom', open='true'); b.set(X2, WH + 2, 6, P['trap'], facing='east', half='bottom', open='true')
+    # кран: столб, стрела, цепь с грузом, площадка
+    KX, KZ = 11, 6
+    b.fill(10, -1, 3, 12, 0, 9, P['solid'])
+    b.scatter(b.cells(10, 0, 3, 12, 0, 9), [(P['plank'], 3), (P['solid'], 1)], seed=8)
+    b.pillar(KX, KZ, 1, 6, P['log'])
+    b.set(KX, 7, KZ, P['log'], axis='z')
+    for z in (KZ - 1, KZ - 2, KZ - 3):
+        b.set(KX, 7, z, P['log'], axis='z')
+    b.set(KX, 7, KZ + 1, P['log'], axis='z')
+    b.stairs(KX, 6, KZ - 1, P['pstair'], 'south', half='top'); b.stairs(KX, 6, KZ + 1, P['pstair'], 'north', half='top')
+    for y in (6, 5, 4):
+        b.set(KX, y, KZ - 3, 'chain', axis='y')
+    b.set(KX, 3, KZ - 3, 'barrel', facing='up')
+    b.set(KX, 8, KZ, 'lantern')
+    b.set(10, 1, 8, 'barrel', facing='up'); b.set(11, 1, 8, 'barrel', facing='up'); b.set(10, 2, 8, 'barrel', facing='north')
+    b.set(12, 1, 8, 'hay_block', axis='y'); b.set(12, 1, 4, 'composter'); b.set(10, 1, 9, P['wfence']); b.set(10, 2, 9, 'lantern')
+    b.set(12, 1, 9, 'chest', facing='north')
+    # убранство склада: ряды бочек и ящиков, конторка, весы
+    for z in (3, 4, 6, 7):
+        b.set(2, 1, z, 'barrel', facing='up' if z % 2 else 'east')
+    b.set(2, 2, 3, 'barrel', facing='east'); b.set(2, 1, 8, 'chest', facing='east'); b.set(2, 2, 7, 'lantern')
+    for x in (4, 5, 6):
+        b.set(x, 1, 8, 'chest' if x != 5 else 'barrel', facing='north')
+    b.set(4, 2, 8, 'barrel', facing='north'); b.set(6, 2, 8, 'hay_block', axis='y')
+    F.place(b, 'desk', 8, 1, 4, front='west', wood=P['wood']) if False else None
+    b.set(8, 1, 4, 'lectern', facing='west'); b.set(8, 1, 5, 'cartography_table'); b.set(8, 1, 6, 'smithing_table') if False else None
+    b.set(8, 1, 6, 'barrel', facing='up'); b.set(8, 2, 6, 'lantern')
+    b.set(8, 1, 3, 'composter') if False else None
+    for x in (4, 5, 6):
+        for z in (4, 5, 6):
+            b.set(x, 1, z, P['carpet'] if (x + z) % 2 else P['carpet2'])
+    b.set(4, WH, 5, 'lantern', hanging='true'); b.set(6, WH, 7, 'lantern', hanging='true'); b.set(3, WH, 3, 'lantern', hanging='true')
+    col = P['banner']
+    b.set(MX - 2, 3, Z1 - 1, P['wfence']); b.set(X2, 3, Z1 - 1, col + '_wall_banner', facing='north')
+    # двор
+    if NAT == 'desert':
+        b.set(0, 1, 0, 'cut_sandstone'); b.set(0, 2, 0, 'sandstone_wall'); b.set(0, 3, 0, 'lantern')
+        b.set(12, 1, 0, 'cut_sandstone'); b.set(12, 2, 0, 'sandstone_wall'); b.set(12, 3, 0, 'lantern')
+        b.set(0, 1, 10, 'dead_bush')
+    else:
+        lamp(0, 0); lamp(12, 0)
+        b.set(0, 1, 10, P['log'], axis='x'); b.set(1, 1, 10, P['log'], axis='x'); b.set(8, 1, 0, 'fern' if NAT == 'north' else 'oxeye_daisy')
+    return W, D
+
+
+W, D = {'temple': temple, 'chapel': chapel, 'arena': arena, 'house': house, 'harbor': harbor}[KIND]()
 
 
 # Шаблон для мода: открытый грунт участка заменён пустотой, мод оставляет на его месте землю города.
