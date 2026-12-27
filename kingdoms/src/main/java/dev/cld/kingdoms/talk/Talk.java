@@ -94,6 +94,10 @@ public final class Talk {
         ICitizenData data = c.getCitizenData();
         if (site == null || data == null) return;
         ServerLevel level = p.serverLevel();
+        // пока игрок читает и выбирает тему, собеседник стоит на месте и смотрит на него
+        c.getNavigation().stop();
+        c.getLookControl().setLookAt(p);
+        c.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 300, 10, false, false, false));
         Realm realm = Realm.get(level);
         Kingdom k = realm.kingdomOf(site);
         IColony colony = c.getCitizenColonyHandler().getColony();
