@@ -213,7 +213,7 @@ public final class Lands {
         for (double[] c : chk)
             for (int k = 0; k <= 8; k++) {
                 double a = k * Math.PI / 4, rr = k == 8 ? 0 : c[2] * 1.3;
-                if (t.water(c[0] + rr * Math.cos(a), c[1] + rr * Math.sin(a), out) != Terrain.WATER_NONE) return null;
+                if (t.water(c[0] + rr * Math.cos(a), c[1] + rr * Math.sin(a), out, false) != Terrain.WATER_NONE) return null;
             }
         switch (p.var) {
             case 0 -> {
