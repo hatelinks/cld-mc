@@ -149,7 +149,7 @@ public final class TcwBiomeSource extends BiomeSource {
             Islands.Island is = t.islands.at(x, y, z);
             if (is != null && islandBiomes[is.biome] != null) return islandBiomes[is.biome];
         }
-        Terrain.Column c = Worlds.column(t, x, z);
+        Terrain.Column c = Worlds.ground(t, x, z);
         double h = c.height;
         // острова в море (только сухая часть, отмель вокруг остаётся океаном), полярное море и ледниковые языки
         if (c.sea.isle != null && c.waterKind != Terrain.WATER_OCEAN && y > h - 40)

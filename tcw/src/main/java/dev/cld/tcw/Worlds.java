@@ -92,6 +92,23 @@ public final class Worlds {
 
     private static final ThreadLocal<Cache> CACHES = ThreadLocal.withInitial(Cache::new);
 
+    private static final ThreadLocal<Cache> GROUND = ThreadLocal.withInitial(Cache::new);
+
+    // Столбец без горных озёр, свой кэш на поток. Для выбора биома: его спрашивают и поиск крепостей, и /locate
+    // в тысячах далёких точек, а клетка озёр дорогая (с ней новый мир открывался минутами)
+    public static Terrain.Column ground(Terrain t, int x, int z) {
+        Cache c = GROUND.get();
+        long key = ((long) x << 32) ^ (z & 0xffffffffL);
+        int slot = (int) (mix(key) & (CACHE - 1));
+        if (c.keys[slot] == key && c.owners[slot] == t) return c.cols[slot];
+        Terrain.Column col = c.cols[slot];
+        if (col == null) c.cols[slot] = col = new Terrain.Column();
+        t.ground(x, z, col);
+        c.keys[slot] = key;
+        c.owners[slot] = t;
+        return col;
+    }
+
     /** Столбец рельефа (кэш на поток, прямое отображение). */
     public static Terrain.Column column(Terrain t, int x, int z) {
         Cache c = CACHES.get();
