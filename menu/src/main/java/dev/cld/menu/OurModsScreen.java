@@ -281,8 +281,10 @@ public final class OurModsScreen extends Screen {
         List<Integer> fps = List.of(20, 30, 60, 120);
         row(5, tr("fps"), cycle(fps, fps.contains(c.fps) ? c.fps : 60, v -> v + " " + tr("per_second"),
                 v -> { c.fps = v; Landscape.applyConfig(false); }), () -> { c.fps = d.fps; Landscape.applyConfig(false); });
-        hint(6, tr("hint_f9"));
-        if (StartupTimer.summary() != null) hint(7, tr("startup") + " " + StartupTimer.summary());
+        row(6, tr("dock"), cycle(List.of(true, false), c.dockIcon, v -> v ? tr("dock_on") : tr("off"),
+                v -> { c.dockIcon = v; Landscape.applyConfig(false); }), () -> { c.dockIcon = d.dockIcon; Landscape.applyConfig(false); });
+        hint(7, tr("hint_f9"));
+        if (StartupTimer.summary() != null) hint(8, tr("startup") + " " + StartupTimer.summary());
     }
 
     private void modSection(String id) {

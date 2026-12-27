@@ -27,6 +27,7 @@ import net.neoforged.fml.loading.progress.StartupNotificationManager;
 // Экран запуска сборки: тёмный фон, две пиксельные полоски (память и прогресс)
 // и вращающийся уроборос вместо лисы. Логотип Mojang, лог и версия убраны.
 // Подключается через config/fml.toml: earlyWindowProvider = "cldwindow".
+// На macOS тот же уроборос крутится в иконке Dock (DockSpin).
 public class CldWindow extends DisplayWindow {
     private static final int WHITE = 0xFFFFFFFF;
     // packedint у FML, ABGR: #3fbf6a
@@ -49,6 +50,12 @@ public class CldWindow extends DisplayWindow {
             System.err.println("[cldwindow] colour scheme: " + t);
         }
         Runnable tick = super.start(mcVersion, forgeVersion);
+        boolean dock = false;
+        try {
+            dock = DockSpin.begin();
+        } catch (Throwable t) {
+            System.err.println("[cldwindow] dock: " + t);
+        }
         try {
             // Однопоточный планировщик: задача выполнится после initRender (у него задержка 1 мс)
             ScheduledExecutorService sched = (ScheduledExecutorService) field("renderScheduler").get(this);
@@ -56,7 +63,13 @@ public class CldWindow extends DisplayWindow {
         } catch (Throwable t) {
             System.err.println("[cldwindow] scheduler: " + t);
         }
-        return tick;
+        if (!dock) return tick;
+        return () -> {
+            tick.run();
+            try {
+                DockSpin.pump();
+            } catch (Throwable ignored) {}
+        };
     }
 
     // Без логотипа Mojang.
@@ -308,6 +321,7 @@ public class CldWindow extends DisplayWindow {
                 if (edge) quad(bb, ox + i * cell, ox + (i + 1) * cell, oy + j * cell, oy + (j + 1) * cell, c);
             }
         }
+        DockSpin.frame();
         // глаз
         float ex = hx + tx * hl * 0.2f + nx * hw * 0.3f, ey = hy + ty * hl * 0.2f + ny * hw * 0.3f;
         int ei = Math.round(ex / 2) + half, ej = Math.round(ey / 2) + half;

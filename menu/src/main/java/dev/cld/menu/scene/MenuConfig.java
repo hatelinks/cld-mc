@@ -17,6 +17,7 @@ public final class MenuConfig {
     public int fps = 60;
     public float sounds = 0.7f;
     public float musicInStorm = 0.45f;
+    public boolean dockIcon = true;
 
     public static MenuConfig load(Path file) {
         MenuConfig c = new MenuConfig();
@@ -29,6 +30,7 @@ public final class MenuConfig {
                 c.time = p.getProperty("time", c.time).trim();
                 c.sounds = Math.max(0, Math.min(1, Float.parseFloat(p.getProperty("sounds", "" + c.sounds).trim())));
                 c.musicInStorm = Math.max(0, Math.min(1, Float.parseFloat(p.getProperty("musicInStorm", "" + c.musicInStorm).trim())));
+                c.dockIcon = !"false".equalsIgnoreCase(p.getProperty("dockIcon", "true").trim());
                 c.fps = Math.max(10, Math.min(240, Integer.parseInt(p.getProperty("fps", "" + c.fps).trim())));
             } catch (IOException | RuntimeException e) {
                 System.err.println("[cld_menu] config: " + e);
@@ -55,6 +57,8 @@ public final class MenuConfig {
                 out.write("sounds=" + sounds + "\n");
                 out.write("# громкость музыки в меню в грозу, дождь и метель (доля от обычной)\n");
                 out.write("musicInStorm=" + musicInStorm + "\n");
+                out.write("# иконка в Dock на macOS: уроборос при загрузке, логотип TC в игре (false оставит обычную)\n");
+                out.write("dockIcon=" + dockIcon + "\n");
             }
         } catch (IOException e) {
             System.err.println("[cld_menu] config save: " + e);

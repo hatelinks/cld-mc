@@ -15,6 +15,8 @@
   "cld_menu.ourmods.sounds": "Menu sounds",
   "cld_menu.ourmods.music_storm": "Music in storms",
   "cld_menu.ourmods.fps": "Landscape rate",
+  "cld_menu.ourmods.dock": "Dock icon (macOS)",
+  "cld_menu.ourmods.dock_on": "Ouroboros and TC",
   "cld_menu.ourmods.per_second": "per second",
   "cld_menu.ourmods.off": "Off",
   "cld_menu.ourmods.on": "On",
