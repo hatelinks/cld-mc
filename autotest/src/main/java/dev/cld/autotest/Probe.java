@@ -117,11 +117,13 @@ final class Probe {
         }
         if (focus && ticks % 20 == 0 && !mc.isWindowActive()) {
             // окно не в фокусе: просим систему вернуть его, игра считает себя активной
-            if (!focusSaid) at.line("focus: окно потеряло фокус, возвращаю");
-            focusSaid = true;
             long h = mc.getWindow().getWindow();
+            if (!focusSaid) {
+                at.line("focus: окно потеряло фокус, возвращаю");
+                GLFW.glfwRequestWindowAttention(h);
+            }
+            focusSaid = true;
             GLFW.glfwFocusWindow(h);
-            GLFW.glfwRequestWindowAttention(h);
             mc.setWindowActive(true);
         }
     }

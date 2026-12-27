@@ -72,10 +72,38 @@ final class Script {
     private long gc0, gcMs0, cpu0;
     private jdk.jfr.Recording rec;
 
+    // итог шага для отчёта
+    static final class Result {
+        int no;
+        String text, op, info = "", shot = "";
+        boolean ok;
+        double sec;
+    }
+
+    final List<Result> results = new ArrayList<>();
+    private Result cur;
+    private String lastInfo = "";
+    // скриншот после шага: какие шаги, как часто, какого размера и сколько всего
+    private final boolean autoAll;
+    private final java.util.Set<String> autoOps = new java.util.HashSet<>(), autoSkip = new java.util.HashSet<>();
+    private final double autoEvery;
+    private final int autoWidth, autoMax;
+    private Step shotFor;
+    private long shotT0, lastAuto;
+    private int autoCount, shotSeq;
+    private static final java.util.Set<String> MOVES = java.util.Set.of("tp", "surface", "open", "newworld", "use_entity", "leave");
+
     private Script(AutoTest at, List<String> lines, boolean stopOnFail) {
         this.at = at;
         this.stopOnFail = stopOnFail;
         this.steps = new ArrayList<>();
+        String a = at.cfg.getProperty("autoshot", stopOnFail && at.cfg.getProperty("script", "").isBlank() ? "false" : "true").trim();
+        autoAll = a.equals("true");
+        if (!autoAll && !a.equals("false")) for (String x : a.split(",")) autoOps.add(x.trim());
+        for (String x : at.cfg.getProperty("autoshot_skip", "log,mark,endmark,spin,fly,focus,jfr,quit,screen,shot,view,measure,pause").split(",")) autoSkip.add(x.trim());
+        autoEvery = Double.parseDouble(at.cfg.getProperty("autoshot_every", "0").trim());
+        autoWidth = at.num("autoshot_width", 640);
+        autoMax = at.num("autoshot_max", 300);
         for (int i = 0; i < lines.size(); i++) {
             String s = lines.get(i).strip();
             if (s.isEmpty() || s.startsWith("#")) continue;
@@ -137,46 +165,127 @@ final class Script {
     // true когда сценарий кончился
     boolean tick(Minecraft mc) {
         move(mc);
+        boolean next = false;
+        if (shotFor != null) {
+            if (!autoShot(mc)) return false;
+            if (end(shotFor)) return true;
+            next = true;
+        }
         // мгновенные шаги идут подряд в одном тике
         for (int guard = 0; guard < 64; guard++) {
-            if (idx >= 0 && idx < steps.size()) {
+            if (!next && idx >= 0 && idx < steps.size()) {
                 Step s = steps.get(idx);
                 Boolean r;
                 try {
                     r = run(mc, s);
+                } catch (IllegalStateException e) {
+                    if ("crash".equals(s.op)) throw e;
+                    r = fail("ошибка " + e);
                 } catch (Exception e) {
                     r = fail("ошибка " + e);
                 }
                 if (r == null) return false;
                 if (r) ok++;
-                else {
-                    failed++;
-                    if (stopOnFail) return true;
+                else failed++;
+                cur.ok = r;
+                cur.sec = secs();
+                cur.info = lastInfo;
+                if (wantShot(s)) {
+                    // снимок на следующих тиках, когда кадр после шага нарисован
+                    shotFor = s;
+                    shotT0 = System.nanoTime();
+                    wait = 0;
+                    return false;
                 }
-                if ("quit".equals(s.op)) return true;
+                if (end(s)) return true;
             }
+            next = false;
             idx++;
             if (idx >= steps.size()) return true;
             st = 0;
             tmp = null;
             wait = 0;
+            lastInfo = "";
             t0 = System.nanoTime();
             markPrev = markCur;
             markCur = new long[] {at.probe.log.pos(), at.probe.chat.pos(), at.probe.titles.pos(), at.probe.replies.pos()};
-            at.line("step " + steps.get(idx).no + ": " + steps.get(idx).text);
+            Step n = steps.get(idx);
+            cur = new Result();
+            cur.no = n.no;
+            cur.text = n.text;
+            cur.op = n.op;
+            results.add(cur);
+            at.line("step " + n.no + ": " + n.text);
         }
         return false;
+    }
+
+    // шаг записан: конец сценария по quit или по первой ошибке при onfail=quit
+    private boolean end(Step s) {
+        shotFor = null;
+        at.writeReport(false);
+        return "quit".equals(s.op) || (!cur.ok && stopOnFail);
+    }
+
+    private boolean wantShot(Step s) {
+        String o = s.opt.get("auto");
+        if (o != null) return Boolean.parseBoolean(o);
+        return autoAll ? !autoSkip.contains(s.op) : autoOps.contains(s.op);
+    }
+
+    // true когда снимок сделан или пропущен
+    private boolean autoShot(Minecraft mc) {
+        double since = (System.nanoTime() - shotT0) / 1e9;
+        // после перемещения ждём прорисовки чанков, но не дольше 5 с
+        if (MOVES.contains(shotFor.op) && mc.level != null && mc.screen == null && since < 5 && !chunksReady(mc)) return false;
+        if (since < 0.1 || ++wait < 3 && !MOVES.contains(shotFor.op)) return false;
+        if (autoCount >= autoMax) {
+            if (autoCount++ == autoMax) at.line("  autoshot: достигнут предел " + autoMax + " снимков");
+            return true;
+        }
+        if ((System.nanoTime() - lastAuto) / 1e9 < autoEvery) return true;
+        lastAuto = System.nanoTime();
+        autoCount++;
+        String name = String.format("%03d-%s.png", shotFor.no, shotFor.op);
+        cur.shot = "shots/" + name;
+        save(mc, at.runDir.resolve("shots").resolve(name), autoWidth);
+        at.line("  shot " + cur.shot);
+        return true;
+    }
+
+    // кадр в png, уменьшенный до ширины width (0 полный размер), запись в фоне
+    private void save(Minecraft mc, Path file, int width) {
+        com.mojang.blaze3d.platform.NativeImage img = Screenshot.takeScreenshot(mc.getMainRenderTarget());
+        com.mojang.blaze3d.platform.NativeImage out = img;
+        if (width > 0 && img.getWidth() > width) {
+            out = new com.mojang.blaze3d.platform.NativeImage(width, Math.max(1, img.getHeight() * width / img.getWidth()), false);
+            img.resizeSubRectTo(0, 0, img.getWidth(), img.getHeight(), out);
+            img.close();
+        }
+        com.mojang.blaze3d.platform.NativeImage fin = out;
+        net.minecraft.Util.ioPool().execute(() -> {
+            try {
+                Files.createDirectories(file.getParent());
+                fin.writeToFile(file);
+            } catch (Exception e) {
+                AutoTest.LOG.warn("AUTOTEST не записать {}", file, e);
+            } finally {
+                fin.close();
+            }
+        });
     }
 
     private double secs() { return (System.nanoTime() - t0) / 1e9; }
 
     private Boolean fail(String why) {
         at.line("  FAIL " + why);
+        lastInfo = "FAIL " + why;
         return false;
     }
 
     private Boolean done(String what) {
         at.line(String.format("  ok %.1fs%s", secs(), what == null || what.isEmpty() ? "" : " " + what));
+        lastInfo = what == null ? "" : what;
         return true;
     }
 
@@ -368,6 +477,27 @@ final class Script {
                 return ((CompletableFuture<?>) tmp).isDone() ? done(null) : late(s, 300) ? fail("не сохранился") : null;
             }
             case "measure" -> { return measure(mc, s); }
+            case "crash" -> {
+                // нарочный сбой игры, чтобы проверить разбор крашей
+                at.writeReport(false);
+                throw new IllegalStateException("cld_autotest: шаг crash, нарочный сбой");
+            }
+            case "menu" -> {
+                if (mc.level == null) return fail("нет мира");
+                mc.pauseGame(false);
+                return done(null);
+            }
+            case "leave" -> {
+                // как кнопка Сохранить и выйти в меню паузы
+                if (st == 0) {
+                    if (mc.level == null) return fail("нет мира");
+                    // disconnect ждёт сервер и сам крутит тики игры, поэтому st ставим до вызова
+                    st = 1;
+                    leaveWorld(mc);
+                }
+                if (mc.level == null && mc.screen instanceof net.minecraft.client.gui.screens.TitleScreen && mc.getSingleplayerServer() == null) return done(null);
+                return late(s, 120) ? fail("не вышел из мира, экран " + (mc.screen == null ? "none" : mc.screen.getClass().getName())) : null;
+            }
             case "pause" -> {
                 if (st == 0) {
                     mc.pauseGame(false);
@@ -395,6 +525,15 @@ final class Script {
         lastSections = n;
         wait = ok ? wait + 1 : 0;
         return wait >= 20;
+    }
+
+    // то же, что PauseScreen.onDisconnect
+    static void leaveWorld(Minecraft mc) {
+        boolean local = mc.isLocalServer();
+        mc.level.disconnect();
+        if (local) mc.disconnect(new net.minecraft.client.gui.screens.GenericMessageScreen(Component.translatable("menu.savingLevel")));
+        else mc.disconnect();
+        mc.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
     }
 
     private static String cut(String s) { return s.length() > 200 ? s.substring(0, 200) + "..." : s; }
@@ -586,7 +725,7 @@ final class Script {
     }
 
     // Облёт точки: n снимков с круга радиуса r на высоте h над землёй, камера смотрит в центр, и один снимок сверху с высоты top.
-    // view x z [r=70] [h=35] [n=4] [top=120] имя. Файлы screenshots/autotest-<имя>-<номер или top>-<время>.png
+    // view x z [r=70] [h=35] [n=4] [top=120] имя. Файлы screenshots/<шаг>-<имя>-<номер или top>.png в папке прогона
     private Boolean view(Minecraft mc, Step s) throws Exception {
         MinecraftServer srv = mc.getSingleplayerServer();
         if (srv == null || mc.player == null) return fail("нет мира");
@@ -618,8 +757,14 @@ final class Script {
                 int y = lvl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x0, z0);
                 double x = fromTop ? x0 + 0.5 : x0 + 0.5 + Math.cos(ang) * rad, z = fromTop ? z0 + 0.5 : z0 + 0.5 + Math.sin(ang) * rad;
                 double cy = fromTop ? y + top : y + h;
+                if (!fromTop) {
+                    // точка круга может попасть в склон: поднимаем камеру над землёй под ней
+                    int cx = (int) Math.floor(x), cz = (int) Math.floor(z);
+                    lvl.getChunk(cx >> 4, cz >> 4);
+                    cy = Math.max(cy, lvl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, cx, cz) + 3);
+                }
                 float yaw = fromTop ? 180 : (float) Math.toDegrees(Math.atan2(-(x0 + 0.5 - x), z0 + 0.5 - z));
-                float pitch = fromTop ? 90 : (float) Math.toDegrees(Math.atan2(h + 1.6, rad));
+                float pitch = fromTop ? 90 : (float) Math.toDegrees(Math.atan2(cy + 1.6 - y, rad));
                 sp.teleportTo(lvl, x, cy, z, yaw, pitch);
                 if (sp.getAbilities().mayfly) {
                     sp.getAbilities().flying = true;
@@ -644,9 +789,10 @@ final class Script {
         // после телепорта даём секциям собраться, но не дольше 30 с на снимок
         if (++wait < 20) return null;
         if (!chunksReady(mc) && (System.nanoTime() - viewT) / 1e9 < 30) return null;
-        String file = "autotest-" + name + "-" + (shot == n ? "top" : String.valueOf(shot + 1)) + "-" + System.currentTimeMillis() + ".png";
-        Screenshot.grab(mc.gameDirectory, file, mc.getMainRenderTarget(), c -> {});
-        at.line("  shot screenshots/" + file);
+        String file = String.format("screenshots/%03d-%s-%s.png", s.no, name, shot == n ? "top" : String.valueOf(shot + 1));
+        save(mc, at.runDir.resolve(file), Integer.parseInt(s.opt.getOrDefault("width", "0")));
+        if (cur.shot.isEmpty() || shot == n) cur.shot = file;
+        at.line("  shot " + file);
         mc.options.hideGui = saved;
         st++;
         return null;
@@ -674,10 +820,11 @@ final class Script {
         }
         if (++wait < 3) return null;
         String name = s.rest.isBlank() ? "step" + s.no : s.rest.trim().replaceAll("[^A-Za-z0-9_.-]", "_");
-        String file = "autotest-" + name + "-" + System.currentTimeMillis() + ".png";
-        Screenshot.grab(mc.gameDirectory, file, mc.getMainRenderTarget(), c -> {});
+        String file = String.format("%03d-%s.png", s.no, name);
+        cur.shot = "screenshots/" + file;
+        save(mc, at.runDir.resolve("screenshots").resolve(file), Integer.parseInt(s.opt.getOrDefault("width", "0")));
         mc.options.hideGui = (Boolean) tmp;
-        return done("screenshots/" + file);
+        return done(cur.shot);
     }
 
     // правый клик по ближайшей сущности, у которой id типа или имя подходят под регулярку; r радиус поиска
@@ -784,7 +931,10 @@ final class Script {
         }
         if (st == 1 && t > len / 2 && flag(s, "shot", true)) {
             st = 2;
-            Screenshot.grab(mc.gameDirectory, "autotest-" + System.currentTimeMillis() + ".png", mc.getMainRenderTarget(), c -> at.line("screenshot " + c.getString()));
+            String file = String.format("screenshots/%03d-measure.png", s.no);
+            cur.shot = file;
+            save(mc, at.runDir.resolve(file), 0);
+            at.line("screenshot " + file);
         }
         if (t < len) return null;
         measuring = false;
