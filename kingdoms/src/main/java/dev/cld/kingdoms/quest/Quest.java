@@ -6,7 +6,7 @@ import java.util.UUID;
 
 // Одно взятое задание игрока. Сроков нет (ответ анкеты 60).
 public final class Quest {
-    public static final int DELIVER = 0, HUNT = 1, LETTER = 2, LAIR = 3, DUEL = 4, VISIT = 5, BATTLE = 6, COUP = 7;
+    public static final int DELIVER = 0, HUNT = 1, LETTER = 2, LAIR = 3, DUEL = 4, VISIT = 5, BATTLE = 6, COUP = 7, SIEGE = 8;
 
     public int id;
     public UUID player;

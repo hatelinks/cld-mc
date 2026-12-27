@@ -54,6 +54,22 @@ public final class Commands {
                         .then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(Commands::roads)))
                 // журнал текстом: задания, отношение, ранги (то же, что окно на клавише N)
                 .then(literal("journal").executes(Commands::journal))
+                // король берёт игрока в свиту или отпускает
+                .then(literal("retinue").then(argument("player", net.minecraft.commands.arguments.EntityArgument.player()).executes(c -> {
+                    c.getSource().sendSuccess(() -> { try { return dev.cld.kingdoms.war.Players.retinue(c.getSource().getPlayerOrException(), net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player")); } catch (Exception e) { return Component.literal("?"); } }, false);
+                    return 1;
+                })))
+                // побратимы: общий счёт дел на пути к трону
+                .then(literal("band").then(argument("player", net.minecraft.commands.arguments.EntityArgument.player()).executes(c -> {
+                    c.getSource().sendSuccess(() -> { try { return dev.cld.kingdoms.war.Players.band(c.getSource().getPlayerOrException(), net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player")); } catch (Exception e) { return Component.literal("?"); } }, false);
+                    return 1;
+                })))
+                // своя колония становится королевством
+                .then(literal("proclaim").executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    c.getSource().sendSuccess(() -> dev.cld.kingdoms.war.Players.proclaim(p), false);
+                    return 1;
+                }))
                 // отношение поселения к игроку: для проверок и для админа
                 .then(literal("rep").requires(s -> s.hasPermission(2))
                         .then(argument("delta", com.mojang.brigadier.arguments.IntegerArgumentType.integer(-2000, 2000))
@@ -123,6 +139,17 @@ public final class Commands {
                             c.getSource().sendSuccess(() -> Component.literal("raid " + res), false);
                             return 1;
                         })))
+                        .then(literal("siege").executes(c -> {
+                            ServerPlayer p = c.getSource().getPlayerOrException();
+                            Realm realm = Realm.get(c.getSource().getServer());
+                            var own = com.minecolonies.api.colony.IColonyManager.getInstance().getIColonyByOwner(p.serverLevel(), p);
+                            if (own == null || realm.kingdoms.isEmpty()) {
+                                c.getSource().sendSuccess(() -> Component.literal("siege: no colony"), false);
+                                return 0;
+                            }
+                            dev.cld.kingdoms.war.Players.siege(p.serverLevel(), realm, p, own, realm.kingdoms.get(0));
+                            return 1;
+                        }))
                         .then(literal("ambush").executes(c -> {
                             dev.cld.kingdoms.quest.Bandits.debug(c.getSource().getLevel(), c.getSource().getPlayerOrException());
                             return 1;

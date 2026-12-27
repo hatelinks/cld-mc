@@ -1,6 +1,6 @@
 # cld_kingdoms «Королевства»
 
-Версия 0.12.0. Клиент и сервер. Нужны MineColonies 1.1.1164+, Structurize, BlockUI, Domum Ornamentum, MultiPiston. tcw не обязателен, но с ним план считается по его генератору.
+Версия 0.13.0. Клиент и сервер. Нужны MineColonies 1.1.1164+, Structurize, BlockUI, Domum Ornamentum, MultiPiston. tcw не обязателен, но с ним план считается по его генератору.
 В одном jar два мода: `cld_kingdoms` и `minecolonytax` 5.0.9 (форк War 'n Taxes, MIT, автор mchivelli, папка `kingdoms/wnt/`, список наших правок в `wnt/README.md`). Отдельный jar War 'n Taxes из сборки убрать, иначе два мода с одним modId.
 
 ## Что делает (первый выпуск: города с жителями, без заданий и сюжета)
@@ -79,6 +79,12 @@ LIBS=... MODS=... kingdoms/test/bot/build.sh                                    
 - Формы: все проверки «внутри стены или снаружи» идут через `CityPlan.rad` (мерка формы) и `wallOff`/`innerOff` (расстояние до стены), а не через `Math.hypot`. Новый код с кругом по радиусу сломает некруглые города.
 - Площадь ровная (`Grade.at` держит высоту центра и плавно отпускает за краем): на склоне из фонтана вытекала вода.
 - Снег в освещённом городе тает пятнами вокруг фонарей (свет больше 11), это ваниль.
+
+## 0.13.0 (27.12): несколько игроков, война игроков, колония и держава
+- `war/Players`: `home` (держава игрока: корона, присяга, свита, лучший ранг выше гостя); `onDamage` отменяет удар игрока по игроку без войны их держав; `raidRefusal` зовётся из `wnt/raid/RaidManager` перед рейдом; `retinue`, `band`, `proclaim` (команды `/kingdoms retinue|band <игрок>`, `/kingdoms proclaim`); `day` и `siege`: поход державы на колонию врага заданием `Quest.SIEGE`, отряд ставит `Sim.battles`, победа в `onSiegeWon`. Для проверок `/kingdoms sim siege`.
+- Флаги: `игрок|retinue` = id державы + 1, `а|band|б` у обоих, `игрок|sovereign`.
+- `Sim.war`: если в войне отняли столицу державы, где король игрок, корона снимается (`Crown.onRiot`).
+- Настройки: `pvp_only_at_war`, `raids_only_at_war`, `raid_newbie_citizens`, `proclaim_citizens`, `proclaim_honor`, `colony_attacks`, `colony_attack_chance`, `colony_attack_size`.
 
 ## 0.12.0 (27.12): двор, турниры, оборона, культуры, наёмники
 - `war/Court`: темы `court`, `court_task`, `court_build` у советников, когда игрок король. Поручение это логово у самого беспокойного поселения (`Quests.debugLair`), id задания в `Realm.flags` (`игрок|court<держава>`), закрытие ловит `Court.onDone` из `Quests.complete`. Улучшение: `CityLife.upgradeNow` (одна постройка, строят строители колонии), цена `court_build_cost` из казны.

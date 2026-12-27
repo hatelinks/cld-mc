@@ -11,3 +11,4 @@
 Правки кода:
 - `abandon/ColonyAbandonmentManager.java`: колонии городов NPC (`Realms.isNpcColony`) не считаются брошенными, их нельзя забросить и захватить как ничьи.
 - `permissions/PermissionsHealthCheck.java`: в колониях городов NPC права рангов не чистятся (иначе снимались права, которые выдаёт cld_kingdoms).
+- `raid/RaidManager.java`: перед рейдом спрашивает `dev.cld.kingdoms.war.Players.raidRefusal` (рейд только в войну держав, колония новичка защищена).

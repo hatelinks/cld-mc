@@ -53,8 +53,8 @@ public final class Cfg {
     public static final ModConfigSpec.BooleanValue TITLES, TALK;
     public static final ModConfigSpec.BooleanValue QUESTS;
     public static final ModConfigSpec.IntValue QUEST_MAX, QUEST_REAL, QUEST_DROP_REP, QUEST_HUNT_RANGE, QUEST_LETTER_DIST;
-    public static final ModConfigSpec.BooleanValue QUEST_LAIRS, QUEST_TRIALS, QUEST_ARROW, QUEST_TRACKER_RIGHT, QUEST_SHARED, PALACE_GATE, BANDITS, STORY, STORY_SCENE, WARS, WAR_NEWS, WAR_PRISON, SQUADS, MARKET, CARAVANS, LOANS, WORKSHOPS, HOMES, FAITH, ARENA, CRESTS, CITY_SOUNDS, WALL_GUARDS, THRONE, QUEST_BOOK, QUEST_HUD, COURT, RAID_HELP, CULTURE, MERCS, HARDER, COUPS, OATHS, SEA_ROUTES, PALACE;
-    public static final ModConfigSpec.IntValue WAR_CHANCE, WAR_RANSOM, SQUAD_DRAFT, SQUAD_KNIGHT, SQUAD_COUNCIL, SQUAD_KING, CARAVAN_CHANCE, CARAVAN_PAUSE, CARAVAN_GUARDS, CARAVAN_HONOR, CARAVAN_REP, CARAVAN_FINE, LOAN, LOAN_RATE, LOAN_DAYS, WORKSHOP_PRICE, HOME_PRICE, HOME_RADIUS, ARENA_FEE, ARENA_PRIZE, WALL_GUARD_MAX, DONATE, DUEL_HEALTH, DUEL_DAMAGE, COUP_RANK, COUP_SUPPORT, COUP_BETRAY, COUP_FINE, COUP_GUARD, COUP_HONOR, COUP_UNREST, OATH_TAX, OATH_GUARDS, TOURNEY_DAYS, ARENA_BET, CULTURE_RANK, MERC_PRICE, MERC_MAX, HELP_CALM, COURT_BUILD, RAID_REWARD, SEA_FARE, BANDIT_CHANCE, BANDIT_PAUSE, BANDIT_SAFE, BANDIT_REP;
+    public static final ModConfigSpec.BooleanValue QUEST_LAIRS, QUEST_TRIALS, QUEST_ARROW, QUEST_TRACKER_RIGHT, QUEST_SHARED, PALACE_GATE, BANDITS, STORY, STORY_SCENE, WARS, WAR_NEWS, WAR_PRISON, SQUADS, MARKET, CARAVANS, LOANS, WORKSHOPS, HOMES, FAITH, ARENA, CRESTS, CITY_SOUNDS, WALL_GUARDS, THRONE, QUEST_BOOK, QUEST_HUD, PVP_WAR, RAID_WAR, COLONY_ATTACKS, COURT, RAID_HELP, CULTURE, MERCS, HARDER, COUPS, OATHS, SEA_ROUTES, PALACE;
+    public static final ModConfigSpec.IntValue WAR_CHANCE, WAR_RANSOM, SQUAD_DRAFT, SQUAD_KNIGHT, SQUAD_COUNCIL, SQUAD_KING, CARAVAN_CHANCE, CARAVAN_PAUSE, CARAVAN_GUARDS, CARAVAN_HONOR, CARAVAN_REP, CARAVAN_FINE, LOAN, LOAN_RATE, LOAN_DAYS, WORKSHOP_PRICE, HOME_PRICE, HOME_RADIUS, ARENA_FEE, ARENA_PRIZE, WALL_GUARD_MAX, DONATE, DUEL_HEALTH, DUEL_DAMAGE, COUP_RANK, COUP_SUPPORT, COUP_BETRAY, COUP_FINE, COUP_GUARD, COUP_HONOR, COUP_UNREST, OATH_TAX, OATH_GUARDS, TOURNEY_DAYS, ARENA_BET, RAID_NEWBIE, PROCLAIM_CITIZENS, PROCLAIM_HONOR, COLONY_ATTACK_CHANCE, COLONY_ATTACK_SIZE, CULTURE_RANK, MERC_PRICE, MERC_MAX, HELP_CALM, COURT_BUILD, RAID_REWARD, SEA_FARE, BANDIT_CHANCE, BANDIT_PAUSE, BANDIT_SAFE, BANDIT_REP;
     public static final ModConfigSpec.DoubleValue QUEST_REWARD;
     public static final ModConfigSpec.EnumValue<Marks> MAP_MARKS;
     public static final ModConfigSpec.BooleanValue MAP_BORDERS;
@@ -245,6 +245,14 @@ public final class Cfg {
         MERC_MAX = b.comment("Сколько наёмников можно держать сверх своей дружины").defineInRange("mercenary_max", 3, 0, 20);
         HARDER = b.comment("Сила врагов по сложности игры: на лёгкой воины слабее, на сложной сильнее").define("difficulty_scaling", true);
         HELP_CALM = b.comment("На сколько сделанное задание снижает недовольство в поселении").defineInRange("help_calms_unrest", 1, 0, 20);
+        PVP_WAR = b.comment("Игроки двух держав бьют друг друга, только если державы воюют; своих бить нельзя. Игроков без державы правило не касается").define("pvp_only_at_war", true);
+        RAID_WAR = b.comment("Рейд War n Taxes на колонию только в войну держав, на города NPC тоже").define("raids_only_at_war", true);
+        RAID_NEWBIE = b.comment("Колония игрока без державы меньше стольких жителей от рейдов защищена").defineInRange("raid_newbie_citizens", 12, 0, 500);
+        PROCLAIM_CITIZENS = b.comment("Сколько жителей нужно колонии, чтобы провозгласить своё королевство").defineInRange("proclaim_citizens", 25, 1, 500);
+        PROCLAIM_HONOR = b.comment("Сколько чести нужно для своего королевства").defineInRange("proclaim_honor", 50, 0, 1000);
+        COLONY_ATTACKS = b.comment("Держава шлёт отряд на колонию своего врага: того, кто у неё в розыске или воюет с ней").define("colony_attacks", true);
+        COLONY_ATTACK_CHANCE = b.comment("Шанс такого похода в день, проценты").defineInRange("colony_attack_chance", 15, 0, 100);
+        COLONY_ATTACK_SIZE = b.comment("Сколько воинов в отряде").defineInRange("colony_attack_size", 6, 1, 40);
         QUEST_HUD = b.comment("Плашка с заданиями королевств на экране во время игры").define("quest_tracker_hud", false);
         BANDITS = b.comment("Засады бандитов на дорогах между поселениями").define("road_bandits", true);
         BANDIT_CHANCE = b.comment("Шанс засады в процентах, проверка раз в 10 секунд на дороге").defineInRange("road_bandit_chance", 8, 0, 100);

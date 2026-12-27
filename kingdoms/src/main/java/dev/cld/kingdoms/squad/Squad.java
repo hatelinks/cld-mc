@@ -54,6 +54,7 @@ public final class Squad {
         int best = 0;
         var m = realm.ranks.get(p);
         if (m != null) for (int[] r : m.values()) best = Math.max(best, r[0]);
+        if (dev.cld.kingdoms.war.Players.sovereign(realm, p)) return Cfg.SQUAD_KING.get();
         for (Kingdom k : realm.kingdoms) if (p.equals(k.player)) return Cfg.SQUAD_KING.get() + dev.cld.kingdoms.war.Crown.extraSquad(realm, p);
         return best >= 7 ? Cfg.SQUAD_COUNCIL.get() : best >= 6 ? Cfg.SQUAD_KNIGHT.get() : 0;
     }

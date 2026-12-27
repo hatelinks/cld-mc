@@ -136,6 +136,7 @@ public final class Sim {
     private static void day(MinecraftServer server, Realm realm, long day) {
         dev.cld.kingdoms.trade.Estate.day(server, realm, day);
         Oath.day(server, realm);
+        Players.day(server, realm);
         for (Kingdom k : realm.kingdoms) {
             int income = 0;
             for (Site s : realm.sites) {
@@ -230,6 +231,7 @@ public final class Sim {
             target.parent = a.capital;
             target.unrest = 40;
             news(server, realm, day, "peace_capture", win.name, lose.name, target.name);
+            if (target.id == b.capital) Crown.onRiot(server, realm, b, target);
             for (ServerPlayer p : server.getPlayerList().getPlayers()) Net.sync(p);
         } else {
             int tribute = Math.max(0, Math.min(lose.treasury, 100 + Math.abs(w.score) * 15));
@@ -339,7 +341,7 @@ public final class Sim {
 
     private static void battles(MinecraftServer server, Realm realm, ServerLevel level) {
         for (Quest q : realm.quests) {
-            if ((q.kind != Quest.BATTLE && q.kind != Quest.COUP) || q.spawned) continue;
+            if ((q.kind != Quest.BATTLE && q.kind != Quest.COUP && q.kind != Quest.SIEGE) || q.spawned) continue;
             ServerPlayer p = server.getPlayerList().getPlayer(q.player);
             if (p == null || p.serverLevel() != level || p.distanceToSqr(q.tx + 0.5, p.getY(), q.tz + 0.5) > 40 * 40) continue;
             if (!level.hasChunk(q.tx >> 4, q.tz >> 4)) continue;
@@ -355,13 +357,13 @@ public final class Sim {
                 s.raid = q.id;
                 s.setTarget(p);
             }
-            p.sendSystemMessage(Component.translatable(q.kind == Quest.COUP ? "cld_kingdoms.coup.fight" : "cld_kingdoms.war.battle_start", foe == null ? "?" : foe.name).withStyle(ChatFormatting.RED));
+            p.sendSystemMessage(Component.translatable(q.kind == Quest.COUP ? "cld_kingdoms.coup.fight" : q.kind == Quest.SIEGE ? "cld_kingdoms.siege.fight" : "cld_kingdoms.war.battle_start", foe == null ? "?" : foe.name).withStyle(ChatFormatting.RED));
         }
         // отряд, чьё задание бросили или сдали, уходит
         for (net.minecraft.world.entity.Entity en : level.getAllEntities()) {
             if (!(en instanceof Soldier s) || s.raid < 0 || !s.isAlive()) continue;
             boolean live = false;
-            for (Quest q : realm.quests) if (q.id == s.raid && (q.kind == Quest.BATTLE || q.kind == Quest.COUP) && q.have < q.need) live = true;
+            for (Quest q : realm.quests) if (q.id == s.raid && (q.kind == Quest.BATTLE || q.kind == Quest.COUP || q.kind == Quest.SIEGE) && q.have < q.need) live = true;
             if (!live) s.discard();
         }
     }
@@ -378,6 +380,14 @@ public final class Sim {
                 ServerPlayer plotter = level.getServer().getPlayerList().getPlayer(q.player);
                 if (q.have >= q.need) Coup.onGuardDown(level, realm, q);
                 else if (plotter != null) Quests.sync(plotter);
+                return;
+            }
+            if (q.kind == Quest.SIEGE) {
+                q.have++;
+                realm.setDirty();
+                ServerPlayer owner = level.getServer().getPlayerList().getPlayer(q.player);
+                if (q.have >= q.need) Players.onSiegeWon(level, realm, q);
+                else if (owner != null) Quests.sync(owner);
                 return;
             }
             if (q.kind != Quest.BATTLE) continue;

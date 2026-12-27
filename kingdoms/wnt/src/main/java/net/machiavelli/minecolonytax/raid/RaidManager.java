@@ -122,6 +122,13 @@ public class RaidManager {
                 return 0;
             }
 
+            // cld_kingdoms: рейд только в войну держав и не на новичков
+            Component kingdomsRefusal = dev.cld.kingdoms.war.Players.raidRefusal(raider, colony);
+            if (kingdomsRefusal != null) {
+                context.getSource().sendFailure(kingdomsRefusal);
+                return 0;
+            }
+
             if (!TaxConfig.ALLOW_OFFLINE_RAIDS.get()) {
                 ServerPlayer owner = Objects.requireNonNull(colony.getWorld().getServer()).getPlayerList().getPlayer(colony.getPermissions().getOwner());
                 if (owner == null) {

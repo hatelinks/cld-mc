@@ -199,6 +199,7 @@ public final class Quests {
         NeoForge.EVENT_BUS.addListener(Quests::onTick);
         NeoForge.EVENT_BUS.addListener(Quests::onDuelDamage);
         NeoForge.EVENT_BUS.addListener(Defence::onDeath);
+        NeoForge.EVENT_BUS.addListener(dev.cld.kingdoms.war.Players::onDamage);
         NeoForge.EVENT_BUS.addListener((LivingDeathEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p && e.getSource().getEntity() instanceof dev.cld.kingdoms.squad.Soldier s) dev.cld.kingdoms.war.Sim.onPlayerDeath(p, s);
         });
@@ -385,6 +386,10 @@ public final class Quests {
             case Quest.LAIR -> Component.translatable("cld_kingdoms.quest.lair", q.need, q.tx, q.tz, where);
             case Quest.DUEL -> Component.translatable("cld_kingdoms.quest.duel", where);
             case Quest.COUP -> Component.translatable("cld_kingdoms.quest.coup", where, q.need);
+            case Quest.SIEGE -> {
+                Kingdom foe = realm.kingdom(q.foe);
+                yield Component.translatable("cld_kingdoms.quest.siege", foe == null ? "?" : foe.name, q.giver, q.need);
+            }
             case Quest.BATTLE -> {
                 Kingdom foe = realm.kingdom(q.foe);
                 yield Component.translatable("cld_kingdoms.quest.battle", foe == null ? "?" : foe.name, where, q.need);
@@ -476,6 +481,7 @@ public final class Quests {
         if (q.story > 0 && home != null) dev.cld.kingdoms.story.Story.onTaskDone(realm, p, home, q);
         if (q.kind == Quest.BATTLE && home != null) dev.cld.kingdoms.war.Sim.onBattleDone(realm, p, home, q);
         dev.cld.kingdoms.war.Court.onDone(realm, p, q);
+        dev.cld.kingdoms.war.Players.onDone(realm, p, q, home);
         // помощь игрока успокаивает людей (ответ 25)
         if (home != null && home.unrest > 0) home.unrest = Math.max(0, home.unrest - Cfg.HELP_CALM.get());
         // испытание пройдено: ранг сразу
@@ -719,7 +725,7 @@ public final class Quests {
             Site s = realm.site(q.site);
             Site to = q.kind == Quest.LETTER || (q.kind == Quest.VISIT && q.have < q.need) ? realm.site(q.target) : s;
             // логово, пока не разорено, ведёт к себе, потом обратно в поселение
-            boolean atLair = (q.kind == Quest.LAIR || q.kind == Quest.BATTLE || q.kind == Quest.COUP) && q.have < q.need;
+            boolean atLair = (q.kind == Quest.LAIR || q.kind == Quest.BATTLE || q.kind == Quest.COUP || q.kind == Quest.SIEGE) && q.have < q.need;
             qs.add(new Net.JournalQuest(q.id, describe(realm, q), q.kind == Quest.DELIVER ? -1 : q.have, q.need, q.kind == Quest.DELIVER ? q.item : "",
                     q.emeralds, q.rep, q.giver, atLair ? q.tx : to == null ? 0 : to.x, atLair ? q.tz : to == null ? 0 : to.z));
         }
