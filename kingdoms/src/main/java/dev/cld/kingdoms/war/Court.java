@@ -30,6 +30,7 @@ public final class Court {
             return;
         }
         if (task(realm, p.getUUID(), k) == null) out.add("court_task");
+        if (realm.flags.getOrDefault("famine" + k.id, 0) > 0) out.add("court_grain");
         out.add("court_build");
     }
 
@@ -59,7 +60,8 @@ public final class Court {
                 Site w = worst(realm, k);
                 War war = Sim.warOf(realm, k.id);
                 MutableComponent text;
-                if (w != null && w.unrest >= 50) text = tr("court.advice.unrest", w.name, w.unrest, k.tax);
+                if (realm.flags.getOrDefault("famine" + k.id, 0) > 0) text = tr("court.advice.famine", Cfg.GRAIN_COST.get());
+                else if (w != null && w.unrest >= 50) text = tr("court.advice.unrest", w.name, w.unrest, k.tax);
                 else if (war != null) text = tr("court.advice.war", k.treasury);
                 else if (k.treasury < 100) text = tr("court.advice.poor", k.treasury);
                 else if (k.tax > 15) text = tr("court.advice.tax", k.tax);
@@ -76,6 +78,18 @@ public final class Court {
                 realm.flags.put(key(p.getUUID(), k), q.id + 1);
                 realm.setDirty();
                 return tr("court.task", w.name).append(" ").append(Quests.describe(realm, q));
+            }
+            case "court_grain" -> {
+                if (realm.flags.getOrDefault("famine" + k.id, 0) == 0) return tr("court.grain_none");
+                int cost = Cfg.GRAIN_COST.get();
+                if (k.treasury < cost) return tr("court.build_poor", cost, k.treasury);
+                k.treasury -= cost;
+                realm.flags.remove("famine" + k.id);
+                for (Site s : realm.sites) if (s.kingdom == k.id) s.unrest = Math.max(0, s.unrest - 8);
+                realm.setDirty();
+                Sim.say(level.getServer(), realm, "famine_end", k.name);
+                Sim.info(p);
+                return tr("court.grain_done", cost);
             }
             case "court_build" -> {
                 int cost = Cfg.COURT_BUILD.get();

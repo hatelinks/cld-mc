@@ -49,6 +49,14 @@ public final class Sim {
 
     public static int rel(Kingdom a, Kingdom b) { return a.relations.getOrDefault(b.id, 0); }
 
+    // мир по переговорам короля
+    static void endWar(MinecraftServer server, Realm realm, War w, String key, Object... args) {
+        Kingdom a = realm.kingdom(w.a), b = realm.kingdom(w.b);
+        realm.wars.remove(w);
+        if (a != null && b != null) setRel(a, b, -15);
+        news(server, realm, server.overworld().getDayTime() / 24000L, key, args);
+    }
+
     private static void setRel(Kingdom a, Kingdom b, int v) {
         v = Math.max(-100, Math.min(100, v));
         a.relations.put(b.id, v);
@@ -138,12 +146,25 @@ public final class Sim {
         Oath.day(server, realm);
         Players.day(server, realm);
         for (Kingdom k : realm.kingdoms) {
+            // неурожай (ответ 81): несколько дней голода, недовольство растёт, пока король не купит зерно или беда не пройдёт сама
+            String fk = "famine" + k.id;
+            int until = realm.flags.getOrDefault(fk, 0);
+            if (until > 0 && day >= until) {
+                realm.flags.remove(fk);
+                until = 0;
+                news(server, realm, day, "famine_end", k.name);
+            } else if (until == 0 && Cfg.FAMINE.get() > 0 && RND.nextInt(1000) < Cfg.FAMINE.get()) {
+                until = (int) day + 5 + RND.nextInt(4);
+                realm.flags.put(fk, until);
+                news(server, realm, day, "famine", k.name);
+            }
+            boolean famine = until > 0;
             int income = 0;
             for (Site s : realm.sites) {
                 if (s.kingdom != k.id || s.type == SiteType.RUIN) continue;
                 // недовольство: высокий налог злит, низкий успокаивает (ответы 81, 119)
                 int before = s.unrest;
-                int mood = (k.tax > 15 ? k.tax - 15 : -2) + ((k.laws & Crown.DRAFT) != 0 ? 1 : 0) - ((k.laws & Crown.FAITH) != 0 ? 3 : 0);
+                int mood = (k.tax > 15 ? k.tax - 15 : -2) + ((k.laws & Crown.DRAFT) != 0 ? 1 : 0) - ((k.laws & Crown.FAITH) != 0 ? 3 : 0) + (famine ? 4 : 0);
                 s.unrest = Math.max(0, Math.min(100, s.unrest + mood));
                 if (s.unrest >= 100 && before < 100) {
                     news(server, realm, day, "riot", s.name, k.name);
@@ -173,14 +194,14 @@ public final class Sim {
                 setRel(a, b, rel(a, b) + RND.nextInt(9) - 4 + (a.nation == b.nation ? 1 : -1));
                 if (rel(a, b) < -50 && warOf(realm, a.id) == null && warOf(realm, b.id) == null && RND.nextInt(100) < Cfg.WAR_CHANCE.get()) {
                     Kingdom who = a.treasury >= b.treasury ? a : b, whom = who == a ? b : a;
-                    if (who.treasury >= 120) declare(server, realm, day, who, whom);
+                    if (who.treasury >= 120 && (who.player == null || !Cfg.COUNCIL.get())) declare(server, realm, day, who, whom);
                 }
             }
         }
         for (War w : new ArrayList<>(realm.wars)) fight(server, realm, day, w);
     }
 
-    private static void declare(MinecraftServer server, Realm realm, long day, Kingdom a, Kingdom b) {
+    static void declare(MinecraftServer server, Realm realm, long day, Kingdom a, Kingdom b) {
         War w = new War();
         w.a = a.id;
         w.b = b.id;

@@ -260,6 +260,30 @@ public final class Stamp {
         };
     }
 
+    // герб державы (ответ 149): узор и второй цвет свои у каждой державы, знамёна её поселений одинаковые
+    private void crest(int x, int y, int z) {
+        set(x, y, z, banner());
+        if (!Cfg.REALM_CREST.get()) return;
+        try {
+            if (!(level.getBlockEntity(pos.set(x, y, z)) instanceof net.minecraft.world.level.block.entity.BannerBlockEntity be)) return;
+            long seed = dev.cld.kingdoms.world.Realm.get(level.getServer()).kingdom(plan.site.kingdom).seed;
+            var reg = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BANNER_PATTERN);
+            java.util.List<net.minecraft.core.Holder.Reference<net.minecraft.world.level.block.entity.BannerPattern>> all = reg.listElements().sorted(java.util.Comparator.comparing(h -> h.key().location().toString())).toList();
+            if (all.isEmpty()) return;
+            net.minecraft.world.item.DyeColor[] dyes = net.minecraft.world.item.DyeColor.values();
+            java.util.Random r = new java.util.Random(seed * 7919L + 13);
+            var layers = new net.minecraft.world.level.block.entity.BannerPatternLayers.Builder()
+                    .add(all.get(r.nextInt(all.size())), dyes[r.nextInt(dyes.length)])
+                    .add(all.get(r.nextInt(all.size())), dyes[r.nextInt(dyes.length)]).build();
+            net.minecraft.world.item.ItemStack st = new net.minecraft.world.item.ItemStack(banner());
+            st.set(net.minecraft.core.component.DataComponents.BANNER_PATTERNS, layers);
+            be.applyComponentsFromItemStack(st);
+            be.setChanged();
+        } catch (RuntimeException e) {
+            dev.cld.kingdoms.KingdomsMod.LOG.debug("crest failed", e);
+        }
+    }
+
     private Block banner() {
         return switch (nation) {
             case NORTH -> Blocks.LIGHT_BLUE_BANNER;
@@ -647,7 +671,7 @@ public final class Stamp {
         if (Math.round(t[0]) == lx && Math.round(t[1]) == lz) {
             set(wx, top + 1, wz, nation.fence);
             set(wx, top + 2, wz, nation.fence);
-            if (Cfg.BANNERS.get()) set(wx, top + 3, wz, banner());
+            if (Cfg.BANNERS.get()) crest(wx, top + 3, wz);
             else set(wx, top + 3, wz, Blocks.LANTERN);
         }
     }
@@ -693,7 +717,7 @@ public final class Stamp {
         if (edge && ((across + along) & 1) == 0) set(wx, top + 1, wz, nation.brick);
         if (Cfg.BANNERS.get() && Math.abs(across) == 4 && along == 0) {
             set(wx, top + 1, wz, nation.fence);
-            set(wx, top + 2, wz, banner());
+            crest(wx, top + 2, wz);
         }
     }
 

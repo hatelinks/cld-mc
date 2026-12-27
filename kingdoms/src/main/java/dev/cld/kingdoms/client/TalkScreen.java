@@ -55,7 +55,7 @@ public final class TalkScreen extends Screen {
             boolean bye = i == n - 1;
             String topic = bye ? "bye" : data.topics().get(i);
             Component label = topic.equals("pay") ? Component.translatable("cld_kingdoms.talk.topic.pay", data.debt())
-                    : topic.startsWith("sea_") && topic.indexOf(':') > 0 ? Component.translatable("cld_kingdoms.talk.topic.sea_go", topic.substring(topic.indexOf(':') + 1))
+                    : topic.indexOf(':') > 0 ? Component.translatable("cld_kingdoms.talk.topic." + topic.substring(0, topic.lastIndexOf('_', topic.indexOf(':'))) + "_go", topic.substring(topic.indexOf(':') + 1))
                     : Component.translatable("cld_kingdoms.talk.topic." + topic);
             addRenderableWidget(new Row(mid + 6, y0 + 20 + (i - first) * bh, x0 + w - mid - 12, bh - 1, label, b -> {
                 if (bye) onClose();
