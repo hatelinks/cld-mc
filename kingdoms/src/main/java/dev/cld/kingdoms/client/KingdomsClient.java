@@ -52,7 +52,7 @@ public final class KingdomsClient {
 
     public static final net.minecraft.client.KeyMapping JOURNAL_KEY = new net.minecraft.client.KeyMapping("key.cld_kingdoms.journal",
             com.mojang.blaze3d.platform.InputConstants.KEY_N, "key.categories.cld_kingdoms");
-    private static final Net.Journal EMPTY = new Net.Journal(0, 5, java.util.List.of(), java.util.List.of(), java.util.List.of());
+    private static final Net.Journal EMPTY = new Net.Journal(0, 5, java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of());
     public static Net.Journal journal = EMPTY;
 
     public static void onJournal(Net.Journal p) {

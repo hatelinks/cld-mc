@@ -407,7 +407,7 @@ public final class Commands {
             if (q.kind == dev.cld.kingdoms.quest.Quest.DELIVER) {
                 var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(q.item));
                 p.getInventory().add(new net.minecraft.world.item.ItemStack(item, q.need));
-            } else if (q.kind == dev.cld.kingdoms.quest.Quest.HUNT || q.kind == dev.cld.kingdoms.quest.Quest.LAIR || q.kind == dev.cld.kingdoms.quest.Quest.DUEL) {
+            } else if (q.kind == dev.cld.kingdoms.quest.Quest.HUNT || q.kind == dev.cld.kingdoms.quest.Quest.LAIR || q.kind == dev.cld.kingdoms.quest.Quest.DUEL || q.kind == dev.cld.kingdoms.quest.Quest.VISIT) {
                 q.have = q.need;
             }
             n++;

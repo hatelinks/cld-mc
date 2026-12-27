@@ -124,12 +124,13 @@ public final class Net {
     }
 
     // журнал игрока целиком: шлётся при входе и при каждой перемене
-    public record Journal(int honor, int max, List<JournalQuest> quests, List<JournalRep> reps, List<JournalRank> ranks) implements CustomPacketPayload {
+    public record Journal(int honor, int max, List<JournalQuest> quests, List<JournalRep> reps, List<JournalRank> ranks, List<Component> story) implements CustomPacketPayload {
         public static final Type<Journal> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, "journal"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Journal> CODEC = StreamCodec.composite(
                 ByteBufCodecs.INT, Journal::honor, ByteBufCodecs.VAR_INT, Journal::max,
                 JournalQuest.CODEC.apply(ByteBufCodecs.list()), Journal::quests, JournalRep.CODEC.apply(ByteBufCodecs.list()), Journal::reps,
-                JournalRank.CODEC.apply(ByteBufCodecs.list()), Journal::ranks, Journal::new);
+                JournalRank.CODEC.apply(ByteBufCodecs.list()), Journal::ranks,
+                ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list()), Journal::story, Journal::new);
 
         @Override
         public Type<Journal> type() { return TYPE; }

@@ -53,7 +53,7 @@ public final class Cfg {
     public static final ModConfigSpec.BooleanValue TITLES, TALK;
     public static final ModConfigSpec.BooleanValue QUESTS;
     public static final ModConfigSpec.IntValue QUEST_MAX, QUEST_REAL, QUEST_DROP_REP, QUEST_HUNT_RANGE, QUEST_LETTER_DIST;
-    public static final ModConfigSpec.BooleanValue QUEST_LAIRS, QUEST_TRIALS, QUEST_ARROW, QUEST_TRACKER_RIGHT, QUEST_SHARED, PALACE_GATE, BANDITS;
+    public static final ModConfigSpec.BooleanValue QUEST_LAIRS, QUEST_TRIALS, QUEST_ARROW, QUEST_TRACKER_RIGHT, QUEST_SHARED, PALACE_GATE, BANDITS, STORY, STORY_SCENE;
     public static final ModConfigSpec.IntValue DUEL_HEALTH, BANDIT_CHANCE, BANDIT_PAUSE, BANDIT_SAFE, BANDIT_REP;
     public static final ModConfigSpec.DoubleValue QUEST_REWARD;
     public static final ModConfigSpec.EnumValue<Marks> MAP_MARKS;
@@ -174,6 +174,8 @@ public final class Cfg {
         QUEST_LAIRS = b.comment("Задания разорить логово нечисти рядом с поселением").define("quest_lairs", true);
         QUEST_TRIALS = b.comment("С третьего ранга повышение через испытание, а не сразу").define("quest_rank_trials", true);
         QUEST_TRACKER_RIGHT = b.comment("Трекер заданий у правого края экрана (там миникарта JourneyMap), иначе у левого").define("quest_tracker_right", false);
+        STORY = b.comment("Сюжет: пролог у ворот, главы державы у правителя, советников и капитана, хроника в журнале").define("story", true);
+        STORY_SCENE = b.comment("Пролог сценкой: житель сам подходит к игроку, который впервые вошёл в поселение").define("story_prologue_scene", true);
         QUEST_SHARED = b.comment("Охота и логова вместе: добыча игрока рядом идёт в счёт, награда делится поровну").define("quest_shared", true);
         PALACE_GATE = b.comment("Правитель столицы говорит только с теми, кого в городе знают (отношение от знакомого или ранг от гостя)").define("palace_by_standing", true);
         DUEL_HEALTH = b.comment("Здоровье бойца капитана в поединке на звание рыцаря").defineInRange("duel_health", 60, 20, 400);

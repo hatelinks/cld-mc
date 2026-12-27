@@ -96,6 +96,15 @@ public final class Talk {
         String role = Residents.roleOf(site, data.getId());
         MutableComponent text;
         boolean offerMove = false, offerWork = false;
+        List<String> storyTopics = new ArrayList<>();
+        if (topic.startsWith("st_")) {
+            MutableComponent chosen = dev.cld.kingdoms.story.Story.choose(realm, p, k, site, topic);
+            if (chosen != null) {
+                LAST = chosen;
+                Net.send(p, new Net.TalkOpen(entityId, Component.literal(data.getName()), Component.empty(), chosen, 0, List.of("standing", "place")));
+                return;
+            }
+        }
         switch (topic) {
             case "place" -> text = Component.literal(Lore.place(realm, site, en));
             case "few" -> text = Component.literal(Lore.whyFew(realm, site, role, data.isChild(), en));
@@ -165,6 +174,8 @@ public final class Talk {
                     }
                 }
             }
+            case "prologue" -> text = dev.cld.kingdoms.story.Story.prologue(realm, p, site, k);
+            case "story" -> text = dev.cld.kingdoms.story.Story.talk(level, realm, p, k, site, data.getName(), storyTopics);
             case "duel" -> {
                 dev.cld.kingdoms.quest.Quest d = dev.cld.kingdoms.quest.Quests.duelOf(realm, p.getUUID(), site);
                 text = d == null ? Component.translatable("cld_kingdoms.talk.duel.none") : dev.cld.kingdoms.quest.Quests.duelStart(level, realm, p, d);
@@ -193,6 +204,8 @@ public final class Talk {
             return;
         }
         if (offerMove) topics.add("move_yes");
+        topics.addAll(storyTopics);
+        if (Cfg.STORY.get() && role != null && storyTopics.isEmpty() && !topic.equals("story")) topics.add("story");
         if (Residents.CAPTAIN.equals(role) && dev.cld.kingdoms.quest.Quests.duelOf(realm, p.getUUID(), site) != null && !topic.equals("duel")) topics.add("duel");
         if (Cfg.QUESTS.get()) {
             if (offerWork) topics.add("work_yes");

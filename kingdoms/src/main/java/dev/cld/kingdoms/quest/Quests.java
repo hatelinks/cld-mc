@@ -106,6 +106,16 @@ public final class Quests {
         return q;
     }
 
+    // поручение хроники заводится мимо предела заданий
+    public static void add(Realm realm, ServerPlayer p, Quest q) {
+        q.id = realm.nextQuest++;
+        realm.quests.add(q);
+        realm.setDirty();
+        sync(p);
+    }
+
+    public static void lairFor(Site site, Random rnd, Quest q, int need) { lair(site, rnd, q, need); }
+
     private static void lair(Site site, Random rnd, Quest q, int need) {
         q.kind = Quest.LAIR;
         q.need = need;
@@ -347,6 +357,10 @@ public final class Quests {
         MutableComponent text = switch (q.kind) {
             case Quest.LAIR -> Component.translatable("cld_kingdoms.quest.lair", q.need, q.tx, q.tz, where);
             case Quest.DUEL -> Component.translatable("cld_kingdoms.quest.duel", where);
+            case Quest.VISIT -> {
+                Site to = realm.site(q.target);
+                yield Component.translatable(to != null && to.type == SiteType.RUIN ? "cld_kingdoms.story.visit" : "cld_kingdoms.story.visit_far", where, to == null ? "?" : to.name);
+            }
             case Quest.HUNT -> Component.translatable("cld_kingdoms.quest.hunt", q.need, where);
             case Quest.LETTER -> {
                 Site to = realm.site(q.target);
@@ -354,6 +368,7 @@ public final class Quests {
             }
             default -> Component.translatable("cld_kingdoms.quest.deliver", itemName(q).withStyle(ChatFormatting.YELLOW), q.need, where);
         };
+        if (q.story > 0) return Component.translatable("cld_kingdoms.story.quest", text);
         return q.trial > 0 ? Component.translatable("cld_kingdoms.quest.trial", text) : text;
     }
 
@@ -419,12 +434,13 @@ public final class Quests {
         if (home != null) {
             realm.rank(p.getUUID(), home.kingdom)[1]++;
             // заслужил следующий ранг: подсказка, к кому идти (ответ 44)
-            if (q.trial == 0 && canRise(realm, p.getUUID(), home.kingdom)) {
+            if (q.trial == 0 && q.story == 0 && canRise(realm, p.getUUID(), home.kingdom)) {
                 Kingdom k = realm.kingdomOf(home);
                 Site cap = k == null ? null : realm.site(k.capital);
                 p.sendSystemMessage(Component.translatable("cld_kingdoms.rank.ready", k == null ? "?" : k.name, cap == null ? "?" : cap.name).withStyle(ChatFormatting.GOLD));
             }
         }
+        if (q.story > 0 && home != null) dev.cld.kingdoms.story.Story.onTaskDone(realm, p, home, q);
         // испытание пройдено: ранг сразу
         if (q.trial > 0 && home != null && realm.kingdomOf(home) != null) rise(realm, p, realm.kingdomOf(home), q.trial);
         int after = level(realm.rep(p.getUUID(), q.site));
@@ -556,6 +572,7 @@ public final class Quests {
         Realm realm = Realm.get(server);
         ServerLevel level = server.overworld();
         duelWatch(server, realm);
+        dev.cld.kingdoms.story.Story.tick(server, realm);
         Bandits.tick(server, realm);
         for (Quest q : realm.quests) {
             if (q.kind != Quest.LAIR || q.spawned) continue;
@@ -649,7 +666,7 @@ public final class Quests {
         List<Net.JournalQuest> qs = new ArrayList<>();
         for (Quest q : of(realm, p.getUUID())) {
             Site s = realm.site(q.site);
-            Site to = q.kind == Quest.LETTER ? realm.site(q.target) : s;
+            Site to = q.kind == Quest.LETTER || (q.kind == Quest.VISIT && q.have < q.need) ? realm.site(q.target) : s;
             // логово, пока не разорено, ведёт к себе, потом обратно в поселение
             boolean atLair = q.kind == Quest.LAIR && q.have < q.need;
             qs.add(new Net.JournalQuest(q.id, describe(realm, q), q.kind == Quest.DELIVER ? -1 : q.have, q.need, q.kind == Quest.DELIVER ? q.item : "",
@@ -677,7 +694,7 @@ public final class Quests {
             Site cap = realm.site(k.capital);
             ranks.add(new Net.JournalRank(k.name, cap == null ? "" : cap.name, r[0], rep, RANK_REP[next], r[1], RANK_DONE[next], r[0] + 1 >= RANK_REP.length));
         }
-        Net.send(p, new Net.Journal(realm.honor(p.getUUID()), maxActive(realm, p.getUUID()), qs, reps, ranks));
+        Net.send(p, new Net.Journal(realm.honor(p.getUUID()), maxActive(realm, p.getUUID()), qs, reps, ranks, dev.cld.kingdoms.story.Story.chronicle(realm, p)));
     }
 
     // цена для игрока с учётом отношения: друзьям города дешевле (ответ 71)

@@ -239,6 +239,8 @@ C = {
     'quest_lairs': ('Логова нечисти', 'Monster lairs'),
     'quest_rank_trials': ('Испытания на ранг', 'Rank trials'),
     'quest_tracker_right': ('Трекер справа', 'Tracker on the right'),
+    'story': ('Сюжет', 'Story'),
+    'story_prologue_scene': ('Пролог сценкой', 'Prologue as a scene'),
     'quest_shared': ('Задания вместе', 'Shared tasks'),
     'palace_by_standing': ('Правитель только для своих', 'Ruler only for the known'),
     'duel_health': ('Здоровье бойца в поединке', 'Duel fighter health'),
@@ -250,6 +252,10 @@ C = {
     'quest_arrow': ('Стрелка к цели', 'Arrow to target'),
     'quest_letter_distance': ('Дальность писем', 'Letter distance'),
 }
+
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'story_text.py'), encoding='utf-8').read())
+T.update(STORY)
+T['talk.topic.story'] = STORY['story.topic']
 
 ru, en = {}, {}
 for k, (r, e) in T.items():
