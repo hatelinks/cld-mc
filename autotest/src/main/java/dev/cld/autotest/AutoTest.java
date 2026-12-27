@@ -11,7 +11,10 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Properties;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.GenericMessageScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLPaths;
@@ -208,7 +211,7 @@ public final class AutoTest {
         // если игра не закрылась сама, пишем стеки потоков в лог и завершаем процесс
         Thread dog = new Thread(() -> {
             try {
-                Thread.sleep(120_000);
+                Thread.sleep("exit".equals(cfg.getProperty("quit_mode", "leave").trim()) ? 120_000 : 240_000);
             } catch (InterruptedException ignored) {}
             LOG.warn(stacks("AUTOTEST игра не закрылась, стеки потоков:\n"));
             Runtime.getRuntime().halt(0);
@@ -217,22 +220,81 @@ public final class AutoTest {
         dog.start();
     }
 
-    // выход через System.exit (мир не сохраняется, для этого шаг save или quit_mode=leave)
+    // выход: по умолчанию сначала обычный выход из мира с сохранением (quit_mode=leave), exit закрывает игру сразу
     private void quit() {
         if (quitAt == 0 || System.nanoTime() < quitAt) return;
         quitAt = 0;
         Minecraft mc = Minecraft.getInstance();
-        // quit_mode=leave: сначала обычный выход из мира с сохранением, потом закрыть игру
-        if ("leave".equals(cfg.getProperty("quit_mode", "exit").trim()) && mc.level != null) {
-            line("quit: выхожу из мира");
-            long t = System.nanoTime();
-            Script.leaveWorld(mc);
-            line("quit: мир закрыт за " + (System.nanoTime() - t) / 1_000_000 + " мс");
+        if (!"exit".equals(cfg.getProperty("quit_mode", "leave").trim()) && mc.level != null) {
+            // из тика мир не закрываем: выход идёт следующей задачей главного потока, как по кнопке
+            mc.tell(() -> {
+                leaveWorld(mc);
+                exit();
+            });
+            return;
         }
+        exit();
+    }
+
+    private void exit() {
         line("quit: закрываю игру");
+        writeReport(true);
         Thread t = new Thread(() -> System.exit(0), "cld_autotest-exit");
         t.setDaemon(true);
         t.start();
+    }
+
+    // то же, что PauseScreen.onDisconnect, но вызывать только вне тика игры (через mc.tell).
+    // Если сервер отпустил игрока, но сам не остановился, останавливаем его сами: при остановке он сохраняет мир.
+    boolean leaveWorld(Minecraft mc) {
+        if (mc.level == null) return true;
+        long t0 = System.nanoTime();
+        long from = probe.log.pos();
+        IntegratedServer srv = mc.getSingleplayerServer();
+        line("leave: выхожу из мира, клиент " + (mc.isPaused() ? "на паузе" : "идёт") + ", сервер "
+                + (srv == null ? "не локальный" : srv.isPaused() ? "на паузе" : "идёт") + ", экран " + (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()));
+        Thread guard = null;
+        if (srv != null) {
+            guard = new Thread(() -> guardServer(srv, from), "cld_autotest-leave");
+            guard.setDaemon(true);
+            guard.start();
+        }
+        mc.level.disconnect();
+        if (srv != null) mc.disconnect(new GenericMessageScreen(Component.translatable("menu.savingLevel")));
+        else mc.disconnect();
+        mc.setScreen(new TitleScreen());
+        if (guard != null) guard.interrupt();
+        long ms = (System.nanoTime() - t0) / 1_000_000;
+        if (srv == null) {
+            line("leave: вышел за " + ms + " мс");
+            return true;
+        }
+        boolean saved = probe.log.find(from, SAVED) != null;
+        line("leave: мир закрыт за " + ms + " мс, " + (saved ? "сохранён" : "строки о сохранении в логе нет"));
+        return saved;
+    }
+
+    static final java.util.regex.Pattern SAVED = java.util.regex.Pattern.compile("All dimensions are saved|Saving worlds");
+    static final java.util.regex.Pattern STOPPING = java.util.regex.Pattern.compile("Stopping server|Stopping singleplayer server");
+
+    private void guardServer(IntegratedServer srv, long from) {
+        try {
+            // ждём, пока сервер отпустит игрока (долгий тик может задержать это на десятки секунд), потом 5 с на остановку
+            int gone = -1;
+            for (int i = 0; i < 1200 && srv.isRunning(); i++) {
+                Thread.sleep(100);
+                if (probe.log.find(from, STOPPING) != null) break;
+                if (gone < 0 && srv.getPlayerCount() == 0) gone = i;
+                if (gone >= 0 && i - gone >= 50) break;
+            }
+            if (srv.isRunning() && probe.log.find(from, STOPPING) == null) {
+                LOG.warn("AUTOTEST сервер не начал остановку после выхода игрока (игроков {}, пауза сервера {}, клиента {}), останавливаю сам",
+                        srv.getPlayerCount(), srv.isPaused(), Minecraft.getInstance().isPaused());
+                srv.halt(false);
+            }
+            for (int i = 0; i < 900 && !srv.isShutdown(); i++) Thread.sleep(100);
+            if (!srv.isShutdown()) LOG.warn(stacks("AUTOTEST сервер не остановился за 90 с после halt, стеки потоков:\n"));
+        } catch (InterruptedException ignored) {}
     }
 
     static long usedMb() {

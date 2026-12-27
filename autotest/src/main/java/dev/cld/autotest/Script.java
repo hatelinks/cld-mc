@@ -488,14 +488,16 @@ final class Script {
                 return done(null);
             }
             case "leave" -> {
-                // как кнопка Сохранить и выйти в меню паузы
+                // как кнопка Сохранить и выйти в меню паузы, но не из тика: задачей главного потока после тика
                 if (st == 0) {
                     if (mc.level == null) return fail("нет мира");
-                    // disconnect ждёт сервер и сам крутит тики игры, поэтому st ставим до вызова
                     st = 1;
-                    leaveWorld(mc);
+                    leaveSaved = null;
+                    mc.tell(() -> leaveSaved = at.leaveWorld(mc));
                 }
-                if (mc.level == null && mc.screen instanceof net.minecraft.client.gui.screens.TitleScreen && mc.getSingleplayerServer() == null) return done(null);
+                if (leaveSaved != null && mc.level == null && mc.getSingleplayerServer() == null) {
+                    return leaveSaved ? done(null) : fail("мир закрыт, но строки о сохранении в логе нет");
+                }
                 return late(s, 120) ? fail("не вышел из мира, экран " + (mc.screen == null ? "none" : mc.screen.getClass().getName())) : null;
             }
             case "pause" -> {
@@ -527,14 +529,7 @@ final class Script {
         return wait >= 20;
     }
 
-    // то же, что PauseScreen.onDisconnect
-    static void leaveWorld(Minecraft mc) {
-        boolean local = mc.isLocalServer();
-        mc.level.disconnect();
-        if (local) mc.disconnect(new net.minecraft.client.gui.screens.GenericMessageScreen(Component.translatable("menu.savingLevel")));
-        else mc.disconnect();
-        mc.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
-    }
+    private volatile Boolean leaveSaved;
 
     private static String cut(String s) { return s.length() > 200 ? s.substring(0, 200) + "..." : s; }
 
