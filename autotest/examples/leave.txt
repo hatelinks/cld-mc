@@ -1,0 +1,8 @@
+# зайти и сразу выйти: новый мир, существующий, выход сразу после входа
+newworld name=autotest_leave type=tcw replace=true
+leave
+open autotest_leave
+leave
+open autotest_leave
+wait 1s
+quit
