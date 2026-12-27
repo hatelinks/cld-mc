@@ -613,6 +613,7 @@ C = {
     'tax_by_wealth': ('Налог по богатству поселения', 'Tax by settlement wealth'),
     'royal_castle': ('Замок короля в столице', 'Royal castle in the capital'),
     'unique_shapes': ('Свой контур стен у каждого поселения', 'Unique wall outline for every settlement'),
+    'landmarks': ('Храм, часовня и арена по своим проектам', 'Temple, chapel and arena of own design'),
     'coups': ('Переворот', 'Coup'),
     'council': ('Совет короля', 'King council'),
     'famine_chance': ('Шанс неурожая', 'Famine chance'),

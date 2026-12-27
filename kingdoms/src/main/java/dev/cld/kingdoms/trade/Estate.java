@@ -237,6 +237,9 @@ public final class Estate {
                 realm.flags.put(key(id, "arena", k.id), (int) (level.getDayTime() / 24000L) + 1);
                 realm.setDirty();
                 ARENA.put(id, new long[]{0, site.id, level.getGameTime() + 60, 0, tourney(level) ? 1 : 0, bet});
+                // если в столице стоит арена, бой идёт на её поле
+                BlockPos pit = dev.cld.kingdoms.city.CityBuilder.arenaPit(level, site);
+                if (pit != null) p.teleportTo(level, pit.getX() + 0.5, pit.getY(), pit.getZ() + 0.5, p.getYRot(), 0f);
                 return tr(bet > 0 ? "arena.start_bet" : "arena.start", bet);
             }
             case "crest" -> {
@@ -362,7 +365,7 @@ public final class Estate {
                 a[0]++;
                 a[3] = now + 20 * 180;
                 net.minecraft.world.phys.Vec3 look = p.getLookAngle();
-                BlockPos pos = BlockPos.containing(p.getX() + look.x * 7, p.getY(), p.getZ() + look.z * 7);
+                BlockPos pos = BlockPos.containing(p.getX() + look.x * 5, p.getY(), p.getZ() + look.z * 5);
                 pos = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos);
                 // под крышей карта высот даёт кровлю: тогда свободная клетка рядом с игроком
                 if (Math.abs(pos.getY() - p.getBlockY()) > 4) pos = Squad.free(level, p.blockPosition());

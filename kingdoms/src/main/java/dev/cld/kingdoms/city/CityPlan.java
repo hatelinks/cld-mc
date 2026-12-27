@@ -224,13 +224,24 @@ public final class CityPlan {
         String[] order = {"noble", "market", "guard", "craft", "home"};
         List<Want> sorted = new ArrayList<>();
         for (String z : order) for (Want w : inside) if (w.zone.equals(z)) sorted.add(w);
+        // здания по проектам скилла: храм и арена в столице, храм в городе, часовня в замке и деревне.
+        // Встают первыми в своей части города, только в поселениях, которые ещё не начинали строить.
+        if (site.rev >= 2 && Cfg.LANDMARKS.get() && t != SiteType.RUIN) {
+            boolean big = t == SiteType.CAPITAL || t == SiteType.CITY;
+            sorted.add(0, new Want(Landmark.PREFIX + (big ? "temple" : "chapel"), 1, big ? "noble" : "home"));
+            if (t == SiteType.CAPITAL && Cfg.ARENA.get()) {
+                int at = 0;
+                while (at < sorted.size() && !sorted.get(at).zone.equals("guard")) at++;
+                sorted.add(at, new Want(Landmark.PREFIX + "arena", 1, "guard"));
+            }
+        }
 
         int variant = rnd.nextInt(1000);
         for (int pass = 0; pass < 2; pass++) {
             for (int wi = 0; wi < sorted.size(); wi++) {
                 Want w = sorted.get(wi);
                 if (w == null) continue;
-                Packs.Bp bp = idx.find(w.hut, w.level, variant + wi);
+                Packs.Bp bp = w.hut.startsWith(Landmark.PREFIX) ? Landmark.bp(w.hut) : idx.find(w.hut, w.level, variant + wi);
                 if (bp == null) {
                     if (pass == 0) missing.add(w);
                     sorted.set(wi, null);
@@ -276,7 +287,7 @@ public final class CityPlan {
         int slot = 0;
         for (int wi = 0; wi < outside.size(); wi++) {
             Want w = outside.get(wi);
-            Packs.Bp bp = idx.find(w.hut, w.level, variant + wi);
+            Packs.Bp bp = w.hut.startsWith(Landmark.PREFIX) ? Landmark.bp(w.hut) : idx.find(w.hut, w.level, variant + wi);
             if (bp == null) {
                 missing.add(w);
                 continue;

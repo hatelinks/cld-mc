@@ -157,6 +157,7 @@
   "cld_kingdoms.configuration.kingdoms_per_nation_max": "Kingdoms per nation, max",
   "cld_kingdoms.configuration.kingdoms_per_nation_min": "Kingdoms per nation, min",
   "cld_kingdoms.configuration.lamps": "Lamps",
+  "cld_kingdoms.configuration.landmarks": "Temple, chapel and arena of own design",
   "cld_kingdoms.configuration.law": "Law",
   "cld_kingdoms.configuration.level_ground": "Level the ground",
   "cld_kingdoms.configuration.level_max_height": "Max height difference",
