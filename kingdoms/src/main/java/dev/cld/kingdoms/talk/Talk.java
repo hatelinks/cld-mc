@@ -95,7 +95,7 @@ public final class Talk {
         boolean en = en(p);
         String role = Residents.roleOf(site, data.getId());
         MutableComponent text;
-        boolean offerMove = false;
+        boolean offerMove = false, offerWork = false;
         switch (topic) {
             case "place" -> text = Component.literal(Lore.place(realm, site, en));
             case "few" -> text = Component.literal(Lore.whyFew(realm, site, role, data.isChild(), en));
@@ -132,10 +132,56 @@ public final class Talk {
                     return;
                 }
             }
+            case "work" -> {
+                String no = dev.cld.kingdoms.quest.Quests.refusal(level, realm, p, site, data.getId());
+                dev.cld.kingdoms.quest.Quest q = no == null ? dev.cld.kingdoms.quest.Quests.offer(level, realm, site, colony, data, role, p.getUUID()) : null;
+                if (no == null && q == null) no = "none";
+                if (no != null) {
+                    text = Component.translatable("cld_kingdoms.talk.work." + no, Cfg.QUEST_MAX.get());
+                } else {
+                    text = Component.translatable("cld_kingdoms.talk.work.offer", dev.cld.kingdoms.quest.Quests.describe(realm, q), q.emeralds);
+                    offerWork = true;
+                }
+            }
+            case "work_yes" -> {
+                String no = dev.cld.kingdoms.quest.Quests.refusal(level, realm, p, site, data.getId());
+                dev.cld.kingdoms.quest.Quest q = no == null ? dev.cld.kingdoms.quest.Quests.offer(level, realm, site, colony, data, role, p.getUUID()) : null;
+                if (q == null) {
+                    text = Component.translatable("cld_kingdoms.talk.work." + (no == null ? "none" : no), Cfg.QUEST_MAX.get());
+                } else {
+                    dev.cld.kingdoms.quest.Quests.accept(level, realm, p, site, q);
+                    text = Component.translatable("cld_kingdoms.talk.work.taken");
+                }
+            }
+            case "work_done" -> {
+                List<dev.cld.kingdoms.quest.Quest> ready = dev.cld.kingdoms.quest.Quests.ready(realm, p, site);
+                if (ready.isEmpty()) {
+                    text = Component.translatable("cld_kingdoms.talk.work.not_ready");
+                } else {
+                    text = Component.empty();
+                    for (dev.cld.kingdoms.quest.Quest q : ready) {
+                        if (!text.getSiblings().isEmpty()) text.append(" ");
+                        text.append(dev.cld.kingdoms.quest.Quests.complete(level, realm, p, q));
+                    }
+                }
+            }
+            case "rank" -> text = dev.cld.kingdoms.quest.Quests.rankTalk(realm, p, k);
+            case "standing" -> {
+                int rep = realm.rep(p.getUUID(), site.id);
+                int lvl = dev.cld.kingdoms.quest.Quests.level(rep);
+                text = Component.translatable("cld_kingdoms.talk.standing", Component.translatable("cld_kingdoms.rep.level." + lvl), rep, realm.honor(p.getUUID()));
+            }
             default -> text = Component.literal(Lore.greet(k.nation, site.type, role, data.getJob() == null ? null : "job", en));
         }
         List<String> topics = new ArrayList<>();
         if (offerMove) topics.add("move_yes");
+        if (Cfg.QUESTS.get()) {
+            if (offerWork) topics.add("work_yes");
+            if (!dev.cld.kingdoms.quest.Quests.ready(realm, p, site).isEmpty() && !topic.equals("work_done")) topics.add("work_done");
+            if (!offerWork && !data.isChild()) topics.add("work");
+            topics.add("standing");
+            if (role != null) topics.add("rank");
+        }
         topics.add("place");
         topics.add("few");
         topics.add("needs");

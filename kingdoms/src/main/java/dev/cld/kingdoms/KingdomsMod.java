@@ -68,6 +68,7 @@ public final class KingdomsMod {
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> Commands.register(e.getDispatcher()));
         Law.init();
         Talk.init();
+        dev.cld.kingdoms.quest.Quests.init();
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
             dev.cld.kingdoms.client.KingdomsClient.init(modBus, container);
         }

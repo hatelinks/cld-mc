@@ -51,6 +51,9 @@ public final class Cfg {
 
     // сообщения
     public static final ModConfigSpec.BooleanValue TITLES, TALK;
+    public static final ModConfigSpec.BooleanValue QUESTS;
+    public static final ModConfigSpec.IntValue QUEST_MAX, QUEST_REAL, QUEST_DROP_REP, QUEST_HUNT_RANGE, QUEST_LETTER_DIST;
+    public static final ModConfigSpec.DoubleValue QUEST_REWARD;
     public static final ModConfigSpec.EnumValue<Marks> MAP_MARKS;
     public static final ModConfigSpec.BooleanValue MAP_BORDERS;
 
@@ -157,6 +160,16 @@ public final class Cfg {
         LOCKPICK_CHANCE = b.comment("Шанс вскрыть дверь одной отмычкой").defineInRange("lockpick_chance", 0.25, 0.0, 1.0);
         MOVE_IN = b.comment("Жителя города можно позвать в свою колонию через разговор").define("move_in", true);
         MOVE_FEE = b.comment("Сколько изумрудов стоит увести жителя в свою колонию").defineInRange("move_in_fee", 16, 0, 1000);
+        b.pop();
+
+        b.push("quests");
+        QUESTS = b.comment("Задания от жителей и ратуши городов NPC").define("quests", true);
+        QUEST_MAX = b.comment("Сколько заданий игрок может вести сразу").defineInRange("quest_max_active", 5, 1, 20);
+        QUEST_REAL = b.comment("Как часто задание берётся из настоящих нужд города, в процентах; остальные по ремеслу жителя").defineInRange("quest_real_needs_percent", 60, 0, 100);
+        QUEST_REWARD = b.comment("Множитель награды изумрудами").defineInRange("quest_reward_scale", 1.0, 0.1, 10.0);
+        QUEST_DROP_REP = b.comment("Сколько репутации снимает отказ от взятого задания").defineInRange("quest_drop_penalty", 3, 0, 100);
+        QUEST_HUNT_RANGE = b.comment("Как далеко от земли поселения засчитывается охота на монстров, в блоках").defineInRange("quest_hunt_range", 200, 32, 2000);
+        QUEST_LETTER_DIST = b.comment("Самое дальнее поселение, куда могут послать с письмом, в блоках").defineInRange("quest_letter_distance", 6000, 500, 30000);
         b.pop();
 
         b.push("messages");

@@ -84,8 +84,72 @@ public final class Net {
         public Type<MapSites> type() { return TYPE; }
     }
 
+    // строка журнала: задание. have -1 значит считать предметы item в рюкзаке на клиенте
+    public record JournalQuest(int id, Component text, int have, int need, String item, int emeralds, int rep, String giver, int x, int z) {
+        public static final StreamCodec<RegistryFriendlyByteBuf, JournalQuest> CODEC = StreamCodec.of((b, q) -> {
+            b.writeVarInt(q.id);
+            ComponentSerialization.STREAM_CODEC.encode(b, q.text);
+            b.writeVarInt(q.have + 1);
+            b.writeVarInt(q.need);
+            b.writeUtf(q.item);
+            b.writeVarInt(q.emeralds);
+            b.writeVarInt(q.rep);
+            b.writeUtf(q.giver);
+            b.writeInt(q.x);
+            b.writeInt(q.z);
+        }, b -> new JournalQuest(b.readVarInt(), ComponentSerialization.STREAM_CODEC.decode(b), b.readVarInt() - 1, b.readVarInt(), b.readUtf(), b.readVarInt(), b.readVarInt(), b.readUtf(), b.readInt(), b.readInt()));
+    }
+
+    public record JournalRep(String site, String kingdom, int rep, int level) {
+        public static final StreamCodec<RegistryFriendlyByteBuf, JournalRep> CODEC = StreamCodec.of((b, r) -> {
+            b.writeUtf(r.site);
+            b.writeUtf(r.kingdom);
+            b.writeInt(r.rep);
+            b.writeByte(r.level);
+        }, b -> new JournalRep(b.readUtf(), b.readUtf(), b.readInt(), b.readByte()));
+    }
+
+    // ранг в державе и что нужно для следующего
+    public record JournalRank(String kingdom, String capital, int rank, int rep, int needRep, int done, int needDone, boolean top) {
+        public static final StreamCodec<RegistryFriendlyByteBuf, JournalRank> CODEC = StreamCodec.of((b, r) -> {
+            b.writeUtf(r.kingdom);
+            b.writeUtf(r.capital);
+            b.writeByte(r.rank);
+            b.writeInt(r.rep);
+            b.writeInt(r.needRep);
+            b.writeVarInt(r.done);
+            b.writeVarInt(r.needDone);
+            b.writeBoolean(r.top);
+        }, b -> new JournalRank(b.readUtf(), b.readUtf(), b.readByte(), b.readInt(), b.readInt(), b.readVarInt(), b.readVarInt(), b.readBoolean()));
+    }
+
+    // журнал игрока целиком: шлётся при входе и при каждой перемене
+    public record Journal(int honor, int max, List<JournalQuest> quests, List<JournalRep> reps, List<JournalRank> ranks) implements CustomPacketPayload {
+        public static final Type<Journal> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, "journal"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Journal> CODEC = StreamCodec.composite(
+                ByteBufCodecs.INT, Journal::honor, ByteBufCodecs.VAR_INT, Journal::max,
+                JournalQuest.CODEC.apply(ByteBufCodecs.list()), Journal::quests, JournalRep.CODEC.apply(ByteBufCodecs.list()), Journal::reps,
+                JournalRank.CODEC.apply(ByteBufCodecs.list()), Journal::ranks, Journal::new);
+
+        @Override
+        public Type<Journal> type() { return TYPE; }
+    }
+
+    // отказ от задания из журнала
+    public record QuestDrop(int id) implements CustomPacketPayload {
+        public static final Type<QuestDrop> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, "quest_drop"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, QuestDrop> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, QuestDrop::id, QuestDrop::new);
+
+        @Override
+        public Type<QuestDrop> type() { return TYPE; }
+    }
+
     public static void register(RegisterPayloadHandlersEvent e) {
         var r = e.registrar("1");
+        r.playToClient(Journal.TYPE, Journal.CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.cld.kingdoms.client.KingdomsClient.onJournal(p)));
+        r.playToServer(QuestDrop.TYPE, QuestDrop.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer sp) dev.cld.kingdoms.quest.Quests.drop(Realm.get(sp.server), sp, p.id());
+        }));
         r.playToClient(NpcColonies.TYPE, NpcColonies.CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.cld.kingdoms.client.KingdomsClient.onColonies(p)));
         r.playToClient(MapSites.TYPE, MapSites.CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.cld.kingdoms.client.KingdomsClient.onMap(p)));
         r.playToClient(TalkOpen.TYPE, TalkOpen.CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.cld.kingdoms.client.KingdomsClient.onTalk(p)));

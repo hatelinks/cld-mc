@@ -33,6 +33,51 @@ public final class Realm extends SavedData {
     // кто сидит в камере: игрок, номер поселения и сколько тиков осталось
     public final java.util.Map<java.util.UUID, long[]> jailed = new java.util.HashMap<>();
 
+    // задания игроков, репутация в поселениях, честь и кто из жителей уже дал задание в этот день
+    public final List<dev.cld.kingdoms.quest.Quest> quests = new ArrayList<>();
+    public int nextQuest = 1;
+    public final java.util.Map<java.util.UUID, java.util.Map<Integer, Integer>> rep = new java.util.HashMap<>();
+    public final java.util.Map<java.util.UUID, Integer> honor = new java.util.HashMap<>();
+    public final java.util.Map<String, Long> offered = new java.util.HashMap<>();
+
+    public int rep(java.util.UUID player, int site) {
+        java.util.Map<Integer, Integer> m = rep.get(player);
+        return m == null ? 0 : m.getOrDefault(site, 0);
+    }
+
+    public void addRep(java.util.UUID player, int site, int delta) {
+        int v = Math.max(-200, Math.min(2000, rep(player, site) + delta));
+        rep.computeIfAbsent(player, k -> new java.util.HashMap<>()).put(site, v);
+        setDirty();
+    }
+
+    // ранг игрока в державе и сколько её заданий он сделал
+    public final java.util.Map<java.util.UUID, java.util.Map<Integer, int[]>> ranks = new java.util.HashMap<>();
+
+    // пара: ранг, сделано заданий
+    public int[] rank(java.util.UUID player, int kingdom) {
+        return ranks.computeIfAbsent(player, k -> new java.util.HashMap<>()).computeIfAbsent(kingdom, k -> new int[2]);
+    }
+
+    // отношение ко всей державе: сумма по её поселениям
+    public int kingdomRep(java.util.UUID player, int kingdom) {
+        java.util.Map<Integer, Integer> m = rep.get(player);
+        if (m == null) return 0;
+        int sum = 0;
+        for (var e : m.entrySet()) {
+            Site s = site(e.getKey());
+            if (s != null && s.kingdom == kingdom) sum += e.getValue();
+        }
+        return sum;
+    }
+
+    public int honor(java.util.UUID player) { return honor.getOrDefault(player, 0); }
+
+    public void addHonor(java.util.UUID player, int delta) {
+        honor.put(player, Math.max(-1000, Math.min(1000, honor(player) + delta)));
+        setDirty();
+    }
+
     public int debt(java.util.UUID player, int kingdom) {
         java.util.Map<Integer, Integer> m = debts.get(player);
         return m == null ? 0 : m.getOrDefault(kingdom, 0);
@@ -129,6 +174,44 @@ public final class Realm extends SavedData {
             js.add(t);
         }
         tag.put("jailed", js);
+        ListTag qs = new ListTag();
+        for (var q : quests) qs.add(q.save());
+        tag.put("quests", qs);
+        tag.putInt("next_quest", nextQuest);
+        ListTag rp = new ListTag();
+        for (var e : rep.entrySet()) {
+            for (var d : e.getValue().entrySet()) {
+                CompoundTag t = new CompoundTag();
+                t.putUUID("player", e.getKey());
+                t.putInt("site", d.getKey());
+                t.putInt("rep", d.getValue());
+                rp.add(t);
+            }
+        }
+        tag.put("rep", rp);
+        ListTag hs = new ListTag();
+        for (var e : honor.entrySet()) {
+            CompoundTag t = new CompoundTag();
+            t.putUUID("player", e.getKey());
+            t.putInt("honor", e.getValue());
+            hs.add(t);
+        }
+        tag.put("honor", hs);
+        ListTag rk = new ListTag();
+        for (var e : ranks.entrySet()) {
+            for (var d : e.getValue().entrySet()) {
+                CompoundTag t = new CompoundTag();
+                t.putUUID("player", e.getKey());
+                t.putInt("kingdom", d.getKey());
+                t.putInt("rank", d.getValue()[0]);
+                t.putInt("done", d.getValue()[1]);
+                rk.add(t);
+            }
+        }
+        tag.put("ranks", rk);
+        CompoundTag of = new CompoundTag();
+        for (var e : offered.entrySet()) of.putLong(e.getKey(), e.getValue());
+        tag.put("offered", of);
         ListTag rs = new ListTag();
         for (int[] r : roads) rs.add(new net.minecraft.nbt.IntArrayTag(r));
         tag.put("roads", rs);
@@ -158,6 +241,25 @@ public final class Realm extends SavedData {
             CompoundTag t = js.getCompound(i);
             r.jailed.put(t.getUUID("player"), new long[]{t.getInt("site"), t.getLong("left")});
         }
+        ListTag qs = tag.getList("quests", Tag.TAG_COMPOUND);
+        for (int i = 0; i < qs.size(); i++) r.quests.add(dev.cld.kingdoms.quest.Quest.load(qs.getCompound(i)));
+        r.nextQuest = Math.max(1, tag.getInt("next_quest"));
+        ListTag rp = tag.getList("rep", Tag.TAG_COMPOUND);
+        for (int i = 0; i < rp.size(); i++) {
+            CompoundTag t = rp.getCompound(i);
+            r.rep.computeIfAbsent(t.getUUID("player"), k -> new java.util.HashMap<>()).put(t.getInt("site"), t.getInt("rep"));
+        }
+        ListTag hs = tag.getList("honor", Tag.TAG_COMPOUND);
+        for (int i = 0; i < hs.size(); i++) r.honor.put(hs.getCompound(i).getUUID("player"), hs.getCompound(i).getInt("honor"));
+        ListTag rk = tag.getList("ranks", Tag.TAG_COMPOUND);
+        for (int i = 0; i < rk.size(); i++) {
+            CompoundTag t = rk.getCompound(i);
+            int[] v = r.rank(t.getUUID("player"), t.getInt("kingdom"));
+            v[0] = t.getInt("rank");
+            v[1] = t.getInt("done");
+        }
+        CompoundTag of = tag.getCompound("offered");
+        for (String k : of.getAllKeys()) r.offered.put(k, of.getLong(k));
         ListTag rs = tag.getList("roads", Tag.TAG_INT_ARRAY);
         for (int i = 0; i < rs.size(); i++) r.roads.add(rs.getIntArray(i));
         for (int v : tag.getIntArray("road_kingdom")) r.roadKingdom.add(v);

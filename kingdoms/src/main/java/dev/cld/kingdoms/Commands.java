@@ -52,6 +52,12 @@ public final class Commands {
                 // дороги поселения: точки маршрута, чтобы пройти или пролететь вдоль
                 .then(literal("roads").requires(s -> s.hasPermission(2))
                         .then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(Commands::roads)))
+                // журнал текстом: задания, отношение, ранги (то же, что окно на клавише N)
+                .then(literal("journal").executes(Commands::journal))
+                // отношение поселения к игроку: для проверок и для админа
+                .then(literal("rep").requires(s -> s.hasPermission(2))
+                        .then(argument("delta", com.mojang.brigadier.arguments.IntegerArgumentType.integer(-2000, 2000))
+                                .then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(Commands::rep))))
                 // биом в точке игрока: как его видит план мира и как он записан в мире
                 .then(literal("biome").requires(s -> s.hasPermission(2)).executes(Commands::biome))
                 .then(literal("light").requires(s -> s.hasPermission(2))
@@ -151,6 +157,7 @@ public final class Commands {
         src.sendSuccess(() -> cmd("/kingdoms locate [capital|city|castle|village|ruin] [north|midland|desert]", "help.locate"), false);
         src.sendSuccess(() -> cmd("/kingdoms here", "help.here"), false);
         src.sendSuccess(() -> cmd("/kingdoms debt", "help.debt"), false);
+        src.sendSuccess(() -> cmd("/kingdoms journal", "help.journal"), false);
         src.sendSuccess(() -> cmd("/kingdoms pay", "help.pay"), false);
         if (src.hasPermission(2)) {
             src.sendSuccess(() -> cmd("/kingdoms tp <название>", "help.tp"), false);
@@ -364,6 +371,37 @@ public final class Commands {
         Realm.get(level).setDirty();
         dev.cld.kingdoms.city.CityBuilder.forget(s.id);
         c.getSource().sendSuccess(() -> tr("cmd.shape", s.name, tr("shape." + dev.cld.kingdoms.city.Shape.KEYS[kind])), true);
+        return 1;
+    }
+
+    private static int journal(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        var p = c.getSource().getPlayerOrException();
+        Realm realm = Realm.get(c.getSource().getServer());
+        var qs = dev.cld.kingdoms.quest.Quests.of(realm, p.getUUID());
+        c.getSource().sendSuccess(() -> Component.translatable("cld_kingdoms.cmd.journal", qs.size(), dev.cld.kingdoms.quest.Quests.maxActive(realm, p.getUUID()), realm.honor(p.getUUID())), false);
+        for (var q : qs) {
+            int have = dev.cld.kingdoms.quest.Quests.progress(p, q);
+            c.getSource().sendSuccess(() -> Component.literal("#" + q.id + " ").append(dev.cld.kingdoms.quest.Quests.describe(realm, q)).append(" " + have + "/" + q.need + ", +" + q.emeralds), false);
+        }
+        for (var k : realm.kingdoms) {
+            int rep = realm.kingdomRep(p.getUUID(), k.id);
+            int[] r = realm.rank(p.getUUID(), k.id);
+            if (rep == 0 && r[0] == 0 && r[1] == 0) continue;
+            c.getSource().sendSuccess(() -> Component.literal(k.name + ": ").append(Component.translatable("cld_kingdoms.rank." + r[0])).append(", " + rep + ", " + r[1]), false);
+        }
+        dev.cld.kingdoms.quest.Quests.sync(p);
+        return 1;
+    }
+
+    private static int rep(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        var p = c.getSource().getPlayerOrException();
+        Realm realm = Realm.get(c.getSource().getServer());
+        Site s = site(c);
+        if (s == null) return 0;
+        realm.addRep(p.getUUID(), s.id, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "delta"));
+        int rep = realm.rep(p.getUUID(), s.id);
+        c.getSource().sendSuccess(() -> Component.literal(s.name + ": " + rep), false);
+        dev.cld.kingdoms.quest.Quests.sync(p);
         return 1;
     }
 

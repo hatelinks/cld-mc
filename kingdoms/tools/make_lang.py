@@ -111,6 +111,63 @@ T = {
     'talk.topic.move_yes': ('По рукам, идём', 'Deal, let us go'),
     'talk.topic.pay': ('Заплатить штраф (%s)', 'Pay the fine (%s)'),
     'talk.topic.bye': ('Прощай', 'Farewell'),
+    'talk.topic.work': ('Есть работа?', 'Any work for me?'),
+    'talk.topic.work_yes': ('Берусь', 'I will do it'),
+    'talk.topic.work_done': ('Я сделал, что просили', 'I did what was asked'),
+    'talk.topic.standing': ('Как ко мне здесь относятся?', 'How am I seen here?'),
+    'talk.work.offer': ('Дело есть. %s. Заплачу %s изумрудов, и люди запомнят добро. Срока не ставлю. Берёшься?', 'There is a job. %s. I will pay %s emeralds, and people will remember it. No deadline. Will you take it?'),
+    'talk.work.taken': ('По рукам. Как сделаешь, скажи любому из наших. Журнал заданий открывается клавишей N.', 'Deal. When it is done, tell any of our people. The journal opens with the N key.'),
+    'talk.work.today': ('Сегодня у меня для тебя больше ничего нет. Загляни завтра.', 'I have nothing more for you today. Come back tomorrow.'),
+    'talk.work.many': ('Ты и так набрал дел: больше %s разом не тянут. Сначала закончи начатое.', 'You have enough on your hands: no more than %s at once. Finish what you started first.'),
+    'talk.work.wanted': ('С тем, кого ищет стража, дел не веду. Сначала расплатись с казной.', 'I do no business with someone the guard is looking for. Settle with the treasury first.'),
+    'talk.work.hated': ('После того, что ты тут натворил, работы для тебя нет. Заслужи доверие в другом месте державы или заплати долги.', 'After what you did here there is no work for you. Earn trust elsewhere in the realm or pay your debts.'),
+    'talk.work.none': ('Сейчас мне помощь не нужна.', 'I need no help right now.'),
+    'talk.work.not_ready': ('Пока сдавать нечего. Загляни в журнал: там видно, сколько осталось.', 'Nothing to hand in yet. Check the journal to see what is left.'),
+    'talk.standing': ('Для нас ты %s (отношение %s). Честь твоя по всем землям: %s.', 'To us you are %s (standing %s). Your honour across the lands: %s.'),
+    'quest.deliver': ('Принести: %s, %s шт., в %s', 'Bring %s x%s to %s'),
+    'quest.hunt': ('Перебить нечисть в округе: %s голов, у %s', 'Clear the monsters nearby: %s kills around %s'),
+    'quest.letter': ('Отнести письмо в %s и сказать там любому жителю (письмо из %s)', 'Carry a letter to %s and tell any citizen there (sent from %s)'),
+    'quest.done': ('Сделано как надо. Вот %s изумрудов, отношение к тебе выросло на %s.', 'Well done. Here are %s emeralds, your standing rose by %s.'),
+    'quest.dropped': ('Вы отказались от задания. Отношение в %s упало на %s.', 'You dropped the task. Standing in %s fell by %s.'),
+    'quest.hunt_ready': ('Охота у %s закончена. Скажите об этом любому жителю поселения.', 'The hunt around %s is done. Tell any citizen of the settlement.'),
+    'rep.up': ('%s: теперь вы здесь %s', '%s: you are now %s here'),
+    'rep.level.-1': ('нежеланный гость', 'unwelcome'),
+    'rep.level.0': ('чужак', 'a stranger'),
+    'rep.level.1': ('знакомый', 'an acquaintance'),
+    'rep.level.2': ('свой человек', 'one of ours'),
+    'rep.level.3': ('уважаемый человек', 'respected'),
+    'rep.level.4': ('почётный гость', 'an honoured guest'),
+    'rep.level.5': ('друг города', 'a friend of the town'),
+    'journal.title': ('Журнал', 'Journal'),
+    'cmd.journal': ('Заданий %s из %s, честь %s. Окно журнала открывается клавишей N.', 'Tasks %s of %s, honour %s. The journal window opens with the N key.'),
+    'help.journal': ('ваши задания, отношение и ранги', 'your tasks, standing and ranks'),
+    'journal.tab.rank': ('Ранги', 'Ranks'),
+    'journal.no_rank': ('Рангов пока нет. Выполняйте задания в поселениях державы: ранг дают её правитель и его люди, когда наберётся отношение и число сделанных заданий.',
+                        'No ranks yet. Do tasks in the settlements of a realm: its ruler and officers grant a rank once your standing and finished tasks are enough.'),
+    'journal.rank': ('Ранг: %s', 'Rank: %s'),
+    'journal.rank_top': ('Выше только корона. Путь к ней откроется позже.', 'Only the crown is higher. That path opens later.'),
+    'journal.rank_ready': ('Следующий ранг заслужен. Идите к правителю или его людям (столица %s) и спросите о ранге.', 'The next rank is earned. Go to the ruler or his officers (capital %s) and ask about your rank.'),
+    'journal.rank_next': ('До ранга "%s": отношение державы %s из %s, заданий %s из %s', 'To become "%s": realm standing %s of %s, tasks %s of %s'),
+    'talk.topic.rank': ('Каков мой ранг?', 'What is my rank?'),
+    'talk.rank.top': ('Ты %s. Выше в державе только корона.', 'You are %s. Only the crown stands higher in the realm.'),
+    'talk.rank.wait': ('Сейчас ты %s. Чтобы стать "%s", нужно больше дел: отношение державы %s из %s, заданий сделано %s из %s.', 'For now you are %s. To become "%s" more is needed: realm standing %s of %s, tasks done %s of %s.'),
+    'talk.rank.up': ('Ты заслужил это. Отныне ты %s державы %s. Не посрами звания.', 'You have earned it. From now on you are %s of %s. Do not shame the title.'),
+    'rank.up': ('%s: ваш новый ранг: %s', '%s: your new rank is %s'),
+    'rank.down': ('%s: за преступления вы понижены. Теперь вы %s', '%s: you are demoted for your crimes. You are now %s'),
+    'rank.ready': ('%s: вы заслужили следующий ранг. Спросите о нём у правителя или его людей, столица %s.', '%s: you have earned the next rank. Ask the ruler or his officers about it, capital %s.'),
+    'rank.0': ('чужеземец', 'outlander'), 'rank.1': ('гость', 'guest'), 'rank.2': ('поселенец', 'settler'), 'rank.3': ('горожанин', 'burgher'),
+    'rank.4': ('ополченец', 'militiaman'), 'rank.5': ('оруженосец', 'squire'), 'rank.6': ('рыцарь', 'knight'), 'rank.7': ('советник', 'councillor'),
+    'journal.tab.quests': ('Задания', 'Tasks'),
+    'journal.tab.rep': ('Отношение', 'Standing'),
+    'journal.honor': ('Честь: %s', 'Honour: %s'),
+    'journal.empty': ('Заданий нет. Спросите работу у жителей города или в ратуше: правый клик по жителю, тема "Есть работа?". Разом можно вести до %s заданий, сроков у них нет.',
+                      'No tasks. Ask the citizens or the town hall for work: right click a citizen and pick "Any work for me?". You can hold up to %s tasks, they have no deadlines.'),
+    'journal.progress': ('Сделано %s из %s. Дал задание: %s', 'Done %s of %s. Given by %s'),
+    'journal.ready': ('Готово (%s из %s). Сдать любому жителю. Дал: %s', 'Ready (%s of %s). Hand in to any citizen. Given by %s'),
+    'journal.reward': ('Награда %s изумрудов, отношение +%s. Место: %s, %s', 'Reward %s emeralds, standing +%s. Place: %s, %s'),
+    'journal.drop': ('Отказаться от задания (отношение немного упадёт)', 'Drop the task (standing falls a little)'),
+    'journal.no_rep': ('Вас пока нигде не знают.', 'No one knows you yet.'),
+    'journal.rep': ('%s, отношение %s', '%s, standing %s'),
 
     'configuration.title': ('Королевства', 'Kingdoms'),
     'configuration.section.cld.kingdoms.server.toml': ('Настройки мира', 'World settings'),
@@ -157,6 +214,10 @@ C = {
     'move_in': ('Переезд жителей к игроку', 'Citizens can move to the player'), 'move_in_fee': ('Цена переезда', 'Move fee'),
     'map_marks': ('Значки на карте JourneyMap', 'JourneyMap markers'), 'map_borders': ('Границы на карте JourneyMap', 'JourneyMap borders'),
     'border_titles': ('Надписи на границе', 'Border titles'), 'talk': ('Разговор с жителями', 'Talk to citizens'),
+    'quests': ('Задания', 'Tasks'), 'quest_max_active': ('Заданий сразу', 'Tasks at once'),
+    'quest_real_needs_percent': ('Задания из нужд города, %', 'Tasks from real needs, %'), 'quest_reward_scale': ('Множитель награды', 'Reward scale'),
+    'quest_drop_penalty': ('Штраф за отказ', 'Drop penalty'), 'quest_hunt_range': ('Дальность охоты', 'Hunt range'),
+    'quest_letter_distance': ('Дальность писем', 'Letter distance'),
 }
 
 ru, en = {}, {}
@@ -167,6 +228,10 @@ for k, (r, e) in C.items():
     ru['cld_kingdoms.configuration.' + k] = r
     en['cld_kingdoms.configuration.' + k] = e
 os.makedirs(ROOT, exist_ok=True)
+ru['key.cld_kingdoms.journal'] = 'Журнал заданий'
+en['key.cld_kingdoms.journal'] = 'Task journal'
+ru['key.categories.cld_kingdoms'] = 'Королевства'
+en['key.categories.cld_kingdoms'] = 'Kingdoms'
 for name, d in (('ru_ru', ru), ('en_us', en)):
     with open(os.path.join(ROOT, name + '.json'), 'w', encoding='utf-8') as f:
         json.dump(d, f, ensure_ascii=False, indent=2, sort_keys=True)

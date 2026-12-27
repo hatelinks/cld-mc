@@ -243,9 +243,13 @@ public final class Law {
         int before = realm.debt(p.getUUID(), k.id);
         int debt = before + amount;
         realm.setDebt(p.getUUID(), k.id, debt);
+        dev.cld.kingdoms.quest.Quests.onFine(realm, p, site, amount);
         p.sendSystemMessage(tr("law.fined", tr("law.reason." + reason), amount, debt, k.name).withStyle(ChatFormatting.GOLD));
         int wanted = Cfg.WANTED_DEBT.get();
-        if (debt >= wanted && before < wanted) p.sendSystemMessage(tr("law.wanted", k.name).withStyle(ChatFormatting.RED));
+        if (debt >= wanted && before < wanted) {
+            p.sendSystemMessage(tr("law.wanted", k.name).withStyle(ChatFormatting.RED));
+            dev.cld.kingdoms.quest.Quests.onWanted(realm, p, k);
+        }
         else if (debt < wanted) p.sendSystemMessage(payHint(tr("law.pay_hint", wanted)));
         sync(p, realm, k.id);
     }

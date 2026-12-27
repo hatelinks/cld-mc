@@ -1,0 +1,61 @@
+package dev.cld.kingdoms.quest;
+
+import net.minecraft.nbt.CompoundTag;
+
+import java.util.UUID;
+
+// Одно взятое задание игрока. Сроков нет (ответ анкеты 60).
+public final class Quest {
+    public static final int DELIVER = 0, HUNT = 1, LETTER = 2;
+
+    public int id;
+    public UUID player;
+    // поселение, где задание выдано
+    public int site;
+    public int kind;
+    // что принести (id предмета), пусто у охоты и письма
+    public String item = "";
+    public int need, have;
+    // куда нести письмо
+    public int target = -1;
+    public int emeralds, rep;
+    public String giver = "";
+    public int giverId;
+    public long day;
+
+    public CompoundTag save() {
+        CompoundTag t = new CompoundTag();
+        t.putInt("id", id);
+        t.putUUID("player", player);
+        t.putInt("site", site);
+        t.putInt("kind", kind);
+        t.putString("item", item);
+        t.putInt("need", need);
+        t.putInt("have", have);
+        t.putInt("target", target);
+        t.putInt("emeralds", emeralds);
+        t.putInt("rep", rep);
+        t.putString("giver", giver);
+        t.putInt("giver_id", giverId);
+        t.putLong("day", day);
+        return t;
+    }
+
+    public static Quest load(CompoundTag t) {
+        Quest q = new Quest();
+        q.id = t.getInt("id");
+        q.player = t.getUUID("player");
+        q.site = t.getInt("site");
+        q.kind = t.getInt("kind");
+        q.item = t.getString("item");
+        q.need = t.getInt("need");
+        q.have = t.getInt("have");
+        q.target = t.getInt("target");
+        q.emeralds = t.getInt("emeralds");
+        q.rep = t.getInt("rep");
+        q.giver = t.getString("giver");
+        q.giverId = t.getInt("giver_id");
+        q.day = t.getLong("day");
+        return q;
+    }
+}
