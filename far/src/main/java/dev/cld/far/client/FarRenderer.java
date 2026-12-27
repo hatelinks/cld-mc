@@ -209,8 +209,11 @@ final class FarRenderer {
         if (!useSeen || terrain == null) return;
         Seen.Chunk c = SeenCapture.capture(level, chunk, FarConfig.POST_TEXTURES.get());
         if (c == null) return;
+        // чанк, которого ещё не было в снимках, сразу идёт в тайлы: иначе там, где игра его пока не рисует
+        // (после телепорта, сверху дальше прорисовки по высоте), вдали стоял рельеф модели поверх городов
+        boolean fresh = !unloaded && seen.chunk(chunk.getPos().x, chunk.getPos().z) == null;
         seen.put(chunk.getPos().x, chunk.getPos().z, c);
-        if (unloaded) dirtyChunks.add(pos);
+        if (unloaded || fresh) dirtyChunks.add(pos);
     }
 
     // Выход из мира: чанки вокруг игрока запоминаются такими, какими он их оставил.
