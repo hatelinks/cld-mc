@@ -174,6 +174,7 @@ public final class Landscape {
     // настройки поменяли на экране TC Моды: сохранить и, если надо, заново выбрать погоду
     static void applyConfig(boolean resetScene) {
         config().save(FMLPaths.CONFIGDIR.get().resolve("cld_menu.properties"));
+        dev.cld.menu.dock.DockIcon.setEnabled(config().dockIcon, !"letters".equals(config().dockLogo));
         if (resetScene) {
             weather = null;
             season = null;

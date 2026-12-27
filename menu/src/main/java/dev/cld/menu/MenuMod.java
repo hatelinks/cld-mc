@@ -35,6 +35,7 @@ public final class MenuMod {
         NeoForge.EVENT_BUS.addListener(MenuMod::onKey);
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> MenuSounds.tick());
         NeoForge.EVENT_BUS.addListener(SoundSlider::onInit);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderFrameEvent.Post.class, e -> dev.cld.menu.dock.DockIcon.frame());
     }
 
     // кнопка TC Моды в правом верхнем углу настроек и меню паузы
