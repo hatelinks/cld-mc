@@ -82,7 +82,7 @@ public final class Crown {
     }
 
     // король распоряжается столицей как своей колонией: получает в ней права офицера (ответы 76, 84)
-    private static void officer(ServerLevel level, Realm realm, ServerPlayer p, Kingdom k, boolean on) {
+    static void officer(ServerLevel level, Realm realm, ServerPlayer p, Kingdom k, boolean on) {
         Site cap = realm.site(k.capital);
         if (cap == null || cap.colonyId < 0) return;
         try {

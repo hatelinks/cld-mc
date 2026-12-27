@@ -87,6 +87,17 @@ public final class Commands {
                             c.getSource().sendSuccess(() -> Component.literal("caravan " + ok), false);
                             return ok ? 1 : 0;
                         }))
+                        .then(literal("plot").executes(c -> {
+                            ServerPlayer p = c.getSource().getPlayerOrException();
+                            Realm realm = Realm.get(c.getSource().getServer());
+                            Site near = null;
+                            for (Site s : realm.sites) if (s.type != SiteType.RUIN && (near == null || s.dist(p.getX(), p.getZ()) < near.dist(p.getX(), p.getZ()))) near = s;
+                            if (near == null) return 0;
+                            realm.flags.put(p.getUUID() + "|plot" + near.kingdom, dev.cld.kingdoms.Cfg.COUP_SUPPORT.get());
+                            realm.setDirty();
+                            c.getSource().sendSuccess(() -> Component.literal("plot ready"), false);
+                            return 1;
+                        }))
                         .then(literal("ambush").executes(c -> {
                             dev.cld.kingdoms.quest.Bandits.debug(c.getSource().getLevel(), c.getSource().getPlayerOrException());
                             return 1;

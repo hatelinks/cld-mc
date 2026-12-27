@@ -97,10 +97,19 @@ public final class Market {
         }
         if (!caravan) {
             // привозное дороже и не всё сразу
+            // в порт товар соседних портов везут морем: он есть всегда и дешевле привозного (ответ 114)
+            List<int[]> sea = new java.util.ArrayList<>();
+            for (Site s : Sea.routes(realm, site)) {
+                Kingdom sk = realm.kingdomOf(s);
+                if (sk != null) sea.add(local(s, sk.nation));
+            }
             for (Object[] g : GOODS) {
-                if (has(loc, (Integer) g[2]) || rnd.nextInt(3) != 0) continue;
-                int n = (int) Math.round((Integer) g[1] * bonus);
-                offers.add(sell((Item) g[0], Math.max(1, Math.min(64, n)), 2));
+                if (has(loc, (Integer) g[2])) continue;
+                boolean bySea = false;
+                for (int[] set : sea) bySea |= has(set, (Integer) g[2]);
+                if (!bySea && rnd.nextInt(3) != 0) continue;
+                int n = (int) Math.round((Integer) g[1] * (bySea ? 1.25 : 1.0) * bonus);
+                offers.add(sell((Item) g[0], Math.max(1, Math.min(64, n)), bySea ? 1 : 2));
             }
             for (Object[] o : OWN[k.nation.ordinal()]) offers.add(sell((Item) o[0], 1, Quests.price(realm, p.getUUID(), site, (Integer) o[1])));
             // в порту продают корабль своего народа, если стоит мод Small Ships (ответ 114)

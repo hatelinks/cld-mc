@@ -383,6 +383,7 @@ public final class Quests {
         MutableComponent text = switch (q.kind) {
             case Quest.LAIR -> Component.translatable("cld_kingdoms.quest.lair", q.need, q.tx, q.tz, where);
             case Quest.DUEL -> Component.translatable("cld_kingdoms.quest.duel", where);
+            case Quest.COUP -> Component.translatable("cld_kingdoms.quest.coup", where, q.need);
             case Quest.BATTLE -> {
                 Kingdom foe = realm.kingdom(q.foe);
                 yield Component.translatable("cld_kingdoms.quest.battle", foe == null ? "?" : foe.name, where, q.need);
@@ -559,6 +560,8 @@ public final class Quests {
         if (!(e.getEntity().level() instanceof ServerLevel level)) return;
         var target = e.getEntity();
         var from = e.getSource().getEntity();
+        // команду /kill и пустоту не отменяем, иначе бойца не убрать
+        if (e.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         if (target.getPersistentData().contains(DUEL_TAG)) {
             Quest q = byId(Realm.get(level.getServer()), target.getPersistentData().getInt(DUEL_TAG));
             if (q == null || !(from instanceof ServerPlayer p) || !p.getUUID().equals(q.player)) e.setCanceled(true);
@@ -615,6 +618,7 @@ public final class Quests {
         dev.cld.kingdoms.trade.Caravans.tick(server, realm);
         dev.cld.kingdoms.trade.Estate.tick(server, realm);
         dev.cld.kingdoms.squad.Watch.tick(server, realm);
+        dev.cld.kingdoms.war.Oath.tick(server, realm);
         for (Quest q : realm.quests) {
             if (q.kind != Quest.LAIR || q.spawned) continue;
             ServerPlayer p = server.getPlayerList().getPlayer(q.player);
@@ -709,7 +713,7 @@ public final class Quests {
             Site s = realm.site(q.site);
             Site to = q.kind == Quest.LETTER || (q.kind == Quest.VISIT && q.have < q.need) ? realm.site(q.target) : s;
             // логово, пока не разорено, ведёт к себе, потом обратно в поселение
-            boolean atLair = (q.kind == Quest.LAIR || q.kind == Quest.BATTLE) && q.have < q.need;
+            boolean atLair = (q.kind == Quest.LAIR || q.kind == Quest.BATTLE || q.kind == Quest.COUP) && q.have < q.need;
             qs.add(new Net.JournalQuest(q.id, describe(realm, q), q.kind == Quest.DELIVER ? -1 : q.have, q.need, q.kind == Quest.DELIVER ? q.item : "",
                     q.emeralds, q.rep, q.giver, atLair ? q.tx : to == null ? 0 : to.x, atLair ? q.tz : to == null ? 0 : to.z));
         }

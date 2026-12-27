@@ -135,6 +135,7 @@ public final class Sim {
 
     private static void day(MinecraftServer server, Realm realm, long day) {
         dev.cld.kingdoms.trade.Estate.day(server, realm, day);
+        Oath.day(server, realm);
         for (Kingdom k : realm.kingdoms) {
             int income = 0;
             for (Site s : realm.sites) {
@@ -239,6 +240,10 @@ public final class Sim {
     }
 
     // новость: в ленту державы и в чат всем, кто в игре
+    public static void say(MinecraftServer server, Realm realm, String key, Object... args) {
+        news(server, realm, server.overworld().getDayTime() / 24000L, key, args);
+    }
+
     private static void news(MinecraftServer server, Realm realm, long day, String key, Object... args) {
         CompoundTag t = new CompoundTag();
         t.putString("key", key);
@@ -334,7 +339,7 @@ public final class Sim {
 
     private static void battles(MinecraftServer server, Realm realm, ServerLevel level) {
         for (Quest q : realm.quests) {
-            if (q.kind != Quest.BATTLE || q.spawned) continue;
+            if ((q.kind != Quest.BATTLE && q.kind != Quest.COUP) || q.spawned) continue;
             ServerPlayer p = server.getPlayerList().getPlayer(q.player);
             if (p == null || p.serverLevel() != level || p.distanceToSqr(q.tx + 0.5, p.getY(), q.tz + 0.5) > 40 * 40) continue;
             if (!level.hasChunk(q.tx >> 4, q.tz >> 4)) continue;
@@ -344,18 +349,19 @@ public final class Sim {
             for (int i = 0; i < q.need; i++) {
                 int x = q.tx + RND.nextInt(11) - 5, z = q.tz + RND.nextInt(11) - 5;
                 int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-                Soldier s = Squad.spawn(level, new BlockPos(x, y, z), foe, null, 1 + RND.nextInt(2));
+                Soldier s = Squad.spawn(level, Squad.free(level, new BlockPos(x, y, z)), foe, null, (q.kind == Quest.COUP ? 2 : 1) + RND.nextInt(2));
                 if (s == null) continue;
+                if (q.kind == Quest.COUP) s.setCustomName(Component.translatable("cld_kingdoms.coup.guard"));
                 s.raid = q.id;
                 s.setTarget(p);
             }
-            p.sendSystemMessage(Component.translatable("cld_kingdoms.war.battle_start", foe == null ? "?" : foe.name).withStyle(ChatFormatting.RED));
+            p.sendSystemMessage(Component.translatable(q.kind == Quest.COUP ? "cld_kingdoms.coup.fight" : "cld_kingdoms.war.battle_start", foe == null ? "?" : foe.name).withStyle(ChatFormatting.RED));
         }
         // отряд, чьё задание бросили или сдали, уходит
         for (net.minecraft.world.entity.Entity en : level.getAllEntities()) {
             if (!(en instanceof Soldier s) || s.raid < 0 || !s.isAlive()) continue;
             boolean live = false;
-            for (Quest q : realm.quests) if (q.id == s.raid && q.kind == Quest.BATTLE && q.have < q.need) live = true;
+            for (Quest q : realm.quests) if (q.id == s.raid && (q.kind == Quest.BATTLE || q.kind == Quest.COUP) && q.have < q.need) live = true;
             if (!live) s.discard();
         }
     }
@@ -365,7 +371,16 @@ public final class Sim {
         if (!(s.level() instanceof ServerLevel level)) return;
         Realm realm = Realm.get(level.getServer());
         for (Quest q : realm.quests) {
-            if (q.id != s.raid || q.kind != Quest.BATTLE) continue;
+            if (q.id != s.raid) continue;
+            if (q.kind == Quest.COUP) {
+                q.have++;
+                realm.setDirty();
+                ServerPlayer plotter = level.getServer().getPlayerList().getPlayer(q.player);
+                if (q.have >= q.need) Coup.onGuardDown(level, realm, q);
+                else if (plotter != null) Quests.sync(plotter);
+                return;
+            }
+            if (q.kind != Quest.BATTLE) continue;
             q.have++;
             if (killer instanceof ServerPlayer o && !o.getUUID().equals(q.player)) q.helpers.add(o.getUUID());
             realm.setDirty();
@@ -389,8 +404,14 @@ public final class Sim {
 
     // плен (ответ 105): игрока одолел воин вражеского отряда. Выкуп записывается долгом, очнётся в камере врага, если она есть
     public static void onPlayerDeath(ServerPlayer p, Soldier by) {
-        if (by.raid < 0 || !Cfg.WAR_PRISON.get()) return;
+        if (by.raid < 0) return;
         Realm realm = Realm.get(p.server);
+        for (Quest q : realm.quests) {
+            if (q.id != by.raid || q.kind != Quest.COUP) continue;
+            Coup.onPlayerDeath(p, realm);
+            return;
+        }
+        if (!Cfg.WAR_PRISON.get()) return;
         Kingdom foe = realm.kingdom(by.kingdom());
         if (foe == null) return;
         int ransom = Cfg.WAR_RANSOM.get();

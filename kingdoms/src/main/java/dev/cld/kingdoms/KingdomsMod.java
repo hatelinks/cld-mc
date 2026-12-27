@@ -48,6 +48,7 @@ public final class KingdomsMod {
             dev.cld.kingdoms.trade.Caravans.clear();
             dev.cld.kingdoms.trade.Estate.clear();
             dev.cld.kingdoms.squad.Watch.clear();
+            dev.cld.kingdoms.war.Oath.clear();
             CityBuilder.clear();
             CityLife.clear();
             Packs.clear();

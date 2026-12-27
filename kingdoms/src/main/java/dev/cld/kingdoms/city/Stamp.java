@@ -448,9 +448,53 @@ public final class Stamp {
         }
         clearAbove(level, wx, y + 1, wz, 30);
         set(wx, y, wz, plaza && ((lx + lz) & 1) == 0 ? nation.cap : pave(wx, wz));
-        if (plaza && lx == 0 && lz == 0) well(wx, y, wz);
+        if (plaza && Math.abs(lx) <= 1 && Math.abs(lz) <= 1) wellColumn(wx, y, wz, lx, lz);
         if (plaza && plan.plaza >= 9) stall(wx, y, wz, lx, lz);
-        if (plaza && plan.plaza >= 12 && plan.site.type == dev.cld.kingdoms.world.SiteType.CAPITAL && Cfg.THRONE.get()) throne(wx, y, wz, lx, lz);
+        if (plaza && plan.plaza >= 12 && plan.site.type == dev.cld.kingdoms.world.SiteType.CAPITAL && Cfg.THRONE.get()) {
+            if (Cfg.PALACE.get()) hall(wx, y, wz, lx, lz);
+            else throne(wx, y, wz, lx, lz);
+        }
+    }
+
+    // Тронный зал (ответ 145): каменный зал у северного края дворцовой площади, вход с площади и из боковых дверей,
+    // внутри ковёр к трону на помосте, колонны и фонари под потолком. Ставится по столбцу, как вся мостовая.
+    private void hall(int wx, int y, int wz, int lx, int lz) {
+        int dx = lx, dz = lz + 8;
+        if (Math.abs(dx) > 5 || Math.abs(dz) > 4) return;
+        boolean wallX = Math.abs(dx) == 5, wallZ = Math.abs(dz) == 4;
+        set(wx, y, wz, nation.cap);
+        // крыша с зубцами цветов державы
+        set(wx, y + 7, wz, nation.plank);
+        if (wallX || wallZ) set(wx, y + 8, wz, ((dx + dz) & 1) == 0 ? nation.flagA : nation.flagB);
+        if (wallX || wallZ) {
+            boolean door = (dz == 4 && Math.abs(dx) <= 1) || (wallX && dz == 1);
+            boolean corner = wallX && wallZ;
+            for (int i = 1; i <= 6; i++) {
+                if (door && i <= (wallX ? 3 : 4)) continue;
+                boolean glass = !corner && !door && (i == 3 || i == 4) && ((wallX ? dz : dx) & 1) == 0;
+                set(wx, y + i, wz, glass ? Blocks.GLASS.defaultBlockState() : nation.brick.defaultBlockState());
+            }
+            return;
+        }
+        // колонны в два ряда
+        if (Math.abs(dx) == 3 && (dz == -1 || dz == 2)) {
+            for (int i = 1; i <= 5; i++) set(wx, y + i, wz, nation.fence);
+            set(wx, y + 6, wz, nation.brick);
+            return;
+        }
+        // помост с троном у северной стены
+        if (dz <= -2 && Math.abs(dx) <= 2) {
+            set(wx, y + 1, wz, nation.cap);
+            if (dx == 0 && dz == -3) set(wx, y + 2, wz, Blocks.QUARTZ_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, net.minecraft.core.Direction.NORTH));
+            else if (Math.abs(dx) == 2 && dz == -3) {
+                set(wx, y + 2, wz, nation.fence);
+                set(wx, y + 3, wz, Blocks.LANTERN);
+            } else if (dx == 0) set(wx, y + 2, wz, Blocks.RED_CARPET);
+        } else if (dx == 0) {
+            set(wx, y + 1, wz, Blocks.RED_CARPET);
+        }
+        // свет под потолком, чтобы в зале никто не завёлся
+        if ((dx == 0 || Math.abs(dx) == 2) && (dz == -1 || dz == 2)) set(wx, y + 6, wz, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
     }
 
     // Тронный помост на дворцовой площади столицы (ответ 145): возвышение под навесом цветов державы, трон спиной к дворцу.
@@ -497,6 +541,19 @@ public final class Stamp {
             }
             set(wx, y + 3, wz, ((dx + dz + i) & 1) == 0 ? nation.flagA : nation.flagB);
         }
+    }
+
+    // колодец на мостовой ставится по столбцу: соседний столбец расчищает всё над собой и снёс бы стенку, вода растеклась бы по площади
+    private void wellColumn(int wx, int y, int wz, int dx, int dz) {
+        boolean rim = dx != 0 || dz != 0;
+        set(wx, y, wz, nation.brick);
+        set(wx, y + 1, wz, rim ? nation.brick.defaultBlockState() : Blocks.WATER.defaultBlockState());
+        if (dx != 0 && dz != 0) {
+            set(wx, y + 2, wz, nation.fence);
+            set(wx, y + 3, wz, nation.fence);
+        }
+        set(wx, y + 4, wz, nation.plank);
+        if (!rim) set(wx, y + 3, wz, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
     }
 
     // колодец посреди площади
