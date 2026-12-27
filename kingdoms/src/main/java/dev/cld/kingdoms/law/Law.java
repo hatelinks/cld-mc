@@ -217,6 +217,9 @@ public final class Law {
         }
     }
 
+    // плен: после гибели игрок очнётся в камере этого поселения
+    public static void toCell(UUID player, int site) { TO_CELL.put(player, site); }
+
     private static void onRespawn(PlayerEvent.PlayerRespawnEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || e.isEndConquered()) return;
         Integer id = TO_CELL.remove(p.getUUID());

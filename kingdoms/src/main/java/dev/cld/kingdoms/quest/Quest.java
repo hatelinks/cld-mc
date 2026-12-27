@@ -6,7 +6,7 @@ import java.util.UUID;
 
 // Одно взятое задание игрока. Сроков нет (ответ анкеты 60).
 public final class Quest {
-    public static final int DELIVER = 0, HUNT = 1, LETTER = 2, LAIR = 3, DUEL = 4, VISIT = 5;
+    public static final int DELIVER = 0, HUNT = 1, LETTER = 2, LAIR = 3, DUEL = 4, VISIT = 5, BATTLE = 6;
 
     public int id;
     public UUID player;
@@ -29,6 +29,8 @@ public final class Quest {
     public int trial;
     // поручение хроники: номер главы с единицы, 0 у обычного задания
     public int story;
+    // бой у ворот: с какой державой
+    public int foe = -1;
     // кто помогал: с ними делится награда (ответ 65)
     public final java.util.Set<UUID> helpers = new java.util.HashSet<>();
 
@@ -52,6 +54,7 @@ public final class Quest {
         t.putBoolean("spawned", spawned);
         t.putInt("trial", trial);
         t.putInt("story", story);
+        t.putInt("foe", foe);
         net.minecraft.nbt.ListTag hs = new net.minecraft.nbt.ListTag();
         for (UUID h : helpers) hs.add(net.minecraft.nbt.NbtUtils.createUUID(h));
         t.put("helpers", hs);
@@ -78,6 +81,7 @@ public final class Quest {
         q.spawned = t.getBoolean("spawned");
         q.trial = t.getInt("trial");
         q.story = t.getInt("story");
+        q.foe = t.contains("foe") ? t.getInt("foe") : -1;
         for (net.minecraft.nbt.Tag h : t.getList("helpers", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) q.helpers.add(net.minecraft.nbt.NbtUtils.loadUUID(h));
         return q;
     }

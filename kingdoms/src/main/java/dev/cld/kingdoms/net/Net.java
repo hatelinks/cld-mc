@@ -136,6 +136,26 @@ public final class Net {
         public Type<Journal> type() { return TYPE; }
     }
 
+    // экран державы: строки про казну, войны и новости, и сколько людей в дружине
+    public record RealmInfo(List<Component> lines, int squad, int squadMax) implements CustomPacketPayload {
+        public static final Type<RealmInfo> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, "realm_info"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, RealmInfo> CODEC = StreamCodec.composite(
+                ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list()), RealmInfo::lines,
+                ByteBufCodecs.VAR_INT, RealmInfo::squad, ByteBufCodecs.VAR_INT, RealmInfo::squadMax, RealmInfo::new);
+
+        @Override
+        public Type<RealmInfo> type() { return TYPE; }
+    }
+
+    // приказ дружине из меню
+    public record SquadOrder(int order) implements CustomPacketPayload {
+        public static final Type<SquadOrder> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, "squad_order"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, SquadOrder> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, SquadOrder::order, SquadOrder::new);
+
+        @Override
+        public Type<SquadOrder> type() { return TYPE; }
+    }
+
     // отказ от задания из журнала
     public record QuestDrop(int id) implements CustomPacketPayload {
         public static final Type<QuestDrop> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, "quest_drop"));
@@ -148,6 +168,10 @@ public final class Net {
     public static void register(RegisterPayloadHandlersEvent e) {
         var r = e.registrar("1");
         r.playToClient(Journal.TYPE, Journal.CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.cld.kingdoms.client.KingdomsClient.onJournal(p)));
+        r.playToClient(RealmInfo.TYPE, RealmInfo.CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.cld.kingdoms.client.KingdomsClient.onRealm(p)));
+        r.playToServer(SquadOrder.TYPE, SquadOrder.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer sp && p.order() >= 0 && p.order() <= 3) dev.cld.kingdoms.squad.Squad.order(sp, p.order());
+        }));
         r.playToServer(QuestDrop.TYPE, QuestDrop.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer sp) dev.cld.kingdoms.quest.Quests.drop(Realm.get(sp.server), sp, p.id());
         }));

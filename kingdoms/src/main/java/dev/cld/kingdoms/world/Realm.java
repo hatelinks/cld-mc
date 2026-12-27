@@ -36,6 +36,10 @@ public final class Realm extends SavedData {
     // задания игроков, репутация в поселениях, честь и кто из жителей уже дал задание в этот день
     public final List<dev.cld.kingdoms.quest.Quest> quests = new ArrayList<>();
     public int nextQuest = 1;
+    // войны держав, лента новостей и последний посчитанный игровой день
+    public final List<dev.cld.kingdoms.war.War> wars = new ArrayList<>();
+    public final List<CompoundTag> news = new ArrayList<>();
+    public long simDay = -1;
     public final java.util.Map<java.util.UUID, java.util.Map<Integer, Integer>> rep = new java.util.HashMap<>();
     public final java.util.Map<java.util.UUID, Integer> honor = new java.util.HashMap<>();
     public final java.util.Map<String, Long> offered = new java.util.HashMap<>();
@@ -182,6 +186,13 @@ public final class Realm extends SavedData {
         for (var q : quests) qs.add(q.save());
         tag.put("quests", qs);
         tag.putInt("next_quest", nextQuest);
+        ListTag ws = new ListTag();
+        for (var w : wars) ws.add(w.save());
+        tag.put("wars", ws);
+        ListTag ns = new ListTag();
+        ns.addAll(news);
+        tag.put("news", ns);
+        tag.putLong("sim_day", simDay);
         ListTag rp = new ListTag();
         for (var e : rep.entrySet()) {
             for (var d : e.getValue().entrySet()) {
@@ -254,6 +265,11 @@ public final class Realm extends SavedData {
         ListTag qs = tag.getList("quests", Tag.TAG_COMPOUND);
         for (int i = 0; i < qs.size(); i++) r.quests.add(dev.cld.kingdoms.quest.Quest.load(qs.getCompound(i)));
         r.nextQuest = Math.max(1, tag.getInt("next_quest"));
+        ListTag ws = tag.getList("wars", Tag.TAG_COMPOUND);
+        for (int i = 0; i < ws.size(); i++) r.wars.add(dev.cld.kingdoms.war.War.load(ws.getCompound(i)));
+        ListTag ns = tag.getList("news", Tag.TAG_COMPOUND);
+        for (int i = 0; i < ns.size(); i++) r.news.add(ns.getCompound(i));
+        r.simDay = tag.contains("sim_day") ? tag.getLong("sim_day") : -1;
         ListTag rp = tag.getList("rep", Tag.TAG_COMPOUND);
         for (int i = 0; i < rp.size(); i++) {
             CompoundTag t = rp.getCompound(i);

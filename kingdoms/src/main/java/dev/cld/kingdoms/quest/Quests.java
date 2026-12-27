@@ -180,8 +180,14 @@ public final class Quests {
         NeoForge.EVENT_BUS.addListener(Quests::onDeath);
         NeoForge.EVENT_BUS.addListener(Quests::onTick);
         NeoForge.EVENT_BUS.addListener(Quests::onDuelDamage);
+        NeoForge.EVENT_BUS.addListener((LivingDeathEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && e.getSource().getEntity() instanceof dev.cld.kingdoms.squad.Soldier s) dev.cld.kingdoms.war.Sim.onPlayerDeath(p, s);
+        });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) -> {
-            if (e.getEntity() instanceof ServerPlayer p) sync(p);
+            if (e.getEntity() instanceof ServerPlayer p) {
+                sync(p);
+                dev.cld.kingdoms.war.Sim.info(p);
+            }
         });
     }
 
@@ -357,6 +363,10 @@ public final class Quests {
         MutableComponent text = switch (q.kind) {
             case Quest.LAIR -> Component.translatable("cld_kingdoms.quest.lair", q.need, q.tx, q.tz, where);
             case Quest.DUEL -> Component.translatable("cld_kingdoms.quest.duel", where);
+            case Quest.BATTLE -> {
+                Kingdom foe = realm.kingdom(q.foe);
+                yield Component.translatable("cld_kingdoms.quest.battle", foe == null ? "?" : foe.name, where, q.need);
+            }
             case Quest.VISIT -> {
                 Site to = realm.site(q.target);
                 yield Component.translatable(to != null && to.type == SiteType.RUIN ? "cld_kingdoms.story.visit" : "cld_kingdoms.story.visit_far", where, to == null ? "?" : to.name);
@@ -441,6 +451,7 @@ public final class Quests {
             }
         }
         if (q.story > 0 && home != null) dev.cld.kingdoms.story.Story.onTaskDone(realm, p, home, q);
+        if (q.kind == Quest.BATTLE && home != null) dev.cld.kingdoms.war.Sim.onBattleDone(realm, p, home, q);
         // испытание пройдено: ранг сразу
         if (q.trial > 0 && home != null && realm.kingdomOf(home) != null) rise(realm, p, realm.kingdomOf(home), q.trial);
         int after = level(realm.rep(p.getUUID(), q.site));
@@ -573,6 +584,7 @@ public final class Quests {
         ServerLevel level = server.overworld();
         duelWatch(server, realm);
         dev.cld.kingdoms.story.Story.tick(server, realm);
+        dev.cld.kingdoms.war.Sim.tick(server, realm);
         Bandits.tick(server, realm);
         for (Quest q : realm.quests) {
             if (q.kind != Quest.LAIR || q.spawned) continue;
@@ -668,7 +680,7 @@ public final class Quests {
             Site s = realm.site(q.site);
             Site to = q.kind == Quest.LETTER || (q.kind == Quest.VISIT && q.have < q.need) ? realm.site(q.target) : s;
             // логово, пока не разорено, ведёт к себе, потом обратно в поселение
-            boolean atLair = q.kind == Quest.LAIR && q.have < q.need;
+            boolean atLair = (q.kind == Quest.LAIR || q.kind == Quest.BATTLE) && q.have < q.need;
             qs.add(new Net.JournalQuest(q.id, describe(realm, q), q.kind == Quest.DELIVER ? -1 : q.have, q.need, q.kind == Quest.DELIVER ? q.item : "",
                     q.emeralds, q.rep, q.giver, atLair ? q.tx : to == null ? 0 : to.x, atLair ? q.tz : to == null ? 0 : to.z));
         }
@@ -692,7 +704,7 @@ public final class Quests {
             if (r == null) r = new int[2];
             int next = Math.min(RANK_REP.length - 1, r[0] + 1);
             Site cap = realm.site(k.capital);
-            ranks.add(new Net.JournalRank(k.name, cap == null ? "" : cap.name, r[0], rep, RANK_REP[next], r[1], RANK_DONE[next], r[0] + 1 >= RANK_REP.length));
+            ranks.add(new Net.JournalRank(p.getUUID().equals(k.player) ? k.name + " \u265B" : k.name, cap == null ? "" : cap.name, r[0], rep, RANK_REP[next], r[1], RANK_DONE[next], r[0] + 1 >= RANK_REP.length));
         }
         Net.send(p, new Net.Journal(realm.honor(p.getUUID()), maxActive(realm, p.getUUID()), qs, reps, ranks, dev.cld.kingdoms.story.Story.chronicle(realm, p)));
     }

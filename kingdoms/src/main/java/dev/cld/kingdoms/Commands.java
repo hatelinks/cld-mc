@@ -62,6 +62,34 @@ public final class Commands {
                 .then(literal("setrank").requires(s -> s.hasPermission(2))
                         .then(argument("rank", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 7))
                                 .then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(Commands::setrank))))
+                // для проверок: день жизни держав и война державы поселения с ближайшей соседкой
+                .then(literal("sim").requires(s -> s.hasPermission(2))
+                        .then(literal("day").executes(c -> {
+                            Realm realm = Realm.get(c.getSource().getServer());
+                            dev.cld.kingdoms.war.Sim.debugDay(c.getSource().getServer(), realm);
+                            for (var k : realm.kingdoms) c.getSource().sendSuccess(() -> Component.literal(k.name + ": treasury " + k.treasury + ", tax " + k.tax), false);
+                            c.getSource().sendSuccess(() -> Component.literal("wars " + realm.wars.size() + ", day " + realm.simDay), false);
+                            return 1;
+                        }))
+                        .then(literal("crown").then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
+                            Realm realm = Realm.get(c.getSource().getServer());
+                            Site s = site(c);
+                            if (s == null) return 0;
+                            var k = realm.kingdomOf(s);
+                            k.player = c.getSource().getPlayerOrException().getUUID();
+                            realm.setDirty();
+                            dev.cld.kingdoms.war.Sim.info(c.getSource().getPlayerOrException());
+                            c.getSource().sendSuccess(() -> Component.literal("king of " + k.name), false);
+                            return 1;
+                        })))
+                        .then(literal("war").then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
+                            Realm realm = Realm.get(c.getSource().getServer());
+                            Site s = site(c);
+                            if (s == null) return 0;
+                            boolean ok = dev.cld.kingdoms.war.Sim.debugWar(c.getSource().getServer(), realm, realm.kingdomOf(s));
+                            c.getSource().sendSuccess(() -> Component.literal("war " + ok), false);
+                            return ok ? 1 : 0;
+                        }))))
                 // для проверок: выдать нужное по взятым заданиям (предметы, счёт охоты)
                 .then(literal("questfill").requires(s -> s.hasPermission(2)).executes(Commands::questfill))
                 // биом в точке игрока: как его видит план мира и как он записан в мире
@@ -407,7 +435,7 @@ public final class Commands {
             if (q.kind == dev.cld.kingdoms.quest.Quest.DELIVER) {
                 var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(q.item));
                 p.getInventory().add(new net.minecraft.world.item.ItemStack(item, q.need));
-            } else if (q.kind == dev.cld.kingdoms.quest.Quest.HUNT || q.kind == dev.cld.kingdoms.quest.Quest.LAIR || q.kind == dev.cld.kingdoms.quest.Quest.DUEL || q.kind == dev.cld.kingdoms.quest.Quest.VISIT) {
+            } else if (q.kind == dev.cld.kingdoms.quest.Quest.HUNT || q.kind == dev.cld.kingdoms.quest.Quest.LAIR || q.kind == dev.cld.kingdoms.quest.Quest.DUEL || q.kind == dev.cld.kingdoms.quest.Quest.VISIT || q.kind == dev.cld.kingdoms.quest.Quest.BATTLE) {
                 q.have = q.need;
             }
             n++;

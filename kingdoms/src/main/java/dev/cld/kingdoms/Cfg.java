@@ -53,8 +53,8 @@ public final class Cfg {
     public static final ModConfigSpec.BooleanValue TITLES, TALK;
     public static final ModConfigSpec.BooleanValue QUESTS;
     public static final ModConfigSpec.IntValue QUEST_MAX, QUEST_REAL, QUEST_DROP_REP, QUEST_HUNT_RANGE, QUEST_LETTER_DIST;
-    public static final ModConfigSpec.BooleanValue QUEST_LAIRS, QUEST_TRIALS, QUEST_ARROW, QUEST_TRACKER_RIGHT, QUEST_SHARED, PALACE_GATE, BANDITS, STORY, STORY_SCENE;
-    public static final ModConfigSpec.IntValue DUEL_HEALTH, BANDIT_CHANCE, BANDIT_PAUSE, BANDIT_SAFE, BANDIT_REP;
+    public static final ModConfigSpec.BooleanValue QUEST_LAIRS, QUEST_TRIALS, QUEST_ARROW, QUEST_TRACKER_RIGHT, QUEST_SHARED, PALACE_GATE, BANDITS, STORY, STORY_SCENE, WARS, WAR_NEWS, WAR_PRISON, SQUADS;
+    public static final ModConfigSpec.IntValue WAR_CHANCE, WAR_RANSOM, SQUAD_DRAFT, SQUAD_KNIGHT, SQUAD_COUNCIL, SQUAD_KING, DONATE, DUEL_HEALTH, BANDIT_CHANCE, BANDIT_PAUSE, BANDIT_SAFE, BANDIT_REP;
     public static final ModConfigSpec.DoubleValue QUEST_REWARD;
     public static final ModConfigSpec.EnumValue<Marks> MAP_MARKS;
     public static final ModConfigSpec.BooleanValue MAP_BORDERS;
@@ -174,6 +174,17 @@ public final class Cfg {
         QUEST_LAIRS = b.comment("Задания разорить логово нечисти рядом с поселением").define("quest_lairs", true);
         QUEST_TRIALS = b.comment("С третьего ранга повышение через испытание, а не сразу").define("quest_rank_trials", true);
         QUEST_TRACKER_RIGHT = b.comment("Трекер заданий у правого края экрана (там миникарта JourneyMap), иначе у левого").define("quest_tracker_right", false);
+        WARS = b.comment("Жизнь держав: казна, налоги с поселений, недовольство, отношения, войны и мир. Считается раз в игровой день по плану мира").define("realm_life", true);
+        WAR_CHANCE = b.comment("Шанс в процентах за день, что две враждующие державы начнут войну").defineInRange("war_chance", 20, 0, 100);
+        WAR_NEWS = b.comment("Новости держав в чат: войны, мир, бунты").define("realm_news_in_chat", true);
+        WAR_PRISON = b.comment("Плен: игрок, павший от вражеского отряда, должен державе врага выкуп и приходит в себя в её камере").define("war_prison", true);
+        WAR_RANSOM = b.comment("Выкуп из плена в изумрудах").defineInRange("war_ransom", 40, 1, 1000);
+        DONATE = b.comment("Взнос в казну державы за один раз, в изумрудах").defineInRange("treasury_gift", 10, 1, 640);
+        SQUADS = b.comment("Дружина: с ранга рыцаря капитан стражи даёт бойцов, которые идут за игроком").define("squads", true);
+        SQUAD_KNIGHT = b.comment("Бойцов у рыцаря").defineInRange("squad_knight", 5, 0, 30);
+        SQUAD_COUNCIL = b.comment("Бойцов у советника").defineInRange("squad_councillor", 10, 0, 30);
+        SQUAD_DRAFT = b.comment("Сколько бойцов королю добавляет закон о призыве").defineInRange("squad_draft_bonus", 5, 0, 20);
+        SQUAD_KING = b.comment("Бойцов у короля").defineInRange("squad_king", 20, 0, 40);
         STORY = b.comment("Сюжет: пролог у ворот, главы державы у правителя, советников и капитана, хроника в журнале").define("story", true);
         STORY_SCENE = b.comment("Пролог сценкой: житель сам подходит к игроку, который впервые вошёл в поселение").define("story_prologue_scene", true);
         QUEST_SHARED = b.comment("Охота и логова вместе: добыча игрока рядом идёт в счёт, награда делится поровну").define("quest_shared", true);

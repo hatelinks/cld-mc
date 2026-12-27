@@ -27,7 +27,7 @@ public final class JournalScreen extends Screen {
         boxH = Math.min(height - 12, 240);
         boxX = (width - boxW) / 2;
         boxY = (height - boxH) / 2;
-        int bw = (boxW - 24) / 4;
+        int bw = (boxW - 28) / 5;
         addRenderableWidget(Button.builder(Component.translatable("cld_kingdoms.journal.tab.quests"), b -> {
             tab = 0;
             scroll = 0;
@@ -48,6 +48,11 @@ public final class JournalScreen extends Screen {
             scroll = 0;
             rebuildWidgets();
         }).bounds(boxX + 18 + bw * 3, boxY + 18, bw, 16).build()).active = tab != 3;
+        addRenderableWidget(Button.builder(Component.translatable("cld_kingdoms.journal.tab.realm"), b -> {
+            tab = 4;
+            scroll = 0;
+            rebuildWidgets();
+        }).bounds(boxX + 22 + bw * 4, boxY + 18, bw, 16).build()).active = tab != 4;
         if (tab == 0) {
             List<Net.JournalQuest> qs = KingdomsClient.journal.quests();
             int y = boxY + 40 - scroll * ROW;
@@ -115,8 +120,8 @@ public final class JournalScreen extends Screen {
                 }
                 y += ROW;
             }
-        } else if (tab == 3) {
-            List<FormattedCharSequence> all = storyLines();
+        } else if (tab == 3 || tab == 4) {
+            List<FormattedCharSequence> all = tab == 3 ? storyLines() : realmLines();
             int y = top;
             for (int i = scroll; i < all.size() && y + 10 <= bottom; i++) {
                 g.drawString(font, all.get(i), boxX + 8, y, 0xE0D8C0);
@@ -178,13 +183,25 @@ public final class JournalScreen extends Screen {
         return all;
     }
 
+    private List<FormattedCharSequence> realmLines() {
+        List<FormattedCharSequence> all = new java.util.ArrayList<>();
+        List<Component> lines = KingdomsClient.realm.lines();
+        if (lines.isEmpty()) return font.split(Component.translatable("cld_kingdoms.journal.no_realm"), boxW - 20);
+        for (Component c : lines) {
+            if (c.getString().isEmpty()) all.add(FormattedCharSequence.EMPTY);
+            else all.addAll(font.split(c, boxW - 20));
+        }
+        return all;
+    }
+
     private int rows() {
         if (tab == 3) return storyLines().size();
+        if (tab == 4) return realmLines().size();
         return tab == 0 ? KingdomsClient.journal.quests().size() : tab == 1 ? KingdomsClient.journal.reps().size() : KingdomsClient.journal.ranks().size();
     }
 
     private int visible() {
-        if (tab == 3) return Math.max(1, (boxH - 46) / 10);
+        if (tab >= 3) return Math.max(1, (boxH - 46) / 10);
         return Math.max(1, (boxH - 44) / (tab == 1 ? 22 : ROW));
     }
 

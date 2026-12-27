@@ -95,7 +95,7 @@ public final class Talk {
         boolean en = en(p);
         String role = Residents.roleOf(site, data.getId());
         MutableComponent text;
-        boolean offerMove = false, offerWork = false;
+        boolean offerMove = false, offerWork = false, offerWar = false;
         List<String> storyTopics = new ArrayList<>();
         if (topic.startsWith("st_")) {
             MutableComponent chosen = dev.cld.kingdoms.story.Story.choose(realm, p, k, site, topic);
@@ -176,6 +176,44 @@ public final class Talk {
             }
             case "prologue" -> text = dev.cld.kingdoms.story.Story.prologue(realm, p, site, k);
             case "story" -> text = dev.cld.kingdoms.story.Story.talk(level, realm, p, k, site, data.getName(), storyTopics);
+            case "crown" -> text = dev.cld.kingdoms.war.Crown.ask(level, realm, p, k, site, storyTopics, false);
+            case "crown_yes" -> text = dev.cld.kingdoms.war.Crown.ask(level, realm, p, k, site, storyTopics, true);
+            case "king", "king_tax_up", "king_tax_down", "king_law_draft", "king_law_trade", "king_law_faith", "king_abdicate" ->
+                    text = dev.cld.kingdoms.war.Crown.rule(level, realm, p, k, topic, storyTopics);
+            case "war" -> {
+                text = dev.cld.kingdoms.war.Sim.report(realm, k);
+                if (dev.cld.kingdoms.war.Sim.warOf(realm, k.id) != null && dev.cld.kingdoms.war.Sim.battleOf(realm, p.getUUID()) == null
+                        && realm.debt(p.getUUID(), k.id) == 0 && site.state == Site.BUILT) {
+                    text.append(" ").append(Component.translatable("cld_kingdoms.talk.war.offer", site.name));
+                    offerWar = true;
+                }
+            }
+            case "war_yes" -> {
+                dev.cld.kingdoms.quest.Quest b = dev.cld.kingdoms.war.Sim.battleOf(realm, p.getUUID()) != null ? null
+                        : dev.cld.kingdoms.war.Sim.battle(level, realm, p, k, site, data.getName());
+                if (b == null) {
+                    text = Component.translatable("cld_kingdoms.talk.war.none");
+                } else {
+                    dev.cld.kingdoms.quest.Quests.add(realm, p, b);
+                    text = Component.translatable("cld_kingdoms.talk.war.taken", b.tx, b.tz);
+                }
+            }
+            case "donate" -> {
+                int gift = Cfg.DONATE.get();
+                if (Law.emeralds(p) < gift) {
+                    text = Component.translatable("cld_kingdoms.talk.donate.poor", gift);
+                } else {
+                    Law.take(p, gift);
+                    k.treasury += gift;
+                    realm.addRep(p.getUUID(), site.id, 3);
+                    dev.cld.kingdoms.war.Sim.boost(realm, k.id, 1);
+                    realm.setDirty();
+                    dev.cld.kingdoms.quest.Quests.sync(p);
+                    dev.cld.kingdoms.war.Sim.info(p);
+                    text = Component.translatable("cld_kingdoms.talk.donate.done", gift, k.treasury);
+                }
+            }
+            case "squad" -> text = dev.cld.kingdoms.squad.Squad.hire(level, realm, p, k);
             case "duel" -> {
                 dev.cld.kingdoms.quest.Quest d = dev.cld.kingdoms.quest.Quests.duelOf(realm, p.getUUID(), site);
                 text = d == null ? Component.translatable("cld_kingdoms.talk.duel.none") : dev.cld.kingdoms.quest.Quests.duelStart(level, realm, p, d);
@@ -205,7 +243,17 @@ public final class Talk {
         }
         if (offerMove) topics.add("move_yes");
         topics.addAll(storyTopics);
-        if (Cfg.STORY.get() && role != null && storyTopics.isEmpty() && !topic.equals("story")) topics.add("story");
+        if (offerWar) topics.add("war_yes");
+        if (Cfg.WARS.get() && role != null) {
+            if (!topic.equals("war") && !offerWar) topics.add("war");
+            topics.add("donate");
+        }
+        if (Cfg.WARS.get() && role != null && storyTopics.isEmpty()) {
+            if (dev.cld.kingdoms.war.Crown.king(k, p.getUUID())) topics.add("king");
+            else if (Residents.RULER.equals(role) && site.type == SiteType.CAPITAL && k.player == null && realm.rank(p.getUUID(), k.id)[0] >= 7) topics.add("crown");
+        }
+        if (Cfg.SQUADS.get() && Residents.CAPTAIN.equals(role) && dev.cld.kingdoms.squad.Squad.limit(realm, p.getUUID()) > 0) topics.add("squad");
+        if (Cfg.STORY.get() && role != null && (storyTopics.isEmpty() || topic.startsWith("king") || topic.startsWith("crown")) && !topic.equals("story")) topics.add("story");
         if (Residents.CAPTAIN.equals(role) && dev.cld.kingdoms.quest.Quests.duelOf(realm, p.getUUID(), site) != null && !topic.equals("duel")) topics.add("duel");
         if (Cfg.QUESTS.get()) {
             if (offerWork) topics.add("work_yes");

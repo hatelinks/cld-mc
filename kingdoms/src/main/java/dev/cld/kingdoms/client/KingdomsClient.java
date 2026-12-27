@@ -25,12 +25,18 @@ public final class KingdomsClient {
         container.registerExtensionPoint(IConfigScreenFactory.class, (IConfigScreenFactory) ConfigurationScreen::new);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, KingdomsClient::onInteract);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, KingdomsClient::onInteractAt);
-        modBus.addListener((net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent e) -> e.register(JOURNAL_KEY));
+        modBus.addListener((net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent e) -> {
+            e.register(JOURNAL_KEY);
+            e.register(SQUAD_KEY);
+        });
+        modBus.addListener((net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e) ->
+                e.registerEntityRenderer(dev.cld.kingdoms.squad.Squad.SOLDIER.get(), SoldierRenderer::new));
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterGuiLayersEvent e) -> e.registerAboveAll(
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(dev.cld.kingdoms.KingdomsMod.NS, "tracker"), KingdomsClient::tracker));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> {
             Minecraft mc = Minecraft.getInstance();
             while (JOURNAL_KEY.consumeClick()) if (mc.screen == null && mc.player != null) mc.setScreen(new JournalScreen());
+            while (SQUAD_KEY.consumeClick()) if (mc.screen == null && mc.player != null) mc.setScreen(new SquadScreen());
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> journal = EMPTY);
         // вышли из мира: карта другого мира не должна показывать прежние значки
@@ -52,6 +58,15 @@ public final class KingdomsClient {
 
     public static final net.minecraft.client.KeyMapping JOURNAL_KEY = new net.minecraft.client.KeyMapping("key.cld_kingdoms.journal",
             com.mojang.blaze3d.platform.InputConstants.KEY_N, "key.categories.cld_kingdoms");
+    public static final net.minecraft.client.KeyMapping SQUAD_KEY = new net.minecraft.client.KeyMapping("key.cld_kingdoms.squad",
+            com.mojang.blaze3d.platform.InputConstants.KEY_H, "key.categories.cld_kingdoms");
+    public static Net.RealmInfo realm = new Net.RealmInfo(java.util.List.of(), 0, 0);
+
+    public static void onRealm(Net.RealmInfo p) {
+        realm = p;
+        if (Minecraft.getInstance().screen instanceof JournalScreen s) s.refresh();
+    }
+
     private static final Net.Journal EMPTY = new Net.Journal(0, 5, java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of());
     public static Net.Journal journal = EMPTY;
 
