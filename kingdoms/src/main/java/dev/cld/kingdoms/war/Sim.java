@@ -62,6 +62,30 @@ public final class Sim {
         }
     }
 
+    // Налог построенного поселения по правилам War n Taxes (ответы 79, 117): что колония накопила, уходит в казну державы
+    // по ставке короля. Во время рейда и войны колоний War n Taxes налог не отдаёт, тогда поселение в этот день не платит.
+    // Вернёт null, если War n Taxes этой колонии ничего не начислял: тогда доход считается по своей модели.
+    private static Integer colonyTax(MinecraftServer server, Site s, int tax) {
+        if (!Cfg.TAX_WNT.get() || s.colonyId < 0) return null;
+        try {
+            var colony = com.minecolonies.api.colony.IColonyManager.getInstance().getColonyByWorld(s.colonyId, server.overworld());
+            if (colony == null) return null;
+            int stored = net.machiavelli.minecolonytax.TaxManager.getStoredTaxForColony(colony);
+            if (stored == 0) return null;
+            int cap = base(s) * 3;
+            if (stored < 0) {
+                // долг колонии за содержание построек гасит казна, не больше дневного дохода поселения
+                int pay = Math.min(-stored, base(s));
+                net.machiavelli.minecolonytax.TaxManager.adjustTax(colony, pay);
+                return -pay;
+            }
+            int got = net.machiavelli.minecolonytax.TaxManager.claimTax(colony);
+            return Math.min(cap, got * tax / 10 * Cfg.TAX_WNT_SHARE.get() / 100);
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
     public static int rel(Kingdom a, Kingdom b) { return a.relations.getOrDefault(b.id, 0); }
 
     // мир по переговорам короля
@@ -187,7 +211,8 @@ public final class Sim {
                     Crown.onRiot(server, realm, k, s);
                 }
                 if (s.unrest >= 100) continue;
-                income += base(s) * k.tax / 10 * wealth(server, s) / 100;
+                Integer byColony = colonyTax(server, s, k.tax);
+                income += byColony != null ? byColony : base(s) * k.tax / 10 * wealth(server, s) / 100;
             }
             // вольная торговля прибавляет доход, праздники стоят казне
             if ((k.laws & Crown.TRADE) != 0) income += income * 15 / 100;

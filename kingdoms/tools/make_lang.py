@@ -611,6 +611,8 @@ C = {
     'npc_ship_chance': ('Шанс лодки у пристани', 'Boat chance at the pier'),
     'story_after_crown': ('Хроника после коронации', 'Chronicle after the crown'),
     'tax_by_wealth': ('Налог по богатству поселения', 'Tax by settlement wealth'),
+    'tax_from_colonies': ('Налог поселений по War n Taxes', 'Settlement tax by War n Taxes'),
+    'tax_from_colonies_share': ('Доля налога War n Taxes в казну, %', 'Share of War n Taxes tax to treasury, %'),
     'royal_castle': ('Замок короля в столице', 'Royal castle in the capital'),
     'unique_shapes': ('Свой контур стен у каждого поселения', 'Unique wall outline for every settlement'),
     'landmarks': ('Храм, часовня и арена по своим проектам', 'Temple, chapel and arena of own design'),
