@@ -39,6 +39,15 @@ public final class KingdomsClient {
             while (SQUAD_KEY.consumeClick()) if (mc.screen == null && mc.player != null) mc.setScreen(new SquadScreen());
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> journal = EMPTY);
+        // книга квестов FTB Quests сначала спрашивает, что открыть: квесты сборки или дела королевств
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem e) -> {
+            if (!e.getLevel().isClientSide || !dev.cld.kingdoms.Cfg.QUEST_BOOK.get()) return;
+            var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getItemStack().getItem());
+            if (!id.getNamespace().equals("ftbquests") || !id.getPath().equals("book")) return;
+            e.setCanceled(true);
+            e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+            Minecraft.getInstance().setScreen(new BookScreen());
+        });
         // вышли из мира: карта другого мира не должна показывать прежние значки
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> onMap(new Net.MapSites(false, java.util.List.of())));
     }
@@ -114,10 +123,19 @@ public final class KingdomsClient {
         return Math.min(n, q.need());
     }
 
+    // квесты сборки: окно FTB Quests, через рефлексию, чтобы мод работал и без него
+    static void openPackQuests() {
+        try {
+            Class.forName("dev.ftb.mods.ftbquests.client.ClientQuestFile").getMethod("openGui").invoke(null);
+        } catch (ReflectiveOperationException | LinkageError e) {
+            dev.cld.kingdoms.KingdomsMod.LOG.warn("Книга квестов FTB Quests не открылась: {}", e.toString());
+        }
+    }
+
     // небольшой трекер заданий сбоку: до трёх строк, не поверх окон и не при скрытом интерфейсе
     private static void tracker(net.minecraft.client.gui.GuiGraphics g, net.minecraft.client.DeltaTracker dt) {
         Minecraft mc = Minecraft.getInstance();
-        if (journal.quests().isEmpty() || mc.options.hideGui || mc.screen != null || mc.getDebugOverlay().showDebugScreen()) return;
+        if (!dev.cld.kingdoms.Cfg.QUEST_HUD.get() || journal.quests().isEmpty() || mc.options.hideGui || mc.screen != null || mc.getDebugOverlay().showDebugScreen()) return;
         int w = Math.min(170, g.guiWidth() / 3);
         // по умолчанию слева: справа вверху миникарта JourneyMap
         int x = dev.cld.kingdoms.Cfg.QUEST_TRACKER_RIGHT.get() ? g.guiWidth() - w - 4 : 4, y = g.guiHeight() / 3;

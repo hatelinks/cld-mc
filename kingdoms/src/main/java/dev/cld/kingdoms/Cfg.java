@@ -53,7 +53,7 @@ public final class Cfg {
     public static final ModConfigSpec.BooleanValue TITLES, TALK;
     public static final ModConfigSpec.BooleanValue QUESTS;
     public static final ModConfigSpec.IntValue QUEST_MAX, QUEST_REAL, QUEST_DROP_REP, QUEST_HUNT_RANGE, QUEST_LETTER_DIST;
-    public static final ModConfigSpec.BooleanValue QUEST_LAIRS, QUEST_TRIALS, QUEST_ARROW, QUEST_TRACKER_RIGHT, QUEST_SHARED, PALACE_GATE, BANDITS, STORY, STORY_SCENE, WARS, WAR_NEWS, WAR_PRISON, SQUADS, MARKET, CARAVANS, LOANS, WORKSHOPS, HOMES, FAITH, ARENA, CRESTS, CITY_SOUNDS, WALL_GUARDS, THRONE;
+    public static final ModConfigSpec.BooleanValue QUEST_LAIRS, QUEST_TRIALS, QUEST_ARROW, QUEST_TRACKER_RIGHT, QUEST_SHARED, PALACE_GATE, BANDITS, STORY, STORY_SCENE, WARS, WAR_NEWS, WAR_PRISON, SQUADS, MARKET, CARAVANS, LOANS, WORKSHOPS, HOMES, FAITH, ARENA, CRESTS, CITY_SOUNDS, WALL_GUARDS, THRONE, QUEST_BOOK, QUEST_HUD;
     public static final ModConfigSpec.IntValue WAR_CHANCE, WAR_RANSOM, SQUAD_DRAFT, SQUAD_KNIGHT, SQUAD_COUNCIL, SQUAD_KING, CARAVAN_CHANCE, CARAVAN_PAUSE, CARAVAN_GUARDS, CARAVAN_HONOR, CARAVAN_REP, CARAVAN_FINE, LOAN, LOAN_RATE, LOAN_DAYS, WORKSHOP_PRICE, HOME_PRICE, HOME_RADIUS, ARENA_FEE, ARENA_PRIZE, WALL_GUARD_MAX, DONATE, DUEL_HEALTH, DUEL_DAMAGE, BANDIT_CHANCE, BANDIT_PAUSE, BANDIT_SAFE, BANDIT_REP;
     public static final ModConfigSpec.DoubleValue QUEST_REWARD;
     public static final ModConfigSpec.EnumValue<Marks> MAP_MARKS;
@@ -217,6 +217,8 @@ public final class Cfg {
         WALL_GUARDS = b.comment("Часовые на башнях и у ворот и дозор на улицах, пока игрок рядом").define("wall_guards", true);
         WALL_GUARD_MAX = b.comment("Не больше стольких часовых на башнях одного поселения").defineInRange("wall_guards_max", 10, 0, 40);
         THRONE = b.comment("Тронный помост под навесом на дворцовой площади столицы (только в новых столицах)").define("throne_dais", true);
+        QUEST_BOOK = b.comment("Книга квестов спрашивает, что открыть: квесты сборки или дела королевств").define("quest_book_choice", true);
+        QUEST_HUD = b.comment("Плашка с заданиями королевств на экране во время игры").define("quest_tracker_hud", false);
         BANDITS = b.comment("Засады бандитов на дорогах между поселениями").define("road_bandits", true);
         BANDIT_CHANCE = b.comment("Шанс засады в процентах, проверка раз в 10 секунд на дороге").defineInRange("road_bandit_chance", 8, 0, 100);
         BANDIT_PAUSE = b.comment("Не чаще одной засады на игрока за столько минут").defineInRange("road_bandit_pause_minutes", 20, 1, 600);

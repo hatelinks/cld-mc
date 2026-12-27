@@ -21,6 +21,12 @@ public final class JournalScreen extends Screen {
         super(Component.translatable("cld_kingdoms.journal.title"));
     }
 
+    // сразу на нужной вкладке (из книги квестов)
+    public JournalScreen(int tab) {
+        this();
+        this.tab = tab;
+    }
+
     @Override
     protected void init() {
         boxW = Math.min(width - 16, 360);
