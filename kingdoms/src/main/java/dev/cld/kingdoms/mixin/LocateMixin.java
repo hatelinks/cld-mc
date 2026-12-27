@@ -21,6 +21,15 @@ public abstract class LocateMixin {
     @Inject(method = "findNearestMapStructure", at = @At("HEAD"), cancellable = true)
     private void cld$locateSite(ServerLevel level, HolderSet<Structure> set, BlockPos pos, int radius, boolean skipKnown,
                                 CallbackInfoReturnable<Pair<BlockPos, Holder<Structure>>> cir) {
+        // памятники: monument любой целый, monument_ruin руины, monument_<вид> один вид
+        if (set.size() == 1 && set.get(0).value() instanceof SiteStructure) {
+            String name = set.get(0).unwrapKey().map(k -> k.location().getPath()).orElse("");
+            if (name.startsWith("monument")) {
+                dev.cld.kingdoms.world.Monument m = dev.cld.kingdoms.city.Monuments.nearest(Realm.get(level.getServer()), name, pos.getX(), pos.getZ());
+                cir.setReturnValue(m == null ? null : Pair.of(new BlockPos(m.x, m.y > 0 ? m.y : 64, m.z), set.get(0)));
+                return;
+            }
+        }
         Holder<Structure> ours = null;
         Site best = null;
         for (Holder<Structure> h : set) {

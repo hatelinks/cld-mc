@@ -17,12 +17,11 @@ import java.util.HashMap;
 import java.util.Map;
 
 // Замок короля в столице. Проект сделан скиллом minecraft-master-builder (kingdoms/buildings/castle_*), в моде лежит шаблоном .nbt.
-// Ставится полосами по два блока за тик, воротами на юг, к площади.
+// Ставится блоками по времени за тик (Paste), воротами на юг, к площади.
 public final class Castle {
     // размер шаблона и на сколько слоёв он уходит в землю
     public static final int W = 62, D = 69, H = 38, SUNK = 3;
-    private static final int STRIP = 2;
-    // на какой полосе остановилась постановка
+    // на каком блоке шаблона остановилась постановка
     private static final Map<Integer, Integer> AT = new HashMap<>();
 
     private Castle() {}
@@ -53,8 +52,10 @@ public final class Castle {
     // true, когда замок стоит целиком
     public static boolean place(ServerLevel level, Site site, Kingdom k, CityPlan.Lot lot, int index, Stamp stamp) {
         int variant = variant(dev.cld.kingdoms.world.Realm.get(level), site, k);
-        StructureTemplate t = level.getStructureManager().get(template(k.nation, variant)).orElse(null);
-        if (t == null) {
+        var load = Paste.load(level.getServer(), template(k.nation, variant));
+        if (!load.isDone()) return false;
+        Paste.Data data = load.isCompletedExceptionally() ? null : load.join();
+        if (data == null) {
             KingdomsMod.LOG.error("{}: шаблон замка не найден, замок пропущен", site.name);
             return true;
         }
@@ -62,33 +63,49 @@ public final class Castle {
         int gy = stamp != null && stamp.shaped(lot.cx(), lot.cz()) ? Math.max(stamp.grade().lotY(index), level.getSeaLevel())
                 : Stamp.ground(level, wx0 + lot.w / 2, wz0 + lot.d / 2);
         int y0 = gy - SUNK;
-        int strip = AT.getOrDefault(site.id, 0);
-        int xa = wx0 + strip * STRIP, xb = Math.min(wx0 + W - 1, xa + STRIP - 1);
-        BlockState fill = k.nation.base.defaultBlockState();
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        // под шаблоном не должно остаться пустот: подсыпаем до твёрдой земли
-        for (int x = xa; x <= xb; x++) {
-            for (int z = wz0; z < wz0 + D; z++) {
-                for (int y = y0 - 1; y > y0 - 16; y--) {
-                    BlockState st = level.getBlockState(p.set(x, y, z));
-                    if (st.blocksMotion() && st.getFluidState().isEmpty()) break;
-                    level.setBlock(p, fill, 34);
+        Integer at = AT.get(site.id);
+        if (at == null) {
+            BlockState fill = k.nation.base.defaultBlockState();
+            BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+            // под шаблоном не должно остаться пустот: подсыпаем до твёрдой земли
+            for (int x = wx0; x < wx0 + W; x++) {
+                for (int z = wz0; z < wz0 + D; z++) {
+                    for (int y = y0 - 1; y > y0 - 16; y--) {
+                        BlockState st = level.getBlockState(p.set(x, y, z));
+                        if (st.blocksMotion() && st.getFluidState().isEmpty()) break;
+                        level.setBlock(p, fill, 34);
+                    }
                 }
             }
-        }
-        // поворот на пол-оборота идёт вокруг начала шаблона, поэтому начало ставим в дальний угол участка
-        BlockPos origin = new BlockPos(wx0 + W - 1, y0, wz0 + D - 1);
-        StructurePlaceSettings set = new StructurePlaceSettings().setRotation(Rotation.CLOCKWISE_180).setIgnoreEntities(true).setKnownShape(true)
-                .setBoundingBox(new BoundingBox(xa, y0, wz0, xb, y0 + H, wz0 + D - 1));
-        // пустота шаблона вокруг замка оставляет землю города как есть
-        set.addProcessor(new net.minecraft.world.level.levelgen.structure.templatesystem.BlockIgnoreProcessor(java.util.List.of(net.minecraft.world.level.block.Blocks.STRUCTURE_VOID)));
-        t.placeInWorld(level, origin, origin, set, level.random, 2 | 16 | 32);
-        if (xb < wx0 + W - 1) {
-            AT.put(site.id, strip + 1);
+            AT.put(site.id, 0);
             return false;
         }
+        // поворот на пол-оборота идёт вокруг начала шаблона, поэтому начало в дальнем углу участка
+        int next = Paste.run(level, data, at, wx0 + W - 1, y0, wz0 + D - 1, true, System.nanoTime() + dev.cld.kingdoms.Cfg.PLACE_MS.get() * 1_000_000L);
+        if (next < data.size()) {
+            AT.put(site.id, next);
+            return false;
+        }
+        if (k.nation == Nation.MIDLAND) horses(level, wx0 + W - 1, y0, wz0 + D - 1);
         AT.remove(site.id);
         KingdomsMod.LOG.info("{}: замок короля (вариант {}) поставлен у {} {} {}", site.name, variant + 1, wx0 + W / 2, gy, wz0 + D / 2);
         return true;
+    }
+
+    // две лошади на привязи в стойлах конюшни срединного замка; места стойл из build.py
+    private static void horses(ServerLevel level, int ox, int oy, int oz) {
+        int[][] stalls = {{28, 3, 29, 4}, {34, 3, 35, 4}};
+        for (int[] s : stalls) {
+            BlockPos at = new BlockPos(ox - s[0], oy + 1, oz - s[1]), post = new BlockPos(ox - s[2], oy + 1, oz - s[3]);
+            if (!level.getBlockState(at).isAir() || !level.getBlockState(post).is(net.minecraft.tags.BlockTags.FENCES)) continue;
+            net.minecraft.world.entity.animal.horse.Horse h = net.minecraft.world.entity.EntityType.HORSE.create(level);
+            if (h == null) continue;
+            h.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180f, 0f);
+            h.finalizeSpawn(level, level.getCurrentDifficultyAt(at), net.minecraft.world.entity.MobSpawnType.STRUCTURE, null);
+            h.setTamed(true);
+            h.setPersistenceRequired();
+            level.addFreshEntity(h);
+            h.setLeashedTo(net.minecraft.world.entity.decoration.LeashFenceKnotEntity.getOrCreateKnot(level, post), true);
+        }
     }
 }

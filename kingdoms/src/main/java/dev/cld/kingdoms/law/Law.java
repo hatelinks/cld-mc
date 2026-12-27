@@ -103,6 +103,13 @@ public final class Law {
         dev.cld.kingdoms.quest.Quests.sync(p);
     }
 
+    // сколько живых свидетелей помнит дела игрока в этой державе
+    public static int witnessCount(UUID player, int kingdom) {
+        Map<Integer, Case> m = CASES.get(player);
+        Case c = m == null ? null : m.get(kingdom);
+        return c == null ? 0 : c.seen.size();
+    }
+
     // свидетель погиб: вычёркиваем его из всех дел
     private static void witnessDied(ServerLevel level, UUID dead) {
         if (CASES.isEmpty()) return;
@@ -197,7 +204,15 @@ public final class Law {
         Click c = CLICKS.get(p.getUUID());
         if (c == null || level.getGameTime() - c.tick > 2) return;
         Site site = cityAt(level, c.pos.getX(), c.pos.getZ());
-        if (site == null) return;
+        if (site == null) {
+            // сундуки целого памятника под охраной его державы, у руин хозяина нет
+            Realm realm = Realm.get(level);
+            dev.cld.kingdoms.world.Monument m = realm.monumentAt(c.pos.getX(), c.pos.getZ(), 0);
+            if (m == null || m.ruin || m.state != dev.cld.kingdoms.world.Monument.BUILT) return;
+            Kingdom k = realm.kingdom(m.kingdom);
+            if (k != null && realm.site(k.capital) != null) OPENED.put(p.getUUID(), new Opened(k.capital, count(e.getContainer())));
+            return;
+        }
         IColony colony = Colonies.byId(level, site.colonyId);
         if (colony == null || !cityContainer(colony, c.pos)) return;
         // у своего дома сундуки свои
@@ -318,7 +333,7 @@ public final class Law {
         else if (debt < wanted) p.sendSystemMessage(payHint(tr("law.pay_hint", wanted)));
         sync(p, realm, k.id);
         if (kase != null) {
-            if (!kase.seen.isEmpty()) p.displayClientMessage(tr("law.witnesses", kase.seen.size()), true);
+            if (!kase.seen.isEmpty()) p.sendSystemMessage(tr("law.witnesses", kase.seen.size()).withStyle(ChatFormatting.GRAY));
             settle(p, realm, k.id);
         }
     }

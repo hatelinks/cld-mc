@@ -40,7 +40,8 @@ public final class Planner {
     private final int kMin, kMax, nCities, nCastles, vMin, vMax, cdMin, cdMax, sdMin, sdMax, vdMin, vdMax, gap, search;
     private final int rCapital, rCity, rCastle, rVillage;
     private final double ruinChance, scale;
-    private final boolean ports;
+    private final boolean ports, monumentsOn;
+    private final double monumentRuins;
     private final boolean[] nationOn = new boolean[3];
 
     private record Cand(int x, int z, Nation nation) {}
@@ -77,6 +78,8 @@ public final class Planner {
         ruinChance = Cfg.RUIN_CHANCE.get();
         scale = Cfg.SCALE.get();
         ports = Cfg.PORTS.get();
+        monumentsOn = Cfg.MONUMENTS.get();
+        monumentRuins = Cfg.MONUMENT_RUINS.get();
         nationOn[Nation.NORTH.ordinal()] = Cfg.NATION_NORTH.get();
         nationOn[Nation.MIDLAND.ordinal()] = Cfg.NATION_MIDLAND.get();
         nationOn[Nation.DESERT.ordinal()] = Cfg.NATION_DESERT.get();
@@ -377,6 +380,89 @@ public final class Planner {
             }
         }
         if (Cfg.HIGHWAYS.get()) roads();
+        if (monumentsOn) monuments();
+    }
+
+    public final List<Monument> monuments = new ArrayList<>();
+
+    // памятники для мира, где план составлен до 0.25.0
+    public void monumentsFor(List<Kingdom> ks, List<Site> ss) {
+        kingdoms.addAll(ks);
+        sites.addAll(ss);
+        monuments();
+    }
+
+    // Каждому королевству по одному памятнику каждого вида его народа в 300-1500 блоках от столицы
+    // и отдельно руины одного из них подальше. Нужна ровная суша в своём климате, вне земель поселений.
+    private void monuments() {
+        for (Kingdom k : kingdoms) {
+            Site cap = null;
+            for (Site s : sites) if (s.id == k.capital) cap = s;
+            if (cap == null) continue;
+            List<Monument.Kind> own = new ArrayList<>();
+            for (Monument.Kind kind : Monument.KINDS) if (kind.nation() == k.nation) own.add(kind);
+            if (own.isEmpty()) continue;
+            for (Monument.Kind kind : own) monument(k, cap, kind, false, 300, 1500);
+            if (rnd.nextDouble() < monumentRuins) monument(k, cap, own.get(rnd.nextInt(own.size())), true, 500, 2200);
+        }
+    }
+
+    private void monument(Kingdom k, Site cap, Monument.Kind kind, boolean ruin, int dMin, int dMax) {
+        int[] best = null;
+        int bestRelief = Integer.MAX_VALUE;
+        // сначала ищем почти ровное место, для больших зданий потом согласны на перепад побольше
+        for (int i = 0; i < 480 && bestRelief > 5 && !cancel; i++) {
+            if (i == 240 && best != null) break;
+            double a = rnd.nextDouble() * Math.PI * 2, d = dMin + rnd.nextDouble() * (dMax - dMin);
+            int x = cap.x + (int) Math.round(Math.cos(a) * d), z = cap.z + (int) Math.round(Math.sin(a) * d);
+            int r = monumentRelief(k, kind, x, z, i < 240 ? 12 : 20);
+            if (r >= 0 && r < bestRelief) {
+                bestRelief = r;
+                best = new int[]{x, z};
+            }
+        }
+        if (best == null) return;
+        Monument m = new Monument();
+        m.id = monuments.size();
+        m.kind = kind.key();
+        m.kingdom = k.id;
+        m.ruin = ruin;
+        m.x = best[0];
+        m.z = best[1];
+        monuments.add(m);
+    }
+
+    // перепад высот на участке памятника или -1, если место не годится
+    private int monumentRelief(Kingdom k, Monument.Kind kind, int x, int z, int max) {
+        int hw = kind.w() / 2 + 10, hd = kind.d() / 2 + 10;
+        int r = (int) Math.hypot(hw, hd);
+        if (!land(x, z)) return -1;
+        for (Site s : sites) if (s.dist(x, z) < s.radius + r + 32) return -1;
+        for (Monument m : monuments) if (m.dist(x, z) < r + Math.hypot(m.kind().w(), m.kind().d()) / 2 + 96) return -1;
+        if (!climateFits(k.nation, x, z, false)) return -1;
+        int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+        for (int dx = -hw; dx <= hw; dx += 8) {
+            for (int dz = -hd; dz <= hd; dz += 8) {
+                int h = height(x + dx, z + dz);
+                if (h <= sea + 1) return -1;
+                lo = Math.min(lo, h);
+                hi = Math.max(hi, h);
+                if (hi - lo > max) return -1;
+            }
+        }
+        if (tcw != null) {
+            for (int dx = -hw - 12; dx <= hw + 12; dx += 5) {
+                for (int dz = -hd - 12; dz <= hd + 12; dz += 5) {
+                    if (tcw.bad(x + dx, z + dz) || tcw.rough(x + dx, z + dz)) return -1;
+                }
+            }
+        }
+        // по углам климат хотя бы не чужой
+        for (int i = 0; i < 4; i++) {
+            int px = x + ((i & 1) == 0 ? -hw : hw), pz = z + ((i & 2) == 0 ? -hd : hd);
+            if (!climateFits(k.nation, px, pz, false)) return -1;
+        }
+        return hi - lo;
     }
 
     // дороги: ломаные из пар x, z и номер державы каждой
