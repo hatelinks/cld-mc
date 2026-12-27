@@ -78,12 +78,12 @@ public final class Stamp {
             BlockState st = level.getBlockState(p.setY(y));
             if (st.isAir()) continue;
             if (y > from + 6 && !st.is(BlockTags.LOGS) && !st.is(BlockTags.LEAVES) && !st.is(Blocks.SNOW)) continue;
-            level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+            level.setBlock(p, Blocks.AIR.defaultBlockState(), 34);
         }
     }
 
     private void set(int x, int y, int z, BlockState st) {
-        level.setBlock(pos.set(x, y, z), st, 2);
+        level.setBlock(pos.set(x, y, z), st, 34);
     }
 
     private void set(int x, int y, int z, Block b) { set(x, y, z, b.defaultBlockState()); }
@@ -157,25 +157,25 @@ public final class Stamp {
         if (wet && !inside && g > sea) target = Math.max(target, g + 1);
         BlockState under = (nation == Nation.DESERT ? Blocks.SANDSTONE : Blocks.DIRT).defaultBlockState();
         if (g > target) {
-            for (int y = target + 1; y <= g; y++) level.setBlock(pos.set(wx, y, wz), Blocks.AIR.defaultBlockState(), 2);
+            for (int y = target + 1; y <= g; y++) level.setBlock(pos.set(wx, y, wz), Blocks.AIR.defaultBlockState(), 34);
         } else if (g < target) {
             // над глубокой ямой кладём только перекрытие
             int from = target - g > 14 ? target - 3 : g;
-            for (int y = from; y < target; y++) level.setBlock(pos.set(wx, y, wz), under, 2);
+            for (int y = from; y < target; y++) level.setBlock(pos.set(wx, y, wz), under, 34);
         }
         clearAbove(level, wx, target + 1, wz, 6);
         BlockState at = level.getBlockState(pos.set(wx, target, wz));
         if (g != target || !soil(at) || at.is(Blocks.SNOW_BLOCK) || at.is(Blocks.POWDER_SNOW) || !at.getFluidState().isEmpty() || frozen(at)) {
-            level.setBlock(pos.set(wx, target, wz), topSoil(), 2);
+            level.setBlock(pos.set(wx, target, wz), topSoil(), 34);
         }
         // в холодном биоме выровненная земля не остаётся зелёным пятном среди снега
         if (level.getBiome(pos.set(wx, target, wz)).value().coldEnoughToSnow(pos) && level.getBlockState(pos.set(wx, target + 1, wz)).isAir()
                 && Blocks.SNOW.defaultBlockState().canSurvive(level, pos)) {
-            level.setBlock(pos, Blocks.SNOW.defaultBlockState(), 2);
+            level.setBlock(pos, Blocks.SNOW.defaultBlockState(), 34);
         }
         for (int y = target - 1; y >= target - 8; y--) {
             BlockState st = level.getBlockState(pos.set(wx, y, wz));
-            if (!soil(st) || !st.getFluidState().isEmpty()) level.setBlock(pos, under, 2);
+            if (!soil(st) || !st.getFluidState().isEmpty()) level.setBlock(pos, under, 34);
         }
     }
 
@@ -207,10 +207,10 @@ public final class Stamp {
                 if (top.getFluidState().isSource() && drainSeen++ < 6) drainLog.append(' ').append(wx).append(',').append(g).append(',').append(wz);
                 for (int y = g - 1; y > g - 12; y--) {
                     if (level.getBlockState(pos.set(wx, y, wz)).getFluidState().isEmpty()) break;
-                    level.setBlock(pos, under, 2);
+                    level.setBlock(pos, under, 34);
                 }
                 boolean way = kind == CityPlan.ROAD || kind == CityPlan.PATH || kind == CityPlan.GATE;
-                level.setBlock(pos.set(wx, g, wz), way ? pave(wx, wz).defaultBlockState() : topSoil(), 2);
+                level.setBlock(pos.set(wx, g, wz), way ? pave(wx, wz).defaultBlockState() : topSoil(), 34);
                 n++;
             }
         }
@@ -309,7 +309,7 @@ public final class Stamp {
                     || st.is(BlockTags.WART_BLOCKS) || st.is(Blocks.COCOA) || st.is(Blocks.BEE_NEST)
                     // снег с кроны, иначе он висит в воздухе
                     || (y > g + 1 && st.is(Blocks.SNOW))) {
-                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 34);
             }
         }
     }
@@ -361,7 +361,7 @@ public final class Stamp {
         // внутри: остатки пола, обломки, паутина
         if (h < 6) set(wx, y, wz, h < 4 ? nation.plank : Blocks.COARSE_DIRT);
         if (u == w / 2 && v == d / 2 && hash(cx + 303, cz + 303, 3) == 0) {
-            level.setBlock(pos.set(wx, y + 1, wz), Blocks.CHEST.defaultBlockState(), 2);
+            level.setBlock(pos.set(wx, y + 1, wz), Blocks.CHEST.defaultBlockState(), 34);
             if (level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity chest) {
                 boolean rich = plan.site.type == SiteType.RUIN && hash(cx, cz, 4) == 0;
                 chest.setLootTable(rich ? net.minecraft.world.level.storage.loot.BuiltInLootTables.SIMPLE_DUNGEON
@@ -604,7 +604,7 @@ public final class Stamp {
         for (int y = from, i = 0; y > min && i < limit; y--, i++) {
             BlockState st = level.getBlockState(pos.set(wx, y, wz));
             if (soil(st) && st.getFluidState().isEmpty()) break;
-            level.setBlock(pos, nation.base.defaultBlockState(), 2);
+            level.setBlock(pos, nation.base.defaultBlockState(), 34);
         }
     }
 

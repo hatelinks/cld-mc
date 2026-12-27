@@ -87,7 +87,7 @@ public final class House {
         for (int[] w : new int[][]{{0, -R}, {-R, 0}, {R, 0}}) {
             BlockPos at = new BlockPos(cx + w[0], floor + 2, cz + w[1]);
             BlockState st = Blocks.GLASS_PANE.defaultBlockState();
-            level.setBlock(at, Block.updateFromNeighbourShapes(st, level, at), 3);
+            level.setBlock(at, Block.updateFromNeighbourShapes(st, level, at), 35);
         }
         Block door = doorOf(n.plank);
         BlockPos d = new BlockPos(cx, floor + 1, cz + R);
@@ -108,7 +108,7 @@ public final class House {
         return new BlockPos(cx - 1, floor + 1, cz - 1);
     }
 
-    private static void put(ServerLevel level, BlockPos at, BlockState st) { level.setBlock(at, st, 2); }
+    private static void put(ServerLevel level, BlockPos at, BlockState st) { level.setBlock(at, st, 34); }
 
     private static Block slabOf(Block plank) {
         if (plank == Blocks.SPRUCE_PLANKS) return Blocks.SPRUCE_SLAB;

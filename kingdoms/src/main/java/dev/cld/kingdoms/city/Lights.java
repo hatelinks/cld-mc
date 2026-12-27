@@ -179,16 +179,16 @@ public final class Lights {
             BlockPos top = spot.above(room - 1);
             BlockState hang = LAMP.setValue(LanternBlock.HANGING, true);
             if (room >= 3 && hang.canSurvive(level, top)) {
-                level.setBlock(top, hang, 2);
+                level.setBlock(top, hang, 34);
                 return top;
             }
-            level.setBlock(spot, LAMP, 2);
+            level.setBlock(spot, LAMP, 34);
             return spot;
         }
         int kind = plan.kind(spot.getX() - plan.site.x, spot.getZ() - plan.site.z);
         boolean onWall = kind == CityPlan.WALL || kind == CityPlan.TOWER || kind == CityPlan.GATE || kind == CityPlan.INNER_WALL || kind == CityPlan.INNER_GATE;
         if (onWall || room < 4) {
-            level.setBlock(spot, LAMP, 2);
+            level.setBlock(spot, LAMP, 34);
             return spot;
         }
         Nation n = plan.kingdom.nation;
@@ -225,18 +225,18 @@ public final class Lights {
         put(arm, n.fence.defaultBlockState());
         // забор сам соединяется с соседним
         for (BlockPos q : new BlockPos[]{spot.above(3), arm}) {
-            level.setBlock(q, Block.updateFromNeighbourShapes(level.getBlockState(q), level, q), 2);
+            level.setBlock(q, Block.updateFromNeighbourShapes(level.getBlockState(q), level, q), 34);
         }
-        level.setBlock(hung, LAMP.setValue(LanternBlock.HANGING, true), 2);
+        level.setBlock(hung, LAMP.setValue(LanternBlock.HANGING, true), 34);
         return hung;
     }
 
     private void put(BlockPos p, BlockState st) {
-        level.setBlock(p, st, 2);
+        level.setBlock(p, st, 34);
     }
 
     private BlockPos lamp(BlockPos p) {
-        level.setBlock(p, LAMP, 2);
+        level.setBlock(p, LAMP, 34);
         return p;
     }
 

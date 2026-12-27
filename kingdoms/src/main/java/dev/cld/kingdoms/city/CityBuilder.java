@@ -46,6 +46,10 @@ public final class CityBuilder {
     }
 
     private static final Map<Integer, Work> WORK = new HashMap<>();
+
+    public static boolean working(int siteId) { return WORK.containsKey(siteId); }
+
+    public static boolean busy() { return !WORK.isEmpty(); }
     // раскладки и штампы считаются один раз за запуск сервера
     private static final Map<Integer, CityPlan> PLANS = new HashMap<>();
     private static final Map<Integer, Stamp> STAMPS = new HashMap<>();
@@ -479,6 +483,7 @@ public final class CityBuilder {
         realm.setDirty();
         WORK.remove(site.id);
         FORCED.remove(site.id);
+        Litter.done(level, site);
         KingdomsMod.LOG.info("Поселение {} ({}) готово: участков {}, колония {}", site.name, site.type.key, plan.lots.size(), site.colonyId);
     }
 
@@ -558,7 +563,7 @@ public final class CityBuilder {
                 }
                 if (target == g) continue;
                 stamper.shape(x, z, target);
-                if (kind == CityPlan.PATH) level.setBlock(p.set(x, target, z), stamper.pathBlock(), 2);
+                if (kind == CityPlan.PATH) level.setBlock(p.set(x, target, z), stamper.pathBlock(), 34);
             }
         }
         for (int x = wx0; !prepared && x < wx0 + lot.w; x++) {
@@ -568,18 +573,18 @@ public final class CityBuilder {
                 // пустоты под домом закладываем
                 for (int y = Math.min(g, gy) - 1; levelGround && y >= gy - 8; y--) {
                     BlockState below = level.getBlockState(p.set(x, y, z));
-                    if (below.isAir() || !below.getFluidState().isEmpty() || below.canBeReplaced()) level.setBlock(p, fill, 2);
+                    if (below.isAir() || !below.getFluidState().isEmpty() || below.canBeReplaced()) level.setBlock(p, fill, 34);
                 }
                 if (g > gy) {
                     if (levelGround || !rim) {
-                        for (int y = gy + 1; y <= g; y++) level.setBlock(p.set(x, y, z), Blocks.AIR.defaultBlockState(), 2);
+                        for (int y = gy + 1; y <= g; y++) level.setBlock(p.set(x, y, z), Blocks.AIR.defaultBlockState(), 34);
                     }
                     Stamp.clearAbove(level, x, gy + 1, z, bp.sy() + 30);
                 } else {
                     Stamp.clearAbove(level, x, g + 1, z, bp.sy() + 30);
                     if (levelGround) {
                         int from = Math.max(g + 1, gy - 40);
-                        for (int y = from; y <= gy; y++) level.setBlock(p.set(x, y, z), y == gy && rim ? soil : fill, 2);
+                        for (int y = from; y <= gy; y++) level.setBlock(p.set(x, y, z), y == gy && rim ? soil : fill, 34);
                     }
                 }
             }

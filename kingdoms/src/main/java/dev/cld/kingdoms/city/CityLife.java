@@ -163,6 +163,8 @@ public final class CityLife {
     }
 
     private static boolean upgradeOne(ServerLevel level, Site site, IColony colony, CityPlan plan, Packs.Index idx, String pack, boolean byBuilders) {
+        // пока схема встаёт, трава и цветы под ней не сыплют предметы
+        Litter.quiet(level, site, 400);
         for (CityPlan.Lot lot : plan.lots) {
             for (IBuilding b : colony.getServerBuildingManager().getBuildings().values()) {
                 BlockPos p = b.getPosition();
@@ -235,8 +237,8 @@ public final class CityLife {
             for (int y = base + 1; y <= base + 5; y++) {
                 p.set(x, y, z);
                 BlockState cur = level.getBlockState(p);
-                if (close && (cur.isAir() || cur.canBeReplaced())) level.setBlock(p, bars, 3);
-                else if (!close && cur.is(Blocks.IRON_BARS)) level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+                if (close && (cur.isAir() || cur.canBeReplaced())) level.setBlock(p, bars, 35);
+                else if (!close && cur.is(Blocks.IRON_BARS)) level.setBlock(p, Blocks.AIR.defaultBlockState(), 35);
             }
         }
         return true;
