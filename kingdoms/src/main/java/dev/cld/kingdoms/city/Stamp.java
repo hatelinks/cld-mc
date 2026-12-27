@@ -693,7 +693,7 @@ public final class Stamp {
         double a = zoneNoise(i, j) * (1 - tx) + zoneNoise(i + 1, j) * tx;
         double b = zoneNoise(i, j + 1) * (1 - tx) + zoneNoise(i + 1, j + 1) * tx;
         double v = a * (1 - tz) + b * tz;
-        return v < 0.42 ? GROVE : v < 0.6 ? YARDS : MEADOW;
+        return v < 0.45 ? GROVE : v < 0.7 ? YARDS : MEADOW;
     }
 
     private boolean free(int lx, int lz) {

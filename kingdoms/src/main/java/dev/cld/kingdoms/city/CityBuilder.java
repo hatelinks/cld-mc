@@ -551,6 +551,11 @@ public final class CityBuilder {
                 int g = Stamp.ground(level, x, z);
                 if (d > 6) continue;
                 int target = (int) Math.round(gy + (g - gy) * (d - 1) / 6.0);
+                // овраг или вход в пещеру у дома: у самой стены перекрываем, дальше не трогаем. Иначе подсыпка висит полками над провалом
+                if (g < gy - 6) {
+                    if (d > 2) continue;
+                    target = gy;
+                }
                 if (target == g) continue;
                 stamper.shape(x, z, target);
                 if (kind == CityPlan.PATH) level.setBlock(p.set(x, target, z), stamper.pathBlock(), 2);
