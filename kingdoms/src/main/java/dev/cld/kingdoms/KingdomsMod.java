@@ -40,6 +40,8 @@ public final class KingdomsMod {
             if (server != null) server.execute(() -> Realms.refresh(server));
         });
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> Realms.onStart(e.getServer()));
+        // расчёт плана в фоне не должен грузить процессор, пока мир сохраняется
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> dev.cld.kingdoms.world.Planner.cancel = true);
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
             Realms.onStop();
             CityBuilder.clear();

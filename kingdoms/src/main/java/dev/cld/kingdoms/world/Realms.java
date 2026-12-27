@@ -67,10 +67,15 @@ public final class Realms {
         if (!realm.sites.isEmpty() && !force) return false;
         for (Site s : realm.sites) if (s.colonyId >= 0) return false;
         planning = true;
+        Planner.cancel = false;
         Planner planner = new Planner(level, level.getSeed());
         long t0 = System.currentTimeMillis();
         CompletableFuture.runAsync(planner::run).whenComplete((v, err) -> server.execute(() -> {
             planning = false;
+            if (Planner.cancel) {
+                KingdomsMod.LOG.info("План королевств прерван: мир закрывается");
+                return;
+            }
             if (err != null) {
                 KingdomsMod.LOG.error("План королевств не составлен", err);
                 return;
@@ -109,11 +114,13 @@ public final class Realms {
         Realm realm = Realm.get(level);
         if (planning || realm.roadsPlanned || realm.sites.isEmpty() || !dev.cld.kingdoms.Cfg.HIGHWAYS.get()) return;
         planning = true;
+        Planner.cancel = false;
         Planner planner = new Planner(level, level.getSeed());
         List<Kingdom> ks = new ArrayList<>(realm.kingdoms);
         List<Site> ss = new ArrayList<>(realm.sites);
         CompletableFuture.runAsync(() -> planner.roadsFor(ks, ss)).whenComplete((v, err) -> server.execute(() -> {
             planning = false;
+            if (Planner.cancel) return;
             if (err != null) {
                 KingdomsMod.LOG.error("Дороги не проложены", err);
                 return;

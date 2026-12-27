@@ -98,7 +98,11 @@ public final class Planner {
         }
     }
 
+    // сервер останавливается: расчёт плана бросаем, в следующий заход в мир он начнётся заново
+    public static volatile boolean cancel;
+
     private int height(int x, int z) {
+        if (cancel) throw new java.util.concurrent.CancellationException();
         long key = ((long) (x >> 2) << 32) ^ ((z >> 2) & 0xffffffffL);
         Integer h = heights.get(key);
         if (h != null) return h;
