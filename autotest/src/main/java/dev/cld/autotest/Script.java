@@ -52,7 +52,7 @@ final class Script {
     record Step(int no, String text, String op, Map<String, String> opt, String rest) {}
 
     private static final Pattern TAIL = Pattern.compile("(^|\\s+)([a-z_]+)=(\\S*)\\s*$");
-    private static final java.util.Set<String> TAIL_OPTS = java.util.Set.of("newworld", "surface", "shot", "measure", "use_entity", "pause", "wait_chunks", "view");
+    private static final java.util.Set<String> TAIL_OPTS = java.util.Set.of("newworld", "surface", "shot", "measure", "use_entity", "attack", "pause", "wait_chunks", "view");
     private static final Pattern LINE = Pattern.compile("^(\\S+)((?:\\s+[a-z_]+=\\S*)*)\\s*(.*)$");
     // одинаковые условия для замера: день, ясно, без мобов, игрок-наблюдатель над точкой спавна
     private static final String SETUP = "difficulty peaceful;gamerule doDaylightCycle false;gamerule doWeatherCycle false;"
@@ -91,7 +91,7 @@ final class Script {
     private Step shotFor;
     private long shotT0, lastAuto;
     private int autoCount, shotSeq;
-    private static final java.util.Set<String> MOVES = java.util.Set.of("tp", "surface", "open", "newworld", "use_entity", "leave");
+    private static final java.util.Set<String> MOVES = java.util.Set.of("tp", "surface", "open", "newworld", "use_entity", "attack", "leave");
 
     private Script(AutoTest at, List<String> lines, boolean stopOnFail) {
         this.at = at;
@@ -403,6 +403,7 @@ final class Script {
             case "shot" -> { return shot(mc, s); }
             case "view" -> { return view(mc, s); }
             case "use_entity" -> { return useEntity(mc, s); }
+            case "attack" -> { return attack(mc, s); }
             case "use_block" -> {
                 if (mc.player == null || mc.gameMode == null) return fail("нет мира");
                 String[] p = a.split("\\s+");
@@ -1037,14 +1038,14 @@ final class Script {
     }
 
     // правый клик по ближайшей сущности, у которой id типа или имя подходят под регулярку; r радиус поиска
-    private Boolean useEntity(Minecraft mc, Step s) throws Exception {
-        if (mc.player == null || mc.gameMode == null) return fail("нет мира");
+    // ближайшая живая сущность в радиусе r, у которой id типа или имя подходят под регулярку
+    private Entity nearest(Minecraft mc, Step s) {
         Pattern p = Pattern.compile(s.rest);
         double r = Double.parseDouble(s.opt.getOrDefault("r", "16"));
         Entity best = null;
         double bd = r * r;
         for (Entity e : mc.level.entitiesForRendering()) {
-            if (e == mc.player) continue;
+            if (e == mc.player || !e.isAlive()) continue;
             double d = e.distanceToSqr(mc.player);
             if (d > bd) continue;
             String id = BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString();
@@ -1053,6 +1054,48 @@ final class Script {
                 bd = d;
             }
         }
+        return best;
+    }
+
+    private int hits;
+
+    // удар игрока по сущности (левый клик), раз в 12 тиков, пока она не падёт или не будет n ударов.
+    // Урон идёт от игрока, поэтому засчитывается там, где /kill не проходит (боец поединка cld_kingdoms)
+    private Boolean attack(Minecraft mc, Step s) {
+        if (mc.player == null || mc.gameMode == null) return fail("нет мира");
+        int n = Integer.parseInt(s.opt.getOrDefault("n", "1"));
+        Entity best = nearest(mc, s);
+        if (st == 0) hits = 0;
+        if (best == null) {
+            if (hits > 0) return done("пала после ударов: " + hits);
+            return late(s, 10) ? fail("нет сущности рядом") : null;
+        }
+        if (best.distanceToSqr(mc.player) > 9) {
+            if (st != 1) {
+                Vec3 to = best.position().add(mc.player.position().subtract(best.position()).normalize().scale(2));
+                command(mc, String.format(Locale.ROOT, "tp @s %.2f %.2f %.2f", to.x, best.getY(), to.z));
+                st = 1;
+                wait = 0;
+            }
+            return ++wait > 200 ? fail("не подойти к сущности") : null;
+        }
+        if (st != 2) {
+            st = 2;
+            wait = 0;
+        }
+        if (wait++ % 12 != 0) return late(s, 60) ? fail("не пала за отведённое время, ударов " + hits) : null;
+        if (hits >= n) return done(String.format(Locale.ROOT, "ударов %d, %s жива", hits, best.getName().getString()));
+        mc.player.lookAt(EntityAnchorArgument.Anchor.EYES, best.getEyePosition());
+        mc.gameMode.attack(mc.player, best);
+        mc.player.swing(InteractionHand.MAIN_HAND);
+        hits++;
+        return null;
+    }
+
+    private Boolean useEntity(Minecraft mc, Step s) throws Exception {
+        if (mc.player == null || mc.gameMode == null) return fail("нет мира");
+        Entity best = nearest(mc, s);
+        double bd = best == null ? 0 : best.distanceToSqr(mc.player);
         if (best == null) return late(s, 10) ? fail("нет сущности рядом") : null;
         if (st == 0 && bd > 9) {
             // далеко для клика: подходим вплотную на сервере и ждём полсекунды
