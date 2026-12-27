@@ -39,6 +39,8 @@ public final class Lights {
     public int torches, dark;
     // что стоит в тёмных местах, для команды проверки
     public final Map<String, Integer> seen = new HashMap<>();
+    // первые тёмные места с координатами
+    public final List<String> where = new java.util.ArrayList<>();
 
     public Lights(ServerLevel level, CityPlan plan, Stamp stamp) {
         this.level = level;
@@ -104,7 +106,10 @@ public final class Lights {
                     if (!spawnable(p, at, below)) continue;
                     if (nearPlaced(p, reach)) continue;
                     dark++;
-                    if (!place) seen.merge(at.getBlock().toString() + " на " + below.getBlock().toString(), 1, Integer::sum);
+                    if (!place) {
+                        seen.merge(at.getBlock().toString() + " на " + below.getBlock().toString(), 1, Integer::sum);
+                        if (where.size() < 8) where.add(wx + "," + y + "," + wz);
+                    }
                     if (!place) continue;
                     BlockPos spot = ahead(p, lx, lz, reach);
                     if (spot == null) spot = spot(p, lx, lz);

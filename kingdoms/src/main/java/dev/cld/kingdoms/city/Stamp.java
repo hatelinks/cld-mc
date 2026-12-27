@@ -100,8 +100,25 @@ public final class Stamp {
         return plan.rad(lx, lz) <= clearRadius() + 3;
     }
 
+    private java.util.concurrent.CompletableFuture<Grade> gradeJob;
+
+    // Профиль столицы это тысячи высот генератора, на тике сервера это секунды: считаем в фоне.
+    // Пока не готов, стройка ждёт.
+    public boolean ready() {
+        if (grade != null) return true;
+        if (gradeJob == null) {
+            // первый вызов на потоке сервера: дальше Heights только читает
+            dev.cld.kingdoms.world.Heights.fast(level, plan.site.x, plan.site.z);
+            gradeJob = java.util.concurrent.CompletableFuture.supplyAsync(() -> new Grade(level, plan));
+            return false;
+        }
+        if (!gradeJob.isDone()) return false;
+        grade = gradeJob.join();
+        return true;
+    }
+
     public Grade grade() {
-        if (grade == null) grade = new Grade(level, plan);
+        if (grade == null) grade = gradeJob != null ? gradeJob.join() : new Grade(level, plan);
         return grade;
     }
 
@@ -260,14 +277,14 @@ public final class Stamp {
         int h = hash(wx * 3 + 1, wz * 5 + 2, 12);
         if (edgeX && edgeZ) {
             // угловой столб стоит дольше стен
-            int top = 2 + hash(wx, wz + 7, 4);
+            int top = 3 + hash(wx, wz + 7, 4);
             for (int i = 1; i <= top; i++) set(wx, y + i, wz, nation.log);
             return;
         }
         if (edgeX || edgeZ) {
             // дверной проём посреди южной стены
             if (v == d - 1 && u == w / 2) return;
-            int top = h < 3 ? 0 : h < 7 ? 1 : h < 10 ? 2 : 3;
+            int top = h < 2 ? 0 : h < 5 ? 1 : h < 8 ? 2 : h < 10 ? 3 : 4;
             for (int i = 1; i <= top; i++) {
                 int m = hash(wx + i, wz - i, 10);
                 set(wx, y + i, wz, i == 1 ? (m < 5 ? Blocks.MOSSY_COBBLESTONE : nation.base) : m < 3 ? Blocks.MOSSY_STONE_BRICKS : m < 5 ? Blocks.CRACKED_STONE_BRICKS : nation.brick);
@@ -295,6 +312,8 @@ public final class Stamp {
         int kind = plan.kind(lx, lz);
         if (ruin && kind != CityPlan.WALL && kind != CityPlan.TOWER && kind != CityPlan.GATE) {
             // от города остались не только стены: битая мостовая, площадь с колодцем и остовы домов
+            // лес на улицах и в домах сводим, иначе развалин под кронами не видно
+            if (kind == CityPlan.ROAD || kind == CityPlan.PLAZA || kind == CityPlan.LOT) fell(wx, wz);
             if (kind == CityPlan.ROAD || kind == CityPlan.PLAZA) ruinRoad(wx, wz, lx, lz, kind == CityPlan.PLAZA);
             else if (kind == CityPlan.LOT) ruinHouse(wx, wz, lx, lz);
             return;
@@ -605,19 +624,115 @@ public final class Stamp {
     // памятный столб, двор с припасами, беседка или поленница, в обрезках одиночные цветы и кусты.
     private static final int CELL = 7;
     private final Map<Long, Integer> gardens = new HashMap<>();
+    // сдвиг сетки двориков свой у каждого поселения
+    private int ox, oz;
+    private boolean ogrid;
 
     public boolean innerLand(int lx, int lz) {
         int reach = plan.wall > 0 ? plan.wall - 4 : clearRadius() - 8;
         return plan.rad(lx, lz) <= reach;
     }
 
+    // Чтобы сады не шли ровной сеткой, земля делится на большие пятна: роща, дворики в клетках и луг.
+    private static final int GROVE = 0, YARDS = 1, MEADOW = 2;
+    private static final int ZONE = 22;
+
+    private double zoneNoise(int gx, int gz) {
+        return (mix(gx * 31 + plan.site.id * 977, gz * 17 - plan.site.id * 131) % 1000) / 1000.0;
+    }
+
+    private int zone(int lx, int lz) {
+        double fx = (double) lx / ZONE, fz = (double) lz / ZONE;
+        int i = (int) Math.floor(fx), j = (int) Math.floor(fz);
+        double tx = fx - i, tz = fz - j;
+        tx = tx * tx * (3 - 2 * tx);
+        tz = tz * tz * (3 - 2 * tz);
+        double a = zoneNoise(i, j) * (1 - tx) + zoneNoise(i + 1, j) * tx;
+        double b = zoneNoise(i, j + 1) * (1 - tx) + zoneNoise(i + 1, j + 1) * tx;
+        double v = a * (1 - tz) + b * tz;
+        return v < 0.42 ? GROVE : v < 0.6 ? YARDS : MEADOW;
+    }
+
+    private boolean free(int lx, int lz) {
+        return plan.kind(lx, lz) == CityPlan.NONE && innerLand(lx, lz);
+    }
+
+    // дерево рощи в ячейке 6 на 6: место ствола со сдвигом и высота, null если дерева нет
+    private static final int TREE = 6;
+
+    private int[] tree(int gx, int gz) {
+        int h = mix(gx * 13 + plan.site.id, gz * 29 + 7);
+        if (h % 6 == 0) return null;
+        int tx = gx * TREE + 1 + (h >> 3) % 4, tz = gz * TREE + 1 + (h >> 7) % 4;
+        if (zone(tx, tz) != GROVE) return null;
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) if (!free(tx + dx, tz + dz)) return null;
+        return new int[] {tx, tz, 4 + (h >> 11) % 3};
+    }
+
+    // роща: деревья разной высоты не по линейке, под ними папоротник и цветы
+    private boolean grove(int wx, int wz, int lx, int lz, int y) {
+        int gx = Math.floorDiv(lx, TREE), gz = Math.floorDiv(lz, TREE);
+        for (int i = gx - 1; i <= gx + 1; i++) {
+            for (int j = gz - 1; j <= gz + 1; j++) {
+                int[] t = tree(i, j);
+                if (t == null) continue;
+                int ax = Math.abs(lx - t[0]), az = Math.abs(lz - t[1]), h = t[2];
+                if (ax == 0 && az == 0) {
+                    for (int k = 1; k <= h; k++) set(wx, y + k, wz, nation.log);
+                    set(wx, y + h + 1, wz, leaves());
+                    return true;
+                }
+                if (ax > 2 || az > 2 || (ax == 2 && az == 2)) continue;
+                set(wx, y + h - 1, wz, leaves());
+                set(wx, y + h, wz, leaves());
+                if (ax + az == 1) set(wx, y + h + 1, wz, leaves());
+                if (mix(wx, wz) % 4 == 0) plant(wx, y, wz, under(wx, wz));
+                return true;
+            }
+        }
+        if (mix(wx, wz) % 5 == 0) {
+            plant(wx, y, wz, under(wx, wz));
+            return true;
+        }
+        return false;
+    }
+
+    private BlockState under(int wx, int wz) {
+        if (nation == Nation.DESERT) return mix(wz, wx) % 2 == 0 ? Blocks.DEAD_BUSH.defaultBlockState() : flower(wx, wz);
+        return mix(wz, wx) % 3 == 0 ? flower(wx, wz) : (mix(wz, wx) % 3 == 1 ? Blocks.FERN : Blocks.SHORT_GRASS).defaultBlockState();
+    }
+
+    // луг: трава и цветы пятнами, редкий куст, стог или улей
+    private boolean meadow(int wx, int wz, int lx, int lz, int y) {
+        int m = mix(wx * 3 + 1, wz * 5 + 2);
+        boolean open = true;
+        for (int dx = -1; dx <= 1 && open; dx++) for (int dz = -1; dz <= 1; dz++) if (plan.kind(lx + dx, lz + dz) != CityPlan.NONE) { open = false; break; }
+        if (open && m % 61 == 0) {
+            set(wx, y + 1, wz, Blocks.HAY_BLOCK);
+            return true;
+        }
+        if (open && m % 23 == 0) {
+            set(wx, y + 1, wz, leaves());
+            if (m % 46 == 0) set(wx, y + 2, wz, leaves());
+            return true;
+        }
+        // цветы гуще в середине своих пятен
+        boolean patch = mix(Math.floorDiv(wx, 5), Math.floorDiv(wz, 5)) % 3 == 0;
+        if (m % (patch ? 2 : 6) == 0) {
+            plant(wx, y, wz, patch ? flower(Math.floorDiv(wx, 5) * 5 + m % 2, Math.floorDiv(wz, 5) * 5) : under(wx, wz));
+            return true;
+        }
+        return false;
+    }
+
     private int gardenKind(int cx, int cz) {
         long key = ((long) cx << 32) | (cz & 0xffffffffL);
         Integer k = gardens.get(key);
         if (k != null) return k;
-        int kind = Math.floorMod(cx * 7919 + cz * 104729 + plan.site.id * 31, 6);
-        for (int x = cx * CELL; kind >= 0 && x < cx * CELL + CELL; x++) {
-            for (int z = cz * CELL; z < cz * CELL + CELL; z++) {
+        int kind = mix(cx * 7919 + plan.site.id * 31, cz * 104729) % 6;
+        if (zone(cx * CELL + 3 - ox, cz * CELL + 3 - oz) != YARDS) kind = -1;
+        for (int x = cx * CELL - ox; kind >= 0 && x < cx * CELL - ox + CELL; x++) {
+            for (int z = cz * CELL - oz; z < cz * CELL - oz + CELL; z++) {
                 if (plan.kind(x, z) != CityPlan.NONE || !innerLand(x, z)) {
                     kind = -1;
                     break;
@@ -662,9 +777,17 @@ public final class Stamp {
         if (ruin || !Cfg.GARDENS.get() || !innerLand(lx, lz)) return false;
         int y = ground(level, wx, wz);
         if (!level.getBlockState(pos.set(wx, y, wz)).getFluidState().isEmpty()) return false;
-        int cx = Math.floorDiv(lx, CELL), cz = Math.floorDiv(lz, CELL);
+        if (!ogrid) {
+            ogrid = true;
+            ox = mix(plan.site.id, 11) % CELL;
+            oz = mix(plan.site.id, 23) % CELL;
+        }
+        int cx = Math.floorDiv(lx + ox, CELL), cz = Math.floorDiv(lz + oz, CELL);
         int kind = gardenKind(cx, cz);
         if (kind < 0) {
+            int zone = zone(lx, lz);
+            if (zone == GROVE) return grove(wx, wz, lx, lz, y);
+            if (zone == MEADOW) return meadow(wx, wz, lx, lz, y);
             // обрезок: редкий цветок или куст там, где рядом нет ни дороги, ни дома
             if (mix(wx, wz) % 7 != 0) return false;
             for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) if (plan.kind(lx + dx, lz + dz) != CityPlan.NONE) return false;
@@ -672,7 +795,7 @@ public final class Stamp {
             else set(wx, y + 1, wz, mix(wz, wx) % 4 == 0 ? leaves() : flower(wx, wz));
             return true;
         }
-        int dx = lx - cx * CELL - 3, dz = lz - cz * CELL - 3;
+        int dx = lx + ox - cx * CELL - 3, dz = lz + oz - cz * CELL - 3;
         int ax = Math.abs(dx), az = Math.abs(dz), d = Math.max(ax, az);
         // по краю клетки остаётся проход
         if (d == 3) return false;

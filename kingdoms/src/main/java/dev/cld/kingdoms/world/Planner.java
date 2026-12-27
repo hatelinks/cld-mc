@@ -179,6 +179,15 @@ public final class Planner {
                     if (tcw.bad(x + dx, z + dz)) return -1;
                 }
             }
+            // ручей уже шага сетки, но чтобы попасть внутрь, он пересекает кольцо: два кольца с шагом в два блока
+            for (int ring = 1; ring <= 2; ring++) {
+                int r = (core + 8) * ring / 2;
+                int n = (int) (Math.PI * r);
+                for (int i = 0; i < n; i++) {
+                    double a = Math.PI * 2 * i / n;
+                    if (tcw.bad(x + (int) Math.round(Math.cos(a) * r), z + (int) Math.round(Math.sin(a) * r))) return -1;
+                }
+            }
             // место прошло грубую сетку: теперь плотно и с запасом за краем застройки, чтобы у домов не было шпиля или воронки
             int wide = core + 28;
             for (int dx = -wide; dx <= wide; dx += 5) {

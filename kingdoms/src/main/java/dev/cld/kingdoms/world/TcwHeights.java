@@ -9,7 +9,8 @@ import net.minecraft.world.level.Level;
 // чем считать столбец шума на всю высоту мира. Отдельный класс, чтобы без tcw он не загружался.
 final class TcwHeights {
     private final Terrain terrain;
-    private final Terrain.Column col = new Terrain.Column();
+    // свой столбец у каждого потока: профиль земли считается в фоне
+    private final ThreadLocal<Terrain.Column> cols = ThreadLocal.withInitial(Terrain.Column::new);
 
     private TcwHeights(Terrain terrain) { this.terrain = terrain; }
 
@@ -23,6 +24,7 @@ final class TcwHeights {
 
     // место не для стройки: каменные столбы, провалы и каньоны tcw, русло реки или ручья, озеро
     boolean bad(int x, int z) {
+        Terrain.Column col = cols.get();
         terrain.column(x, z, col);
         if (col.land.kind != 0) return true;
         return col.waterKind == Terrain.WATER_RIVER || col.waterKind == Terrain.WATER_LAKE;
@@ -30,12 +32,14 @@ final class TcwHeights {
 
     // столб, провал или каньон: их края уже шага грубой проверки, поэтому отдельный плотный проход
     boolean rough(int x, int z) {
+        Terrain.Column col = cols.get();
         terrain.column(x, z, col);
         return col.land.kind != 0;
     }
 
     // первый свободный блок над землёй или дном, как OCEAN_FLOOR_WG у ванили
     int height(int x, int z) {
+        Terrain.Column col = cols.get();
         terrain.column(x, z, col);
         return (int) Math.floor(col.height) + 1;
     }

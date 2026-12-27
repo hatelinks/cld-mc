@@ -224,7 +224,7 @@ public final class CityBuilder {
             lights.chunk(c, false);
             seen++;
         }
-        if (!lights.seen.isEmpty()) KingdomsMod.LOG.info("Тёмные места {}: {}", site.name, lights.seen);
+        if (!lights.seen.isEmpty()) KingdomsMod.LOG.info("Тёмные места {}: {}, первые места {}", site.name, lights.seen, lights.where);
         // вода и лава на земле внутри стен (фонтан на площади, поля и причал не в счёт)
         Stamp stamper = STAMPS.get(site.id);
         int water = 0, inner = 0, empty = 0;
@@ -243,6 +243,8 @@ public final class CityBuilder {
                     if (!stamper.dry(lx, lz)) continue;
                     int kind = plan.kind(lx, lz);
                     if (kind == CityPlan.LOT || kind == CityPlan.PLAZA || kind == CityPlan.FIELD || kind == CityPlan.PIER) continue;
+                    // колодец в центре двора замка
+                    if (Math.abs(lx) <= 3 && Math.abs(lz) <= 3) continue;
                     int g = Stamp.ground(level, x, z);
                     if (!level.getBlockState(p.set(x, g, z)).getFluidState().isEmpty() && water++ < 6) wet.append(' ').append(x).append(',').append(g).append(',').append(z);
                 }
@@ -251,10 +253,11 @@ public final class CityBuilder {
         if (water > 0) KingdomsMod.LOG.info("Вода внутри стен {}: всего {}, первые места{}", site.name, water, wet);
         // дома не вровень с землёй: у стены дома ступенька выше одного блока
         int steps = 0;
+        StringBuilder uneven = new StringBuilder();
         for (CityPlan.Lot lot : plan.lots) {
             int wx0 = site.x + lot.x0, wz0 = site.z + lot.z0;
             if (!loaded(level, wx0 >> 4, wz0 >> 4) || !loaded(level, (wx0 + lot.w) >> 4, (wz0 + lot.d) >> 4)) continue;
-            int worst = 0;
+            int worst = 0, badX = 0, badZ = 0;
             for (int i = 0; i <= 4; i++) {
                 int ax = wx0 + (lot.w - 1) * i / 4, az = wz0 + (lot.d - 1) * i / 4;
                 // точка у стены и направление от дома
@@ -268,13 +271,18 @@ public final class CityBuilder {
                         int far = plan.kind(x - site.x, z - site.z);
                         if (far == CityPlan.LOT || far == CityPlan.WALL || far == CityPlan.TOWER) break;
                         int g = Stamp.ground(level, x, z);
-                        worst = Math.max(worst, Math.abs(g - before));
+                        if (Math.abs(g - before) > worst) {
+                            worst = Math.abs(g - before);
+                            badX = x;
+                            badZ = z;
+                        }
                         before = g;
                     }
                 }
             }
-            if (worst > 1) steps++;
+            if (worst > 1 && steps++ < 8) uneven.append(' ').append(lot.bp.hut()).append(' ').append(badX).append(',').append(badZ).append(" ступень ").append(worst);
         }
+        if (steps > 0) KingdomsMod.LOG.info("Дома не вровень {}: всего {}, первые{}", site.name, steps, uneven);
         return new int[] {lights.dark, seen, all.size(), water, steps, inner == 0 ? 0 : empty * 100 / inner};
     }
 
@@ -319,6 +327,11 @@ public final class CityBuilder {
         }
         Stamp stamp = STAMPS.get(site.id);
         Kingdom k = realm.kingdomOf(site);
+        // профиль земли считается в фоне
+        if (stamp != null && !stamp.ready()) {
+            phase = "grade";
+            return;
+        }
 
         // ратуша и колония
         if (site.type.colony() && site.colonyId < 0) {
