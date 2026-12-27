@@ -251,7 +251,7 @@ public final class Planner {
     private Site add(Kingdom k, SiteType t, int x, int z, int parent) {
         Site s = new Site();
         s.id = sites.size();
-        s.rev = 1;
+        s.rev = 2;
         s.kingdom = k.id;
         s.type = t;
         s.x = x;

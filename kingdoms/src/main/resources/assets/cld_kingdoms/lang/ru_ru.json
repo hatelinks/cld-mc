@@ -157,6 +157,7 @@
   "cld_kingdoms.configuration.kingdoms_per_nation_max": "Королевств у нации, до",
   "cld_kingdoms.configuration.kingdoms_per_nation_min": "Королевств у нации, от",
   "cld_kingdoms.configuration.lamps": "Фонари",
+  "cld_kingdoms.configuration.landmarks": "Храм, часовня и арена по своим проектам",
   "cld_kingdoms.configuration.law": "Законы",
   "cld_kingdoms.configuration.level_ground": "Выравнивать землю",
   "cld_kingdoms.configuration.level_max_height": "Перепад под постройкой",

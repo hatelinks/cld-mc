@@ -1,0 +1,855 @@
+# Городские здания cld_kingdoms: храм, часовня, арена и дом игрока для трёх народов.
+# Запуск: build.py <temple|chapel|arena|house> <mid|north|desert> [--mod]
+# Образцы. Храм срединных земель: приходская церковь XII-XIV веков (башня над входом, неф, апсида, контрфорсы).
+# Храм севера: ставкирка (Боргунн, Урнес): ярусы крутых крыш, столбы-ставы, головы драконов на коньках.
+# Храм пустыни: купольная мечеть с порталом-айваном и минаретом (Каир, Магриб).
+# Арена: овальное ристалище с трибунами, у севера круг хольмганга за частоколом, у пустыни каменный цирк с навесами.
+# Дом игрока: фахверк на каменном низе, сруб под крутой кровлей, глинобитный дом с плоской крышей.
+# Вход у всех с севера (малые z), мод поворачивает здание входом к улице.
+import os, sys, math
+here = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(here, '..', '..', '..', 'skills', 'minecraft-master-builder', 'scripts'))
+from mcb import Build
+import furniture as F
+import monument as M
+
+KIND = next((a for a in sys.argv[1:] if a in ('temple', 'chapel', 'arena', 'house')), 'temple')
+NAT = next((a for a in sys.argv[1:] if a in ('mid', 'north', 'desert')), 'mid')
+NAME = '%s_%s' % (KIND, NAT)
+b = Build(NAME, mode='vanilla')
+EMPTY = (None, 'minecraft:air')
+
+# палитры народов
+P = {
+    'mid': dict(wall=[('cobblestone', 5), ('stone_bricks', 4), ('mossy_stone_bricks', 1), ('andesite', 1)], solid='stone_bricks',
+                stair='stone_brick_stairs', slab='stone_brick_slab', fence='stone_brick_wall', log='oak_log', strip='stripped_oak_log',
+                plank='spruce_planks', pstair='spruce_stairs', pslab='spruce_slab', wfence='spruce_fence', trap='spruce_trapdoor',
+                door='spruce_door', roof='deepslate_tile_stairs', rslab='deepslate_tile_slab', rblock='deepslate_tiles',
+                floor=[('polished_andesite', 3), ('stone_bricks', 2)], glass='light_blue_stained_glass_pane', wood='spruce',
+                carpet='red_carpet', carpet2='white_carpet', chis='chiseled_stone_bricks', color='red', banner='red'),
+    'north': dict(wall=[('spruce_planks', 6), ('dark_oak_planks', 2)], solid='cobbled_deepslate',
+                  stair='cobbled_deepslate_stairs', slab='cobbled_deepslate_slab', fence='cobbled_deepslate_wall', log='spruce_log',
+                  strip='stripped_spruce_log', plank='spruce_planks', pstair='spruce_stairs', pslab='spruce_slab', wfence='spruce_fence',
+                  trap='spruce_trapdoor', door='spruce_door', roof='dark_oak_stairs', rslab='dark_oak_slab', rblock='dark_oak_planks',
+                  floor=[('spruce_planks', 4), ('dark_oak_planks', 1)], glass='glass_pane', wood='spruce',
+                  carpet='light_blue_carpet', carpet2='white_carpet', chis='chiseled_deepslate', color='light_blue', banner='light_blue'),
+    'desert': dict(wall=[('sandstone', 6), ('smooth_sandstone', 3), ('cut_sandstone', 1)], solid='cut_sandstone',
+                   stair='sandstone_stairs', slab='sandstone_slab', fence='sandstone_wall', log='acacia_log', strip='stripped_acacia_log',
+                   plank='acacia_planks', pstair='acacia_stairs', pslab='acacia_slab', wfence='acacia_fence', trap='acacia_trapdoor',
+                   door='acacia_door', roof='smooth_sandstone_stairs', rslab='smooth_sandstone_slab', rblock='smooth_sandstone',
+                   floor=[('smooth_sandstone', 3), ('cut_sandstone', 2)], glass='orange_stained_glass_pane', wood='acacia',
+                   carpet='orange_carpet', carpet2='yellow_carpet', chis='chiseled_sandstone', color='orange', banner='yellow'),
+}[NAT]
+SOFT = {'minecraft:grass_block', 'minecraft:coarse_dirt', 'minecraft:podzol', 'minecraft:dirt', 'minecraft:sand'}
+TOP = 'sand' if NAT == 'desert' else 'grass_block'
+
+
+def lot(w, d):
+    # участок: два слоя грунта и верхний слой, открытые места при выгрузке в мод станут пустотой
+    b.fill(0, -2, 0, w - 1, -1, d - 1, 'sand' if NAT == 'desert' else 'dirt')
+    b.fill(0, 0, 0, w - 1, 0, d - 1, TOP)
+
+
+def free(x, y, z):
+    return b.name_at(x, y, z) in EMPTY
+
+
+def walls(x1, z1, x2, z2, y1, y2, seed):
+    for y in range(y1, y2 + 1):
+        cells = [c for c in b.cells(x1, y, z1, x2, y, z2) if c[0] in (x1, x2) or c[2] in (z1, z2)]
+        b.scatter(cells, P['wall'], seed=seed + y)
+
+
+def posts(x1, z1, x2, z2, y1, y2, block, step=0):
+    # угловые столбы и столбы через step
+    pts = {(x1, z1), (x1, z2), (x2, z1), (x2, z2)}
+    if step:
+        for x in range(x1, x2 + 1, step):
+            pts.add((x, z1)); pts.add((x, z2))
+        for z in range(z1, z2 + 1, step):
+            pts.add((x1, z)); pts.add((x2, z))
+    for x, z in pts:
+        b.pillar(x, z, y1, y2, block)
+
+
+def plinth(x1, z1, x2, z2, skip=()):
+    # цоколь ступенями наружу вокруг стен
+    for x in range(x1, x2 + 1):
+        for z, f in ((z1 - 1, 'south'), (z2 + 1, 'north')):
+            if (x, z) not in skip and free(x, 1, z):
+                b.stairs(x, 1, z, P['stair'], f)
+    for z in range(z1, z2 + 1):
+        for x, f in ((x1 - 1, 'east'), (x2 + 1, 'west')):
+            if (x, z) not in skip and free(x, 1, z):
+                b.stairs(x, 1, z, P['stair'], f)
+
+
+def hang(x, y, z, n=1):
+    # фонарь на цепи под блоком на высоте y+n
+    for i in range(n):
+        b.set(x, y + n - i - 1 + 1, z, 'chain', axis='y')
+    b.set(x, y, z, 'lantern', hanging='true')
+
+
+def lamp(x, z, y=1):
+    b.set(x, y, z, P['wfence']); b.set(x, y + 1, z, P['wfence']); b.set(x, y + 2, z, 'lantern')
+
+
+# ================= храм =================
+def temple():
+    W, D = 17, 27
+    lot(W, D)
+    HX1, HZ1, HX2, HZ2 = 3, 7, 13, 24
+    TX1, TZ1, TX2, TZ2 = 5, 1, 11, 7
+    WH = {'mid': 7, 'north': 6, 'desert': 8}[NAT]
+    MX = 8
+    # фундамент и пол
+    b.fill(HX1, -1, HZ1, HX2, 0, HZ2, P['solid'])
+    b.fill(TX1, -1, TZ1, TX2, 0, TZ2, P['solid'])
+    b.fill(5, -1, 25, 11, 0, 26, P['solid'])
+    b.scatter(b.cells(HX1 + 1, 0, HZ1 + 1, HX2 - 1, 0, HZ2 - 1), P['floor'], seed=4)
+    b.scatter(b.cells(TX1 + 1, 0, TZ1 + 1, TX2 - 1, 0, TZ2 - 1), P['floor'], seed=5)
+    # стены зала
+    walls(HX1, HZ1, HX2, HZ2, 1, WH, 20)
+    if NAT == 'north':
+        b.fill(HX1, 1, HZ1, HX2, 1, HZ1, P['solid']); b.fill(HX1, 1, HZ2, HX2, 1, HZ2, P['solid'])
+        b.fill(HX1, 1, HZ1, HX1, 1, HZ2, P['solid']); b.fill(HX2, 1, HZ1, HX2, 1, HZ2, P['solid'])
+        posts(HX1, HZ1, HX2, HZ2, 1, WH, P['log'])
+        for z in range(HZ1 + 4, HZ2, 4):
+            b.pillar(HX1, z, 1, WH, P['log']); b.pillar(HX2, z, 1, WH, P['log'])
+    else:
+        posts(HX1, HZ1, HX2, HZ2, 1, WH, P['solid'])
+    # апсида или михраб
+    walls(5, 24, 11, 26, 1, 5, 40)
+    b.fill(6, 1, 24, 10, 4, 25, 'air')
+    b.scatter(b.cells(6, 0, 24, 10, 0, 25), P['floor'], seed=6)
+    for x in range(5, 12):
+        b.stairs(x, 6, 26, P['roof'], 'north')
+        b.set(x, 6, 25, P['rblock'])
+    b.set(5, 6, 26, P['rslab'], type='bottom'); b.set(11, 6, 26, P['rslab'], type='bottom')
+    b.fill(6, 5, 24, 10, 5, 24, P['solid'])
+    M.lancet(b, 8, 2, 26, 'x', 1, 2, glass='yellow_stained_glass_pane' if NAT != 'north' else 'glass_pane', out='south')
+    for x in (6, 10):
+        b.set(x, 3, 26, P['glass'])
+    # окна зала
+    for z in (11, 15, 19):
+        for x, out in ((HX1, 'west'), (HX2, 'east')):
+            if NAT == 'north':
+                b.set(x, 3, z - 1, P['glass']); b.set(x, 4, z - 1, P['glass'])
+                dx = -1 if out == 'west' else 1
+                b.set(x + dx, 3, z - 2, P['trap'], facing=out, half='bottom', open='true')
+                b.set(x + dx, 3, z, P['trap'], facing=out, half='bottom', open='true')
+            else:
+                M.lancet(b, x, 3, z, 'z', 1, 3, glass=P['glass'], out=out, kind='pointed')
+                dx = -1 if out == 'west' else 1
+                b.stairs(x + dx, 2, z, P['stair'], 'east' if out == 'west' else 'west', half='top')
+    # контрфорсы и цоколь
+    for z in (9, 13, 17, 21):
+        for x, f in ((HX1 - 1, 'east'), (HX2 + 1, 'west')):
+            if NAT == 'mid':
+                b.pillar(x, z, 0, 4, 'stone_bricks'); b.stairs(x, 5, z, 'stone_brick_stairs', f)
+                b.set(x, -1, z, 'stone_bricks')
+            elif NAT == 'desert':
+                b.pillar(x, z, 0, WH - 1, 'cut_sandstone'); b.stairs(x, WH, z, 'sandstone_stairs', f); b.set(x, -1, z, 'cut_sandstone')
+            else:
+                b.pillar(x, z, 0, 3, P['log']); b.stairs(x, 4, z, 'spruce_stairs', f); b.set(x, -1, z, P['solid'])
+    plinth(HX1, HZ1, HX2, HZ2)
+    # кровля зала
+    if NAT == 'desert':
+        b.fill(HX1, WH + 1, HZ1, HX2, WH + 1, HZ2, 'smooth_sandstone')
+        for x in range(HX1, HX2 + 1):
+            for z in (HZ1, HZ2):
+                b.set(x, WH + 2, z, 'cut_sandstone' if x % 2 else 'sandstone_wall')
+        for z in range(HZ1, HZ2 + 1):
+            for x in (HX1, HX2):
+                b.set(x, WH + 2, z, 'cut_sandstone' if z % 2 else 'sandstone_wall')
+        for z in range(HZ1, HZ2 + 1):
+            for x, f in ((HX1 - 1, 'east'), (HX2 + 1, 'west')):
+                if free(x, WH + 1, z):
+                    b.stairs(x, WH + 1, z, 'sandstone_stairs', f, half='top')
+        for x in range(HX1, HX2 + 1):
+            if free(x, WH + 1, HZ2 + 1) and x not in range(5, 12):
+                b.stairs(x, WH + 1, HZ2 + 1, 'sandstone_stairs', 'north', half='top')
+        # купол над серединой зала, изнутри открыт
+        b.dome(MX, WH + 2, 16, 4, 'oxidized_cut_copper')
+        b.cylinder(MX, WH + 2, 16, 4, WH + 2, 'chiseled_sandstone')
+        for x in range(MX - 3, MX + 4):
+            for z in range(13, 20):
+                if math.hypot(x - MX, z - 16) <= 3.3:
+                    b.set(x, WH + 1, z, 'air')
+        b.set(MX, WH + 7, 16, 'gold_block'); b.set(MX, WH + 8, 16, 'lightning_rod', facing='up')
+        for x, z in ((HX1, HZ1), (HX2, HZ1), (HX1, HZ2), (HX2, HZ2)):
+            b.set(x, WH + 2, z, 'cut_sandstone'); b.set(x, WH + 3, z, 'sandstone_wall'); b.set(x, WH + 4, z, 'lantern')
+    elif NAT == 'mid':
+        b.gable_roof(HX1 - 1, WH + 1, HZ1, HX2 + 1, HZ2, P['roof'], axis='z', fill='stone_bricks')
+        for x in range(HX1 + 1, HX2):
+            for y in range(WH + 1, WH + 8):
+                for z in (HZ1, HZ2):
+                    if abs(x - MX) < (WH + 7 - y) and (free(x, y, z) or b.name_at(x, y, z) == 'minecraft:stone_bricks'):
+                        b.set(x, y, z, ('cobblestone', 'stone_bricks', 'andesite', 'cobblestone', 'mossy_stone_bricks')[(x * 3 + y * 5 + z) % 5])
+        b.set(MX, WH + 4, HZ2, 'yellow_stained_glass_pane')
+        b.set(MX, WH + 8, HZ2, 'stone_brick_wall'); b.set(MX, WH + 9, HZ2, 'lightning_rod', facing='up')
+    else:
+        # нижний ярус кровли и поднятый средний неф со своей крышей
+        b.gable_roof(HX1 - 1, WH + 1, HZ1, HX2 + 1, HZ2, P['roof'], axis='z', fill='spruce_planks')
+        for x in range(HX1 + 1, HX2):
+            for y in range(WH + 1, WH + 8):
+                for z in (HZ1, HZ2):
+                    if free(x, y, z) and abs(x - MX) < (WH + 7 - y):
+                        b.set(x, y, z, 'spruce_planks')
+        CX1, CX2 = MX - 3, MX + 3
+        for z in range(HZ1 + 2, HZ2 - 1):
+            for x in (CX1, CX2):
+                for y in range(WH + 4, WH + 8):
+                    b.set(x, y, z, 'spruce_planks' if (z - HZ1) % 3 else P['log'])
+                if (z - HZ1) % 3 == 1:
+                    b.set(x, WH + 6, z, 'glass_pane')
+        for x in range(CX1, CX2 + 1):
+            for z in (HZ1 + 2, HZ2 - 2):
+                for y in range(WH + 4, WH + 11):
+                    if abs(x - MX) <= max(0, WH + 11 - y) and (free(x, y, z) or y > WH + 6):
+                        b.set(x, y, z, 'spruce_planks')
+        b.gable_roof(CX1 - 1, WH + 8, HZ1 + 1, CX2 + 1, HZ2 - 1, P['roof'], axis='z')
+        # головы драконов на коньках
+        for z, f in ((HZ1 + 1, 'south'), (HZ2 - 1, 'north')):
+            b.stairs(MX, WH + 13, z, 'dark_oak_stairs', f, half='top')
+            b.set(MX, WH + 12, z, 'dark_oak_fence') if free(MX, WH + 12, z) else None
+    # башня над входом, портал или минарет
+    walls(TX1, TZ1, TX2, TZ2, 1, WH, 60)
+    b.fill(TX1 + 1, 1, TZ1 + 1, TX2 - 1, WH, TZ2 - 1, 'air')
+    posts(TX1, TZ1, TX2, TZ2, 1, WH, P['log'] if NAT == 'north' else P['solid'])
+    plinth(TX1, TZ1, TX2, TZ2, skip={(MX, 0), (MX - 1, 0), (MX + 1, 0)})
+    # проход из притвора в зал
+    M.opening(b, MX - 1, 1, TZ2, 'x', 3, 3, kind='pointed' if NAT != 'north' else 'round', out='north')
+    # вход
+    b.set(MX, 1, TZ1, 'air'); b.set(MX, 2, TZ1, 'air')
+    b.door(MX, 1, TZ1, P['door'], 'north')
+    b.set(MX, 3, TZ1, P['chis'])
+    b.stairs(MX, 0, 0, P['stair'], 'south') if False else None
+    for x in (MX - 1, MX + 1):
+        b.set(x, 0, 0, P['solid']); b.set(x, 1, 0, P['fence']); b.set(x, 2, 0, 'lantern')
+    b.set(MX, 0, 0, P['solid'])
+    b.stairs(MX - 1, 3, 0, P['pstair'], 'west', half='top'); b.stairs(MX + 1, 3, 0, P['pstair'], 'east', half='top')
+    b.set(MX, 3, 0, P['pslab'], type='top')
+    if NAT == 'mid':
+        TH = 17
+        walls(TX1, TZ1, TX2, TZ2, WH + 1, TH, 70)
+        b.fill(TX1 + 1, WH + 1, TZ1 + 1, TX2 - 1, TH, TZ2 - 1, 'air')
+        posts(TX1, TZ1, TX2, TZ2, WH + 1, TH, 'stone_bricks')
+        # перекрытия: звонница над притвором
+        b.fill(TX1 + 1, 6, TZ1 + 1, TX2 - 1, 6, TZ2 - 1, 'spruce_planks')
+        b.fill(TX1 + 1, 12, TZ1 + 1, TX2 - 1, 12, TZ2 - 1, 'spruce_planks')
+        b.fill(TX1 + 1, TH, TZ1 + 1, TX2 - 1, TH, TZ2 - 1, 'spruce_planks')
+        for y in range(1, 13):
+            b.set(TX2 - 1, y, TZ1 + 1, 'ladder', facing='west')
+        # проёмы звонницы и колокол
+        for (x, z, ax, out) in ((MX - 1, TZ1, 'x', 'north'), (MX - 1, TZ2, 'x', 'south'), (TX1, 3, 'z', 'west'), (TX2, 3, 'z', 'east')):
+            M.opening(b, x, 13, z, ax, 3, 2, kind='pointed', out=out)
+            for i in range(3):
+                px, pz = (x + i, z) if ax == 'x' else (x, z + i)
+                b.set(px, 13, pz, 'stone_brick_wall')
+        b.set(MX, 16, 4, 'bell', attachment='ceiling', facing='north')
+        for (x, z, ax, out) in ((MX, TZ1, 'x', 'north'), (TX1, 4, 'z', 'west'), (TX2, 4, 'z', 'east')):
+            b.set(x, 9, z, P['glass']); b.set(x, 8, z, P['glass'])
+        # пояс и шпиль
+        for x in range(TX1 - 1, TX2 + 2):
+            for z in (TZ1 - 1, TZ2 + 1):
+                b.stairs(x, TH, z, 'stone_brick_stairs', 'south' if z < TZ1 else 'north', half='top')
+        for z in range(TZ1, TZ2 + 1):
+            b.stairs(TX1 - 1, TH, z, 'stone_brick_stairs', 'east', half='top'); b.stairs(TX2 + 1, TH, z, 'stone_brick_stairs', 'west', half='top')
+        M.spire(b, MX, 4, TH + 1, 4, 10, block='deepslate_tiles', octagon=False, hollow=False)
+        for c in b.cells(TX1 - 1, TH + 1, TZ1 - 1, TX2 + 1, TH + 11, TZ2 + 1):
+            if b.name_at(*c) == 'minecraft:deepslate_tiles' and (c[0] * 7 + c[1] * 3 + c[2] * 5) % 4 == 0:
+                b.set(*c, 'cracked_deepslate_tiles' if (c[0] + c[2]) % 2 else 'deepslate_bricks')
+        for x, z in ((TX1 - 1, TZ1 - 1), (TX2 + 1, TZ1 - 1), (TX1 - 1, TZ2 + 1), (TX2 + 1, TZ2 + 1)):
+            b.set(x, TH, z, 'stone_bricks'); b.set(x, TH + 1, z, 'stone_brick_wall')
+        # звонарская: сундук, бочки, свет
+        b.set(TX1 + 1, 7, TZ2 - 1, 'chest', facing='north'); b.set(TX1 + 1, 7, TZ1 + 1, 'barrel', facing='up')
+        b.set(TX1 + 2, 7, TZ2 - 1, 'barrel', facing='up'); b.set(TX1 + 1, 8, TZ1 + 1, 'lantern')
+        F.place(b, 'table', MX, 7, TZ2 - 1, front='north', wood='spruce')
+        b.set(TX1 + 1, 13, TZ1 + 1, 'barrel', facing='up'); b.set(TX1 + 1, 14, TZ1 + 1, 'lantern')
+        b.set(TX2 - 1, 13, TZ2 - 1, 'chest', facing='north'); b.set(TX1 + 1, 13, TZ2 - 1, 'hay_block', axis='y')
+        b.set(TX1 + 2, 13, TZ2 - 1, 'barrel', facing='up'); b.set(TX1 + 1, 14, TZ2 - 1, 'lantern')
+        b.set(MX, 15, 4, 'chain', axis='y'); b.set(MX, 14, 4, 'chain', axis='y')
+        b.set(TX2 - 1, 6, TZ1 + 1, 'ladder', facing='west'); b.set(TX2 - 1, 12, TZ1 + 1, 'ladder', facing='west')
+    elif NAT == 'north':
+        TH = 11
+        walls(TX1, TZ1, TX2, TZ2, WH + 1, TH, 70)
+        b.fill(TX1 + 1, WH + 1, TZ1 + 1, TX2 - 1, TH, TZ2 - 1, 'air')
+        posts(TX1, TZ1, TX2, TZ2, WH + 1, TH, P['log'])
+        b.fill(TX1 + 1, 6, TZ1 + 1, TX2 - 1, 6, TZ2 - 1, 'spruce_planks')
+        for y in range(1, 7):
+            b.set(TX2 - 1, y, TZ1 + 1, 'ladder', facing='west')
+        # галерея-свес и три яруса шатра
+        b.hip_roof(TX1 - 1, 5, TZ1 - 1, TX2 + 1, TZ2 + 1, P['roof']) if False else None
+        b.hip_roof(TX1 - 1, TH + 1, TZ1 - 1, TX2 + 1, TZ2 + 1, P['roof'])
+        b.fill(MX - 1, TH + 2, 3, MX + 1, TH + 6, 5, 'spruce_planks')
+        b.pillar(MX - 1, 3, TH + 2, TH + 6, P['log']); b.pillar(MX + 1, 3, TH + 2, TH + 6, P['log'])
+        b.pillar(MX - 1, 5, TH + 2, TH + 6, P['log']); b.pillar(MX + 1, 5, TH + 2, TH + 6, P['log'])
+        b.hip_roof(MX - 2, TH + 6, 2, MX + 2, 6, P['roof'])
+        b.set(MX, TH + 9, 4, 'dark_oak_fence'); b.set(MX, TH + 10, 4, 'lightning_rod', facing='up')
+        for (x, z, f) in ((MX, TZ1, 'north'), (TX1, 4, 'west'), (TX2, 4, 'east')):
+            b.set(x, 9, z, 'glass_pane'); b.set(x, 8, z, 'glass_pane')
+        b.set(TX1 + 1, 7, TZ2 - 1, 'chest', facing='north'); b.set(TX1 + 1, 7, TZ1 + 1, 'barrel', facing='up')
+        b.set(TX1 + 2, 7, TZ2 - 1, 'barrel', facing='up'); b.set(TX1 + 1, 8, TZ1 + 1, 'lantern')
+        F.place(b, 'table', MX, 7, TZ2 - 1, front='north', wood='spruce')
+        b.set(MX, 10, 4, 'bell', attachment='ceiling', facing='north') if False else None
+        hang(MX, 10, 4, 1)
+    else:
+        # портал: высокая стрельчатая ниша, по сторонам зубцы, минарет справа
+        TH = WH + 2
+        walls(TX1, TZ1, TX2, TZ2, WH + 1, TH, 70)
+        b.fill(TX1 + 1, WH + 1, TZ1 + 1, TX2 - 1, TH - 1, TZ2 - 1, 'air')
+        b.fill(TX1 + 1, TH, TZ1 + 1, TX2 - 1, TH, TZ2 - 1, 'smooth_sandstone')
+        for x in range(TX1, TX2 + 1):
+            b.set(x, TH + 1, TZ1, 'cut_sandstone' if x % 2 else 'sandstone_wall')
+        for y in (4, 5, 6):
+            for x in range(MX - 1, MX + 2):
+                if y < 6 or x == MX:
+                    b.set(x, y, TZ1, 'orange_terracotta' if y == 4 and x != MX else 'cyan_terracotta')
+        b.set(MX, 3, TZ1, 'chiseled_sandstone')
+        # минарет
+        NX, NZ = 14, 3
+        b.fill(NX - 1, -1, NZ - 1, NX + 1, 0, NZ + 1, 'cut_sandstone')
+        for y in range(1, 17):
+            for dx in (-1, 0, 1):
+                for dz in (-1, 0, 1):
+                    if dx or dz:
+                        b.set(NX + dx, y, NZ + dz, 'smooth_sandstone' if (y % 5) else 'cut_sandstone')
+        for y in range(1, 15):
+            b.set(NX, y, NZ, 'ladder', facing='north')
+        b.set(NX, 1, NZ - 1, 'air'); b.set(NX, 2, NZ - 1, 'air')
+        b.set(NX, 1, NZ - 1, 'ladder', facing='north') if False else None
+        for dx in (-2, -1, 0, 1, 2):
+            for dz in (-2, -1, 0, 1, 2):
+                if max(abs(dx), abs(dz)) == 2 and NX + dx <= 16:
+                    b.set(NX + dx, 14, NZ + dz, 'smooth_sandstone_slab', type='top')
+                    if abs(dx) != abs(dz) or True:
+                        b.set(NX + dx, 15, NZ + dz, 'sandstone_wall')
+        for (dx, dz) in ((0, -1), (0, 1), (-1, 0), (1, 0)):
+            b.set(NX + dx, 15, NZ + dz, 'air'); b.set(NX + dx, 16, NZ + dz, 'air')
+        b.fill(NX - 1, 17, NZ - 1, NX + 1, 17, NZ + 1, 'cut_sandstone')
+        b.dome(NX, 18, NZ, 1, 'oxidized_cut_copper'); b.set(NX, 18, NZ, 'lantern', hanging='true') if False else None
+        b.set(NX, 20, NZ, 'gold_block') if free(NX, 20, NZ) else None
+        b.set(NX, 16, NZ, 'lantern', hanging='true')
+        b.set(NX, 15, NZ, 'air')
+    # ---- убранство зала ----
+    for z in range(TZ1 + 1, 23):
+        if free(MX, 1, z):
+            b.set(MX, 1, z, P['carpet'])
+    if NAT == 'desert':
+        # молельные ковры рядами, колонны под куполом, книги
+        for z in range(9, 22, 2):
+            for x in range(4, 13):
+                if x != MX and free(x, 1, z) and (x not in (5, 11) or z not in (12, 20)):
+                    b.set(x, 1, z, ('orange_carpet', 'yellow_carpet', 'cyan_carpet')[(x + z // 2) % 3])
+        for x, z in ((5, 12), (11, 12), (5, 20), (11, 20)):
+            b.set(x, 1, z, 'air')
+            M.column(b, x, z, 1, WH, order='doric', mat='sandstone')
+        b.set(4, 1, 23, 'bookshelf'); b.set(4, 2, 23, 'bookshelf'); b.set(5, 1, 23, 'lectern', facing='north')
+        b.set(12, 1, 23, 'bookshelf'); b.set(12, 2, 23, 'bookshelf'); b.set(11, 1, 23, 'chest', facing='north')
+        # михраб
+        b.set(8, 1, 25, 'chiseled_sandstone'); b.set(8, 2, 25, 'candle', candles='4', lit='true')
+        b.set(6, 1, 25, 'cut_sandstone'); b.set(6, 2, 25, 'lantern'); b.set(10, 1, 25, 'cut_sandstone'); b.set(10, 2, 25, 'lantern')
+        for x in (7, 9):
+            b.set(x, 1, 25, 'cyan_carpet')
+        for x, z in ((5, 10), (11, 10), (5, 16), (11, 16), (5, 22), (11, 22), (8, 12), (8, 20)):
+            hang(x, WH - 1, z, 1)
+        for z in (9, 14, 18, 22):
+            b.set(4, 4, z, 'yellow_wall_banner', facing='east'); b.set(12, 4, z, 'yellow_wall_banner', facing='west')
+    else:
+        # скамьи, кафедра, алтарь
+        for z in range(10, 21, 2):
+            for x in (5, 6, 10, 11):
+                b.stairs(x, 1, z, P['pstair'], 'north')
+        b.fill(6, 1, 22, 10, 1, 23, P['slab'], type='bottom') if False else None
+        b.set(5, 1, 22, 'lectern', facing='north')
+        b.set(8, 1, 25, P['chis']); b.set(7, 1, 25, P['solid']); b.set(9, 1, 25, P['solid'])
+        b.set(8, 2, 25, 'candle', candles='4', lit='true'); b.set(7, 2, 25, 'candle', candles='2', lit='true'); b.set(9, 2, 25, 'candle', candles='2', lit='true')
+        b.set(6, 1, 25, P['wfence']); b.set(6, 2, 25, 'lantern'); b.set(10, 1, 25, P['wfence']); b.set(10, 2, 25, 'lantern')
+        b.set(7, 1, 23, P['carpet2']); b.set(9, 1, 23, P['carpet2']); b.set(8, 1, 23, P['carpet']); b.set(8, 1, 24, P['carpet'])
+        b.set(4, 1, 23, 'chest', facing='north'); b.set(12, 1, 23, 'bookshelf'); b.set(12, 2, 23, 'bookshelf'); b.set(11, 1, 23, 'bookshelf')
+        b.set(4, 1, 8, 'barrel', facing='up'); b.set(12, 1, 8, 'cauldron')
+        # затяжки и светильники
+        for z in (10, 14, 18, 22):
+            for x in range(HX1 + 1, HX2):
+                b.set(x, WH, z, P['log'], axis='x')
+            hang(MX, WH - 2, z, 1); hang(5, WH - 1, z, 0) if False else None
+            b.set(5, WH - 1, z, 'lantern', hanging='true'); b.set(11, WH - 1, z, 'lantern', hanging='true')
+        col = P['banner']
+        for z in (9, 13, 17, 21):
+            b.set(4, 4, z, col + '_wall_banner', facing='east'); b.set(12, 4, z, col + '_wall_banner', facing='west')
+        if NAT == 'north':
+            # очаг посреди зала и рунный камень вместо алтаря
+            b.set(8, 1, 15, 'air'); b.set(8, 0, 15, 'campfire', lit='true')
+            b.set(8, 1, 14, 'air'); b.set(8, 1, 16, 'air')
+            b.set(8, 2, 25, 'skeleton_skull', rotation='8'); b.set(8, 2, 25, 'candle', candles='4', lit='true')
+            b.set(8, 2, 26, 'chiseled_deepslate')
+    # притвор
+    b.set(TX1 + 1, 1, TZ1 + 1, 'barrel', facing='up'); b.set(TX1 + 1, 2, TZ1 + 1, 'lantern')
+    b.stairs(TX1 + 1, 1, 4, P['pstair'], 'west'); b.stairs(TX1 + 1, 1, 5, P['pstair'], 'west')
+    b.stairs(TX2 - 1, 1, 4, P['pstair'], 'east'); b.stairs(TX2 - 1, 1, 5, P['pstair'], 'east')
+    b.set(TX2 - 1, 1, TZ2 - 1, 'flower_pot') if False else None
+    b.set(TX2 - 1, 1, TZ2 - 1, P['chis']); b.set(TX2 - 1, 2, TZ2 - 1, 'lantern')
+    hang(MX, 4 if NAT != 'desert' else WH, 4, 1)
+    # двор: дорожка, могильные камни или пальмы, свет
+    for z in range(0, 1):
+        for x in range(MX - 1, MX + 2):
+            b.set(x, 0, z, P['solid'])
+    if NAT == 'desert':
+        for x, z in ((1, 3), (1, 25)):
+            b.pillar(x, z, 1, 4, 'jungle_log')
+            for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1), (0, 0)):
+                if 0 <= x + dx <= 16 and 0 <= z + dz <= 26:
+                    b.set(x + dx, 5, z + dz, 'jungle_leaves', persistent='true')
+        for x, z in ((1, 9), (15, 9), (1, 19), (15, 19), (15, 25)):
+            b.set(x, 1, z, 'cut_sandstone'); b.set(x, 2, z, 'sandstone_wall'); b.set(x, 3, z, 'lantern')
+        for x, z in ((1, 13), (15, 14), (2, 23), (14, 22)):
+            b.set(x, 1, z, 'dead_bush')
+    else:
+        for x, z in ((1, 12), (1, 16), (15, 11), (15, 15), (15, 19), (1, 20)):
+            b.set(x, 1, z, 'mossy_cobblestone_wall' if NAT == 'mid' else 'cobbled_deepslate_wall')
+            b.set(x, 0, z, 'coarse_dirt')
+        for x, z in ((1, 2), (15, 2), (1, 24), (15, 24), (1, 8), (15, 7)):
+            lamp(x, z)
+        fl = ('oxeye_daisy', 'poppy', 'azure_bluet') if NAT == 'mid' else ('fern', 'cornflower', 'lily_of_the_valley')
+        for i, (x, z) in enumerate(((1, 14), (2, 18), (14, 12), (14, 16), (14, 20), (1, 22), (3, 3), (13, 3), (2, 10), (14, 23))):
+            if b.name_at(x, 0, z) == 'minecraft:' + TOP and free(x, 1, z):
+                b.set(x, 1, z, fl[i % 3])
+    return W, D
+
+
+# ================= часовня =================
+def chapel():
+    W, D = 9, 13
+    lot(W, D)
+    X1, Z1, X2, Z2 = 1, 3, 7, 11
+    WH = 4
+    MX = 4
+    b.fill(X1, -1, Z1, X2, 0, Z2, P['solid'])
+    b.scatter(b.cells(X1 + 1, 0, Z1 + 1, X2 - 1, 0, Z2 - 1), P['floor'], seed=4)
+    walls(X1, Z1, X2, Z2, 1, WH, 20)
+    posts(X1, Z1, X2, Z2, 1, WH, P['log'] if NAT == 'north' else P['solid'])
+    if NAT == 'north':
+        for x in range(X1 + 1, X2):
+            b.set(x, 1, Z1, P['solid']); b.set(x, 1, Z2, P['solid'])
+        for z in range(Z1 + 1, Z2):
+            b.set(X1, 1, z, P['solid']); b.set(X2, 1, z, P['solid'])
+    plinth(X1, Z1, X2, Z2, skip={(MX, Z1 - 1)})
+    # вход с навесом
+    b.set(MX, 1, Z1, 'air'); b.set(MX, 2, Z1, 'air')
+    b.door(MX, 1, Z1, P['door'], 'north')
+    b.set(MX, 3, Z1, P['chis'])
+    b.set(MX, 0, Z1 - 1, P['solid']); b.set(MX, 0, Z1 - 2, P['solid']); b.set(MX, 0, 0, P['solid'])
+    for x in (MX - 1, MX + 1):
+        b.set(x, 0, Z1 - 2, P['solid']); b.set(x, 1, Z1 - 2, P['wfence']); b.set(x, 2, Z1 - 2, P['wfence'])
+        b.set(x, 3, Z1 - 2, P['pslab'], type='bottom'); b.set(x, 3, Z1 - 1, P['pslab'], type='bottom')
+    b.set(MX, 3, Z1 - 2, P['pslab'], type='bottom'); b.set(MX, 3, Z1 - 1, P['pslab'], type='bottom')
+    b.set(MX, 2, Z1 - 2, 'lantern', hanging='true')
+    # окна
+    for z in (5, 9):
+        for x, out in ((X1, 'west'), (X2, 'east')):
+            b.set(x, 2, z, P['glass']); b.set(x, 3, z, P['glass'])
+            dx = -1 if out == 'west' else 1
+            b.stairs(x + dx, 1, z, P['stair'], 'east' if out == 'west' else 'west', half='top') if False else None
+    b.set(MX, 3, Z2, 'yellow_stained_glass_pane' if NAT != 'north' else 'glass_pane')
+    b.set(MX, 2, Z2, 'yellow_stained_glass_pane' if NAT != 'north' else 'glass_pane')
+    # крыша
+    if NAT == 'desert':
+        b.fill(X1, WH + 1, Z1, X2, WH + 1, Z2, 'smooth_sandstone')
+        for x in range(X1, X2 + 1):
+            for z in (Z1, Z2):
+                b.set(x, WH + 2, z, 'cut_sandstone' if x % 2 else 'sandstone_wall')
+        for z in range(Z1 + 1, Z2):
+            for x in (X1, X2):
+                b.set(x, WH + 2, z, 'cut_sandstone' if z % 2 else 'sandstone_wall')
+        b.dome(MX, WH + 2, 7, 2, 'oxidized_cut_copper')
+        b.set(MX, WH + 5, 7, 'gold_block')
+        for x in range(MX - 1, MX + 2):
+            for z in range(6, 9):
+                b.set(x, WH + 1, z, 'air')
+    else:
+        b.gable_roof(X1 - 1, WH + 1, Z1 - 1, X2 + 1, Z2 + 1, P['roof'], axis='z', fill=P['solid'] if NAT == 'mid' else 'spruce_planks')
+        for x in range(X1 + 1, X2):
+            for y in range(WH + 1, WH + 5):
+                for z in (Z1, Z2):
+                    if free(x, y, z) and abs(x - MX) < (WH + 4 - y):
+                        b.set(x, y, z, P['solid'] if NAT == 'mid' else 'spruce_planks')
+        if NAT == 'mid':
+            # звонничка над входом
+            b.set(MX - 1, WH + 5, Z1, 'stone_brick_wall'); b.set(MX + 1, WH + 5, Z1, 'stone_brick_wall')
+            b.set(MX - 1, WH + 4, Z1, 'stone_bricks'); b.set(MX + 1, WH + 4, Z1, 'stone_bricks')
+            b.set(MX - 1, WH + 6, Z1, 'stone_brick_slab', type='bottom'); b.set(MX + 1, WH + 6, Z1, 'stone_brick_slab', type='bottom')
+            b.set(MX, WH + 6, Z1, 'stone_bricks'); b.set(MX, WH + 5, Z1, 'bell', attachment='ceiling', facing='north')
+            b.set(MX, WH + 7, Z1, 'lightning_rod', facing='up')
+        else:
+            # второй ярус кровли и дракон
+            b.fill(MX - 1, WH + 3, 5, MX + 1, WH + 5, 9, 'spruce_planks')
+            b.fill(MX, WH + 3, 5, MX, WH + 4, 9, 'air') if False else None
+            b.gable_roof(MX - 2, WH + 5, 4, MX + 2, 10, P['roof'], axis='z')
+            b.stairs(MX, WH + 8, 4, 'dark_oak_stairs', 'south', half='top'); b.stairs(MX, WH + 8, 10, 'dark_oak_stairs', 'north', half='top')
+    # убранство
+    for z in range(Z1 + 1, Z2 - 1):
+        b.set(MX, 1, z, P['carpet'])
+    b.set(MX, 1, Z2 - 1, P['chis']); b.set(MX, 2, Z2 - 1, 'candle', candles='4', lit='true')
+    b.set(MX - 1, 1, Z2 - 1, P['wfence']); b.set(MX - 1, 2, Z2 - 1, 'lantern')
+    b.set(MX + 1, 1, Z2 - 1, P['wfence']); b.set(MX + 1, 2, Z2 - 1, 'lantern')
+    if NAT == 'desert':
+        for z in (5, 7, 9):
+            b.set(2, 1, z, 'yellow_carpet'); b.set(6, 1, z, 'cyan_carpet')
+        b.set(2, 1, 10, 'bookshelf'); b.set(6, 1, 10, 'chest', facing='north')
+    else:
+        for z in (6, 8):
+            for x in (2, 3, 5, 6):
+                b.stairs(x, 1, z, P['pstair'], 'north')
+        b.set(2, 1, 10, 'lectern', facing='north'); b.set(6, 1, 10, 'chest', facing='north')
+    b.set(2, 1, 4, 'barrel', facing='up'); b.set(6, 1, 4, P['chis']); b.set(6, 2, 4, 'lantern')
+    for z in (5, 9):
+        b.set(MX, WH, z, 'lantern', hanging='true') if not free(MX, WH + 1, z) else None
+    col = P['banner']
+    b.set(2, 3, 7, col + '_wall_banner', facing='east'); b.set(6, 3, 7, col + '_wall_banner', facing='west')
+    # двор
+    for x, z in ((0, 1), (8, 1)):
+        if NAT == 'desert':
+            b.set(x, 1, z, 'cut_sandstone'); b.set(x, 2, z, 'sandstone_wall'); b.set(x, 3, z, 'lantern')
+        else:
+            lamp(x, z)
+    if NAT == 'desert':
+        b.set(0, 1, 6, 'dead_bush'); b.set(8, 1, 12, 'dead_bush')
+    else:
+        b.set(0, 1, 6, 'fern' if NAT == 'north' else 'poppy'); b.set(8, 1, 12, 'cornflower'); b.set(0, 1, 12, 'oxeye_daisy')
+        b.set(8, 1, 7, 'mossy_cobblestone_wall' if NAT == 'mid' else 'cobbled_deepslate_wall'); b.set(8, 0, 7, 'coarse_dirt')
+    return W, D
+
+
+# ================= арена =================
+def arena():
+    W, D = 29, 27
+    lot(W, D)
+    CX, CZ = 14, 13
+    AX, AZ = 7.3, 6.3
+    PIT = 'sand' if NAT != 'north' else 'coarse_dirt'
+    SEAT = {'mid': 'stone_brick_stairs', 'north': 'spruce_stairs', 'desert': 'smooth_sandstone_stairs'}[NAT]
+    UNDER = {'mid': 'stone_bricks', 'north': 'cobbled_deepslate', 'desert': 'sandstone'}[NAT]
+
+    def depth(x, z):
+        dx, dz = x - CX, z - CZ
+        s = math.hypot(dx / AX, dz / AZ)
+        return (s - 1) * (AX + AZ) / 2.0
+
+    def normal(x, z):
+        gx, gz = (x - CX) / (AX * AX), (z - CZ) / (AZ * AZ)
+        if abs(gx) >= abs(gz):
+            return 'east' if gx > 0 else 'west'
+        return 'south' if gz > 0 else 'north'
+
+    INV = {'north': 'south', 'south': 'north', 'west': 'east', 'east': 'west'}
+    TOPW = 7
+    for x in range(W):
+        for z in range(D):
+            d = depth(x, z)
+            n = normal(x, z)
+            tunnel = abs(x - CX) <= 1 and z < CZ and d > 0
+            box = abs(x - CX) <= 2 and z > CZ
+            if d <= 0:
+                b.fill(x, -1, z, x, 0, z, PIT)
+                if NAT == 'north' and (x * 7 + z * 3) % 11 == 0:
+                    b.set(x, 0, z, 'gravel')
+                continue
+            if d > 5.9:
+                continue
+            b.fill(x, -1, z, x, 0, z, UNDER)
+            if tunnel:
+                # проход на поле под трибунами
+                if d > 4.9:
+                    for y in range(4, TOPW + 1):
+                        b.set(x, y, z, P['solid'])
+                    continue
+                b.set(x, 4, z, P['plank'] if NAT != 'desert' else 'smooth_sandstone')
+                continue
+            if d <= 1.0:
+                # борт поля
+                b.set(x, 1, z, P['solid']); b.set(x, 2, z, P['fence'])
+            elif d <= 4.0:
+                t = 1 + int(d)
+                for y in range(1, t):
+                    b.set(x, y, z, UNDER)
+                b.stairs(x, t, z, SEAT, n)
+            elif d <= 4.9:
+                # верхний обход
+                for y in range(1, 5):
+                    b.set(x, y, z, UNDER)
+            else:
+                # наружная стена
+                if NAT == 'north':
+                    h = TOPW + ((x * 7 + z * 13) % 3 == 0)
+                    k = (x * 5 + z * 3) % 4
+                    b.pillar(x, z, 1, h, 'dark_oak_log' if k == 0 else 'spruce_log' if k < 3 else 'stripped_spruce_log')
+                    b.set(x, 1, z, 'cobbled_deepslate'); b.set(x, 2, z, 'mossy_cobblestone' if k == 1 else 'cobbled_deepslate')
+                    b.set(x, 5, z, 'spruce_planks' if k else 'dark_oak_log')
+                    b.set(x, h + 1, z, 'spruce_fence' if k % 2 else 'cobbled_deepslate_wall')
+                else:
+                    for y in range(1, TOPW):
+                        b.set(x, y, z, P['solid'] if y in (1, 4) else UNDER)
+                    b.scatter([(x, y, z) for y in (2, 3, 5, 6)], P['wall'], seed=x * 31 + z)
+                    if NAT == 'desert':
+                        b.set(x, 4, z, 'orange_terracotta' if (x + z) % 2 else 'cyan_terracotta'); b.set(x, 6, z, 'smooth_sandstone')
+                    b.set(x, TOPW, z, P['solid'] if (x + z) % 2 else P['fence'])
+    # откосы снаружи стены
+    for x in range(W):
+        for z in range(D):
+            d = depth(x, z)
+            if 5.9 < d <= 6.9 and (x + z) % 3 == 0 and free(x, 1, z):
+                b.set(x, 0, z, UNDER); b.set(x, -1, z, UNDER)
+                b.stairs(x, 1, z, P['stair'], INV[normal(x, z)])
+                if NAT == 'north' and (x + z) % 6 == 0:
+                    b.set(x, 1, z, 'cobbled_deepslate'); b.stairs(x, 2, z, 'spruce_stairs', INV[normal(x, z)])
+    # проход: арка ворот, решётка у поля, лестницы на трибуны
+    for z in range(0, CZ):
+        if depth(CX, z) > 0:
+            for x in (CX - 1, CX, CX + 1):
+                b.set(x, 0, z, 'gravel' if NAT == 'north' else P['solid'])
+                for y in (1, 2, 3):
+                    b.set(x, y, z, 'air')
+    gz = next(z for z in range(0, CZ) if depth(CX, z) <= 5.9)
+    for x in (CX - 2, CX + 2):
+        b.pillar(x, gz, 1, TOPW + 1, P['log'] if NAT == 'north' else P['solid'])
+        b.set(x, TOPW + 2, gz, 'lantern')
+    for x in range(CX - 1, CX + 2):
+        b.set(x, TOPW + 1, gz, P['solid'] if NAT != 'north' else 'spruce_planks')
+    b.stairs(CX - 1, 3, gz, P['stair'] if NAT != 'north' else 'spruce_stairs', 'west', half='top')
+    b.stairs(CX + 1, 3, gz, P['stair'] if NAT != 'north' else 'spruce_stairs', 'east', half='top')
+    col = P['banner']
+    b.set(CX - 2, 5, gz - 1, col + '_wall_banner', facing='north'); b.set(CX + 2, 5, gz - 1, col + '_wall_banner', facing='north')
+    pz = max(z for z in range(0, CZ) if depth(CX, z) > 0)
+    for x in (CX - 1, CX + 1):
+        b.set(x, 1, pz, 'iron_bars'); b.set(x, 2, pz, 'iron_bars'); b.set(x, 3, pz, 'iron_bars')
+    b.set(CX, 3, pz, 'iron_bars')
+    b.set(CX, 3, pz - 2, 'lantern', hanging='true')
+    b.set(CX, 3, gz + 1, 'lantern', hanging='true')
+    # лестницы из прохода на обход: по обе стороны
+    lz = next(z for z in range(0, CZ) if depth(CX + 2, z) <= 4.9 and depth(CX + 2, z) > 4.0)
+    for sx, face in ((CX - 2, 'east'), (CX + 2, 'west')):
+        for y in range(1, 5):
+            b.set(sx, y, lz, 'ladder', facing=face)
+        b.set(sx, 5, lz, 'air')
+        if sx < CX:
+            b.set(sx - 1, 1, lz, UNDER)
+        for y in range(1, 5):
+            if free(sx + (-1 if sx < CX else 1), y, lz):
+                b.set(sx + (-1 if sx < CX else 1), y, lz, UNDER)
+    # ложа правителя на южной стороне
+    bz = max(z for z in range(CZ, D) if depth(CX, z) <= 4.0)
+    for x in range(CX - 2, CX + 3):
+        for z in range(bz - 1, bz + 2):
+            for y in range(1, 5):
+                b.set(x, y, z, UNDER)
+            b.set(x, 4, z, P['plank'] if NAT != 'desert' else 'cut_sandstone')
+            b.set(x, 5, z, 'air'); b.set(x, 6, z, 'air')
+    for x in range(CX - 2, CX + 3):
+        b.set(x, 5, bz - 1, P['wfence'])
+    F.place(b, 'throne', CX, 5, bz + 1, front='north', stone=P['stair'].replace('_stairs', ''))
+    b.set(CX - 1, 5, bz, P['carpet']); b.set(CX + 1, 5, bz, P['carpet']); b.set(CX, 5, bz, P['carpet'])
+    for x in (CX - 2, CX + 2):
+        b.pillar(x, bz - 1, 5, 7, P['wfence']); b.pillar(x, bz + 1, 5, 7, P['wfence'])
+    for x in range(CX - 2, CX + 3):
+        for z in range(bz - 1, bz + 2):
+            b.set(x, 8, z, col + '_wool' if (x + z) % 2 else 'white_wool')
+    b.set(CX, 7, bz, 'lantern', hanging='true')
+    # свет: столбы на борту поля и на обходе
+    for x in range(W):
+        for z in range(D):
+            d = depth(x, z)
+            if 0 < d <= 1.0 and (x * 3 + z * 5) % 7 == 0 and b.name_at(x, 2, z) == 'minecraft:' + P['fence']:
+                b.set(x, 3, z, 'lantern')
+            if 4.0 < d <= 4.9 and (x * 5 + z * 3) % 6 == 0 and free(x, 5, z) and b.name_at(x, 4, z) == 'minecraft:' + UNDER:
+                b.set(x, 5, z, P['wfence']); b.set(x, 6, z, 'lantern')
+    # навесы над трибунами у пустыни, щиты и стойки с оружием
+    if NAT == 'desert':
+        for x in range(W):
+            for z in range(D):
+                d = depth(x, z)
+                if 2.0 < d <= 4.9 and abs(x - CX) > 5 and (x - CX) * (1 if z > CZ else -1) % 4 < 2 and free(x, 8, z) and abs(z - CZ) > 2:
+                    b.set(x, 8, z, ('orange_carpet', 'yellow_carpet')[(x // 2) % 2]) if False else None
+    # поле: стойки, чучела, метка середины
+    F.place(b, 'training_dummy', CX - 4, 1, CZ + 2, front='north')
+    F.place(b, 'training_dummy', CX + 4, 1, CZ + 2, front='north')
+    F.place(b, 'weapon_rack', CX - 5, 1, CZ - 1, front='east') if False else None
+    b.set(CX, 0, CZ, P['chis'])
+    for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        b.set(CX + dx, 0, CZ + dz, P['solid'])
+    # снаружи: коновязь, бочки, свет у ворот
+    for x in (CX - 3, CX + 3):
+        if free(x, 1, 0):
+            lamp(x, 0)
+    for x, z in ((1, 1), (27, 1), (1, 25), (27, 25)):
+        if free(x, 1, z):
+            lamp(x, z)
+    for x, z in ((2, 2), (26, 2), (3, 1), (25, 1)):
+        if free(x, 1, z) and depth(x, z) > 6.9:
+            b.set(x, 1, z, 'barrel', facing='up' if x % 2 else 'north')
+    for x, z in ((2, 24), (26, 24)):
+        if depth(x, z) > 6.9:
+            b.set(x, 1, z, 'hay_block', axis='y')
+    return W, D
+
+
+# ================= дом игрока =================
+def house():
+    W, D = 9, 11
+    lot(W, D)
+    X1, Z1, X2, Z2 = 1, 2, 7, 9
+    MX = 4
+    WH = 4
+    b.fill(X1, -1, Z1, X2, 0, Z2, P['solid'])
+    b.fill(X1 + 1, 0, Z1 + 1, X2 - 1, 0, Z2 - 1, P['plank'] if NAT != 'desert' else 'smooth_sandstone')
+    if NAT == 'mid':
+        walls(X1, Z1, X2, Z2, 1, 2, 20)
+        for y in (3, 4):
+            for c in b.cells(X1, y, Z1, X2, y, Z2):
+                if c[0] in (X1, X2) or c[2] in (Z1, Z2):
+                    b.set(*c, 'calcite')
+        posts(X1, Z1, X2, Z2, 1, WH, 'stripped_spruce_log', step=3)
+        for x in range(X1, X2 + 1):
+            b.set(x, WH, Z1, 'spruce_log', axis='x'); b.set(x, WH, Z2, 'spruce_log', axis='x')
+        for z in range(Z1 + 1, Z2):
+            b.set(X1, WH, z, 'spruce_log', axis='z'); b.set(X2, WH, z, 'spruce_log', axis='z')
+    elif NAT == 'north':
+        for y in range(1, WH + 1):
+            for c in b.cells(X1, y, Z1, X2, y, Z2):
+                if c[0] in (X1, X2):
+                    b.set(*c, 'spruce_log', axis='z')
+                elif c[2] in (Z1, Z2):
+                    b.set(*c, 'spruce_log', axis='x')
+        posts(X1, Z1, X2, Z2, 1, WH, 'dark_oak_log')
+    else:
+        walls(X1, Z1, X2, Z2, 1, WH, 20)
+        posts(X1, Z1, X2, Z2, 1, WH, 'cut_sandstone')
+    b.fill(X1 + 1, 1, Z1 + 1, X2 - 1, WH, Z2 - 1, 'air')
+    # дверь и крыльцо
+    b.set(MX, 1, Z1, 'air'); b.set(MX, 2, Z1, 'air')
+    b.door(MX, 1, Z1, P['door'], 'north')
+    b.set(MX, 0, 1, P['solid']); b.set(MX, 0, 0, P['solid'])
+    b.set(MX - 1, 0, 1, P['solid']); b.set(MX + 1, 0, 1, P['solid'])
+    b.stairs(MX - 1, 3, 1, P['pstair'], 'south', half='top'); b.stairs(MX + 1, 3, 1, P['pstair'], 'south', half='top')
+    b.stairs(MX, 3, 1, P['pstair'], 'south', half='top')
+    b.set(MX + 1, 3, 1, P['plank']); b.set(MX + 1, 2, 1, 'lantern', hanging='true')
+    # окна со ставнями
+    for (x, z, ax, out) in ((2, Z1, 'x', 'north'), (6, Z1, 'x', 'north'), (X1, 5, 'z', 'west'), (X2, 5, 'z', 'east'), (4, Z2, 'x', 'south')):
+        b.set(x, 2, z, P['glass'])
+        if ax == 'z':
+            dx = -1 if out == 'west' else 1
+            b.set(x + dx, 2, z - 1, P['trap'], facing=out, half='bottom', open='true')
+            b.set(x + dx, 2, z + 1, P['trap'], facing=out, half='bottom', open='true')
+            b.stairs(x + dx, 1, z, P['pstair'], 'east' if out == 'west' else 'west', half='top')
+        elif out == 'south':
+            b.stairs(x, 1, z + 1, P['pstair'], 'north', half='top')
+    # крыша
+    if NAT == 'desert':
+        b.fill(X1, WH + 1, Z1, X2, WH + 1, Z2, 'smooth_sandstone')
+        for x in range(X1, X2 + 1):
+            for z in (Z1, Z2):
+                b.set(x, WH + 2, z, 'cut_sandstone' if x % 2 else 'sandstone_wall')
+        for z in range(Z1 + 1, Z2):
+            for x in (X1, X2):
+                b.set(x, WH + 2, z, 'cut_sandstone' if z % 2 else 'sandstone_wall')
+        for z in (3, 5, 7, 8):
+            b.set(X1 - 1, WH, z, 'acacia_trapdoor', facing='west', half='top', open='false') if False else None
+            b.set(X1 - 1, WH, z, 'acacia_fence'); b.set(X2 + 1, WH, z, 'acacia_fence')
+        for x, z, f in ((X1 - 1, Z1, 'east'), (X2 + 1, Z1, 'west'), (X1 - 1, Z2, 'east'), (X2 + 1, Z2, 'west')):
+            b.set(x, 0, z, 'cut_sandstone'); b.set(x, 1, z, 'sandstone'); b.stairs(x, 2, z, 'sandstone_stairs', f)
+        for x, f in ((X1, 'north'), (X2, 'north')):
+            b.set(x, 0, Z2 + 1, 'cut_sandstone'); b.stairs(x, 1, Z2 + 1, 'sandstone_stairs', 'north')
+        b.set(4, 3, 0, 'acacia_slab', type='top'); b.set(3, 3, 0, 'acacia_slab', type='top'); b.set(5, 3, 0, 'acacia_slab', type='top')
+        b.set(3, 1, 0, 'acacia_fence'); b.set(3, 2, 0, 'acacia_fence'); b.set(5, 1, 0, 'acacia_fence'); b.set(5, 2, 0, 'acacia_fence')
+        b.set(3, 0, 0, 'cut_sandstone'); b.set(5, 0, 0, 'cut_sandstone')
+        # лестница на крышу, навес и подушки
+        for y in range(1, WH + 1):
+            b.set(X2 - 1, y, Z2 - 1, 'ladder', facing='north')
+        b.set(X2 - 1, WH + 1, Z2 - 1, 'acacia_trapdoor', facing='north', half='top', open='false')
+        for x, z in ((2, 4), (5, 4), (2, 7), (5, 7)):
+            b.set(x, WH + 2, z, 'acacia_fence'); b.set(x, WH + 3, z, 'acacia_fence')
+        for x in range(2, 6):
+            for z in range(4, 8):
+                b.set(x, WH + 4, z, 'orange_carpet' if (x + z) % 2 else 'yellow_carpet') if False else None
+                b.set(x, WH + 4, z, 'orange_wool' if (x + z) % 2 else 'yellow_wool')
+        b.set(3, WH + 2, 5, 'red_carpet'); b.set(4, WH + 2, 6, 'yellow_carpet'); b.set(3, WH + 3, 6, 'lantern', hanging='true') if False else None
+        b.set(4, WH + 3, 5, 'lantern', hanging='true')
+    else:
+        b.fill(X1 + 1, WH + 1, Z1 + 1, X2 - 1, WH + 1, Z2 - 1, P['plank'])
+        b.gable_roof(X1 - 1, WH + 1, Z1 - 1, X2 + 1, Z2 + 1, P['roof'] if NAT == 'north' else 'dark_oak_stairs', axis='z',
+                     fill='spruce_planks')
+        for x in range(X1 + 1, X2):
+            for y in range(WH + 1, WH + 5):
+                for z in (Z1, Z2):
+                    if free(x, y, z) and abs(x - MX) < (WH + 4 - y):
+                        b.set(x, y, z, 'spruce_planks')
+        b.set(MX, WH + 2, Z1, 'glass_pane'); b.set(MX, WH + 2, Z2, 'glass_pane')
+        # чердак: лестница, сундуки
+        for y in range(1, WH + 2):
+            b.set(X2 - 1, y, Z2 - 1, 'ladder', facing='north')
+        b.set(2, WH + 2, 8, 'chest', facing='north'); b.set(2, WH + 2, 3, 'barrel', facing='up'); b.set(3, WH + 2, 3, 'hay_block', axis='y')
+        b.set(5, WH + 2, 8, 'lantern')
+        # труба
+        cx = X2
+        for y in range(1, WH + 6):
+            b.set(cx, y, 6, 'bricks' if y > WH else 'stone_bricks' if NAT == 'mid' else 'cobbled_deepslate')
+        b.set(cx, WH + 6, 6, 'campfire', lit='true') if False else None
+        b.set(cx, WH + 6, 6, 'brick_wall')
+    # убранство
+    F.place(b, 'bed', 2, 1, 8, front='north', color=P['color'])
+    b.set(3, 1, 8, 'chest', facing='north'); b.set(2, 1, 3, 'crafting_table'); b.set(2, 1, 4, 'furnace', facing='east')
+    b.set(2, 1, 6, 'barrel', facing='up'); b.set(2, 2, 6, 'flower_pot') if False else None
+    F.place(b, 'table', 5, 1, 5, front='north', wood=P['wood'])
+    F.place(b, 'chair', 5, 1, 6, front='north', wood=P['wood'])
+    b.set(6, 1, 3, 'chest', facing='south'); b.set(5, 1, 3, 'bookshelf') if False else None
+    b.set(5, 1, 8, P['chis']) if False else None
+    for x in (3, 4):
+        for z in (4, 5, 6):
+            b.set(x, 1, z, P['carpet'] if (x + z) % 2 else P['carpet2'])
+    if NAT == 'desert':
+        hang(4, WH, 5, 0) if False else None
+        b.set(4, WH, 5, 'lantern', hanging='true'); b.set(3, WH, 8, 'lantern', hanging='true'); b.set(5, WH, 3, 'lantern', hanging='true')
+    else:
+        b.set(4, WH, 5, 'lantern', hanging='true'); b.set(3, WH, 8, 'lantern', hanging='true'); b.set(5, WH, 3, 'lantern', hanging='true')
+        # очаг у трубы
+        b.set(X2, 1, 6, 'campfire', lit='true'); b.set(X2, 2, 6, 'air')
+        b.set(X2 + 1, 0, 6, P['solid']); b.set(X2 + 1, 1, 6, P['solid']); b.set(X2 + 1, 2, 6, P['solid']); b.stairs(X2 + 1, 3, 6, P['stair'], 'west')
+    # двор: цветы, поленница, свет
+    if NAT == 'desert':
+        b.set(0, 1, 0, 'cut_sandstone'); b.set(0, 2, 0, 'sandstone_wall'); b.set(0, 3, 0, 'lantern')
+        b.set(8, 1, 0, 'dead_bush'); b.set(2, 1, 0, 'flower_pot'); b.set(0, 1, 10, 'cactus') if False else None
+        b.set(6, 1, 1, 'barrel', facing='up')
+    else:
+        lamp(0, 0)
+        b.set(8, 1, 0, 'oxeye_daisy' if NAT == 'mid' else 'fern'); b.set(2, 1, 1, 'poppy' if NAT == 'mid' else 'cornflower')
+        b.set(6, 1, 1, 'barrel', facing='up')
+        b.set(0, 1, 10, P['log'], axis='x'); b.set(1, 1, 10, P['log'], axis='x'); b.set(0, 2, 10, P['log'], axis='x') if False else None
+        b.set(8, 1, 10, 'composter')
+    return W, D
+
+
+W, D = {'temple': temple, 'chapel': chapel, 'arena': arena, 'house': house}[KIND]()
+
+
+# Шаблон для мода: открытый грунт участка заменён пустотой, мод оставляет на его месте землю города.
+def export_mod(path):
+    keep = dict(b.blocks)
+    for x in range(W):
+        for z in range(D):
+            if b.blocks.get((x, 0, z)) not in SOFT or b.blocks.get((x, 1, z), 'minecraft:air') != 'minecraft:air':
+                continue
+            for y in range(-2, 1):
+                if b.blocks.get((x, y, z)) in SOFT:
+                    b.blocks[(x, y, z)] = 'minecraft:structure_void'
+    b.save_nbt(path)
+    b.blocks.clear(); b.blocks.update(keep)
+
+
+if __name__ == '__main__':
+    out = os.path.join(here, 'out')
+    os.makedirs(out, exist_ok=True)
+    print(b.save_all(os.path.join(out, NAME), formats=('nbt', 'png', 'datapack') if '--dp' in sys.argv else ('nbt', 'png')))
+    print(NAME, b.size(), len(b.blocks))
+    if '--mod' in sys.argv:
+        export_mod(os.path.join(here, '..', '..', 'src', 'main', 'resources', 'data', 'cld_kingdoms', 'structure', NAME + '.nbt'))

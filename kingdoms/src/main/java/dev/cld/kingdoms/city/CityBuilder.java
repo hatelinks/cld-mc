@@ -98,8 +98,8 @@ public final class CityBuilder {
         java.util.concurrent.CompletableFuture<CityPlan> job = PLANNING.get(site.id);
         if (job == null) {
             double[] radii = site.shape == Shape.TERRAIN ? terrainRadii(level, site) : null;
-            // нетронутая столица старого мира тоже получает замок
-            if (site.rev < 1 && site.lot == 0 && site.stamp == 0 && site.colonyId < 0) site.rev = 1;
+            // нетронутое поселение старого мира тоже получает замок и здания по проектам
+            if (site.rev < 2 && site.lot == 0 && site.stamp == 0 && site.colonyId < 0) site.rev = 2;
             PLANNING.put(site.id, java.util.concurrent.CompletableFuture.supplyAsync(() -> new CityPlan(site, k, idx, radii), dev.cld.kingdoms.world.Realms.WORK));
             return null;
         }
@@ -127,6 +127,20 @@ public final class CityBuilder {
     }
 
     public static Stamp stamp(int siteId) { return STAMPS.get(siteId); }
+
+    // середина поля арены, если она в этом поселении уже построена
+    public static BlockPos arenaPit(ServerLevel level, Site site) {
+        CityPlan plan = planIfReady(site.id);
+        if (plan == null) return null;
+        for (int i = 0; i < plan.lots.size() && i < site.lot; i++) {
+            CityPlan.Lot lot = plan.lots.get(i);
+            if (!Landmark.is(lot) || !lot.bp.hut().endsWith("arena")) continue;
+            BlockPos c = new BlockPos(site.x + lot.cx(), 0, site.z + lot.cz());
+            if (!level.isLoaded(c)) return null;
+            return level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, c);
+        }
+        return null;
+    }
 
     public static CityPlan planIfReady(int siteId) { return PLANS.get(siteId); }
 
@@ -468,7 +482,9 @@ public final class CityBuilder {
             int x0 = site.x + lot.x0, z0 = site.z + lot.z0;
             if (!ensure(level, x0 - 5, z0 - 5, x0 + lot.w + 5, z0 + lot.d + 5)) return;
             phase = lot.bp == null ? "castle" : "lot " + lot.bp.hut();
-            if (lot.bp == null ? !Castle.place(level, site, k, lot, site.lot, STAMPS.get(site.id)) : !placeLot(level, realm, site, plan, site.lot)) return;
+            boolean done = lot.bp == null ? Castle.place(level, site, k, lot, site.lot, STAMPS.get(site.id))
+                    : Landmark.is(lot) ? Landmark.place(level, site, k, lot, site.lot, STAMPS.get(site.id)) : placeLot(level, realm, site, plan, site.lot);
+            if (!done) return;
             site.lot++;
             w.lotTimer = Math.max(1, 20 / Cfg.PLOTS_PER_SECOND.get());
             w.settle = 0;
