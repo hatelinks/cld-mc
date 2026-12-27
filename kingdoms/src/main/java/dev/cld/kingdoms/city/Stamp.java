@@ -241,6 +241,62 @@ public final class Stamp {
         return n;
     }
 
+    private static boolean bare(BlockState st) {
+        return st.is(Blocks.GRASS_BLOCK) || st.is(Blocks.DIRT) || st.is(Blocks.COARSE_DIRT) || st.is(Blocks.PODZOL) || st.is(Blocks.SAND);
+    }
+
+    // Последняя правка земли после стройки: одиночные ямы в траве засыпаются, голая земля зарастает травой,
+    // в холодном биоме открытая земля дворов и участков под снегом, как всё вокруг.
+    public int heal(net.minecraft.world.level.ChunkPos c) {
+        if (ruin) return 0;
+        int n = 0;
+        int far = clearRadius() + 12;
+        for (int dx = 0; dx < 16; dx++) {
+            for (int dz = 0; dz < 16; dz++) {
+                int wx = c.getMinBlockX() + dx, wz = c.getMinBlockZ() + dz;
+                int lx = wx - plan.site.x, lz = wz - plan.site.z;
+                if (Math.abs(lx) > plan.extent || Math.abs(lz) > plan.extent || plan.rad(lx, lz) > far) continue;
+                int kind = plan.kind(lx, lz);
+                if (kind != CityPlan.NONE && kind != CityPlan.LOT) continue;
+                int g = ground(level, wx, wz);
+                BlockState top = level.getBlockState(pos.set(wx, g, wz));
+                if (!bare(top) || !level.canSeeSky(pos.set(wx, g + 1, wz))) continue;
+                BlockState above = level.getBlockState(pos);
+                if (!above.isAir() && !above.canBeReplaced()) continue;
+                {
+                    // яма в один столбец: все четыре соседа выше
+                    int low = Integer.MAX_VALUE;
+                    for (int i = 0; i < 4 && low > g; i++) {
+                        int x = wx + (i == 0 ? 1 : i == 1 ? -1 : 0), z = wz + (i == 2 ? 1 : i == 3 ? -1 : 0);
+                        low = level.hasChunkAt(pos.set(x, g, z)) ? Math.min(low, ground(level, x, z)) : g;
+                    }
+                    if (low > g && low <= g + 3) {
+                        if (top.is(Blocks.GRASS_BLOCK) || top.is(Blocks.PODZOL)) level.setBlock(pos.set(wx, g, wz), Blocks.DIRT.defaultBlockState(), 34);
+                        for (int y = g + 1; y < low; y++) level.setBlock(pos.set(wx, y, wz), (nation == Nation.DESERT ? Blocks.SAND : Blocks.DIRT).defaultBlockState(), 34);
+                        level.setBlock(pos.set(wx, low, wz), top.is(Blocks.DIRT) ? topSoil() : top, 34);
+                        g = low;
+                        top = level.getBlockState(pos.set(wx, g, wz));
+                        above = level.getBlockState(pos.set(wx, g + 1, wz));
+                        n++;
+                    }
+                }
+                if (top.is(Blocks.DIRT) && nation != Nation.DESERT) {
+                    top = Blocks.GRASS_BLOCK.defaultBlockState();
+                    level.setBlock(pos.set(wx, g, wz), top, 34);
+                    n++;
+                }
+                if (above.isAir() && !top.is(Blocks.SAND) && level.getBiome(pos.set(wx, g + 1, wz)).value().coldEnoughToSnow(pos)) {
+                    level.setBlock(pos, Blocks.SNOW.defaultBlockState(), 34);
+                    if (top.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.SNOWY)) {
+                        level.setBlock(pos.set(wx, g, wz), top.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.SNOWY, true), 34);
+                    }
+                    n++;
+                }
+            }
+        }
+        return n;
+    }
+
     private static boolean frozen(BlockState st) {
         return st.is(Blocks.ICE) || st.is(Blocks.FROSTED_ICE);
     }
@@ -324,7 +380,7 @@ public final class Stamp {
     // убирает деревья, бамбук и грибы над землёй, остальное не трогает
     private void fell(int wx, int wz) {
         int g = ground(level, wx, wz);
-        int top = Math.min(level.getMaxBuildHeight() - 1, g + 48);
+        int top = Math.min(level.getMaxBuildHeight() - 1, g + 72);
         for (int y = g + 1; y <= top; y++) {
             BlockState st = level.getBlockState(pos.set(wx, y, wz));
             if (st.isAir()) continue;
@@ -410,6 +466,8 @@ public final class Stamp {
             return;
         }
         // внутри стен и между домами деревни лес сводим целиком: кроны не должны закрывать дома и улицы
+        // на участках тоже: у арены и храма середина участка открыта, старая ель оставалась посреди арены
+        if (!ruin && kind == CityPlan.LOT && plan.rad(lx, lz) <= clearRadius() + 9) fell(wx, wz);
         if (!ruin && kind != CityPlan.LOT) {
             // лес сводим и за стеной на десяток блоков, чтобы кроны не лежали на стене
             if (plan.rad(lx, lz) <= clearRadius() + 9) fell(wx, wz);

@@ -92,7 +92,8 @@ public final class TalkScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         super.render(g, mx, my, pt);
-        g.drawString(font, data.name(), x0 + 8, y0 + 4, INK, false);
+        // в имени правителя и советника цвет таблички над головой: на пергаменте жёлтый не читается
+        g.drawString(font, net.minecraft.ChatFormatting.stripFormatting(data.name().getString()), x0 + 8, y0 + 4, INK, false);
         g.drawString(font, data.job(), x0 + w - 8 - font.width(data.job()), y0 + 4, DIM, false);
         int top = y0 + 20;
         int visible = Math.max(1, (h - 28) / 10);
@@ -116,6 +117,16 @@ public final class TalkScreen extends Screen {
 
     @Override
     public boolean isPauseScreen() { return false; }
+
+    // собеседник ушёл или игрок отошёл: окно закрывается само
+    @Override
+    public void tick() {
+        super.tick();
+        // прощальный ответ без тем (после плавания собеседник за морем) игрок закрывает сам
+        if (minecraft == null || minecraft.player == null || minecraft.level == null || data.topics().isEmpty()) return;
+        net.minecraft.world.entity.Entity e = minecraft.level.getEntity(entity);
+        if (e == null || !e.isAlive() || e.distanceToSqr(minecraft.player) > 12 * 12) onClose();
+    }
 
     // тема строкой на пергаменте вместо серой кнопки
     private static final class Row extends Button {

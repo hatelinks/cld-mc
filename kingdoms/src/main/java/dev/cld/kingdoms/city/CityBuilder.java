@@ -521,6 +521,8 @@ public final class CityBuilder {
                 if (!loaded(level, c.x, c.z) || !loaded(level, c.x + 1, c.z) || !loaded(level, c.x - 1, c.z) || !loaded(level, c.x, c.z + 1) || !loaded(level, c.x, c.z - 1)) return;
                 // вода, которая натекла на улицы после стройки (пруд из схемы на склоне, родник), засыпается в каждом проходе
                 w.drained += stamp.drain(c);
+                // ямы, голая земля и дворы без снега правятся один раз, в первом проходе
+                if (w.lightPass == 0) stamp.heal(c);
                 w.lights.chunk(c, true);
                 w.lightChunk++;
             }
