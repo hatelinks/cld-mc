@@ -57,6 +57,9 @@ public final class KingdomsClient {
 
     public static void onJournal(Net.Journal p) {
         boolean marks = journal.quests().size() != p.quests().size();
+        for (int i = 0; !marks && i < p.quests().size(); i++) {
+            marks = journal.quests().get(i).x() != p.quests().get(i).x() || journal.quests().get(i).z() != p.quests().get(i).z();
+        }
         journal = p;
         if (marks && mapPainter != null) mapPainter.run();
         if (Minecraft.getInstance().screen instanceof JournalScreen s) s.refresh();
@@ -78,7 +81,8 @@ public final class KingdomsClient {
         Minecraft mc = Minecraft.getInstance();
         if (journal.quests().isEmpty() || mc.options.hideGui || mc.screen != null || mc.getDebugOverlay().showDebugScreen()) return;
         int w = Math.min(170, g.guiWidth() / 3);
-        int x = g.guiWidth() - w - 4, y = g.guiHeight() / 4;
+        // по умолчанию слева: справа вверху миникарта JourneyMap
+        int x = dev.cld.kingdoms.Cfg.QUEST_TRACKER_RIGHT.get() ? g.guiWidth() - w - 4 : 4, y = g.guiHeight() / 3;
         int shown = 0;
         for (Net.JournalQuest q : journal.quests()) {
             if (shown++ >= 3) break;
@@ -89,8 +93,26 @@ public final class KingdomsClient {
             g.fill(x, y, x + w, y + h, 0x70000000);
             for (int i = 0; i < Math.min(2, lines.size()); i++) g.drawString(mc.font, lines.get(i), x + 3, y + 2 + i * 9, 0xFFFFFF);
             g.drawString(mc.font, have + "/" + q.need(), x + 3, y + h - 9, done ? 0x80E080 : 0xC8A040);
+            if (dev.cld.kingdoms.Cfg.QUEST_ARROW.get() && mc.player != null && mc.player.level().dimension() == net.minecraft.world.level.Level.OVERWORLD) {
+                String way = way(mc.player, q.x(), q.z());
+                g.drawString(mc.font, way, x + w - 3 - mc.font.width(way), y + h - 9, 0xE0E0E0);
+            }
             y += h + 2;
         }
+    }
+
+    private static final String[] ARROWS = {"\u2191", "\u2197", "\u2192", "\u2198", "\u2193", "\u2199", "\u2190", "\u2196"};
+
+    // стрелка к цели относительно взгляда игрока и расстояние в блоках
+    private static String way(net.minecraft.world.entity.player.Player p, int x, int z) {
+        double dx = x + 0.5 - p.getX(), dz = z + 0.5 - p.getZ();
+        int dist = (int) Math.sqrt(dx * dx + dz * dz);
+        if (dist < 12) return dist + " м";
+        // угол на цель в градусах как у поворота игрока: 0 это юг, растёт по часовой
+        double to = Math.toDegrees(Math.atan2(-dx, dz));
+        double rel = net.minecraft.util.Mth.wrapDegrees(to - p.getYRot());
+        int i = Math.floorMod((int) Math.round(rel / 45.0), 8);
+        return ARROWS[i] + " " + dist + " м";
     }
 
     public static void onTalk(Net.TalkOpen p) {

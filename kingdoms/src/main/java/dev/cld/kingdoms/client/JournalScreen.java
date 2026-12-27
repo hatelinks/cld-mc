@@ -69,6 +69,15 @@ public final class JournalScreen extends Screen {
         g.fill(boxX, boxY + boxH - 1, boxX + boxW, boxY + boxH, 0xFFC8A040);
         g.fill(boxX, boxY, boxX + 1, boxY + boxH, 0xFFC8A040);
         g.fill(boxX + boxW - 1, boxY, boxX + boxW, boxY + boxH, 0xFFC8A040);
+        // полоска прокрутки, когда строк больше, чем влезает
+        int rows = rows(), visible = visible();
+        if (rows > visible) {
+            int top = boxY + 40, h = boxH - 46;
+            int bar = Math.max(10, h * visible / rows);
+            int at = top + (h - bar) * scroll / Math.max(1, rows - visible);
+            g.fill(boxX + boxW - 5, top, boxX + boxW - 3, top + h, 0x60FFFFFF);
+            g.fill(boxX + boxW - 5, at, boxX + boxW - 3, at + bar, 0xFFC8A040);
+        }
     }
 
     @Override
@@ -145,11 +154,17 @@ public final class JournalScreen extends Screen {
         }
     }
 
+    private int rows() {
+        return tab == 0 ? KingdomsClient.journal.quests().size() : tab == 1 ? KingdomsClient.journal.reps().size() : KingdomsClient.journal.ranks().size();
+    }
+
+    private int visible() {
+        return Math.max(1, (boxH - 44) / (tab == 1 ? 22 : ROW));
+    }
+
     @Override
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
-        int rows = tab == 0 ? KingdomsClient.journal.quests().size() : tab == 1 ? KingdomsClient.journal.reps().size() : KingdomsClient.journal.ranks().size();
-        int per = tab == 1 ? 22 : ROW;
-        int visible = Math.max(1, (boxH - 44) / per);
+        int rows = rows(), visible = visible();
         scroll = Math.max(0, Math.min(Math.max(0, rows - visible), scroll - (int) Math.signum(dy)));
         rebuildWidgets();
         return true;

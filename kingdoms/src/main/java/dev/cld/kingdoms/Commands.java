@@ -58,6 +58,10 @@ public final class Commands {
                 .then(literal("rep").requires(s -> s.hasPermission(2))
                         .then(argument("delta", com.mojang.brigadier.arguments.IntegerArgumentType.integer(-2000, 2000))
                                 .then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(Commands::rep))))
+                // для проверок: поставить ранг в державе поселения и счёт заданий под следующий ранг
+                .then(literal("setrank").requires(s -> s.hasPermission(2))
+                        .then(argument("rank", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 7))
+                                .then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(Commands::setrank))))
                 // для проверок: выдать нужное по взятым заданиям (предметы, счёт охоты)
                 .then(literal("questfill").requires(s -> s.hasPermission(2)).executes(Commands::questfill))
                 // биом в точке игрока: как его видит план мира и как он записан в мире
@@ -403,7 +407,7 @@ public final class Commands {
             if (q.kind == dev.cld.kingdoms.quest.Quest.DELIVER) {
                 var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(q.item));
                 p.getInventory().add(new net.minecraft.world.item.ItemStack(item, q.need));
-            } else if (q.kind == dev.cld.kingdoms.quest.Quest.HUNT) {
+            } else if (q.kind == dev.cld.kingdoms.quest.Quest.HUNT || q.kind == dev.cld.kingdoms.quest.Quest.LAIR || q.kind == dev.cld.kingdoms.quest.Quest.DUEL) {
                 q.have = q.need;
             }
             n++;
@@ -412,6 +416,21 @@ public final class Commands {
         dev.cld.kingdoms.quest.Quests.sync(p);
         int total = n;
         c.getSource().sendSuccess(() -> Component.literal("questfill " + total), false);
+        return 1;
+    }
+
+    private static int setrank(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        var p = c.getSource().getPlayerOrException();
+        Realm realm = Realm.get(c.getSource().getServer());
+        Site s = site(c);
+        if (s == null) return 0;
+        int rank = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "rank");
+        int[] r = realm.rank(p.getUUID(), s.kingdom);
+        r[0] = rank;
+        r[1] = dev.cld.kingdoms.quest.Quests.RANK_DONE[Math.min(7, rank + 1)];
+        realm.setDirty();
+        c.getSource().sendSuccess(() -> Component.literal("rank " + rank + " done " + r[1]), false);
+        dev.cld.kingdoms.quest.Quests.sync(p);
         return 1;
     }
 

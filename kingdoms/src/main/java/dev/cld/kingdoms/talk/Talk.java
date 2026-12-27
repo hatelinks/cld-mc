@@ -114,18 +114,18 @@ public final class Talk {
             case "move" -> {
                 String refuse = moveRefusal(p, realm, site, data, role);
                 if (refuse != null) {
-                    text = refuse.equals("stranger") ? Component.literal(Lore.moveIn(en)) : Component.translatable("cld_kingdoms.talk.move." + refuse, Cfg.MOVE_FEE.get());
+                    text = refuse.equals("stranger") ? Component.literal(Lore.moveIn(en)) : Component.translatable("cld_kingdoms.talk.move." + refuse, moveFee(realm, p, site));
                 } else {
-                    text = Component.translatable("cld_kingdoms.talk.move.offer", Cfg.MOVE_FEE.get());
+                    text = Component.translatable("cld_kingdoms.talk.move.offer", moveFee(realm, p, site));
                     offerMove = true;
                 }
             }
             case "move_yes" -> {
                 String refuse = moveRefusal(p, realm, site, data, role);
                 if (refuse != null) {
-                    text = refuse.equals("stranger") ? Component.literal(Lore.moveIn(en)) : Component.translatable("cld_kingdoms.talk.move." + refuse, Cfg.MOVE_FEE.get());
+                    text = refuse.equals("stranger") ? Component.literal(Lore.moveIn(en)) : Component.translatable("cld_kingdoms.talk.move." + refuse, moveFee(realm, p, site));
                 } else {
-                    move(p, colony, data);
+                    move(p, colony, data, moveFee(realm, p, site));
                     Net.send(p, new Net.TalkOpen(entityId, Component.literal(data.getName()), Component.empty(),
                             Component.translatable("cld_kingdoms.talk.move.done"), 0, List.of()));
                     c.discard();
@@ -165,16 +165,35 @@ public final class Talk {
                     }
                 }
             }
-            case "rank" -> text = dev.cld.kingdoms.quest.Quests.rankTalk(realm, p, k);
+            case "duel" -> {
+                dev.cld.kingdoms.quest.Quest d = dev.cld.kingdoms.quest.Quests.duelOf(realm, p.getUUID(), site);
+                text = d == null ? Component.translatable("cld_kingdoms.talk.duel.none") : dev.cld.kingdoms.quest.Quests.duelStart(level, realm, p, d);
+            }
+            case "rank" -> text = dev.cld.kingdoms.quest.Quests.rankTalk(level, realm, p, k, site, data.getName());
             case "standing" -> {
                 int rep = realm.rep(p.getUUID(), site.id);
                 int lvl = dev.cld.kingdoms.quest.Quests.level(rep);
                 text = Component.translatable("cld_kingdoms.talk.standing", Component.translatable("cld_kingdoms.rep.level." + lvl), rep, realm.honor(p.getUUID()));
+                int known = dev.cld.kingdoms.quest.Quests.known(realm, p.getUUID(), site, data.getId());
+                if (known > 0) text.append(" ").append(Component.translatable("cld_kingdoms.talk.friend", known));
             }
             default -> text = Component.literal(Lore.greet(k.nation, site.type, role, data.getJob() == null ? null : "job", en));
         }
         List<String> topics = new ArrayList<>();
+        // к правителю столицы пускают не каждого (ответ 71): чужака выслушает только про долг
+        boolean gate = Cfg.PALACE_GATE.get() && Cfg.QUESTS.get() && Residents.RULER.equals(role) && site.type == SiteType.CAPITAL
+                && realm.rep(p.getUUID(), site.id) < dev.cld.kingdoms.quest.Quests.LEVELS[1] && realm.rank(p.getUUID(), k.id)[0] < 1;
+        if (gate) {
+            int owe = realm.debt(p.getUUID(), k.id);
+            if (!topic.equals("pay")) text = Component.translatable("cld_kingdoms.talk.gate", dev.cld.kingdoms.quest.Quests.LEVELS[1]);
+            if (owe > 0) topics.add("pay");
+            Component title = data.getJob() == null ? Component.translatable("cld_kingdoms.talk.no_job") : Component.translatable(data.getJob().getJobRegistryEntry().getTranslationKey());
+            LAST = text;
+            Net.send(p, new Net.TalkOpen(entityId, Component.literal(data.getName()), title, text, owe, topics));
+            return;
+        }
         if (offerMove) topics.add("move_yes");
+        if (Residents.CAPTAIN.equals(role) && dev.cld.kingdoms.quest.Quests.duelOf(realm, p.getUUID(), site) != null && !topic.equals("duel")) topics.add("duel");
         if (Cfg.QUESTS.get()) {
             if (offerWork) topics.add("work_yes");
             if (!dev.cld.kingdoms.quest.Quests.ready(realm, p, site).isEmpty() && !topic.equals("work_done")) topics.add("work_done");
@@ -238,14 +257,19 @@ public final class Talk {
         IColony own = IColonyManager.getInstance().getIColonyByOwner(p.serverLevel(), p);
         if (own == null || Realms.isNpcColony(own.getID())) return "no_colony";
         if (own.getCitizenManager().getCurrentCitizenCount() >= own.getCitizenManager().getMaxCitizens()) return "no_room";
-        if (Law.emeralds(p) < Cfg.MOVE_FEE.get()) return "no_money";
+        if (Law.emeralds(p) < moveFee(realm, p, site)) return "no_money";
         return null;
     }
 
-    private static void move(ServerPlayer p, IColony from, ICitizenData data) {
+    // друзьям поселения переезд жителя дешевле (ответ 71)
+    private static int moveFee(Realm realm, ServerPlayer p, Site site) {
+        return dev.cld.kingdoms.quest.Quests.price(realm, p.getUUID(), site, Cfg.MOVE_FEE.get());
+    }
+
+    private static void move(ServerPlayer p, IColony from, ICitizenData data, int fee) {
         IColony own = IColonyManager.getInstance().getIColonyByOwner(p.serverLevel(), p);
         if (own == null) return;
-        Law.take(p, Cfg.MOVE_FEE.get());
+        Law.take(p, fee);
         ICitizenData n = own.getCitizenManager().createAndRegisterCivilianData();
         n.setGender(data.isFemale());
         n.setName(data.getName());

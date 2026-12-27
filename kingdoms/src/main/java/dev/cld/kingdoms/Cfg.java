@@ -53,6 +53,8 @@ public final class Cfg {
     public static final ModConfigSpec.BooleanValue TITLES, TALK;
     public static final ModConfigSpec.BooleanValue QUESTS;
     public static final ModConfigSpec.IntValue QUEST_MAX, QUEST_REAL, QUEST_DROP_REP, QUEST_HUNT_RANGE, QUEST_LETTER_DIST;
+    public static final ModConfigSpec.BooleanValue QUEST_LAIRS, QUEST_TRIALS, QUEST_ARROW, QUEST_TRACKER_RIGHT, QUEST_SHARED, PALACE_GATE, BANDITS;
+    public static final ModConfigSpec.IntValue DUEL_HEALTH, BANDIT_CHANCE, BANDIT_PAUSE, BANDIT_SAFE, BANDIT_REP;
     public static final ModConfigSpec.DoubleValue QUEST_REWARD;
     public static final ModConfigSpec.EnumValue<Marks> MAP_MARKS;
     public static final ModConfigSpec.BooleanValue MAP_BORDERS;
@@ -169,6 +171,18 @@ public final class Cfg {
         QUEST_REWARD = b.comment("Множитель награды изумрудами").defineInRange("quest_reward_scale", 1.0, 0.1, 10.0);
         QUEST_DROP_REP = b.comment("Сколько репутации снимает отказ от взятого задания").defineInRange("quest_drop_penalty", 3, 0, 100);
         QUEST_HUNT_RANGE = b.comment("Как далеко от земли поселения засчитывается охота на монстров, в блоках").defineInRange("quest_hunt_range", 200, 32, 2000);
+        QUEST_LAIRS = b.comment("Задания разорить логово нечисти рядом с поселением").define("quest_lairs", true);
+        QUEST_TRIALS = b.comment("С третьего ранга повышение через испытание, а не сразу").define("quest_rank_trials", true);
+        QUEST_TRACKER_RIGHT = b.comment("Трекер заданий у правого края экрана (там миникарта JourneyMap), иначе у левого").define("quest_tracker_right", false);
+        QUEST_SHARED = b.comment("Охота и логова вместе: добыча игрока рядом идёт в счёт, награда делится поровну").define("quest_shared", true);
+        PALACE_GATE = b.comment("Правитель столицы говорит только с теми, кого в городе знают (отношение от знакомого или ранг от гостя)").define("palace_by_standing", true);
+        DUEL_HEALTH = b.comment("Здоровье бойца капитана в поединке на звание рыцаря").defineInRange("duel_health", 60, 20, 400);
+        BANDITS = b.comment("Засады бандитов на дорогах между поселениями").define("road_bandits", true);
+        BANDIT_CHANCE = b.comment("Шанс засады в процентах, проверка раз в 10 секунд на дороге").defineInRange("road_bandit_chance", 8, 0, 100);
+        BANDIT_PAUSE = b.comment("Не чаще одной засады на игрока за столько минут").defineInRange("road_bandit_pause_minutes", 20, 1, 600);
+        BANDIT_SAFE = b.comment("Ближе стольких блоков от земли поселения засад нет").defineInRange("road_bandit_safe_distance", 150, 0, 2000);
+        BANDIT_REP = b.comment("Сколько отношения ближайшего поселения даёт убитый бандит").defineInRange("road_bandit_standing", 1, 0, 50);
+        QUEST_ARROW = b.comment("Стрелка и расстояние до цели задания в трекере на экране").define("quest_arrow", true);
         QUEST_LETTER_DIST = b.comment("Самое дальнее поселение, куда могут послать с письмом, в блоках").defineInRange("quest_letter_distance", 6000, 500, 30000);
         b.pop();
 

@@ -39,6 +39,8 @@ public final class Realm extends SavedData {
     public final java.util.Map<java.util.UUID, java.util.Map<Integer, Integer>> rep = new java.util.HashMap<>();
     public final java.util.Map<java.util.UUID, Integer> honor = new java.util.HashMap<>();
     public final java.util.Map<String, Long> offered = new java.util.HashMap<>();
+    // сколько заданий игрок сделал для этого жителя: ключ игрок:поселение:житель (ответ 69)
+    public final java.util.Map<String, Integer> friends = new java.util.HashMap<>();
 
     public int rep(java.util.UUID player, int site) {
         java.util.Map<Integer, Integer> m = rep.get(player);
@@ -212,6 +214,9 @@ public final class Realm extends SavedData {
         CompoundTag of = new CompoundTag();
         for (var e : offered.entrySet()) of.putLong(e.getKey(), e.getValue());
         tag.put("offered", of);
+        CompoundTag fr = new CompoundTag();
+        for (var e : friends.entrySet()) fr.putInt(e.getKey(), e.getValue());
+        tag.put("friends", fr);
         ListTag rs = new ListTag();
         for (int[] r : roads) rs.add(new net.minecraft.nbt.IntArrayTag(r));
         tag.put("roads", rs);
@@ -260,6 +265,8 @@ public final class Realm extends SavedData {
         }
         CompoundTag of = tag.getCompound("offered");
         for (String k : of.getAllKeys()) r.offered.put(k, of.getLong(k));
+        CompoundTag fr = tag.getCompound("friends");
+        for (String k : fr.getAllKeys()) r.friends.put(k, fr.getInt(k));
         ListTag rs = tag.getList("roads", Tag.TAG_INT_ARRAY);
         for (int i = 0; i < rs.size(); i++) r.roads.add(rs.getIntArray(i));
         for (int v : tag.getIntArray("road_kingdom")) r.roadKingdom.add(v);

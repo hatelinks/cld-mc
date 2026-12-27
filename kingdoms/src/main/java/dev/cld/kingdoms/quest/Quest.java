@@ -6,7 +6,7 @@ import java.util.UUID;
 
 // Одно взятое задание игрока. Сроков нет (ответ анкеты 60).
 public final class Quest {
-    public static final int DELIVER = 0, HUNT = 1, LETTER = 2;
+    public static final int DELIVER = 0, HUNT = 1, LETTER = 2, LAIR = 3, DUEL = 4;
 
     public int id;
     public UUID player;
@@ -22,6 +22,13 @@ public final class Quest {
     public String giver = "";
     public int giverId;
     public long day;
+    // логово: где оно и вышла ли уже нечисть
+    public int tx, tz;
+    public boolean spawned;
+    // испытание на ранг: какой ранг даст, 0 у обычного задания
+    public int trial;
+    // кто помогал: с ними делится награда (ответ 65)
+    public final java.util.Set<UUID> helpers = new java.util.HashSet<>();
 
     public CompoundTag save() {
         CompoundTag t = new CompoundTag();
@@ -38,6 +45,13 @@ public final class Quest {
         t.putString("giver", giver);
         t.putInt("giver_id", giverId);
         t.putLong("day", day);
+        t.putInt("tx", tx);
+        t.putInt("tz", tz);
+        t.putBoolean("spawned", spawned);
+        t.putInt("trial", trial);
+        net.minecraft.nbt.ListTag hs = new net.minecraft.nbt.ListTag();
+        for (UUID h : helpers) hs.add(net.minecraft.nbt.NbtUtils.createUUID(h));
+        t.put("helpers", hs);
         return t;
     }
 
@@ -56,6 +70,11 @@ public final class Quest {
         q.giver = t.getString("giver");
         q.giverId = t.getInt("giver_id");
         q.day = t.getLong("day");
+        q.tx = t.getInt("tx");
+        q.tz = t.getInt("tz");
+        q.spawned = t.getBoolean("spawned");
+        q.trial = t.getInt("trial");
+        for (net.minecraft.nbt.Tag h : t.getList("helpers", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) q.helpers.add(net.minecraft.nbt.NbtUtils.loadUUID(h));
         return q;
     }
 }

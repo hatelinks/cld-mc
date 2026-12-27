@@ -82,6 +82,18 @@ public final class Roads {
         }
     }
 
+    // есть ли дорога державы ближе r блоков от точки
+    public static boolean near(int x, int z, int r) {
+        for (int cx = (x - r) >> 4; cx <= (x + r) >> 4; cx++) {
+            for (int cz = (z - r) >> 4; cz <= (z + r) >> 4; cz++) {
+                List<int[]> segs = INDEX.get(ChunkPos.asLong(cx, cz));
+                if (segs == null) continue;
+                for (int[] s : segs) if (dist(x, z, s) <= r) return true;
+            }
+        }
+        return false;
+    }
+
     private static double dist(int x, int z, int[] s) {
         double dx = s[2] - s[0], dz = s[3] - s[1];
         double len = dx * dx + dz * dz;
