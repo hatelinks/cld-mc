@@ -370,6 +370,108 @@ public final class Hydro {
     //    и не выше земли между узлами сетки (берег моря, уступ посреди отрезка);
     // 3) не ниже дна ниже по течению (оно тогда тоже опускается), но не ниже озера или моря, куда река впадает.
     private void settle(Macro m, float[] bed, float[] mnt, float[] tmp, float[] cst, int[] order, int on) {
+        for (int pass = 0; pass < 4; pass++) {
+            settleRivers(m, bed, mnt, tmp, cst, order, on);
+            if (!lowerLakes(bed, mnt, tmp, cst, order, on)) break;
+        }
+    }
+
+    // Озеро не выше склона чужой долины. Озёра ищутся по крупному рельефу, а долины больших рек потом режут землю
+    // на десятки блоков ниже, в том числе берег и дно озера. Тогда у озера нет берега: вода стояла стеной до 90 блоков,
+    // а реки через озеро шли ровно на его уровне и висели над долиной (27.12, мир владельца у 1178 1203 и 950 1000).
+    // Уровень всего озера опускается до самого низкого склона чужой долины на его узлах, мелкие узлы становятся сушей.
+    // Сток самого озера не в счёт: он и так ниже уровня, это выход воды.
+    private boolean lowerLakes(float[] bed, float[] mnt, float[] tmp, float[] cst, int[] order, int on) {
+        int n = nx * nz;
+        int[] exit = new int[n];
+        Arrays.fill(exit, -1);
+        int lakes = 0;
+        for (int o = 0; o < on; o++) {
+            int id = order[o], r = recv[id];
+            if (kind[id] != 3 || r < 0) continue;
+            exit[id] = kind[r] == 3 ? exit[r] : r;
+            lakes++;
+        }
+        if (lakes == 0) return false;
+        boolean[] riv = new boolean[n];
+        for (int id = 0; id < n; id++) riv[id] = kind[id] == 0 && recv[id] >= 0 && acc[id] >= A_MIN;
+        int[] list = new int[lakes];
+        int cnt = 0;
+        for (int id = 0; id < n; id++) if (exit[id] >= 0) list[cnt++] = id;
+        float[] cap = new float[n];
+        final int total = cnt;
+        final int rad = 12, chainLen = 24;
+        IntStream.range(0, total).parallel().forEach(q -> {
+            int id = list[q];
+            // сток этого озера: первые узлы вниз по течению от выхода
+            int[] chain = new int[chainLen];
+            int cl = 0;
+            for (int c = exit[id]; c >= 0 && cl < chainLen && kind[c] != 1; c = recv[c]) chain[cl++] = c;
+            double x0 = px(id), z0 = pz(id);
+            int i0 = id % nx, k0 = id / nx;
+            double cold = Macro.ss(-0.2, -0.5, tmp[id]) * Macro.ss(0.1, 0.4, mnt[id] + 0.3 * Macro.ss(1500, 300, cst[id]));
+            float best = bed[id];
+            for (int dk = -rad; dk <= rad; dk++)
+                for (int di = -rad; di <= rad; di++) {
+                    int i = i0 + di, k = k0 + dk;
+                    if (i < 0 || k < 0 || i >= nx || k >= nz) continue;
+                    int j = k * nx + i;
+                    if (!riv[j]) continue;
+                    int rj = recv[j];
+                    if (bed[j] >= best - 0.5f && bed[rj] >= best - 0.5f) continue;
+                    boolean own = false;
+                    for (int c = 0; c < cl && !own; c++) own = chain[c] == j;
+                    if (own) continue;
+                    double ax = px(j), az = pz(j), ex = px(rj) - ax, ez = pz(rj) - az, l2 = ex * ex + ez * ez;
+                    double t = l2 > 0 ? Macro.clamp(((x0 - ax) * ex + (z0 - az) * ez) / l2, 0, 1) : 0;
+                    double qx = ax + ex * t - x0, qz = az + ez * t - z0;
+                    // вода озера доходит до половины шага сетки от узла
+                    double d = Math.max(0, Math.sqrt(qx * qx + qz * qz) - G * 0.5);
+                    double b = bed[j] + (bed[rj] - bed[j]) * t;
+                    if (b >= best - 0.5) continue;
+                    double wj = width(acc[j]);
+                    double sr = Math.min(480, wj + 30 + 1.9 * Math.max(0, maxAround(j) + 40 - bed[j]));
+                    if (d >= sr) continue;
+                    double top = d <= wj ? b : Math.min(Terrain.valley(h[id], b, d, wj, sr, cold, 0, 0.45), Terrain.valley(h[id], b, d, wj, sr, cold, 1 - cold, 0.45));
+                    if (top - 0.5 < best) best = (float) (top - 0.5);
+                }
+            cap[id] = best;
+        });
+        // уровень озера один на всё озеро (узлы с общим выходом)
+        java.util.HashMap<Integer, Float> lvl = new java.util.HashMap<>();
+        for (int q = 0; q < cnt; q++) {
+            int id = list[q];
+            lvl.merge(exit[id], cap[id], Math::min);
+        }
+        boolean changed = false;
+        for (int q = 0; q < cnt; q++) {
+            int id = list[q];
+            float l = lvl.get(exit[id]);
+            if (l >= filled[id] - 0.3f) continue;
+            changed = true;
+            filled[id] = l;
+            if (l - h[id] > 1.5f) bed[id] = l;
+            else {
+                kind[id] = 0;
+                bed[id] = Math.min(l, h[id] - 1.5f);
+            }
+        }
+        return changed;
+    }
+
+    private float maxAround(int id) {
+        float mx = 0;
+        int i0 = id % nx, k0 = id / nx;
+        for (int dk = -6; dk <= 6; dk++)
+            for (int di = -6; di <= 6; di++) {
+                int i = i0 + di, k = k0 + dk;
+                if (i < 0 || k < 0 || i >= nx || k >= nz) continue;
+                mx = Math.max(mx, h[k * nx + i]);
+            }
+        return mx;
+    }
+
+    private void settleRivers(Macro m, float[] bed, float[] mnt, float[] tmp, float[] cst, int[] order, int on) {
         int n = nx * nz;
         boolean[] riv = new boolean[n];
         int cnt = 0;
@@ -489,7 +591,8 @@ public final class Hydro {
             // 3) вниз по течению дно не поднимается
             for (int o = on - 1; o >= 0; o--) {
                 int id = order[o], r = recv[id];
-                if (r < 0 || kind[r] != 0 || kind[id] != 0) continue;
+                // и ниже озера: если озеро опустили, его сток опускается вместе с ним
+                if (r < 0 || kind[r] != 0 || kind[id] == 1 || kind[id] == 2) continue;
                 if (bed[r] > bed[id] - EPS) {
                     float v = Math.max(low[r], bed[id] - EPS);
                     if (v < bed[r]) { change = Math.max(change, bed[r] - v); bed[r] = v; }
