@@ -46,7 +46,7 @@ public final class Cfg {
 
     // законы
     public static final ModConfigSpec.BooleanValue FREE_BLOCKS, CRIME, JAIL;
-    public static final ModConfigSpec.IntValue FINE_THEFT, FINE_THEFT_MAX, FINE_BRAWL, FINE_KILL, WANTED_DEBT, WITNESS_RADIUS, JAIL_SECONDS_PER_EMERALD, JAIL_MAX_SECONDS, MOVE_FEE;
+    public static final ModConfigSpec.IntValue FINE_THEFT, FINE_THEFT_MAX, FINE_DOOR, WITNESS_DARK, REPORT_MIN, REPORT_MAX, WANTED_DAYS, BRIBE_MIN, SCARE_RANK, SCARE_REP, BOUNTY_DEBT, WORK_OFF, PARDON_REP, FINE_BRAWL, FINE_KILL, WANTED_DEBT, WITNESS_RADIUS, JAIL_SECONDS_PER_EMERALD, JAIL_MAX_SECONDS, MOVE_FEE;
     public static final ModConfigSpec.ConfigValue<String> LOCKPICK;
     public static final ModConfigSpec.DoubleValue LOCKPICK_CHANCE;
     public static final ModConfigSpec.BooleanValue MOVE_IN, OPEN_CHESTS;
@@ -169,6 +169,17 @@ public final class Cfg {
         FINE_KILL = b.comment("Штраф за убийство жителя").defineInRange("fine_kill", 48, 0, 10000);
         WANTED_DEBT = b.comment("С какого долга стража нападает на игрока").defineInRange("wanted_debt", 24, 1, 10000);
         WITNESSES = b.comment("Свидетели: штраф и розыск держатся, пока жив хоть один житель или боец, видевший преступление. Убиты все свидетели или никто не видел: долг по делу списывается").define("witnesses", true);
+        FINE_DOOR = b.comment("Штраф за выломанную дверь в поселении").defineInRange("fine_door", 3, 0, 1000);
+        WITNESS_DARK = b.comment("На сколько блоков свидетель видит в темноте").defineInRange("witness_dark", 6, 1, 64);
+        REPORT_MIN = b.comment("Свидетель бежит к страже не меньше стольких секунд").defineInRange("report_min", 30, 5, 600);
+        REPORT_MAX = b.comment("И не больше стольких секунд").defineInRange("report_max", 120, 5, 1800);
+        WANTED_DAYS = b.comment("Через сколько игровых дней после последнего дела долг и розыск снимаются сами").defineInRange("wanted_days", 7, 1, 1000);
+        BRIBE_MIN = b.comment("Самая малая взятка свидетелю, изумрудов. Обычно половина штрафа").defineInRange("bribe_min", 2, 1, 1000);
+        SCARE_RANK = b.comment("С какого ранга в державе свидетеля можно запугать и при хорошей чести").defineInRange("scare_rank", 4, 0, 20);
+        SCARE_REP = b.comment("Сколько отношения поселения стоит запугивание").defineInRange("scare_rep", 10, 0, 1000);
+        BOUNTY_DEBT = b.comment("С какого долга за игроком раз в день приходят охотники за головами").defineInRange("bounty_debt", 60, 1, 100000);
+        WORK_OFF = b.comment("Сколько долга списывает одно сделанное задание державы").defineInRange("work_off", 5, 0, 1000);
+        PARDON_REP = b.comment("Отношение державы, при котором правитель милует").defineInRange("pardon_rep", 100, 0, 100000);
         WITNESS_RADIUS = b.comment("На сколько блоков житель видит преступление").defineInRange("witness_radius", 24, 4, 64);
         JAIL = b.comment("Тюрьма: кто погиб в розыске на земле королевства, просыпается в камере. Можно отсидеть, выкупиться или вскрыть дверь отмычкой").define("jail", true);
         JAIL_SECONDS_PER_EMERALD = b.comment("Секунд в камере за изумруд долга").defineInRange("jail_seconds_per_emerald", 10, 1, 600);

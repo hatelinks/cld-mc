@@ -482,6 +482,7 @@ public final class Quests {
         if (q.kind == Quest.BATTLE && home != null) dev.cld.kingdoms.war.Sim.onBattleDone(realm, p, home, q);
         dev.cld.kingdoms.war.Court.onDone(realm, p, q);
         dev.cld.kingdoms.war.Players.onDone(realm, p, q, home);
+        if (home != null) dev.cld.kingdoms.law.Law.workOff(realm, p, home.kingdom);
         // помощь игрока успокаивает людей (ответ 25)
         if (home != null && home.unrest > 0) home.unrest = Math.max(0, home.unrest - Cfg.HELP_CALM.get());
         if (home != null) dev.cld.kingdoms.city.Colonies.cheer(p.serverLevel(), home);

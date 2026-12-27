@@ -434,6 +434,14 @@ public final class Commands {
         ServerPlayer p = c.getSource().getPlayerOrException();
         Realm realm = Realm.get(c.getSource().getServer());
         var m = realm.debts.get(p.getUUID());
+        for (int[] w : dev.cld.kingdoms.law.Law.pending(p.serverLevel(), p.getUUID())) {
+            Kingdom k = realm.kingdom(w[0]);
+            if (k == null) continue;
+            c.getSource().sendSuccess(() -> tr("cmd.debt_pending", k.name, w[1], w[2], w[3]), false);
+            if (c.getSource().hasPermission(2)) {
+                for (String line : dev.cld.kingdoms.law.Law.witnessList(p.serverLevel(), p.getUUID(), k.id)) c.getSource().sendSuccess(() -> Component.literal(line), false);
+            }
+        }
         if (m == null || m.isEmpty()) {
             c.getSource().sendSuccess(() -> tr("cmd.no_debt"), false);
             return 0;
@@ -444,11 +452,6 @@ public final class Commands {
             if (k == null) continue;
             sum += e.getValue();
             c.getSource().sendSuccess(() -> tr("cmd.debt", k.name, e.getValue(), Cfg.WANTED_DEBT.get()), false);
-            int seen = dev.cld.kingdoms.law.Law.witnessCount(p.getUUID(), k.id);
-            if (seen > 0) c.getSource().sendSuccess(() -> tr("cmd.debt_witnesses", seen), false);
-            if (seen > 0 && c.getSource().hasPermission(2)) {
-                for (String w : dev.cld.kingdoms.law.Law.witnessList(p.serverLevel(), p.getUUID(), k.id)) c.getSource().sendSuccess(() -> Component.literal(w), false);
-            }
         }
         return sum;
     }
