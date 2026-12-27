@@ -32,15 +32,17 @@ public final class TalkScreen extends Screen {
 
     @Override
     protected void init() {
-        boxW = Math.min(width - 16, 340);
-        boxX = (width - boxW) / 2;
         int n = data.topics().size() + 1;
+        // когда тем много, окно шире и выше, кнопки в три столбца: иначе тексту не остаётся места
+        boolean many = n > 6;
+        boxW = Math.min(width - 16, many ? 440 : 340);
+        boxX = (width - boxW) / 2;
         // на узком экране кнопки в один столбец
-        int cols = boxW >= 240 ? 2 : 1;
+        int cols = many && boxW >= 380 ? 3 : boxW >= 240 ? 2 : 1;
         int rows = (n + cols - 1) / cols;
-        int bh = height < 220 ? 16 : 20;
+        int bh = height < 220 || many ? 16 : 20;
         int buttonsH = rows * (bh + 2);
-        boxH = Math.min(height - 12, Math.max(120, height * 3 / 4));
+        boxH = many ? height - 12 : Math.min(height - 12, Math.max(120, height * 3 / 4));
         boxY = (height - boxH) / 2;
         textH = boxH - 30 - buttonsH - 6;
         lines = font.split(data.text(), boxW - 16);

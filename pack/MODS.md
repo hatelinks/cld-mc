@@ -154,6 +154,7 @@ Minecraft 1.21.1, NeoForge 21.1.248. Сами jar — в архиве на ст�
 | Create: Steam 'n' Rails | railways | 1.8.0 | Steam_Rails-1.8.0+neoforge-mc1.21.1.jar | ab4b7992b966fd1f9ac7e8e386b9d5da27960797 | https://cdn.modrinth.com/data/ZzjhlDgM/versions/HQDGB3PZ/Steam_Rails-1.8.0%2Bneoforge-mc1.21.1.jar |
 | Create Big Cannons | createbigcannons | 5.11.7 | createbigcannons-5.11.7+mc.1.21.1.jar | c90ee0b2142e2c58d233e150cb3a24c7cb07eb2d | https://cdn.modrinth.com/data/GWp4jCJj/versions/bOiDu0LS/createbigcannons-5.11.7%2Bmc.1.21.1.jar |
 | Ritchie's Projectile Library (для Big Cannons) | ritchiesprojectilelib | 2.1.2 | ritchiesprojectilelib-2.1.2+mc.1.21.1-neoforge.jar | ec2e4996f8bee8714173e603e379fef8a6901765 | https://cdn.modrinth.com/data/B3pb093D/versions/hZ6B2Z0x/ritchiesprojectilelib-2.1.2%2Bmc.1.21.1-neoforge.jar |
+| Small Ships (по желанию: корабли на рынке портов cld_kingdoms 0.10.0; в копии на Маке пока не стоит) | smallships | 2.0.2 | smallships-neoforge-1.21.1-2.0.2.jar | 4d5235f78d94a0feddb58d27546350ca3c999f1e | https://cdn.modrinth.com/data/rGWEHQrP/versions/2iLK0Wz6/smallships-neoforge-1.21.1-2.0.2.jar |
 | Совместимость модов сборки | cld_compat | 1.0.3 | cld_compat-neoforge-1.21.1-1.0.3.jar | 602d014502f0dd2baa3db3aed578d3333b27db01 | пререлиз `cld_compat-1.0.3` |
 
 Ресурспак `cld_resources.zip` (из `resourcepack/build.sh`) кладётся в `resourcepacks` экземпляра, в `options.txt` он уже включён вместе с `vanilla` и `mod_resources`.

@@ -175,7 +175,22 @@ public final class MapScreen extends Screen {
             dot(g, marks[2], marks[3], 0xFFFFDD00);
             dot(g, marks[0], marks[1], 0xFFFF2020);
         } else if (spawn != null) dot(g, spawn.getX(), spawn.getZ(), 0xFFFFDD00);
+        // метки других модов: имя видно вблизи или под мышью
+        String hover = null;
+        if (marks != null) {
+            for (MapMarks.Mark m : MapMarks.all()) {
+                int px = (int) Math.round(l + s / 2.0 + (m.x() - cx) / scale() + (dragging ? dragX : 0));
+                int py = (int) Math.round(tp + s / 2.0 + (m.z() - cz) / scale() + (dragging ? dragZ : 0));
+                if (px < l - 4 || py < tp - 4 || px > l + s + 4 || py > tp + s + 4) continue;
+                g.fill(px - 3, py - 3, px + 3, py + 3, 0xFF000000);
+                g.fill(px - 2, py - 2, px + 2, py + 2, m.color());
+                boolean over = Math.abs(mx - px) <= 4 && Math.abs(my - py) <= 4;
+                if (over) hover = m.name();
+                else if (scale() <= 8) g.drawString(font, m.name(), px + 5, py - 4, 0xFFFFFF);
+            }
+        }
         g.disableScissor();
+        if (hover != null) g.renderTooltip(font, Component.literal(hover), mx, my);
         String info = "1 пиксель = " + scale() + " блоков";
         if (inside(mx, my) && !dragging) {
             double[] w = world(mx, my);

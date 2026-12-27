@@ -51,6 +51,9 @@ public final class Bandits {
         }
     }
 
+    // для проверок: засада сразу
+    public static void debug(ServerLevel level, ServerPlayer p) { ambush(level, p); }
+
     private static void ambush(ServerLevel level, ServerPlayer p) {
         int n = 3 + RND.nextInt(3);
         double a = RND.nextDouble() * Math.PI * 2;

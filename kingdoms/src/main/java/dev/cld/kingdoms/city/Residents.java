@@ -23,7 +23,7 @@ import java.util.Random;
 public final class Residents {
     private Residents() {}
 
-    public static final String RULER = "ruler", CAPTAIN = "captain", CRAFT = "guild_craft", TRADE = "guild_trade", ADVISOR = "advisor";
+    public static final String RULER = "ruler", CAPTAIN = "captain", CRAFT = "guild_craft", TRADE = "guild_trade", ADVISOR = "advisor", PRIEST = "priest";
 
     public static void populate(ServerLevel level, Realm realm, Site site, IColony colony, CityPlan plan) {
         Kingdom k = realm.kingdomOf(site);
@@ -82,6 +82,7 @@ public final class Residents {
             String job = c.getJob().getJobRegistryEntry().getKey().getPath();
             if (c.getJob().isGuard() && !alive(site, colony, CAPTAIN)) site.roles.put(CAPTAIN, c.getId());
             else if ((job.contains("blacksmith") || job.contains("stonemason") || job.contains("sawmill")) && !alive(site, colony, CRAFT)) site.roles.put(CRAFT, c.getId());
+            else if ((job.contains("healer") || job.contains("undertaker") || job.contains("enchanter") || job.contains("alchemist") || job.contains("druid")) && !alive(site, colony, PRIEST)) site.roles.put(PRIEST, c.getId());
             else if ((job.contains("deliveryman") || job.contains("cook") || job.contains("baker")) && !alive(site, colony, TRADE)) site.roles.put(TRADE, c.getId());
         }
     }

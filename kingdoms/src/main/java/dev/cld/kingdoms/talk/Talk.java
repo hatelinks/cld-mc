@@ -106,7 +106,11 @@ public final class Talk {
             }
         }
         switch (topic) {
-            case "place" -> text = Component.literal(Lore.place(realm, site, en));
+            case "place" -> {
+                text = Component.literal(Lore.place(realm, site, en));
+                if (Cfg.MARKET.get()) text.append(" ").append(dev.cld.kingdoms.trade.Market.about(site, k.nation));
+                if (site.type == SiteType.CAPITAL || site.type == SiteType.CITY) text.append(" ").append(Component.translatable("cld_kingdoms.talk.quarters"));
+            }
             case "few" -> text = Component.literal(Lore.whyFew(realm, site, role, data.isChild(), en));
             case "ruins" -> text = Component.literal(Lore.ruins(en));
             case "law" -> {
@@ -226,7 +230,12 @@ public final class Talk {
                 int known = dev.cld.kingdoms.quest.Quests.known(realm, p.getUUID(), site, data.getId());
                 if (known > 0) text.append(" ").append(Component.translatable("cld_kingdoms.talk.friend", known));
             }
-            default -> text = Component.literal(Lore.greet(k.nation, site.type, role, data.getJob() == null ? null : "job", en));
+            default -> {
+                MutableComponent own = dev.cld.kingdoms.trade.Estate.talk(topic, level, realm, p, site, k, data.getName(), data.getId());
+                // рынок открывает своё окно, разговор на этом кончается
+                if (own != null && topic.equals("market")) return;
+                text = own != null ? own : Component.literal(Lore.greet(k.nation, site.type, role, data.getJob() == null ? null : "job", en));
+            }
         }
         List<String> topics = new ArrayList<>();
         // к правителю столицы пускают не каждого (ответ 71): чужака выслушает только про долг
@@ -262,6 +271,7 @@ public final class Talk {
             topics.add("standing");
             if (role != null) topics.add("rank");
         }
+        dev.cld.kingdoms.trade.Estate.topics(topics, realm, p, site, k, role, topic);
         topics.add("place");
         topics.add("few");
         topics.add("needs");

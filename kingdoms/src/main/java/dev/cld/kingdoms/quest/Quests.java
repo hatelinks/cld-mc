@@ -116,6 +116,24 @@ public final class Quests {
 
     public static void lairFor(Site site, Random rnd, Quest q, int need) { lair(site, rnd, q, need); }
 
+    // для проверок: логово обычным заданием от ратуши
+    public static Quest debugLair(ServerLevel level, Realm realm, ServerPlayer p, Site site) {
+        Quest q = new Quest();
+        q.player = p.getUUID();
+        q.site = site.id;
+        q.giver = site.name;
+        q.giverId = -1;
+        q.day = day(level);
+        lair(site, new Random(), q, 5);
+        q.emeralds = 11;
+        q.rep = 15;
+        q.id = realm.nextQuest++;
+        realm.quests.add(q);
+        realm.setDirty();
+        sync(p);
+        return q;
+    }
+
     private static void lair(Site site, Random rnd, Quest q, int need) {
         q.kind = Quest.LAIR;
         q.need = need;
@@ -257,6 +275,8 @@ public final class Quests {
         if (role != null || (guard && pick < 60)) {
             // ратуша и стража: охота на нечисть в округе или письмо в другое поселение державы
             Site to = role != null && pick < 45 ? letterTarget(realm, site, rnd) : null;
+            // то же письмо второй раз не даём
+            if (to != null) for (Quest o : of(realm, player)) if (o.kind == Quest.LETTER && o.site == site.id && o.target == to.id) to = null;
             if (to != null) {
                 q.kind = Quest.LETTER;
                 q.target = to.id;
@@ -411,6 +431,7 @@ public final class Quests {
             p.getInventory().clearOrCountMatchingItems(s -> s.is(item), q.need, p.inventoryMenu.getCraftSlots());
         }
         realm.quests.remove(q);
+        if (q.faith) dev.cld.kingdoms.trade.Estate.bless(p);
         // помощники, которые сейчас в игре, получают равную долю и то же отношение
         List<ServerPlayer> share = new ArrayList<>();
         share.add(p);
@@ -510,7 +531,7 @@ public final class Quests {
         net.minecraft.world.entity.monster.Vindicator v = net.minecraft.world.entity.EntityType.VINDICATOR.create(level);
         if (v == null) return Component.translatable("cld_kingdoms.talk.duel.going");
         net.minecraft.world.phys.Vec3 look = p.getLookAngle();
-        net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(p.getX() - look.x * 4, p.getY(), p.getZ() - look.z * 4);
+        net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(p.getX() + look.x * 7, p.getY(), p.getZ() + look.z * 7);
         pos = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos);
         if (Math.abs(pos.getY() - p.getBlockY()) > 4) pos = p.blockPosition();
         v.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, p.getYRot(), 0);
@@ -518,6 +539,11 @@ public final class Quests {
         var hp = v.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
         if (hp != null) hp.setBaseValue(Cfg.DUEL_HEALTH.get());
         v.setHealth(v.getMaxHealth());
+        // топор поборника убивал игрока без брони за два удара: меч послабее и свой урон
+        var dmg = v.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+        if (dmg != null) dmg.setBaseValue(Math.max(0, Cfg.DUEL_DAMAGE.get() - 3));
+        v.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.WOODEN_SWORD));
+        v.setDropChance(net.minecraft.world.entity.EquipmentSlot.MAINHAND, 0);
         v.setCustomName(Component.translatable("cld_kingdoms.duel.name"));
         v.setCustomNameVisible(true);
         v.setPersistenceRequired();
@@ -586,6 +612,9 @@ public final class Quests {
         dev.cld.kingdoms.story.Story.tick(server, realm);
         dev.cld.kingdoms.war.Sim.tick(server, realm);
         Bandits.tick(server, realm);
+        dev.cld.kingdoms.trade.Caravans.tick(server, realm);
+        dev.cld.kingdoms.trade.Estate.tick(server, realm);
+        dev.cld.kingdoms.squad.Watch.tick(server, realm);
         for (Quest q : realm.quests) {
             if (q.kind != Quest.LAIR || q.spawned) continue;
             ServerPlayer p = server.getPlayerList().getPlayer(q.player);

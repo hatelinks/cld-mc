@@ -88,7 +88,10 @@ public final class Squad {
         int n = limit - have;
         for (int i = 0; i < n; i++) {
             BlockPos pos = p.blockPosition().offset(level.random.nextInt(5) - 2, 0, level.random.nextInt(5) - 2);
-            spawn(level, pos, k, p.getUUID(), 1);
+            Soldier s = spawn(level, pos, k, p.getUUID(), 1);
+            // первый в дружине несёт знамя игрока (ответ 151)
+            ItemStack crest = have == 0 && i == 0 ? dev.cld.kingdoms.trade.Estate.crest(p) : ItemStack.EMPTY;
+            if (s != null && !crest.isEmpty()) s.setItemSlot(EquipmentSlot.HEAD, crest);
         }
         realm.flags.put(key(p.getUUID()), limit);
         realm.setDirty();

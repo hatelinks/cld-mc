@@ -46,6 +46,15 @@ public class Soldier extends PathfinderMob {
     public int raid = -1;
     public int kills;
     private BlockPos post;
+    // служба: 0 воин, караванщик, охрана каравана, боец арены
+    public static final int CARAVAN = 1, CARAVAN_GUARD = 2, ARENA = 3, WATCH = 4, PATROL = 5;
+    // за кем идёт дозорный
+    Soldier follow;
+    public int duty;
+    // поселение каравана, дорога, точка на ней и куда идём
+    public int ref = -1, road = -1, vert, dir = 1;
+    // с кем бьётся боец арены
+    public UUID foe;
 
     public Soldier(EntityType<? extends Soldier> type, Level level) {
         super(type, level);
@@ -113,7 +122,7 @@ public class Soldier extends PathfinderMob {
         goalSelector.addGoal(3, new Post());
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8) {
             @Override
-            public boolean canUse() { return (owner() == null || order() == GUARD) && super.canUse(); }
+            public boolean canUse() { return duty == 0 && (owner() == null || order() == GUARD) && super.canUse(); }
         });
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8));
         targetSelector.addGoal(1, new HurtByTargetGoal(this) {
@@ -139,6 +148,8 @@ public class Soldier extends PathfinderMob {
             if (raid >= 0 || s.raid >= 0) return raid != s.raid;
             return level() instanceof ServerLevel sl && Sim.atWar(Realm.get(sl.getServer()), kingdom(), s.kingdom());
         }
+        if (duty == ARENA) return e instanceof Player pl && pl.getUUID().equals(foe);
+        if (duty == CARAVAN) return false;
         if (e instanceof Player p) return raid >= 0 && !p.isCreative() && !p.isSpectator();
         return raid < 0 && e instanceof Enemy && !(e instanceof Creeper);
     }
@@ -147,6 +158,9 @@ public class Soldier extends PathfinderMob {
     public boolean hurt(DamageSource src, float amount) {
         // свои своих не ранят
         if (src.getEntity() instanceof LivingEntity e && friend(e)) return false;
+        // в бой на арене чужие не лезут
+        if (duty == ARENA && src.getEntity() instanceof LivingEntity e && !e.getUUID().equals(foe)) return false;
+        if ((duty == CARAVAN || duty == CARAVAN_GUARD) && src.getEntity() instanceof ServerPlayer pl && !pl.isCreative()) dev.cld.kingdoms.trade.Caravans.alarm(this, pl);
         return super.hurt(src, amount);
     }
 
@@ -175,6 +189,9 @@ public class Soldier extends PathfinderMob {
         super.die(src);
         if (!(level() instanceof ServerLevel level)) return;
         if (raid >= 0) Sim.onRaidDeath(this, src.getEntity());
+        if (duty == CARAVAN) dev.cld.kingdoms.trade.Caravans.onDeath(level, this, src.getEntity());
+        if (duty == ARENA) dev.cld.kingdoms.trade.Estate.arenaDeath(level, this);
+        if (duty == WATCH || duty == PATROL) Watch.onDeath(level, this);
         UUID own = owner();
         if (own != null) Squad.lost(level, own, this);
     }
@@ -184,10 +201,26 @@ public class Soldier extends PathfinderMob {
         super.customServerAiStep();
         // отряд распущен, а этот боец был далеко: уходит сам
         if (tickCount % 100 == 0 && owner() != null && level() instanceof ServerLevel sl && Squad.count(Realm.get(sl.getServer()), owner()) == 0) discard();
+        if (tickCount % 40 == 9 && duty == PATROL && level() instanceof ServerLevel sl) Watch.step(sl, this);
+        if (tickCount % 20 == 3 && (duty == CARAVAN || duty == CARAVAN_GUARD) && level() instanceof ServerLevel sl) dev.cld.kingdoms.trade.Caravans.step(sl, this);
+    }
+
+    // у караванщика можно купить товар его города
+    @Override
+    protected net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
+        if (duty == CARAVAN && player instanceof ServerPlayer sp && hand == net.minecraft.world.InteractionHand.MAIN_HAND && getTarget() == null) {
+            dev.cld.kingdoms.trade.Caravans.trade(sp, this);
+            return net.minecraft.world.InteractionResult.SUCCESS;
+        }
+        return super.mobInteract(player, hand);
     }
 
     @Override
     public boolean removeWhenFarAway(double d) { return false; }
+
+    // часовые и дозор в мир не пишутся: их ставит Watch, пока игрок рядом
+    @Override
+    public boolean shouldBeSaved() { return duty != WATCH && duty != PATROL && super.shouldBeSaved(); }
 
     @Override
     protected boolean shouldDespawnInPeaceful() { return false; }
@@ -205,6 +238,12 @@ public class Soldier extends PathfinderMob {
         t.putInt("raid", raid);
         t.putInt("kills", kills);
         if (owner() != null) t.putUUID("owner", owner());
+        t.putInt("duty", duty);
+        t.putInt("ref", ref);
+        t.putInt("road", road);
+        t.putInt("vert", vert);
+        t.putInt("dir", dir);
+        if (foe != null) t.putUUID("foe", foe);
         if (post != null) t.putLong("post", post.asLong());
     }
 
@@ -217,6 +256,12 @@ public class Soldier extends PathfinderMob {
         raid = t.contains("raid") ? t.getInt("raid") : -1;
         kills = t.getInt("kills");
         if (t.hasUUID("owner")) setOwner(t.getUUID("owner"));
+        duty = t.getInt("duty");
+        ref = t.contains("ref") ? t.getInt("ref") : -1;
+        road = t.contains("road") ? t.getInt("road") : -1;
+        vert = t.getInt("vert");
+        dir = t.getInt("dir") < 0 ? -1 : 1;
+        if (t.hasUUID("foe")) foe = t.getUUID("foe");
         if (t.contains("post")) post = BlockPos.of(t.getLong("post"));
     }
 

@@ -134,6 +134,7 @@ public final class Sim {
     }
 
     private static void day(MinecraftServer server, Realm realm, long day) {
+        dev.cld.kingdoms.trade.Estate.day(server, realm, day);
         for (Kingdom k : realm.kingdoms) {
             int income = 0;
             for (Site s : realm.sites) {

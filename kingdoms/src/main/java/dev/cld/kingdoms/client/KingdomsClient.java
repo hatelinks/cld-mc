@@ -51,7 +51,30 @@ public final class KingdomsClient {
     public static Net.MapSites map = new Net.MapSites(false, java.util.List.of());
     public static Runnable mapPainter;
 
+    // те же поселения точками на карте мира tcw (ответ 14). Через рефлексию: старый tcw без MapMarks просто пропускается
+    private static void tcwMarks(Net.MapSites p) {
+        try {
+            Class<?> c = Class.forName("dev.cld.tcw.client.MapMarks");
+            int n = p.sites().size();
+            double[] xs = new double[n], zs = new double[n];
+            int[] colors = new int[n];
+            String[] names = new String[n];
+            int[] byNation = {0xFF6FB7E8, 0xFFE04040, 0xFFE8A030};
+            for (int i = 0; i < n; i++) {
+                Net.MapSite s = p.sites().get(i);
+                xs[i] = s.x();
+                zs[i] = s.z();
+                colors[i] = byNation[Math.max(0, Math.min(2, s.nation()))];
+                names[i] = s.name() + " (" + s.kingdom() + ")";
+            }
+            c.getMethod("set", String.class, double[].class, double[].class, int[].class, String[].class).invoke(null, "cld_kingdoms", xs, zs, colors, names);
+        } catch (ReflectiveOperationException | LinkageError e) {
+            // tcw нет или он старый
+        }
+    }
+
     public static void onMap(Net.MapSites p) {
+        tcwMarks(p);
         map = p;
         if (mapPainter != null) mapPainter.run();
     }

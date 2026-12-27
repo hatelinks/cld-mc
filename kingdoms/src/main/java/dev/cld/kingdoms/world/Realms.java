@@ -21,7 +21,14 @@ public final class Realms {
 
     public static boolean planning() { return planning; }
 
-    public static boolean isNpcColony(int id) { return npcColonies.contains(id); }
+    public static boolean isNpcColony(int id) {
+        if (npcColonies.contains(id)) return true;
+        // до первого refresh список пуст, а War 'n Taxes уже чистит права при старте сервера
+        MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server == null || !server.isSameThread()) return false;
+        for (Site s : Realm.get(server).sites) if (s.colonyId == id) return true;
+        return false;
+    }
 
     public static void refresh(MinecraftServer server) {
         Realm realm = Realm.get(server);

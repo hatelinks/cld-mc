@@ -82,6 +82,22 @@ public final class Commands {
                             c.getSource().sendSuccess(() -> Component.literal("king of " + k.name), false);
                             return 1;
                         })))
+                        .then(literal("caravan").executes(c -> {
+                            boolean ok = dev.cld.kingdoms.trade.Caravans.spawn(c.getSource().getLevel(), Realm.get(c.getSource().getServer()), c.getSource().getPlayerOrException());
+                            c.getSource().sendSuccess(() -> Component.literal("caravan " + ok), false);
+                            return ok ? 1 : 0;
+                        }))
+                        .then(literal("ambush").executes(c -> {
+                            dev.cld.kingdoms.quest.Bandits.debug(c.getSource().getLevel(), c.getSource().getPlayerOrException());
+                            return 1;
+                        }))
+                        .then(literal("lair").then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
+                            Site s = site(c);
+                            if (s == null) return 0;
+                            var q = dev.cld.kingdoms.quest.Quests.debugLair(c.getSource().getLevel(), Realm.get(c.getSource().getServer()), c.getSource().getPlayerOrException(), s);
+                            c.getSource().sendSuccess(() -> Component.literal("lair " + q.tx + " " + q.tz + " need " + q.need), false);
+                            return 1;
+                        })))
                         .then(literal("war").then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
                             Realm realm = Realm.get(c.getSource().getServer());
                             Site s = site(c);

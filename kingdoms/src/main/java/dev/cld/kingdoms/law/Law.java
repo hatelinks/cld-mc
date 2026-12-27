@@ -149,6 +149,8 @@ public final class Law {
         if (site == null) return;
         IColony colony = Colonies.byId(level, site.colonyId);
         if (colony == null || !cityContainer(colony, c.pos)) return;
+        // у своего дома сундуки свои
+        if (dev.cld.kingdoms.trade.Estate.atHome(Realm.get(level), p.getUUID(), site, c.pos)) return;
         OPENED.put(p.getUUID(), new Opened(site.id, count(e.getContainer())));
     }
 
