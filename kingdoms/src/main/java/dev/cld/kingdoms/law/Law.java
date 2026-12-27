@@ -208,7 +208,7 @@ public final class Law {
             // сундуки целого памятника под охраной его державы, у руин хозяина нет
             Realm realm = Realm.get(level);
             dev.cld.kingdoms.world.Monument m = realm.monumentAt(c.pos.getX(), c.pos.getZ(), 0);
-            if (m == null || m.ruin || m.state != dev.cld.kingdoms.world.Monument.BUILT) return;
+            if (m == null || m.ruin || m.cave || m.state != dev.cld.kingdoms.world.Monument.BUILT) return;
             Kingdom k = realm.kingdom(m.kingdom);
             if (k != null && realm.site(k.capital) != null) OPENED.put(p.getUUID(), new Opened(k.capital, count(e.getContainer())));
             return;

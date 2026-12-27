@@ -41,7 +41,7 @@ public final class Planner {
     private final int rCapital, rCity, rCastle, rVillage;
     private final double ruinChance, scale;
     private final boolean ports, monumentsOn;
-    private final double monumentRuins;
+    private final double monumentRuins, monumentCaves;
     private final boolean[] nationOn = new boolean[3];
 
     private record Cand(int x, int z, Nation nation) {}
@@ -80,6 +80,7 @@ public final class Planner {
         ports = Cfg.PORTS.get();
         monumentsOn = Cfg.MONUMENTS.get();
         monumentRuins = Cfg.MONUMENT_RUINS.get();
+        monumentCaves = Cfg.MONUMENT_CAVES.get();
         nationOn[Nation.NORTH.ordinal()] = Cfg.NATION_NORTH.get();
         nationOn[Nation.MIDLAND.ordinal()] = Cfg.NATION_MIDLAND.get();
         nationOn[Nation.DESERT.ordinal()] = Cfg.NATION_DESERT.get();
@@ -404,6 +405,16 @@ public final class Planner {
             if (own.isEmpty()) continue;
             for (Monument.Kind kind : own) monument(k, cap, kind, false, 300, 1500);
             if (rnd.nextDouble() < monumentRuins) monument(k, cap, own.get(rnd.nextInt(own.size())), true, 500, 2200);
+            // редкая пещера: тот же памятник в своде под землёй, с ловушками
+            List<Monument.Kind> deep = new ArrayList<>();
+            for (Monument.Kind kind : own) if (Monument.cave(kind.key()) != null) deep.add(kind);
+            if (!deep.isEmpty() && rnd.nextDouble() < monumentCaves) {
+                Monument.Kind kind = deep.get(rnd.nextInt(deep.size()));
+                Monument.Cave c = Monument.cave(kind.key());
+                int before = monuments.size();
+                monument(k, cap, new Monument.Kind(kind.key(), kind.nation(), c.w(), c.h(), c.d(), c.surface()), false, 500, 2200);
+                if (monuments.size() > before) monuments.get(before).cave = true;
+            }
         }
     }
 

@@ -33,7 +33,16 @@ public final class Commands {
         LiteralArgumentBuilder<CommandSourceStack> root = literal("kingdoms").executes(Commands::help)
                 .then(literal("help").executes(Commands::help))
                 .then(literal("list").executes(Commands::list))
-                .then(literal("monuments").requires(s -> s.hasPermission(2)).executes(Commands::monuments))
+                .then(literal("monuments").requires(s -> s.hasPermission(2)).executes(Commands::monuments)
+                        // для проверок: запись памятника в плане там, где стоит игрок
+                        .then(literal("add").then(argument("kind", StringArgumentType.word())
+                                .suggests((c, b) -> {
+                                    for (dev.cld.kingdoms.world.Monument.Kind k : dev.cld.kingdoms.world.Monument.KINDS) b.suggest(k.key());
+                                    return b.buildFuture();
+                                })
+                                .executes(c -> monumentAdd(c, "whole"))
+                                .then(literal("ruin").executes(c -> monumentAdd(c, "ruin")))
+                                .then(literal("cave").executes(c -> monumentAdd(c, "cave"))))))
                 .then(literal("here").executes(Commands::here))
                 .then(literal("pay").executes(Commands::pay))
                 .then(literal("debt").executes(Commands::debt))
@@ -317,6 +326,34 @@ public final class Commands {
         return null;
     }
 
+    private static int monumentAdd(CommandContext<CommandSourceStack> c, String variant) {
+        Realm realm = Realm.get(c.getSource().getServer());
+        String kind = StringArgumentType.getString(c, "kind");
+        boolean cave = variant.equals("cave");
+        if (dev.cld.kingdoms.world.Monument.kind(kind) == null || (cave && dev.cld.kingdoms.world.Monument.cave(kind) == null) || realm.kingdoms.isEmpty()) {
+            c.getSource().sendFailure(tr("monument.none"));
+            return 0;
+        }
+        var pos = c.getSource().getPosition();
+        // держава ближайшей столицы
+        Kingdom best = realm.kingdoms.get(0);
+        for (Kingdom k : realm.kingdoms) {
+            Site a = realm.site(k.capital), b = realm.site(best.capital);
+            if (a != null && (b == null || a.dist(pos.x, pos.z) < b.dist(pos.x, pos.z))) best = k;
+        }
+        dev.cld.kingdoms.world.Monument m = new dev.cld.kingdoms.world.Monument();
+        m.id = realm.monuments.size();
+        m.kind = kind;
+        m.kingdom = best.id;
+        m.ruin = variant.equals("ruin");
+        m.cave = cave;
+        m.x = (int) Math.floor(pos.x);
+        m.z = (int) Math.floor(pos.z);
+        realm.monuments.add(m);
+        realm.setDirty();
+        return monuments(c);
+    }
+
     // памятники плана с координатами, клик подставляет телепорт
     private static int monuments(CommandContext<CommandSourceStack> c) {
         Realm realm = Realm.get(c.getSource().getServer());
@@ -329,7 +366,7 @@ public final class Commands {
             Component at = net.minecraft.network.chat.ComponentUtils.wrapInSquareBrackets(Component.literal(m.x + ", ~, " + m.z))
                     .withStyle(st -> st.withColor(net.minecraft.ChatFormatting.GREEN)
                             .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.SUGGEST_COMMAND, "/tp @s " + m.x + " " + (m.y > 0 ? m.y + 40 : 200) + " " + m.z)));
-            c.getSource().sendSuccess(() -> tr("monument.line", tr("monument." + m.kind), tr(m.ruin ? "monument.ruin" : "monument.whole"),
+            c.getSource().sendSuccess(() -> tr("monument.line", tr("monument." + m.kind), tr(m.cave ? "monument.cave" : m.ruin ? "monument.ruin" : "monument.whole"),
                     k == null ? "?" : k.name, tr("monument.state." + m.state)).append(" ").append(at), false);
         }
         return realm.monuments.size();

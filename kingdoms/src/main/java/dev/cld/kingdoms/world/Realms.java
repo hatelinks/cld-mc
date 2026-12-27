@@ -172,7 +172,7 @@ public final class Realms {
         KingdomsMod.LOG.info("Памятники: {}", realm.monuments.size());
         for (Monument m : realm.monuments) {
             Kingdom k = realm.kingdom(m.kingdom);
-            KingdomsMod.LOG.info("  {}{} у державы {}: {} {}", m.kind, m.ruin ? " (руины)" : "", k == null ? "?" : k.name, m.x, m.z);
+            KingdomsMod.LOG.info("  {}{} у державы {}: {} {}", m.kind, m.cave ? " (пещера)" : m.ruin ? " (руины)" : "", k == null ? "?" : k.name, m.x, m.z);
         }
     }
 
