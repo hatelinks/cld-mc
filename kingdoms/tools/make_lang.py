@@ -604,6 +604,7 @@ C = {
     'npc_ships': ('Лодки горожан', 'Townsfolk boats'),
     'npc_ship_chance': ('Шанс лодки у пристани', 'Boat chance at the pier'),
     'story_after_crown': ('Хроника после коронации', 'Chronicle after the crown'),
+    'tax_by_wealth': ('Налог по богатству поселения', 'Tax by settlement wealth'),
     'coups': ('Переворот', 'Coup'),
     'council': ('Совет короля', 'King council'),
     'famine_chance': ('Шанс неурожая', 'Famine chance'),

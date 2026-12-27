@@ -58,7 +58,7 @@ public final class Cfg {
     public static final ModConfigSpec.DoubleValue QUEST_REWARD;
     public static final ModConfigSpec.EnumValue<Marks> MAP_MARKS;
     public static final ModConfigSpec.BooleanValue MAP_BORDERS;
-    public static final ModConfigSpec.BooleanValue DUEL_CAPTAIN, RIVALS, SHIPS, STORY_AFTER;
+    public static final ModConfigSpec.BooleanValue DUEL_CAPTAIN, RIVALS, SHIPS, STORY_AFTER, TAX_WEALTH;
     public static final ModConfigSpec.IntValue HOME_BUILD, RIVAL_CHANCE, SHIP_CHANCE;
 
     public enum Appear { GENERATED, GROWING, COMMAND }
@@ -235,6 +235,7 @@ public final class Cfg {
         SEA_FARE = b.comment("Плата за проезд морем на каждые 500 блоков пути, изумруды").defineInRange("sea_fare", 3, 0, 1000);
         PALACE = b.comment("Большой дворец с тронным залом в новых столицах вместо помоста на площади").define("grand_palace", true);
         TOURNEY_DAYS = b.comment("Турнир на арене раз в столько дней: пять кругов и тройной приз (0 выключить)").defineInRange("arena_tourney_days", 5, 0, 365);
+        TAX_WEALTH = b.comment("Налог с построенного поселения зависит от числа построек и счастья жителей").define("tax_by_wealth", true);
         DUEL_CAPTAIN = b.comment("На звание рыцаря выходит сам капитан стражи, а не его боец").define("duel_captain", true);
         HOME_BUILD = b.comment("Цена готового дома, который город ставит игроку на его месте (0 выключить)").defineInRange("home_build_price", 60, 0, 6400);
         RIVALS = b.comment("Соперник: житель державы, который идёт по рангам вместе с игроком").define("rivals", true);

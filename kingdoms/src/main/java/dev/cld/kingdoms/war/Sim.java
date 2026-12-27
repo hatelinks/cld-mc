@@ -47,6 +47,21 @@ public final class Sim {
         };
     }
 
+    // доход от построек и счастья жителей, в процентах (ответ 118). Пока поселение не построено, ровно 100
+    private static int wealth(MinecraftServer server, Site s) {
+        if (!Cfg.TAX_WEALTH.get() || s.colonyId < 0) return 100;
+        try {
+            var colony = com.minecolonies.api.colony.IColonyManager.getInstance().getColonyByWorld(s.colonyId, server.overworld());
+            if (colony == null) return 100;
+            int houses = colony.getServerBuildingManager().getBuildings().size();
+            // счастье 0-10: при 5 доход обычный, каждая постройка сверх десяти прибавляет процент
+            int pct = 70 + (int) Math.round(colony.getOverallHappiness() * 6) + Math.max(0, houses - 10);
+            return Math.max(50, Math.min(160, pct));
+        } catch (Throwable e) {
+            return 100;
+        }
+    }
+
     public static int rel(Kingdom a, Kingdom b) { return a.relations.getOrDefault(b.id, 0); }
 
     // мир по переговорам короля
@@ -172,7 +187,7 @@ public final class Sim {
                     Crown.onRiot(server, realm, k, s);
                 }
                 if (s.unrest >= 100) continue;
-                income += base(s) * k.tax / 10;
+                income += base(s) * k.tax / 10 * wealth(server, s) / 100;
             }
             // вольная торговля прибавляет доход, праздники стоят казне
             if ((k.laws & Crown.TRADE) != 0) income += income * 15 / 100;
