@@ -9,7 +9,6 @@ RU = {
     "createthrusters:thruster": "Двигатель",
     "createthrusters:small_thruster": "Малый двигатель",
     "createthrusters:rcs_thruster": "Маневровый двигатель",
-    "createthrusters:ion_thruster": "Ионный двигатель",
     "createthrusters:thruster_lense": "Линза двигателя",
     "createthrusters:industrial_motor": "Промышленный мотор",
     "createthrusters:alternator": "Промышленный генератор",
@@ -296,7 +295,7 @@ def run(b):
                 ("createthrusters:analogue_joystick", None), ("createthrusters:advanced_contraption_controller", None),
                 ("createthrusters:aileron_bearing", None), ("createthrusters:vector_bearing", None),
                 ("createthrusters:ship_coupler", None), ("createthrusters:physics_goggles", None),
-                ("createthrusters:ion_thruster", None), ("createthrusters:claw", None), ("createthrusters:scissor_piston", None),
+                ("createthrusters:claw", None), ("createthrusters:scissor_piston", None),
                 ("createthrusters:entity_launcher", None), ("createthrusters:powered_zipline", None)]
         rs = items(b, G, rows, ["intro"], xp=25, opt_from=17)
         finale(b, G, "Инженер тяги", "Двигатели, моторы и пульты собраны: корабль летит куда скажете.", rs[10:16][-4:], "choice_tech")
