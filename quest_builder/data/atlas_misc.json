@@ -1,0 +1,1613 @@
+{
+ "key": "atlas_misc",
+ "id": "",
+ "title": "Атлас: фабрики, фермы и колонии",
+ "subtitle": "Постройки Create, фермы Farmer's Structures и заброшенные колонии",
+ "group": "Хозяйство и путешествия",
+ "icon": "create:cogwheel",
+ "order": 19.5,
+ "quests": [
+  {
+   "k": "intro",
+   "title": "Атлас: фабрики, фермы и колонии",
+   "sub": "Create, фермы и колонии",
+   "desc": [
+    "Здесь собраны постройки сборки, которых нет в «Дальних горизонтах». Задача засчитывается сама, когда вы входите в постройку.",
+    "Explorer's Compass из главы «Путеводная стрелка» ищет любую постройку по названию."
+   ],
+   "x": 0,
+   "y": 0,
+   "icon": "create:cogwheel",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "check",
+     "title": "Прочитать вступление"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "deps": []
+  },
+  {
+   "k": "create_bastion",
+   "title": "Бастион инженеров",
+   "sub": "Create: Structures Arise",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Бастион инженеров» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fcreate_structures_arise:create_bastion"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "create_structures_arise:create_bastion",
+     "title": "Бастион инженеров"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/intro"
+   ]
+  },
+  {
+   "k": "create_copper_statue",
+   "title": "Медная статуя",
+   "sub": "Create: Structures Arise",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Медная статуя» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fcreate_structures_arise:create_copper_statue"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "create_structures_arise:create_copper_statue",
+     "title": "Медная статуя"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/create_bastion"
+   ]
+  },
+  {
+   "k": "create_dungeon_base",
+   "title": "База в подземелье",
+   "sub": "Create: Structures Arise",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «База в подземелье» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fcreate_structures_arise:create_dungeon_base"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "create_structures_arise:create_dungeon_base",
+     "title": "База в подземелье"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/create_bastion"
+   ]
+  },
+  {
+   "k": "createairdrop",
+   "title": "Сброшенный груз",
+   "sub": "Create: Structures Arise",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Сброшенный груз» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fcreate_structures_arise:createairdrop"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "create_structures_arise:createairdrop",
+     "title": "Сброшенный груз"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_misc/create_bastion"
+   ]
+  },
+  {
+   "k": "createcontainer",
+   "title": "Брошенный контейнер",
+   "sub": "Create: Structures Arise",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Брошенный контейнер» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fcreate_structures_arise:createcontainer"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "create_structures_arise:createcontainer",
+     "title": "Брошенный контейнер"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/create_bastion"
+   ]
+  },
+  {
+   "k": "createdesertwell",
+   "title": "Колодец инженеров",
+   "sub": "Create: Structures Arise",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Колодец инженеров» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fcreate_structures_arise:createdesertwell"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "create_structures_arise:createdesertwell",
+     "title": "Колодец инженеров"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/create_bastion"
+   ]
+  },
+  {
+   "k": "createfluidtank",
+   "title": "Бак с жидкостью",
+   "sub": "Create: Structures Arise",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Бак с жидкостью» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fcreate_structures_arise:createfluidtank"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "create_structures_arise:createfluidtank",
+     "title": "Бак с жидкостью"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/create_bastion"
+   ]
+  },
+  {
+   "k": "createhouse",
+   "title": "Дом инженера",
+   "sub": "Create: Structures Arise",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Дом инженера» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fcreate_structures_arise:createhouse"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "create_structures_arise:createhouse",
+     "title": "Дом инженера"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_misc/create_bastion"
+   ]
+  },
+  {
+   "k": "createlittleman",
+   "title": "Маленький механик",
+   "sub": "Create: Structures Arise",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Маленький механик» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fcreate_structures_arise:createlittleman"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "create_structures_arise:createlittleman",
+     "title": "Маленький механик"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/create_bastion"
+   ]
+  },
+  {
+   "k": "createminiskyvillage",
+   "title": "Небесная деревушка",
+   "sub": "Create: Structures Arise",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Небесная деревушка» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fcreate_structures_arise:createminiskyvillage"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "create_structures_arise:createminiskyvillage",
+     "title": "Небесная деревушка"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/create_bastion"
+   ]
+  },
+  {
+   "k": "createmonsterroom",
+   "title": "Комната монстров",
+   "sub": "Create: Structures Arise",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Комната монстров» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fcreate_structures_arise:createmonsterroom"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "create_structures_arise:createmonsterroom",
+     "title": "Комната монстров"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/create_bastion"
+   ]
+  },
+  {
+   "k": "createoldruine",
+   "title": "Старые руины",
+   "sub": "Create: Structures Arise",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Старые руины» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fcreate_structures_arise:createoldruine"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "create_structures_arise:createoldruine",
+     "title": "Старые руины"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_misc/create_bastion"
+   ]
+  },
+  {
+   "k": "createpickaxestatue",
+   "title": "Статуя кирки",
+   "sub": "Create: Structures Arise",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Статуя кирки» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fcreate_structures_arise:createpickaxestatue"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "create_structures_arise:createpickaxestatue",
+     "title": "Статуя кирки"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/create_bastion"
+   ]
+  },
+  {
+   "k": "createwitchhut",
+   "title": "Хижина ведьмы-механика",
+   "sub": "Create: Structures Arise",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Хижина ведьмы-механика» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fcreate_structures_arise:createwitchhut"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "create_structures_arise:createwitchhut",
+     "title": "Хижина ведьмы-механика"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/create_bastion"
+   ]
+  },
+  {
+   "k": "deadlordshouse",
+   "title": "Дом мёртвого лорда",
+   "sub": "Create: Structures Arise",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Дом мёртвого лорда» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fcreate_structures_arise:deadlordshouse"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "create_structures_arise:deadlordshouse",
+     "title": "Дом мёртвого лорда"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/create_bastion"
+   ]
+  },
+  {
+   "k": "pillager_boat",
+   "title": "Лодка разбойников",
+   "sub": "Create: Structures Arise",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Лодка разбойников» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fcreate_structures_arise:pillager_boat"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "create_structures_arise:pillager_boat",
+     "title": "Лодка разбойников"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_misc/create_bastion"
+   ]
+  },
+  {
+   "k": "cooks_moss",
+   "title": "Ферма повара (мшистая)",
+   "sub": "Фермы Farmer's Structures",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Ферма повара (мшистая)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &ffarmers_structures:cooks_moss"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "farmers_structures:cooks_moss",
+     "title": "Ферма повара (мшистая)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/intro"
+   ]
+  },
+  {
+   "k": "cooks_nether_1",
+   "title": "Кухня в Незере",
+   "sub": "Фермы Farmer's Structures",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Кухня в Незере» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &ffarmers_structures:cooks_nether_1"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "farmers_structures:cooks_nether_1",
+     "title": "Кухня в Незере"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/cooks_moss"
+   ]
+  },
+  {
+   "k": "cooks_nether_2",
+   "title": "Кухня в Незере, вторая",
+   "sub": "Фермы Farmer's Structures",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Кухня в Незере, вторая» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &ffarmers_structures:cooks_nether_2"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "farmers_structures:cooks_nether_2",
+     "title": "Кухня в Незере, вторая"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/cooks_moss"
+   ]
+  },
+  {
+   "k": "aquacultures_common",
+   "title": "Рыбная ферма",
+   "sub": "Фермы Farmer's Structures",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Рыбная ферма» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &ffarmers_structures:aquacultures_common"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "farmers_structures:aquacultures_common",
+     "title": "Рыбная ферма"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_misc/cooks_moss"
+   ]
+  },
+  {
+   "k": "aquacultures_cod",
+   "title": "Ферма трески",
+   "sub": "Фермы Farmer's Structures",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Ферма трески» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &ffarmers_structures:aquacultures_cod"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "farmers_structures:aquacultures_cod",
+     "title": "Ферма трески"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/cooks_moss"
+   ]
+  },
+  {
+   "k": "aquacultures_beach",
+   "title": "Рыбная ферма у пляжа",
+   "sub": "Фермы Farmer's Structures",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Рыбная ферма у пляжа» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &ffarmers_structures:aquacultures_beach"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "farmers_structures:aquacultures_beach",
+     "title": "Рыбная ферма у пляжа"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/cooks_moss"
+   ]
+  },
+  {
+   "k": "cacaos",
+   "title": "Плантация какао",
+   "sub": "Фермы Farmer's Structures",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Плантация какао» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &ffarmers_structures:cacaos"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "farmers_structures:cacaos",
+     "title": "Плантация какао"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/cooks_moss"
+   ]
+  },
+  {
+   "k": "fishs_stew",
+   "title": "Ферма рыбной похлёбки",
+   "sub": "Фермы Farmer's Structures",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Ферма рыбной похлёбки» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &ffarmers_structures:fishs_stew"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "farmers_structures:fishs_stew",
+     "title": "Ферма рыбной похлёбки"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_misc/cooks_moss"
+   ]
+  },
+  {
+   "k": "ratatouilles",
+   "title": "Ферма рататуя",
+   "sub": "Фермы Farmer's Structures",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Ферма рататуя» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &ffarmers_structures:ratatouilles"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "farmers_structures:ratatouilles",
+     "title": "Ферма рататуя"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/cooks_moss"
+   ]
+  },
+  {
+   "k": "shepherd_farms",
+   "title": "Ферма пастуха",
+   "sub": "Фермы Farmer's Structures",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Ферма пастуха» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &ffarmers_structures:shepherd_farms"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "farmers_structures:shepherd_farms",
+     "title": "Ферма пастуха"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/cooks_moss"
+   ]
+  },
+  {
+   "k": "squids",
+   "title": "Ферма кальмаров",
+   "sub": "Фермы Farmer's Structures",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Ферма кальмаров» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &ffarmers_structures:squids"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "farmers_structures:squids",
+     "title": "Ферма кальмаров"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/cooks_moss"
+   ]
+  },
+  {
+   "k": "sushis",
+   "title": "Ферма суши",
+   "sub": "Фермы Farmer's Structures",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Ферма суши» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &ffarmers_structures:sushis"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "farmers_structures:sushis",
+     "title": "Ферма суши"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_misc/cooks_moss"
+   ]
+  },
+  {
+   "k": "medieval_oak_colony",
+   "title": "Средневековая колония (дуб)",
+   "sub": "Заброшенные колонии",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Средневековая колония (дуб)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecolonies:medieval_oak_colony"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecolonies:medieval_oak_colony",
+     "title": "Средневековая колония (дуб)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/intro"
+   ]
+  },
+  {
+   "k": "medieval_birch_colony",
+   "title": "Средневековая колония (берёза)",
+   "sub": "Заброшенные колонии",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Средневековая колония (берёза)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecolonies:medieval_birch_colony"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecolonies:medieval_birch_colony",
+     "title": "Средневековая колония (берёза)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/medieval_oak_colony"
+   ]
+  },
+  {
+   "k": "medieval_spruce_colony",
+   "title": "Средневековая колония (ель)",
+   "sub": "Заброшенные колонии",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Средневековая колония (ель)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecolonies:medieval_spruce_colony"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecolonies:medieval_spruce_colony",
+     "title": "Средневековая колония (ель)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/medieval_oak_colony"
+   ]
+  },
+  {
+   "k": "medieval_dark_oak_colony",
+   "title": "Средневековая колония (тёмный дуб)",
+   "sub": "Заброшенные колонии",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Средневековая колония (тёмный дуб)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecolonies:medieval_dark_oak_colony"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecolonies:medieval_dark_oak_colony",
+     "title": "Средневековая колония (тёмный дуб)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_misc/medieval_oak_colony"
+   ]
+  },
+  {
+   "k": "asian_colony",
+   "title": "Азиатская колония",
+   "sub": "Заброшенные колонии",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Азиатская колония» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecolonies:asian_colony"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecolonies:asian_colony",
+     "title": "Азиатская колония"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/medieval_oak_colony"
+   ]
+  },
+  {
+   "k": "caledonia_colony",
+   "title": "Каледонская колония",
+   "sub": "Заброшенные колонии",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Каледонская колония» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecolonies:caledonia_colony"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecolonies:caledonia_colony",
+     "title": "Каледонская колония"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/medieval_oak_colony"
+   ]
+  },
+  {
+   "k": "colonial_colony",
+   "title": "Колониальное поселение",
+   "sub": "Заброшенные колонии",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Колониальное поселение» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecolonies:colonial_colony"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecolonies:colonial_colony",
+     "title": "Колониальное поселение"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/medieval_oak_colony"
+   ]
+  },
+  {
+   "k": "desert_camp",
+   "title": "Пустынный лагерь колонистов",
+   "sub": "Заброшенные колонии",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Пустынный лагерь колонистов» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecolonies:desert_camp"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecolonies:desert_camp",
+     "title": "Пустынный лагерь колонистов"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_misc/medieval_oak_colony"
+   ]
+  },
+  {
+   "k": "desertoasis_colony",
+   "title": "Колония в оазисе",
+   "sub": "Заброшенные колонии",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Колония в оазисе» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecolonies:desertoasis_colony"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecolonies:desertoasis_colony",
+     "title": "Колония в оазисе"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/medieval_oak_colony"
+   ]
+  },
+  {
+   "k": "incan_colony",
+   "title": "Колония инков",
+   "sub": "Заброшенные колонии",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Колония инков» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecolonies:incan_colony"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecolonies:incan_colony",
+     "title": "Колония инков"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/medieval_oak_colony"
+   ]
+  },
+  {
+   "k": "lostmesacity_colony",
+   "title": "Затерянный город в месе",
+   "sub": "Заброшенные колонии",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Затерянный город в месе» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecolonies:lostmesacity_colony"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecolonies:lostmesacity_colony",
+     "title": "Затерянный город в месе"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/medieval_oak_colony"
+   ]
+  },
+  {
+   "k": "shire_colony",
+   "title": "Колония Шир",
+   "sub": "Заброшенные колонии",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Колония Шир» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecolonies:shire_colony"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecolonies:shire_colony",
+     "title": "Колония Шир"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_misc/medieval_oak_colony"
+   ]
+  },
+  {
+   "k": "warpednetherlands_colony",
+   "title": "Колония в искажённом лесу Незера",
+   "sub": "Заброшенные колонии",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Колония в искажённом лесу Незера» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecolonies:warpednetherlands_colony"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecolonies:warpednetherlands_colony",
+     "title": "Колония в искажённом лесу Незера"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/medieval_oak_colony"
+   ]
+  },
+  {
+   "k": "amazon_camp",
+   "title": "Лагерь амазонок",
+   "sub": "Заброшенные колонии",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Лагерь амазонок» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecolonies:amazon_camp"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecolonies:amazon_camp",
+     "title": "Лагерь амазонок"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/medieval_oak_colony"
+   ]
+  },
+  {
+   "k": "ship",
+   "title": "Корабль колонистов",
+   "sub": "Заброшенные колонии",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Корабль колонистов» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecolonies:ship"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecolonies:ship",
+     "title": "Корабль колонистов"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/medieval_oak_colony"
+   ]
+  },
+  {
+   "k": "quark_minka_village",
+   "title": "Деревня минка",
+   "sub": "Мелкие находки",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Деревня минка» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fintegrated_villages:quark/minka_village"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "integrated_villages:quark/minka_village",
+     "title": "Деревня минка"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_misc/intro"
+   ]
+  },
+  {
+   "k": "road_sign",
+   "title": "Дорожный указатель",
+   "sub": "Мелкие находки",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Дорожный указатель» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fsupplementaries:road_sign"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "supplementaries:road_sign",
+     "title": "Дорожный указатель"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_misc/quark_minka_village"
+   ]
+  }
+ ],
+ "color": "&2",
+ "no_bg": true
+}

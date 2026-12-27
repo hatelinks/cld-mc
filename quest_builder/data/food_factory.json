@@ -2,14 +2,14 @@
  "key": "food_factory",
  "id": "",
  "title": "Фабрика вкуса",
- "subtitle": "Create Food: кухня на машинах Create",
+ "subtitle": "Готовка на машинах Create",
  "group": "Хозяйство и путешествия",
  "icon": "createfood:hamburger",
  "order": 11.2,
  "quests": [
   {
    "k": "intro",
-   "title": "&bФабрика вкуса",
+   "title": "Фабрика вкуса",
    "sub": "Еда, которую готовят машины",
    "desc": [
     "&6Create Food&r добавляет больше тысячи блюд, и почти все их делают машины Create: жернова мелют, смешиватель месит тесто, пресс раскатывает, механическая рука кладёт начинку, вентилятор печёт.",
@@ -31,9 +31,10 @@
      "amount": 10
     }
    ],
-   "deps": [],
-   "shape": "square",
-   "size": 2.0
+   "deps": [
+    "fd_kitchen/finale",
+    "create_andesite/finale"
+   ]
   },
   {
    "k": "salt",
@@ -58,7 +59,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
@@ -88,7 +98,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -121,11 +136,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "food"
     }
    ],
    "deps": [
@@ -154,7 +174,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -163,9 +188,7 @@
    ],
    "deps": [
     "food_factory/intro"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "cheese_pizza",
@@ -189,7 +212,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
@@ -218,7 +250,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -251,7 +288,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
@@ -279,7 +325,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -288,9 +339,7 @@
    ],
    "deps": [
     "food_factory/pizza_dough"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "cheeseburger",
@@ -313,11 +362,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "food"
     }
    ],
    "deps": [
@@ -346,7 +400,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -354,8 +413,7 @@
     }
    ],
    "deps": [
-    "food_factory/hamburger",
-    "fd_kitchen/dough_fd"
+    "food_factory/hamburger"
    ]
   },
   {
@@ -380,7 +438,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
@@ -409,7 +476,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -418,9 +490,7 @@
    ],
    "deps": [
     "food_factory/hamburger"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "cake_base",
@@ -444,7 +514,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "food"
     }
    ],
    "deps": [
@@ -473,7 +552,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -482,9 +566,7 @@
    ],
    "deps": [
     "food_factory/waffle"
-   ],
-   "shape": "gear",
-   "size": 1.5
+   ]
   },
   {
    "k": "berry_pie",
@@ -508,7 +590,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
     }
    ],
    "deps": [
@@ -537,7 +619,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
     }
    ],
    "deps": [
@@ -566,7 +648,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
     }
    ],
    "deps": [
@@ -595,7 +677,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
     }
    ],
    "deps": [
@@ -623,7 +705,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
     }
    ],
    "deps": [
@@ -652,7 +734,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 20
+     "amount": 40
     }
    ],
    "deps": [
@@ -681,11 +763,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 200
+     "amount": 250
     },
     {
      "type": "choice",
      "table": "choice_home"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 12
     }
    ],
    "deps": [
@@ -694,19 +781,9 @@
     "food_factory/beef_taco",
     "food_factory/potato_chips"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
  "color": "&6",
- "deco": [
-  [
-   "createfood:textures/item/hamburger.png",
-   -2.6,
-   0,
-   1.8,
-   1.8
-  ]
- ]
+ "no_bg": true
 }

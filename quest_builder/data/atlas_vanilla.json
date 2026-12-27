@@ -1,0 +1,841 @@
+{
+ "key": "atlas_vanilla",
+ "id": "",
+ "title": "Атлас: постройки Minecraft",
+ "subtitle": "Все обычные постройки мира, Незера и Края",
+ "group": "Хозяйство и путешествия",
+ "icon": "minecraft:filled_map",
+ "order": 19.1,
+ "quests": [
+  {
+   "k": "intro",
+   "title": "Атлас: постройки Minecraft",
+   "sub": "Обычные постройки",
+   "desc": [
+    "Здесь собраны постройки сборки, которых нет в «Дальних горизонтах». Задача засчитывается сама, когда вы входите в постройку.",
+    "Explorer's Compass из главы «Путеводная стрелка» ищет любую постройку по названию."
+   ],
+   "x": 0,
+   "y": 0,
+   "icon": "minecraft:filled_map",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "check",
+     "title": "Прочитать вступление"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "deps": []
+  },
+  {
+   "k": "bastion_remnant",
+   "title": "Остатки бастиона",
+   "sub": "Незер и Край",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Остатки бастиона» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecraft:bastion_remnant"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecraft:bastion_remnant",
+     "title": "Остатки бастиона"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_vanilla/intro"
+   ]
+  },
+  {
+   "k": "fortress",
+   "title": "Крепость Незера",
+   "sub": "Незер и Край",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Крепость Незера» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecraft:fortress"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecraft:fortress",
+     "title": "Крепость Незера"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_vanilla/bastion_remnant"
+   ]
+  },
+  {
+   "k": "nether_fossil",
+   "title": "Окаменелость в Незере",
+   "sub": "Незер и Край",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Окаменелость в Незере» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecraft:nether_fossil"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecraft:nether_fossil",
+     "title": "Окаменелость в Незере"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_vanilla/bastion_remnant"
+   ]
+  },
+  {
+   "k": "ruined_portal_nether",
+   "title": "Разрушенный портал (Незер)",
+   "sub": "Незер и Край",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Разрушенный портал (Незер)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecraft:ruined_portal_nether"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecraft:ruined_portal_nether",
+     "title": "Разрушенный портал (Незер)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_vanilla/bastion_remnant"
+   ]
+  },
+  {
+   "k": "end_city",
+   "title": "Город Края",
+   "sub": "Незер и Край",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Город Края» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecraft:end_city"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecraft:end_city",
+     "title": "Город Края"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_vanilla/bastion_remnant"
+   ]
+  },
+  {
+   "k": "pillager_outpost",
+   "title": "Аванпост разбойников",
+   "sub": "Суша",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Аванпост разбойников» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecraft:pillager_outpost"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecraft:pillager_outpost",
+     "title": "Аванпост разбойников"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_vanilla/intro"
+   ]
+  },
+  {
+   "k": "jungle_pyramid",
+   "title": "Храм в джунглях",
+   "sub": "Суша",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Храм в джунглях» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecraft:jungle_pyramid"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecraft:jungle_pyramid",
+     "title": "Храм в джунглях"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_vanilla/pillager_outpost"
+   ]
+  },
+  {
+   "k": "swamp_hut",
+   "title": "Хижина ведьмы",
+   "sub": "Суша",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Хижина ведьмы» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecraft:swamp_hut"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecraft:swamp_hut",
+     "title": "Хижина ведьмы"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_vanilla/pillager_outpost"
+   ]
+  },
+  {
+   "k": "igloo",
+   "title": "Иглу",
+   "sub": "Суша",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Иглу» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecraft:igloo"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecraft:igloo",
+     "title": "Иглу"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_vanilla/pillager_outpost"
+   ]
+  },
+  {
+   "k": "trail_ruins",
+   "title": "Руины древней тропы",
+   "sub": "Суша",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Руины древней тропы» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecraft:trail_ruins"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecraft:trail_ruins",
+     "title": "Руины древней тропы"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_vanilla/pillager_outpost"
+   ]
+  },
+  {
+   "k": "trial_chambers",
+   "title": "Испытательные камеры",
+   "sub": "Суша",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Испытательные камеры» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecraft:trial_chambers"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecraft:trial_chambers",
+     "title": "Испытательные камеры"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_vanilla/pillager_outpost"
+   ]
+  },
+  {
+   "k": "mineshaft_mesa",
+   "title": "Шахта в бесплодных землях",
+   "sub": "Суша",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Шахта в бесплодных землях» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecraft:mineshaft_mesa"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecraft:mineshaft_mesa",
+     "title": "Шахта в бесплодных землях"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_vanilla/pillager_outpost"
+   ]
+  },
+  {
+   "k": "buried_treasure",
+   "title": "Зарытое сокровище",
+   "sub": "Суша",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Зарытое сокровище» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecraft:buried_treasure"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecraft:buried_treasure",
+     "title": "Зарытое сокровище"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_vanilla/pillager_outpost"
+   ]
+  },
+  {
+   "k": "ruined_portal",
+   "title": "Разрушенный портал",
+   "sub": "Порталы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Разрушенный портал» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecraft:ruined_portal"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecraft:ruined_portal",
+     "title": "Разрушенный портал"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_vanilla/intro"
+   ]
+  },
+  {
+   "k": "ruined_portal_desert",
+   "title": "Разрушенный портал (пустыня)",
+   "sub": "Порталы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Разрушенный портал (пустыня)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecraft:ruined_portal_desert"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecraft:ruined_portal_desert",
+     "title": "Разрушенный портал (пустыня)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_vanilla/ruined_portal"
+   ]
+  },
+  {
+   "k": "ruined_portal_jungle",
+   "title": "Разрушенный портал (джунгли)",
+   "sub": "Порталы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Разрушенный портал (джунгли)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecraft:ruined_portal_jungle"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecraft:ruined_portal_jungle",
+     "title": "Разрушенный портал (джунгли)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_vanilla/ruined_portal"
+   ]
+  },
+  {
+   "k": "ruined_portal_mountain",
+   "title": "Разрушенный портал (горы)",
+   "sub": "Порталы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Разрушенный портал (горы)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecraft:ruined_portal_mountain"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecraft:ruined_portal_mountain",
+     "title": "Разрушенный портал (горы)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_vanilla/ruined_portal"
+   ]
+  },
+  {
+   "k": "ruined_portal_ocean",
+   "title": "Разрушенный портал (океан)",
+   "sub": "Порталы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Разрушенный портал (океан)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecraft:ruined_portal_ocean"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecraft:ruined_portal_ocean",
+     "title": "Разрушенный портал (океан)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_vanilla/ruined_portal"
+   ]
+  },
+  {
+   "k": "ruined_portal_swamp",
+   "title": "Разрушенный портал (болото)",
+   "sub": "Порталы",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Разрушенный портал (болото)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecraft:ruined_portal_swamp"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecraft:ruined_portal_swamp",
+     "title": "Разрушенный портал (болото)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_vanilla/ruined_portal"
+   ]
+  },
+  {
+   "k": "shipwreck",
+   "title": "Затонувший корабль",
+   "sub": "Море",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Затонувший корабль» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecraft:shipwreck"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecraft:shipwreck",
+     "title": "Затонувший корабль"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "explore"
+    }
+   ],
+   "deps": [
+    "atlas_vanilla/intro"
+   ]
+  },
+  {
+   "k": "shipwreck_beached",
+   "title": "Корабль на мели",
+   "sub": "Море",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Корабль на мели» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecraft:shipwreck_beached"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecraft:shipwreck_beached",
+     "title": "Корабль на мели"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_vanilla/shipwreck"
+   ]
+  },
+  {
+   "k": "ocean_ruin_cold",
+   "title": "Подводные руины (холодные)",
+   "sub": "Море",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Подводные руины (холодные)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecraft:ocean_ruin_cold"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecraft:ocean_ruin_cold",
+     "title": "Подводные руины (холодные)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_vanilla/shipwreck"
+   ]
+  },
+  {
+   "k": "ocean_ruin_warm",
+   "title": "Подводные руины (тёплые)",
+   "sub": "Море",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите постройку «Подводные руины (тёплые)» и войдите в неё: квест засчитается сам.",
+    "&7Explorer's Compass ищет её по названию или ID: &fminecraft:ocean_ruin_warm"
+   ],
+   "icon": null,
+   "optional": false,
+   "tasks": [
+    {
+     "type": "structure",
+     "id": "minecraft:ocean_ruin_warm",
+     "title": "Подводные руины (тёплые)"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "atlas_vanilla/shipwreck"
+   ]
+  }
+ ],
+ "color": "&2",
+ "no_bg": true
+}

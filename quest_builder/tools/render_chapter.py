@@ -177,6 +177,8 @@ def main(out, key, jars):
     d.rectangle((PANEL, 0, W, 50), fill=(24, 24, 28))
     colored(d, (PANEL + 14, 8), lang.get(f'chapter.{ch["id"]}.title', key), ImageFont.truetype(FONT, 20))
     sub = lang.get(f'chapter.{ch["id"]}.chapter_subtitle', "")
+    if isinstance(sub, list):  # в lang подзаголовок главы это список строк
+        sub = " ".join(sub)
     d.text((PANEL + 14, 33), sub, font=f13, fill=(170, 170, 170))
 
     # список глав слева

@@ -2,14 +2,14 @@
  "key": "create_uf",
  "id": "",
  "title": "Фабрика без шахт",
- "subtitle": "Create: Ultimate Factory — ресурсы из машин",
+ "subtitle": "Руда и ресурсы из машин без шахт",
  "group": "Эра механизмов",
  "icon": "minecraft:diamond",
  "order": 8.7,
  "quests": [
   {
    "k": "intro",
-   "title": "&bФабрика без шахт",
+   "title": "Фабрика без шахт",
    "sub": "Редкие ресурсы из простых",
    "desc": [
     "Create: Ultimate Factory добавляет рецепты для машин Create: из дешёвых блоков получаются редкие ресурсы.",
@@ -32,9 +32,9 @@
      "amount": 10
     }
    ],
-   "deps": [],
-   "shape": "square",
-   "size": 2.0
+   "deps": [
+    "create_brass/finale"
+   ]
   },
   {
    "k": "uf_diamond",
@@ -59,7 +59,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -90,7 +99,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -124,11 +138,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -159,7 +178,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -194,7 +218,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -225,7 +258,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -233,7 +271,8 @@
     }
    ],
    "deps": [
-    "create_uf/intro"
+    "create_uf/intro",
+    "102C27CB1DF6B087"
    ],
    "note": "Рецепт из Create: Ultimate Factory, описание по рецепту"
   },
@@ -260,7 +299,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -291,7 +339,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -299,7 +352,8 @@
     }
    ],
    "deps": [
-    "create_uf/intro"
+    "create_uf/intro",
+    "102C27CB1DF6B087"
    ],
    "note": "Рецепт из Create: Ultimate Factory, описание по рецепту"
   },
@@ -326,11 +380,16 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
-     "table": "xp"
+     "table": "create_mid"
     }
    ],
    "deps": [
@@ -360,7 +419,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -394,11 +458,21 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 3
+    },
+    {
+     "type": "random",
+     "table": "create_mid"
     }
    ],
    "deps": [
-    "create_uf/intro"
+    "create_uf/intro",
+    "create_inv/mechanical_conduit"
    ],
    "note": "Рецепт из Create: Ultimate Factory, описание по рецепту"
   },
@@ -425,7 +499,12 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
     },
     {
      "type": "random",
@@ -460,7 +539,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
     }
    ],
    "deps": [
@@ -490,7 +569,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
     }
    ],
    "deps": [
@@ -521,7 +600,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
     }
    ],
    "deps": [
@@ -552,7 +631,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
     }
    ],
    "deps": [
@@ -583,7 +662,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
     }
    ],
    "deps": [
@@ -614,7 +693,7 @@
    "rewards": [
     {
      "type": "xp",
-     "amount": 25
+     "amount": 40
     }
    ],
    "deps": [
@@ -623,5 +702,6 @@
    "note": "Рецепт из Create: Ultimate Factory, описание по рецепту"
   }
  ],
- "color": "&6"
+ "color": "&6",
+ "no_bg": true
 }

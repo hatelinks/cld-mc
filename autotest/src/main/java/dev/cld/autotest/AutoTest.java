@@ -2,8 +2,6 @@ package dev.cld.autotest;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.Writer;
-import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.ManagementFactory;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -13,39 +11,39 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Properties;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.GenericMessageScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.server.MinecraftServer;
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-// Автотест: ждёт главное меню, открывает мир из настроек, крутит камеру, меряет кадры, память и CPU,
-// по желанию запускает Spark, потом выходит из игры. Работает только при наличии config/cld_autotest.properties.
+// Автотест: ждёт главное меню и идёт по сценарию (script) или по старой схеме (world, warmup, measure).
+// Работает только при наличии config/cld_autotest.properties.
 @Mod(value = "cld_autotest", dist = Dist.CLIENT)
 public final class AutoTest {
-    private static final Logger LOG = LoggerFactory.getLogger("cld_autotest");
+    static final Logger LOG = LoggerFactory.getLogger("cld_autotest");
 
-    private enum Phase { MENU, LOADING, WARMUP, MEASURE, PAUSE, DONE }
-
-    private final Properties cfg = new Properties();
-    private Phase phase = Phase.MENU;
-    private long phaseStart, openAt;
-    private long lastFrame;
-    private final List<Long> frames = new ArrayList<>(), pauseFrames = new ArrayList<>();
-    private final List<String> samples = new ArrayList<>();
+    final Properties cfg = new Properties();
     private final StringBuilder out = new StringBuilder();
-    private long gcCount0, gcTime0, cpu0, wall0;
+    Probe probe;
+    private Script script;
+    private boolean started, done;
+    private long lastFrame, quitAt;
     private int ticks;
-    private long quitAt;
-    private boolean setup, shot;
-    // одинаковые условия на каждый прогон: день, ясно, без мобов, игрок-наблюдатель над точкой спавна
-    private static final String SETUP = "difficulty peaceful;gamerule doDaylightCycle false;gamerule doWeatherCycle false;"
-            + "gamerule doMobSpawning false;time set 6000;weather clear;gamemode spectator @a;tp @a ~ ~40 ~ 0 0";
+    boolean sparkUsed;
+    // папка прогона: отчёт, json, страница со скринами, сами скрины
+    Path runDir;
+    private boolean busy, hadLevel, stacksDumped;
+    private long leftAt;
 
     public AutoTest() {
         Path p = FMLPaths.CONFIGDIR.get().resolve("cld_autotest.properties");
@@ -58,13 +56,25 @@ public final class AutoTest {
         }
         if (!Boolean.parseBoolean(cfg.getProperty("enabled", "true"))) return;
         LOG.info("AUTOTEST включён: {}", cfg);
+        runDir = FMLPaths.GAMEDIR.get().resolve("cld_autotest").resolve("run-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date()));
+        probe = new Probe(this, num("hang_ms", 250), Boolean.parseBoolean(cfg.getProperty("focus", "false")));
+        // игра закрылась до конца сценария (окно закрыли или сбой с выходом JVM): дописываем отчёт
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            if (started && !done) {
+                line("game_closed: игра закрылась до конца сценария");
+                writeReport(false);
+            }
+        }, "cld_autotest-shutdown"));
         NeoForge.EVENT_BUS.addListener(this::tick);
         NeoForge.EVENT_BUS.addListener(this::frame);
+        NeoForge.EVENT_BUS.addListener(this::chat);
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Pre e) -> probe.serverTickStart());
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> probe.serverTickEnd());
     }
 
-    private int num(String k, int def) { return Integer.parseInt(cfg.getProperty(k, String.valueOf(def)).trim()); }
+    int num(String k, int def) { return Integer.parseInt(cfg.getProperty(k, String.valueOf(def)).trim()); }
 
-    private void line(String s) {
+    synchronized void line(String s) {
         LOG.info("AUTOTEST {}", s);
         out.append(s).append('\n');
     }
@@ -72,236 +82,237 @@ public final class AutoTest {
     private void frame(RenderFrameEvent.Post e) {
         long now = System.nanoTime();
         if (lastFrame != 0) {
-            if (phase == Phase.MEASURE) frames.add(now - lastFrame);
-            else if (phase == Phase.PAUSE) pauseFrames.add(now - lastFrame);
+            long dt = now - lastFrame;
+            probe.frame(dt, now);
+            if (script != null) script.frame(dt);
         }
         lastFrame = now;
     }
 
-    private static double sec(long ns) { return ns / 1e9; }
-
-    private void enter(Phase p) {
-        phase = p;
-        phaseStart = System.nanoTime();
+    private void chat(ClientChatReceivedEvent e) {
+        // строка над хотбаром приходит и сюда, и в Gui: её пишет Probe по полю Gui
+        if (e instanceof ClientChatReceivedEvent.System s && s.isOverlay()) return;
+        probe.chat(e.isSystem() ? "system" : "chat", e.getMessage().getString());
     }
 
     private void tick(ClientTickEvent.Post e) {
-        Minecraft mc = Minecraft.getInstance();
-        long now = System.nanoTime();
-        ticks++;
-        switch (phase) {
-            case MENU -> {
-                if (!(mc.screen instanceof TitleScreen) || mc.getOverlay() != null) return;
-                line("startup_ms=" + ManagementFactory.getRuntimeMXBean().getUptime());
-                line("heap_menu_mb=" + usedMb());
-                // окно может быть не в фокусе, пусть игра не уходит в паузу сама
-                mc.options.pauseOnLostFocus = false;
-                int fps = num("maxfps", 0);
-                if (fps > 0) {
-                    // только на этот запуск: options.txt не сохраняется, пока не открыть настройки
-                    mc.options.framerateLimit().set(fps);
-                    mc.getWindow().setFramerateLimit(fps);
-                    line("maxfps=" + fps);
-                }
-                String world = cfg.getProperty("world", "").trim();
-                if (world.isEmpty() || !mc.getLevelSource().levelExists(world)) {
-                    line("world_missing=" + world);
-                    finish(mc);
-                    return;
-                }
-                openAt = now;
-                enter(Phase.LOADING);
-                mc.createWorldOpenFlows().openWorld(world, () -> line("world_open_cancelled"));
-            }
-            case LOADING -> {
-                if (mc.level == null || mc.player == null || mc.screen != null) {
-                    if (sec(now - openAt) > 600) {
-                        line("world_load_timeout");
-                        finish(mc);
-                    }
-                    return;
-                }
-                line("world_load_ms=" + (now - openAt) / 1_000_000);
-                enter(Phase.WARMUP);
-            }
-            case WARMUP -> {
-                if (!setup) {
-                    setup = true;
-                    for (String c : cfg.getProperty("setup", SETUP).split(";")) if (!c.isBlank()) command(mc, c.trim());
-                }
-                spin(mc);
-                if (sec(now - phaseStart) < num("warmup", 40)) return;
-                gcCount0 = gcCount();
-                gcTime0 = gcTime();
-                cpu0 = cpuNs();
-                wall0 = now;
-                if (Boolean.parseBoolean(cfg.getProperty("jfr", "false"))) jfrStart();
-                if (Boolean.parseBoolean(cfg.getProperty("spark", "true"))) command(mc, "spark profiler start --thread * --timeout " + num("measure", 60));
-                enter(Phase.MEASURE);
-            }
-            case MEASURE -> {
-                spin(mc);
-                if (ticks % 20 == 0) samples.add(String.format("t=%.0f fps=%d heap=%d chunks=%s entities=%d active=%b",
-                        sec(now - phaseStart), mc.getFps(), usedMb(), mc.level.getChunkSource().getLoadedChunksCount(),
-                        mc.level.getEntityCount(), mc.isWindowActive()));
-                if (!shot && sec(now - phaseStart) > num("measure", 60) / 2.0) {
-                    shot = true;
-                    net.minecraft.client.Screenshot.grab(mc.gameDirectory, "autotest-" + System.currentTimeMillis() + ".png", mc.getMainRenderTarget(),
-                            c -> line("screenshot " + c.getString()));
-                }
-                if (sec(now - phaseStart) < num("measure", 60)) return;
-                long wall = now - wall0;
-                jfrStop();
-                line("window_active=" + mc.isWindowActive());
-                line("render_distance=" + mc.options.getEffectiveRenderDistance());
-                stats("world", frames);
-                line(String.format("cpu_load=%.2f (ядер в среднем)", (double) (cpuNs() - cpu0) / wall));
-                line("gc_count=" + (gcCount() - gcCount0) + " gc_ms=" + (gcTime() - gcTime0));
-                line("heap_world_mb=" + usedMb() + " heap_max_mb=" + Runtime.getRuntime().maxMemory() / 1048576);
-                line("sections " + mc.levelRenderer.getSectionStatistics());
-                line("entities " + mc.levelRenderer.getEntityStatistics());
-                int pause = num("pause", 15);
-                if (pause > 0) {
-                    mc.pauseGame(false);
-                    enter(Phase.PAUSE);
-                } else finish(mc);
-            }
-            case PAUSE -> {
-                if (sec(now - phaseStart) < num("pause", 15)) return;
-                stats("pause", pauseFrames);
-                finish(mc);
-            }
-            case DONE -> quit(mc);
+        // выход из мира (disconnect) сам крутит тики игры, пока ждёт сервер: вложенный тик пропускаем
+        if (busy) return;
+        busy = true;
+        try {
+            tickInner();
+        } finally {
+            busy = false;
         }
     }
 
-    // медленный поворот камеры, чтобы в кадр попадало всё вокруг
-    private void spin(Minecraft mc) {
-        if (mc.player == null) return;
-        // fly: полёт по прямой на север с заданной скоростью (блоков за тик), новые чанки грузятся на ходу
-        double fly = Double.parseDouble(cfg.getProperty("fly", "0"));
-        if (fly > 0) {
-            mc.player.setYRot(180);
-            mc.player.setPos(mc.player.getX(), mc.player.getY(), mc.player.getZ() - fly);
+    private void tickInner() {
+        Minecraft mc = Minecraft.getInstance();
+        ticks++;
+        watchLeave(mc);
+        probe.clientTick(mc, ticks);
+        if (!started) {
+            // первый запуск на чистой папке показывает окно специальных возможностей вместо меню
+            if (mc.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen s && mc.getOverlay() == null) s.onClose();
+            if (ticks % 600 == 0) LOG.info("AUTOTEST жду главное меню, сейчас {}", mc.screen == null ? "none" : mc.screen.getClass().getName());
+            if (!(mc.screen instanceof TitleScreen) || mc.getOverlay() != null) return;
+            started = true;
+            line("startup_ms=" + ManagementFactory.getRuntimeMXBean().getUptime());
+            line("heap_menu_mb=" + usedMb());
+            // окно может быть не в фокусе, пусть игра не уходит в паузу сама
+            mc.options.pauseOnLostFocus = false;
+            int fps = num("maxfps", 0);
+            if (fps > 0) {
+                // только на этот запуск: options.txt не сохраняется, пока не открыть настройки
+                mc.options.framerateLimit().set(fps);
+                mc.getWindow().setFramerateLimit(fps);
+                line("maxfps=" + fps);
+            }
+            script = Script.load(this);
+            if (script == null) finish();
             return;
         }
-        double yaw = Double.parseDouble(cfg.getProperty("yaw", "0.5"));
-        if (yaw != 0) mc.player.setYRot(mc.player.getYRot() + (float) yaw);
+        if (!done) {
+            if (script.tick(mc)) finish();
+            return;
+        }
+        quit();
     }
 
-    private void stats(String name, List<Long> f) {
+    // мир закрывается дольше 30 с: пишем стеки потоков, чтобы было видно, кто держит сервер
+    private void watchLeave(Minecraft mc) {
+        if (mc.level != null) {
+            hadLevel = true;
+            leftAt = 0;
+            return;
+        }
+        if (!hadLevel || mc.getSingleplayerServer() == null) {
+            leftAt = 0;
+            return;
+        }
+        if (leftAt == 0) leftAt = System.nanoTime();
+        if (!stacksDumped && System.nanoTime() - leftAt > 30_000_000_000L) {
+            stacksDumped = true;
+            LOG.warn(stacks("AUTOTEST мир закрывается дольше 30 с, стеки потоков:\n"));
+        }
+    }
+
+    final long startedMs = System.currentTimeMillis();
+
+    // отчёт пишется после каждого шага: если игра упадёт, в папке прогона останется всё до сбоя
+    synchronized void writeReport(boolean finished) {
+        try {
+            Files.createDirectories(runDir);
+            String text = out.toString();
+            Files.writeString(runDir.resolve("report.txt"), text, StandardCharsets.UTF_8);
+            List<Script.Result> res = script == null ? List.of() : new ArrayList<>(script.results);
+            Report.write(runDir, text, res, finished, startedMs);
+        } catch (Exception ex) {
+            LOG.error("не записать результат", ex);
+        }
+    }
+
+    static String stacks(String head) {
+        StringBuilder sb = new StringBuilder(head);
+        for (var en : Thread.getAllStackTraces().entrySet()) {
+            sb.append(en.getKey().getName()).append(" ").append(en.getKey().getState()).append('\n');
+            for (StackTraceElement el : en.getValue()) sb.append("    at ").append(el).append('\n');
+        }
+        return sb.toString();
+    }
+
+    void stats(String name, List<Long> f) {
         if (f.isEmpty()) {
-            line(name + "_frames=0");
+            line(name + (name.contains(" ") ? " frames=0" : "_frames=0"));
             return;
         }
         long[] a = f.stream().mapToLong(Long::longValue).sorted().toArray();
         long sum = Arrays.stream(a).sum();
-        double avg = a.length / sec(sum);
+        double avg = a.length / (sum / 1e9);
         // 1% low: средний FPS по худшему проценту кадров
         int n = Math.max(1, a.length / 100);
         long worst = 0;
         for (int i = a.length - n; i < a.length; i++) worst += a[i];
-        line(String.format("%s_frames=%d fps_avg=%.1f fps_1low=%.1f ms_p50=%.2f ms_p99=%.2f ms_max=%.1f", name, a.length, avg, n / sec(worst),
+        line(String.format("%s%sframes=%d fps_avg=%.1f fps_1low=%.1f ms_p50=%.2f ms_p99=%.2f ms_max=%.1f", name, name.contains(" ") ? " " : "_", a.length, avg, n / (worst / 1e9),
                 a[a.length / 2] / 1e6, a[(int) (a.length * 0.99)] / 1e6, a[a.length - 1] / 1e6));
     }
 
-    private void command(Minecraft mc, String cmd) {
-        MinecraftServer s = mc.getSingleplayerServer();
-        if (s == null) return;
-        line("cmd: " + cmd);
-        s.execute(() -> s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), cmd));
-    }
-
-    private void finish(Minecraft mc) {
-        enter(Phase.DONE);
-        for (String s : samples) out.append("  ").append(s).append('\n');
-        Path p = FMLPaths.GAMEDIR.get().resolve("cld_autotest").resolve("result-" + System.currentTimeMillis() + ".txt");
-        try {
-            Files.createDirectories(p.getParent());
-            try (Writer w = Files.newBufferedWriter(p, StandardCharsets.UTF_8)) {
-                w.write(out.toString());
-            }
-            LOG.info("AUTOTEST результат: {}", p);
-        } catch (IOException ex) {
-            LOG.error("не записать результат", ex);
-        }
+    private void finish() {
+        done = true;
+        probe.close();
+        if (script != null) script.summary();
+        // после сценария окно больше не держим в фокусе, игрок может играть дальше
+        probe.focus = false;
+        writeReport(true);
+        LOG.info("AUTOTEST результат: {}", runDir.resolve("index.html"));
         if (!Boolean.parseBoolean(cfg.getProperty("quit", "true"))) return;
-        quitAt = System.nanoTime() + (Boolean.parseBoolean(cfg.getProperty("spark", "true")) ? 15_000_000_000L : 0);
-        // если игра не закрылась сама, пишем стеки потоков в лог и завершаем процесс (мир тестовый)
+        // Spark после остановки ещё выгружает отчёт, даём ему время
+        quitAt = System.nanoTime() + (sparkUsed ? 15_000_000_000L : 0);
+        // если игра не закрылась сама, пишем стеки потоков в лог и завершаем процесс
         Thread dog = new Thread(() -> {
             try {
-                Thread.sleep(120_000);
+                Thread.sleep("exit".equals(cfg.getProperty("quit_mode", "leave").trim()) ? 120_000 : 240_000);
             } catch (InterruptedException ignored) {}
-            StringBuilder sb = new StringBuilder("AUTOTEST игра не закрылась, стеки потоков:\n");
-            for (var en : Thread.getAllStackTraces().entrySet()) {
-                sb.append(en.getKey().getName()).append(" ").append(en.getKey().getState()).append('\n');
-                for (StackTraceElement el : en.getValue()) sb.append("    at ").append(el).append('\n');
-            }
-            LOG.warn(sb.toString());
+            LOG.warn(stacks("AUTOTEST игра не закрылась, стеки потоков:\n"));
             Runtime.getRuntime().halt(0);
         }, "cld_autotest-watchdog");
         dog.setDaemon(true);
         dog.start();
     }
 
-    // выход через System.exit: обычный выход из мира у нас зависал в ожидании встроенного сервера,
-    // мир тестовый, сохранять его не нужно
-    private void quit(Minecraft mc) {
+    // выход: по умолчанию сначала обычный выход из мира с сохранением (quit_mode=leave), exit закрывает игру сразу
+    private void quit() {
         if (quitAt == 0 || System.nanoTime() < quitAt) return;
         quitAt = 0;
+        Minecraft mc = Minecraft.getInstance();
+        if (!"exit".equals(cfg.getProperty("quit_mode", "leave").trim()) && mc.level != null) {
+            // из тика мир не закрываем: выход идёт следующей задачей главного потока, как по кнопке
+            mc.tell(() -> {
+                leaveWorld(mc);
+                exit();
+            });
+            return;
+        }
+        exit();
+    }
+
+    private void exit() {
         line("quit: закрываю игру");
+        writeReport(true);
         Thread t = new Thread(() -> System.exit(0), "cld_autotest-exit");
         t.setDaemon(true);
         t.start();
     }
 
-    private jdk.jfr.Recording rec;
-
-    // JFR на время замера: потом qa/jfr_top.py разбирает, где тратится CPU
-    private void jfrStart() {
-        try {
-            rec = new jdk.jfr.Recording(jdk.jfr.Configuration.getConfiguration("profile"));
-            rec.start();
-            line("jfr start");
-        } catch (Exception ex) {
-            line("jfr error " + ex);
+    // то же, что PauseScreen.onDisconnect, но вызывать только вне тика игры (через mc.tell).
+    // Если сервер отпустил игрока, но сам не остановился, останавливаем его сами: при остановке он сохраняет мир.
+    boolean leaveWorld(Minecraft mc) {
+        if (mc.level == null) return true;
+        long t0 = System.nanoTime();
+        long from = probe.log.pos();
+        IntegratedServer srv = mc.getSingleplayerServer();
+        line("leave: выхожу из мира, клиент " + (mc.isPaused() ? "на паузе" : "идёт") + ", сервер "
+                + (srv == null ? "не локальный" : srv.isPaused() ? "на паузе" : "идёт") + ", экран " + (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()));
+        Thread guard = null;
+        if (srv != null) {
+            guard = new Thread(() -> guardServer(srv, from), "cld_autotest-leave");
+            guard.setDaemon(true);
+            guard.start();
         }
+        mc.level.disconnect();
+        if (srv != null) mc.disconnect(new GenericMessageScreen(Component.translatable("menu.savingLevel")));
+        else mc.disconnect();
+        mc.setScreen(new TitleScreen());
+        if (guard != null) guard.interrupt();
+        long ms = (System.nanoTime() - t0) / 1_000_000;
+        if (srv == null) {
+            line("leave: вышел за " + ms + " мс");
+            return true;
+        }
+        boolean saved = probe.log.find(from, SAVED) != null;
+        line("leave: мир закрыт за " + ms + " мс, " + (saved ? "сохранён" : "строки о сохранении в логе нет"));
+        return saved;
     }
 
-    private void jfrStop() {
-        if (rec == null) return;
+    static final java.util.regex.Pattern SAVED = java.util.regex.Pattern.compile("All dimensions are saved|Saving worlds");
+    static final java.util.regex.Pattern STOPPING = java.util.regex.Pattern.compile("Stopping server|Stopping singleplayer server");
+
+    private void guardServer(IntegratedServer srv, long from) {
         try {
-            Path p = FMLPaths.GAMEDIR.get().resolve("cld_autotest").resolve("rec-" + System.currentTimeMillis() + ".jfr");
-            Files.createDirectories(p.getParent());
-            rec.stop();
-            rec.dump(p);
-            line("jfr " + p);
-        } catch (Exception ex) {
-            line("jfr error " + ex);
-        }
-        rec.close();
-        rec = null;
+            // ждём, пока сервер отпустит игрока (долгий тик может задержать это на десятки секунд), потом 5 с на остановку
+            int gone = -1;
+            for (int i = 0; i < 1200 && srv.isRunning(); i++) {
+                Thread.sleep(100);
+                if (probe.log.find(from, STOPPING) != null) break;
+                if (gone < 0 && srv.getPlayerCount() == 0) gone = i;
+                if (gone >= 0 && i - gone >= 50) break;
+            }
+            if (srv.isRunning() && probe.log.find(from, STOPPING) == null) {
+                LOG.warn("AUTOTEST сервер не начал остановку после выхода игрока (игроков {}, пауза сервера {}, клиента {}), останавливаю сам",
+                        srv.getPlayerCount(), srv.isPaused(), Minecraft.getInstance().isPaused());
+                srv.halt(false);
+            }
+            for (int i = 0; i < 900 && !srv.isShutdown(); i++) Thread.sleep(100);
+            if (!srv.isShutdown()) LOG.warn(stacks("AUTOTEST сервер не остановился за 90 с после halt, стеки потоков:\n"));
+        } catch (InterruptedException ignored) {}
     }
 
-    private static long usedMb() {
+    static long usedMb() {
         Runtime r = Runtime.getRuntime();
         return (r.totalMemory() - r.freeMemory()) / 1048576;
     }
 
-    private static long gcCount() {
-        long n = 0;
-        for (GarbageCollectorMXBean b : ManagementFactory.getGarbageCollectorMXBeans()) n += Math.max(0, b.getCollectionCount());
-        return n;
-    }
-
-    private static long gcTime() {
-        long n = 0;
-        for (GarbageCollectorMXBean b : ManagementFactory.getGarbageCollectorMXBeans()) n += Math.max(0, b.getCollectionTime());
-        return n;
-    }
-
-    private static long cpuNs() {
-        if (ManagementFactory.getOperatingSystemMXBean() instanceof com.sun.management.OperatingSystemMXBean os) return os.getProcessCpuTime();
-        return 0;
+    static List<String> legacy(Properties cfg) {
+        // старая схема без сценария: открыть мир, разогрев, замер, пауза
+        List<String> s = new ArrayList<>();
+        s.add("open " + cfg.getProperty("world", "").trim());
+        s.add("setup");
+        double fly = Double.parseDouble(cfg.getProperty("fly", "0"));
+        s.add(fly > 0 ? "fly " + fly : "spin " + cfg.getProperty("yaw", "0.5"));
+        s.add("wait " + cfg.getProperty("warmup", "40"));
+        s.add("measure " + cfg.getProperty("measure", "60"));
+        int pause = Integer.parseInt(cfg.getProperty("pause", "15").trim());
+        if (pause > 0) s.add("pause " + pause);
+        return s;
     }
 }

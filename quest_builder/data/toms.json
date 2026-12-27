@@ -2,14 +2,14 @@
  "key": "toms",
  "id": "",
  "title": "Единый склад",
- "subtitle": "Tom's Simple Storage — сеть хранилищ",
+ "subtitle": "Все сундуки в одной сети",
  "group": "Хозяйство и путешествия",
  "icon": "toms_storage:storage_terminal",
  "order": 13.5,
  "quests": [
   {
    "k": "intro",
-   "title": "&bЕдиный склад",
+   "title": "Единый склад",
    "sub": "Все сундуки в одном окне",
    "desc": [
     "Tom's Storage соединяет ваши сундуки, бочки и ящики в одну сеть. Терминал показывает всё содержимое сразу и ищет по названию.",
@@ -31,9 +31,7 @@
      "amount": 10
     }
    ],
-   "deps": [],
-   "shape": "square",
-   "size": 2.0
+   "deps": []
   },
   {
    "k": "inventory_connector",
@@ -58,6 +56,11 @@
     {
      "type": "xp",
      "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -91,8 +94,9 @@
      "amount": 15
     },
     {
-     "type": "random",
-     "table": "storage"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -129,6 +133,11 @@
      "type": "item",
      "id": "minecraft:chest",
      "count": 2
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -162,16 +171,19 @@
      "amount": 15
     },
     {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
      "type": "random",
-     "table": "xp"
+     "table": "storage"
     }
    ],
    "deps": [
     "toms/intro"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "inventory_cable_connector",
@@ -198,8 +210,9 @@
      "amount": 15
     },
     {
-     "type": "random",
-     "table": "storage"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -262,14 +275,17 @@
     {
      "type": "xp",
      "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
     "toms/storage_terminal"
    ],
-   "note": "Ручное описание по общим знаниям о моде",
-   "shape": "gear",
-   "size": 1.5
+   "note": "Ручное описание по общим знаниям о моде"
   },
   {
    "k": "wireless_terminal",
@@ -300,6 +316,11 @@
      "type": "item",
      "id": "minecraft:iron_ingot",
      "count": 4
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -329,6 +350,11 @@
     {
      "type": "xp",
      "amount": 30
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     },
     {
      "type": "random",
@@ -368,6 +394,11 @@
     {
      "type": "xp",
      "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -404,8 +435,9 @@
      "amount": 15
     },
     {
-     "type": "random",
-     "table": "storage"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -440,6 +472,11 @@
      "type": "item",
      "id": "minecraft:chest",
      "count": 2
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -471,8 +508,13 @@
      "amount": 15
     },
     {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
      "type": "random",
-     "table": "xp"
+     "table": "storage"
     }
    ],
    "deps": [
@@ -504,8 +546,9 @@
      "amount": 15
     },
     {
-     "type": "random",
-     "table": "storage"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -535,6 +578,11 @@
     {
      "type": "xp",
      "amount": 15
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -662,6 +710,11 @@
     {
      "type": "choice",
      "table": "choice_home"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 8
     }
    ],
    "deps": [
@@ -670,10 +723,9 @@
     "toms/interface",
     "toms/filing_cabinet"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   }
  ],
- "color": "&2"
+ "color": "&2",
+ "no_bg": true
 }

@@ -9,7 +9,7 @@
  "quests": [
   {
    "k": "intro",
-   "title": "&bТропа охотника",
+   "title": "Тропа охотника",
    "sub": "Защитите себя и колонию",
    "desc": [
     "Квесты на победу над мобами. Счётчик растёт сам, когда вы побеждаете нужных существ.",
@@ -31,9 +31,7 @@
      "amount": 10
     }
    ],
-   "deps": [],
-   "shape": "square",
-   "size": 2.0
+   "deps": []
   },
   {
    "k": "hunt_0",
@@ -76,6 +74,11 @@
     {
      "type": "xp",
      "amount": 30
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -125,8 +128,9 @@
      "amount": 50
     },
     {
-     "type": "random",
-     "table": "explore"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -179,6 +183,11 @@
      "type": "item",
      "id": "minecraft:arrow",
      "count": 32
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -228,8 +237,13 @@
      "amount": 100
     },
     {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
      "type": "random",
-     "table": "xp"
+     "table": "explore"
     }
    ],
    "deps": [
@@ -273,8 +287,9 @@
      "amount": 100
     },
     {
-     "type": "random",
-     "table": "explore"
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
     }
    ],
    "deps": [
@@ -320,14 +335,17 @@
     {
      "type": "choice",
      "table": "choice_home"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 12
     }
    ],
    "deps": [
     "act_hunt/hunt_4"
    ],
-   "finale": true,
-   "shape": "hexagon",
-   "size": 2.0
+   "finale": true
   },
   {
    "k": "raid_0",
@@ -364,6 +382,15 @@
     {
      "type": "xp",
      "amount": 80
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "explore"
     }
    ],
    "deps": [
@@ -411,6 +438,15 @@
      "type": "item",
      "id": "minecraft:cooked_beef",
      "count": 16
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 2
+    },
+    {
+     "type": "random",
+     "table": "explore"
     }
    ],
    "deps": [
@@ -583,13 +619,5 @@
   }
  ],
  "color": "&2",
- "deco": [
-  [
-   "minecraft:textures/item/bow.png",
-   -2.6,
-   0,
-   1.8,
-   1.8
-  ]
- ]
+ "no_bg": true
 }

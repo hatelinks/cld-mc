@@ -40,21 +40,49 @@ final class BiomePalette implements TileMesh.Palette {
             pillars = tcw("pillar_forest"), cherryPillars = tcw("cherry_pillar_forest"), bambooPillars = tcw("bamboo_pillar_forest"),
             canyon = tcw("canyon"), greenCanyon = tcw("green_canyon"),
             river = mc("river"), frozenRiver = mc("frozen_river"), beach = mc("beach"), snowyBeach = mc("snowy_beach");
+    // биомы моря и озёр по номеру из Terrain.WATER_BIOMES (tcw 0.11.4)
+    private static final List<ResourceKey<Biome>> WATER = java.util.Arrays.stream(Terrain.WATER_BIOMES).map(BiomePalette::mc).toList();
 
-    private BiomePalette(Climate.ParameterList<ResourceKey<Biome>> params, Registry<Biome> biomes) {
+    // пост-режимы: яркость травы и листвы и цвета пород, с текстурами блоков как в игре, без них прежние
+    private final Map<ResourceKey<Biome>, Integer> surfaces = new ConcurrentHashMap<>();
+    private final Map<String, Integer> blocks = new ConcurrentHashMap<>();
+    private final boolean textures;
+    private double grassK = 0.78, leafK = 0.62;
+
+    private BiomePalette(Climate.ParameterList<ResourceKey<Biome>> params, Registry<Biome> biomes, boolean textures) {
         this.params = params;
         this.biomes = biomes;
+        this.textures = textures;
+        if (textures) {
+            // у травы и листвы текстура серая, цвет даёт биом: яркость текстуры и есть доля цвета биома
+            double g = BlockLook.grey(net.minecraft.world.level.block.Blocks.GRASS_BLOCK), l = BlockLook.grey(net.minecraft.world.level.block.Blocks.OAK_LEAVES);
+            if (g > 0.2 && g < 1) grassK = g;
+            if (l > 0.2 && l < 1) leafK = l;
+        }
+    }
+
+    @Override
+    public int surface(Terrain t, Terrain.Column c, double x, double z) {
+        return surfaces.computeIfAbsent(biome(t, c, x, z), k -> look(k, grassK, leafK));
+    }
+
+    @Override
+    public int block(String name) {
+        return blocks.computeIfAbsent(name, n -> {
+            int c = textures ? BlockLook.texture(n) : -1;
+            return c >= 0 ? c : dev.cld.far.gen.RockLook.color(n);
+        });
     }
 
     // null, если ванильную таблицу биомов достать не удалось (тогда цвета из модели).
-    static TileMesh.Palette create(RegistryAccess access) {
+    static TileMesh.Palette create(RegistryAccess access, boolean textures) {
         try {
             List<Pair<Climate.ParameterPoint, ResourceKey<Biome>>> list = new ArrayList<>();
             Method add = OverworldBiomeBuilder.class.getDeclaredMethod("addBiomes", Consumer.class);
             add.setAccessible(true);
             Consumer<Pair<Climate.ParameterPoint, ResourceKey<Biome>>> sink = list::add;
             add.invoke(new OverworldBiomeBuilder(), sink);
-            return new BiomePalette(new Climate.ParameterList<>(list), access.registryOrThrow(Registries.BIOME));
+            return new BiomePalette(new Climate.ParameterList<>(list), access.registryOrThrow(Registries.BIOME), textures);
         } catch (Throwable e) {
             LOG.warn("Дальний рельеф: таблица биомов недоступна, цвета по модели рельефа", e);
             return null;
@@ -101,9 +129,9 @@ final class BiomePalette implements TileMesh.Palette {
         if (p.contains("snowy") || p.contains("frozen") || p.contains("grove") || p.contains("badlands")) return look(k);
         if (p.contains("forest") || p.contains("jungle") || p.contains("taiga") || p.contains("swamp")) {
             Biome b = biomes.get(k);
-            return scale(b != null ? b.getGrassColor(0, 0) : 0x79C05A, 0.78);
+            return scale(b != null ? b.getGrassColor(0, 0) : 0x79C05A, grassK);
         }
-        return look(k);
+        return look(k, grassK, leafK);
     }
 
     // Дерево биома по имени: вид в старшем байте (ColumnTile.OAK и другие), ниже цвет листвы.
@@ -121,7 +149,9 @@ final class BiomePalette implements TileMesh.Palette {
         else if (p.contains("savanna")) kind = dev.cld.far.gen.ColumnTile.ACACIA;
         else if (p.contains("dark_forest")) kind = dev.cld.far.gen.ColumnTile.DARK_OAK;
         else if (p.contains("swamp") || p.contains("mangrove")) kind = dev.cld.far.gen.ColumnTile.SWAMP;
-        return kind << 24 | leaves & 0xFFFFFF;
+        // цвет биома на яркость текстуры листвы, как у блока вблизи. Раньше тут было умножение больше 1
+        // без ограничения, и зелёный переполнялся в красный: кроны выходили красными (1.5.1)
+        return kind << 24 | scale(leaves, leafK) & 0xFFFFFF;
     }
 
     @Override
@@ -187,6 +217,9 @@ final class BiomePalette implements TileMesh.Palette {
             boolean cold = c.temp < -0.45;
             return sh == Terrain.SHORE_RIVER ? (cold ? frozenRiver : river) : (cold ? snowyBeach : beach);
         }
+        // море, заливы и озёра одним биомом по климату, как в tcw 0.11.4
+        int wb = Terrain.waterBiome(c);
+        if (wb >= 0) return WATER.get(wb);
         // вода в каньонах и между столбами ванильная, как в tcw
         boolean sea = c.waterKind != Terrain.WATER_NONE;
         if (lh.kind == dev.cld.tcw.gen.Lands.PILLAR && !sea) return lh.var == 7 ? cherryPillars : lh.var == 8 ? bambooPillars : pillars;
@@ -208,7 +241,9 @@ final class BiomePalette implements TileMesh.Palette {
     }
 
     // Цвет поверхности биома: песок, снег, камень или трава/листва с его оттенком.
-    private int look(ResourceKey<Biome> k) {
+    private int look(ResourceKey<Biome> k) { return look(k, 0.78, 0.62); }
+
+    private int look(ResourceKey<Biome> k, double grassK, double leafK) {
         String p = k.location().getPath();
         Biome b = biomes.get(k);
         int grass = b != null ? b.getGrassColor(0, 0) : 0x79C05A, leaves = b != null ? b.getFoliageColor() : 0x59AE30;
@@ -219,12 +254,12 @@ final class BiomePalette implements TileMesh.Palette {
         else if (p.contains("stony") || p.contains("scree") || p.contains("windswept_gravelly")) c = 0x8A8986;
         else if (p.contains("volcanic")) c = 0x48433F;
         else if (p.contains("mushroom")) c = 0x6F6369;
-        else if (p.contains("forest") || p.contains("jungle") || p.contains("taiga") || p.contains("swamp")) c = scale(leaves, 0.62);
-        else c = scale(grass, 0.78);
+        else if (p.contains("forest") || p.contains("jungle") || p.contains("taiga") || p.contains("swamp")) c = scale(leaves, leafK);
+        else c = scale(grass, grassK);
         return c;
     }
 
     private static int scale(int c, double k) {
-        return ((int) (((c >> 16) & 255) * k) << 16) | ((int) (((c >> 8) & 255) * k) << 8) | (int) ((c & 255) * k);
+        return ((int) Math.min(255, ((c >> 16) & 255) * k) << 16) | ((int) Math.min(255, ((c >> 8) & 255) * k) << 8) | (int) Math.min(255, (c & 255) * k);
     }
 }

@@ -27,6 +27,8 @@ for dir in releases/*/; do
     # версия в имени jar и в mods.toml совпадает с тегом
     case "$(basename "$f")" in *"-$ver.jar") ;; *) echo "  ОШИБКА: имя $(basename "$f") не с версией $ver"; fail=1 ;; esac
     tv=$(unzip -p "$f" META-INF/neoforge.mods.toml 2>/dev/null | sed -n 's/^version *= *"\(.*\)"/\1/p' | head -1)
+    # сервис FML (cld_earlywindow) без mods.toml: версия в манифесте
+    [ -n "$tv" ] || tv=$(unzip -p "$f" META-INF/MANIFEST.MF 2>/dev/null | tr -d '\r' | sed -n 's/^Implementation-Version: *//p' | head -1)
     [ "$tv" = "$ver" ] || { echo "  ОШИБКА: в mods.toml версия '$tv', а в теге $ver"; fail=1; }
     unzip -tq "$f" >/dev/null || { echo "  ОШИБКА: jar битый"; fail=1; }
     # личные данные внутри jar
