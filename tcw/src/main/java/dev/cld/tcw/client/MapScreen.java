@@ -191,14 +191,18 @@ public final class MapScreen extends Screen {
         }
         g.disableScissor();
         if (hover != null) g.renderTooltip(font, Component.literal(hover), mx, my);
+        // подписи внутри карты снизу двумя строками: под картой на узком экране стоят кнопки, а в одну строку не влезает
         String info = "1 пиксель = " + scale() + " блоков";
+        String at = null;
         if (inside(mx, my) && !dragging) {
             double[] w = world(mx, my);
-            info = "X " + (int) w[0] + "  Z " + (int) w[1] + heightAt(w[0], w[1]) + "   " + info;
+            at = "X " + (int) w[0] + "  Z " + (int) w[1] + heightAt(w[0], w[1]);
         }
-        // подпись внутри карты снизу: под картой на узком экране стоят кнопки
-        g.fill(l, tp + s - 11, Math.min(l + s, l + font.width(info) + 6), tp + s, 0xB0000000);
+        int lines = at == null ? 1 : 2;
+        int wide = Math.max(font.width(info), at == null ? 0 : font.width(at)) + 6;
+        g.fill(l, tp + s - 1 - lines * 10, Math.min(l + s, l + wide), tp + s, 0xB0000000);
         g.enableScissor(l, tp, l + s, tp + s);
+        if (at != null) g.drawString(font, at, l + 3, tp + s - 19, 0xE0E0E0);
         g.drawString(font, info, l + 3, tp + s - 9, 0xE0E0E0);
         g.disableScissor();
         if (note != null) g.drawString(font, note, l, 8, 0xA0A0A0);
