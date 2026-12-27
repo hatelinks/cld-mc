@@ -14,25 +14,35 @@ public final class House {
     public static final int RX = 4, RZ = 5;
 
     // можно ли ставить: всё пятно на свободной земле поселения и почти ровное. Вернёт высоту пола или минимум мира
+    // причина отказа последней проверки: 1 улица или постройка плана, 2 вода, 3 что-то стоит, 4 неровно
+    public static int why;
+
     public static int fit(ServerLevel level, CityPlan plan, int cx, int cz) {
+        why = 0;
         int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
         for (int dx = -RX - 1; dx <= RX + 1; dx++) {
             for (int dz = -RZ - 1; dz <= RZ + 1; dz++) {
                 int wx = cx + dx, wz = cz + dz;
-                if (plan != null && plan.kind(plan.toLocalX(wx), plan.toLocalZ(wz)) != CityPlan.NONE) return Integer.MIN_VALUE;
+                if (plan != null && plan.kind(plan.toLocalX(wx), plan.toLocalZ(wz)) != CityPlan.NONE) return no(1);
                 int y = Stamp.ground(level, wx, wz);
-                if (!level.getFluidState(new BlockPos(wx, y, wz)).isEmpty()) return Integer.MIN_VALUE;
+                if (!level.getFluidState(new BlockPos(wx, y, wz)).isEmpty()) return no(2);
                 // чужие постройки не сносим: над землёй только воздух, трава и листва
                 for (int h = 1; h <= 9; h++) {
                     BlockState st = level.getBlockState(new BlockPos(wx, y + h, wz));
-                    if (!st.isAir() && !st.canBeReplaced() && !st.is(net.minecraft.tags.BlockTags.LEAVES) && !st.is(net.minecraft.tags.BlockTags.LOGS)) return Integer.MIN_VALUE;
+                    if (!st.isAir() && !st.canBeReplaced() && !st.is(net.minecraft.tags.BlockTags.LEAVES) && !st.is(net.minecraft.tags.BlockTags.LOGS)
+                            && !st.is(net.minecraft.world.level.block.Blocks.SNOW_BLOCK) && !st.is(net.minecraft.world.level.block.Blocks.POWDER_SNOW)) return no(3);
                 }
                 lo = Math.min(lo, y);
                 hi = Math.max(hi, y);
             }
         }
-        if (hi - lo > 3) return Integer.MIN_VALUE;
+        if (hi - lo > 3) return no(4);
         return hi;
+    }
+
+    private static int no(int code) {
+        why = code;
+        return Integer.MIN_VALUE;
     }
 
     // пол на высоте floor, дверь на юг. Возвращает место в доме у кровати

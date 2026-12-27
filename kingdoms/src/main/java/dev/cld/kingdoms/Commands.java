@@ -446,6 +446,9 @@ public final class Commands {
             c.getSource().sendSuccess(() -> tr("cmd.debt", k.name, e.getValue(), Cfg.WANTED_DEBT.get()), false);
             int seen = dev.cld.kingdoms.law.Law.witnessCount(p.getUUID(), k.id);
             if (seen > 0) c.getSource().sendSuccess(() -> tr("cmd.debt_witnesses", seen), false);
+            if (seen > 0 && c.getSource().hasPermission(2)) {
+                for (String w : dev.cld.kingdoms.law.Law.witnessList(p.serverLevel(), p.getUUID(), k.id)) c.getSource().sendSuccess(() -> Component.literal(w), false);
+            }
         }
         return sum;
     }
