@@ -28,6 +28,7 @@ generate-structures=false
 spawn-monsters=false
 view-distance=4
 simulation-distance=4
+enable-command-block=${CMDBLOCKS:-false}
 P
 echo "-Xms1G -Xmx4G" > "$RUN/user_jvm_args.txt"
 cd "$RUN"

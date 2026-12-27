@@ -128,7 +128,14 @@ def physics(b, errs, warns, infos, found=None):
         n = name[10:]
         info = vanilla().get(n, {})
         on_ground = p[1] == my
-        if info.get('gravity') and not on_ground and not has(below(p)):
+        if n == 'pointed_dripstone' and pr.get('vertical_direction') == 'down':
+            # сталактит держится за блок над собой (через весь столбик капельника)
+            q = (p[0], p[1] + 1, p[2])
+            while nm(q) == 'pointed_dripstone':
+                q = (q[0], q[1] + 1, q[2])
+            if not has(q):
+                add('сталактит без опоры сверху упадёт', p, errs)
+        elif info.get('gravity') and not on_ground and not has(below(p)):
             add('сыпучий блок %s висит без опоры и упадёт' % n, p, errs)
         need_below = (n in ('torch', 'soul_torch', 'redstone_torch', 'redstone_wire', 'repeater', 'comparator', 'cake', 'snow')
                       or n.endswith('_carpet') or n.endswith('pressure_plate') or 'rail' in n and n != 'rail_block'

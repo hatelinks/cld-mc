@@ -7,7 +7,7 @@ import json, os, sys, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'scripts'))
 sys.path.insert(0, HERE)
-import mcb, ruin, loot
+import mcb, ruin, loot, cave
 
 # имя шаблона, народ, климат руин, доля обрушения, сторона обвала
 MONUMENTS = [
@@ -18,7 +18,9 @@ MONUMENTS = [
     ('alhambra', 'desert', 'desert', 0.40, 'north'),
     ('stave_church', 'north', 'north', 0.40, 'west'),
 ]
-TREASURE = {'intact': 3, 'ruin': 2}
+TREASURE = {'intact': 3, 'ruin': 2, 'cave': 4}
+# пещерная версия: все, кроме Нотр-Дама (97 блоков в высоту, свод вышел бы до поверхности)
+CAVE = ('bodiam_castle', 'colosseum', 'djenne_mosque', 'alhambra', 'stave_church')
 
 def spread(points, k):
     # k сундуков подальше друг от друга, начиная с самого низкого и дальнего от края
@@ -57,26 +59,42 @@ def main():
         path = os.path.join(src, name + '.nbt')
         if not os.path.exists(path):
             print('нет шаблона', path); continue
-        for variant in ('intact', 'ruin'):
+        for variant in ('intact', 'ruin', 'cave'):
+            if variant == 'cave' and name not in CAVE:
+                continue
             b = mcb.load(path)
-            tname = name if variant == 'intact' else name + '_ruin'
+            tname = name if variant == 'intact' else name + '_' + variant
             b.name = tname
+            gy = ruin.ground_level(b)
             if variant == 'ruin':
                 ruin.ruin(b, frac, seed=sum(map(ord, name)), climate=climate, side=side)
             t, c = apply_loot(b, nation, TREASURE[variant])
-            b.save_nbt(os.path.join(tmp, tname + '.nbt'))
-            if variant == 'ruin':
+            extra = {}
+            if variant == 'cave':
+                info = cave.cave(b, nation, seed=sum(map(ord, name)) + 7, ground_y=gy)
+                o = b.bounds()[0]
+                ex, ey, ez = info['entrance']
+                extra = {'entrance': [ex - o[0], ey - o[1], ez - o[2]], 'surface_y': info['surface_y'] - o[1],
+                         'floor_y': info['floor_y'] - o[1], 'traps': ['%s:%s' % k for k in info['traps']]}
+            b.save_nbt(os.path.join(tmp, tname + '.nbt'), include_air=variant != 'cave')
+            if variant != 'intact':
                 import render
-                render.render(b, os.path.join(out, tname + '.png'))
+                rb = b
+                if variant == 'cave':
+                    # превью пещеры в разрезе по оси галереи
+                    rb = mcb.Build(tname)
+                    cxn = extra['entrance'][0] + b.bounds()[0][0]
+                    rb.blocks = {p: s for p, s in b.blocks.items() if p[0] <= cxn}
+                render.render(rb, os.path.join(out, tname + '.png'), views=('ne',) if variant == 'cave' else ('se', 'sw', 'nw', 'ne'))
             sx, sy, sz = b.size()
             manifest.append({'template': 'mmb:' + tname, 'monument': name, 'nation': nation, 'variant': variant,
-                             'size': [sx, sy, sz], 'ground_y': ruin.ground_level(b) - b.bounds()[0][1],
-                             'treasure_chests': t, 'containers': c})
+                             'size': [sx, sy, sz], 'ground_y': gy - b.bounds()[0][1],
+                             'treasure_chests': t, 'containers': c, **extra})
             print(tname, (sx, sy, sz), 'сундуков с наградой', t, 'всего', c)
     zp = os.path.join(out, 'cld_monuments.zip')
     with zipfile.ZipFile(zp, 'w', zipfile.ZIP_DEFLATED) as z:
         z.writestr('pack.mcmeta', json.dumps({'pack': {'pack_format': 48,
-                   'description': 'Памятники cld-mc: /place template mmb:<имя> и mmb:<имя>_ruin'}}, ensure_ascii=False))
+                   'description': 'Памятники cld-mc: /place template mmb:<имя>, mmb:<имя>_ruin и mmb:<имя>_cave'}}, ensure_ascii=False))
         for f in sorted(os.listdir(tmp)):
             z.write(os.path.join(tmp, f), 'data/mmb/structure/' + f)
         for k, v in loot.all_tables().items():

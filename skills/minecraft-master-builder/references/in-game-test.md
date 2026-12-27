@@ -34,3 +34,8 @@ DATAPACKS=... NBTS=... sh scripts/dev/server_test.sh папка_с_jar  c:0:0   
 - красота и читаемость силуэта (смотреть превью и в игре);
 - освещённость с учётом неба (сервер не считает видимый свет для сверки, это делает `validate.py`);
 - поведение жителей MineColonies в здании (теги `sit`, `work` и т.п. ставятся, но их работу видно только в колонии).
+
+## 4. Ловушки и пещеры
+- `python3 monuments/test_traps.py OUT [народ]`, потом `EXTRA=$(paste -sd';' OUT/extra.txt) CMDBLOCKS=true DATAPACKS=OUT/traps_test_datapack.zip NBTS=OUT/traps_test.nbt SPAN=160 sh scripts/dev/server_test.sh - traps_test:0:0`: в логе на каждый случай строки до и после срабатывания (`Test failed`, потом `Test passed`).
+- `EXTRA` в `server_test.sh`: команды через `;`, по одной в 2 секунды до сохранения мира; `CMDBLOCKS=true` включает командные блоки. `ALLDIFF=1` у `compare_world.py` печатает все расхождения, по ним видно, какой провод под током и какой поршень выдвинут.
+- Пещера проверяется так же, как постройка: `/place template mmb:<имя>_cave` на сервере и сверка блоков. В плоском мире свод стоит над землёй, это нормально.
