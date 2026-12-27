@@ -33,7 +33,8 @@ public final class Spawn {
                 for (int j = -n; j <= n; j++) {
                     if (Math.max(Math.abs(i), Math.abs(j)) != n) continue;
                     int x = i * 128, z = j * 128;
-                    t.column(x, z, c);
+                    // грубый поиск без горных озёр: им нужен расчёт целой клетки, а тут тысячи точек
+                    t.ground(x, z, c);
                     double elev = c.height - Macro.SEA;
                     if (c.waterKind != Terrain.WATER_NONE || elev < 4 || elev > 140 || c.slope > 0.18 || c.temp < -0.35) continue;
                     // End Sea: только середина крупного острова
@@ -43,7 +44,7 @@ public final class Spawn {
                     for (int a = 0; a < 8; a++) {
                         double ang = a * Math.PI / 4;
                         for (int d = 400; d <= 900; d += 250) {
-                            t.column(x + Math.cos(ang) * d, z + Math.sin(ang) * d, q);
+                            t.ground(x + Math.cos(ang) * d, z + Math.sin(ang) * d, q);
                             around = Math.max(around, q.height - c.height);
                         }
                     }

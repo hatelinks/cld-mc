@@ -12,11 +12,13 @@ import java.util.concurrent.CompletableFuture;
 // стоит ровно до самого низкого края. Озеро принимается, если его самая глубокая точка в своей клетке,
 // оно не касается края окна, рек, моря, ледников, провалов и леса столбов.
 final class Tarns {
-    static final int CELL = 256, STEP = 4, MARGIN = 96;
+    static final int CELL = 256, STEP = 8, COARSE = 16, MARGIN = 96, PAD = 32;
+    // грубая сетка: впадина хотя бы такой глубины в точке через 16 блоков
+    static final double ROUGH_DEPTH = 1.5;
     static final int N = (CELL + 2 * MARGIN) / STEP + 1;
     // мельче этого озеро не ставится, и не меньше AREA точек сетки
     static final double MIN_DEPTH = 3, MIN_H = Macro.SEA + 6;
-    static final int AREA = 6, MAX_AREA = 3000;
+    static final int AREA = 2, MAX_AREA = 750;
 
     static final class Cell {
         // уровень воды в точке сетки окна или NaN, и глубина над землёй
@@ -75,45 +77,70 @@ final class Tarns {
         return f.join();
     }
 
+    // Сначала грубая сетка через 16 блоков ищет места, где может быть впадина. Точная сетка считается только
+    // в рамке вокруг них: иначе поиск спавна, /locate и дальний рельеф строили бы каждую клетку целиком.
+    // Заливка в рамке идёт от краёв рамки, а путь воды к краю окна всё равно проходит через край рамки,
+    // поэтому уровень в рамке не выше настоящего: вода не встанет выше берега.
     private Cell build(int ci, int cj) {
-        int x0 = ci * CELL - MARGIN, z0 = cj * CELL - MARGIN, n = N * N;
+        int x0 = ci * CELL - MARGIN, z0 = cj * CELL - MARGIN;
+        int[] box = new int[] { Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE };
+        int nc = (CELL + 2 * MARGIN) / COARSE + 1, k = COARSE / STEP;
+        flood(x0, z0, COARSE, 0, nc - 1, 0, nc - 1, ROUGH_DEPTH, 1, null, null, box);
+        if (box[0] > box[2]) return new Cell(x0, z0, null, null, false);
+        int pad = PAD / STEP;
+        int ia = Math.max(0, box[0] * k - pad), ja = Math.max(0, box[1] * k - pad);
+        int ib = Math.min(N - 1, box[2] * k + pad), jb = Math.min(N - 1, box[3] * k + pad);
+        float[] level = new float[N * N], depth = new float[N * N];
+        java.util.Arrays.fill(level, Float.NaN);
+        boolean any = flood(x0, z0, STEP, ia, ib, ja, jb, MIN_DEPTH, AREA, level, depth, null);
+        return new Cell(x0, z0, level, depth, any);
+    }
+
+    // заливка куска сетки окна [ia..ib]x[ja..jb] с шагом st. С box только собирает рамку подходящих впадин,
+    // иначе пишет уровень и глубину озёр в level и depth (индексы точной сетки окна)
+    private boolean flood(int x0, int z0, int st, int ia, int ib, int ja, int jb, double minDep, int area,
+                          float[] outLevel, float[] outDepth, int[] box) {
+        int W = ib - ia + 1, H = jb - ja + 1, n = W * H;
         float[] g = new float[n];
         boolean[] bad = new boolean[n];
         Terrain.Column c = new Terrain.Column();
         float hi = Float.NEGATIVE_INFINITY;
-        for (int j = 0; j < N; j++)
-            for (int i = 0; i < N; i++) {
-                int id = j * N + i;
-                t.ground(x0 + i * STEP, z0 + j * STEP, c);
-                g[id] = (float) c.height;
+        for (int j = 0; j < H; j++)
+            for (int i = 0; i < W; i++) {
+                int id = j * W + i;
+                if (st == COARSE) {
+                    // грубые точки общие у соседних окон, берём из кэша плиток
+                    int gx = Math.floorDiv(x0, COARSE) + ia + i, gz = Math.floorDiv(z0, COARSE) + ja + j;
+                    Tile tl = tile(Math.floorDiv(gx, 16), Math.floorDiv(gz, 16));
+                    int k = Math.floorMod(gz, 16) * 16 + Math.floorMod(gx, 16);
+                    g[id] = tl.g[k];
+                    bad[id] = tl.bad[k];
+                } else {
+                    g[id] = sample(x0 + (ia + i) * st, z0 + (ja + j) * st, c);
+                    bad[id] = bad(c);
+                }
                 hi = Math.max(hi, g[id]);
-                bad[id] = c.waterKind != Terrain.WATER_NONE || c.brook || !Double.isNaN(c.iceTop) || c.coast < 150
-                        || c.land.pd < 1.6 || c.land.kind == Lands.PILLAR || c.sea.isle != null || c.islet || c.height < MIN_H
-                        || c.riverGap < 6;
             }
-        float[] level = new float[n], depth = new float[n];
-        java.util.Arrays.fill(level, Float.NaN);
-        if (hi < MIN_H + MIN_DEPTH) return new Cell(x0, z0, level, depth, false);
-        // заливка от краёв окна: spill[id] самая низкая высота, через которую вода из точки уйдёт за край
+        if (hi < MIN_H + minDep) return false;
+        // заливка от краёв: spill[id] самая низкая высота, через которую вода из точки уйдёт за край
         float[] spill = new float[n];
         boolean[] done = new boolean[n];
         Hydro.Heap q = new Hydro.Heap(n * 4);
-        for (int j = 0; j < N; j++)
-            for (int i = 0; i < N; i++) {
-                if (i != 0 && j != 0 && i != N - 1 && j != N - 1) continue;
-                int id = j * N + i;
+        for (int j = 0; j < H; j++)
+            for (int i = 0; i < W; i++) {
+                if (i != 0 && j != 0 && i != W - 1 && j != H - 1) continue;
+                int id = j * W + i;
                 spill[id] = g[id];
                 done[id] = true;
                 q.push(id, spill[id]);
             }
         while (q.size > 0) {
             int cur = q.pop();
-            int ci0 = cur % N, cj0 = cur / N;
+            int ci0 = cur % W, cj0 = cur / W;
             for (int d = 0; d < 8; d++) {
-                int i = ci0 + (d == 0 || d == 4 || d == 6 ? 1 : d == 1 || d == 5 || d == 7 ? -1 : 0);
-                int j = cj0 + (d == 2 || d == 4 || d == 5 ? 1 : d == 3 || d == 6 || d == 7 ? -1 : 0);
-                if (i < 0 || j < 0 || i >= N || j >= N) continue;
-                int id = j * N + i;
+                int i = ci0 + DI[d], j = cj0 + DJ[d];
+                if (i < 0 || j < 0 || i >= W || j >= H) continue;
+                int id = j * W + i;
                 if (done[id]) continue;
                 done[id] = true;
                 spill[id] = Math.max(g[id], spill[cur]);
@@ -138,29 +165,89 @@ final class Tarns {
             while (sp > 0) {
                 int cur = stack[--sp];
                 members.add(cur);
-                int i0 = cur % N, j0 = cur / N;
-                if (i0 == 0 || j0 == 0 || i0 == N - 1 || j0 == N - 1) edge = true;
+                int i0 = cur % W, j0 = cur / W;
+                if (i0 == 0 || j0 == 0 || i0 == W - 1 || j0 == H - 1) edge = true;
                 if (bad[cur]) rejected = true;
                 if (spill[cur] - g[cur] > spill[deep] - g[deep]) deep = cur;
                 for (int d = 0; d < 8; d++) {
-                    int i = i0 + (d == 0 || d == 4 || d == 6 ? 1 : d == 1 || d == 5 || d == 7 ? -1 : 0);
-                    int j = j0 + (d == 2 || d == 4 || d == 5 ? 1 : d == 3 || d == 6 || d == 7 ? -1 : 0);
-                    if (i < 0 || j < 0 || i >= N || j >= N) continue;
-                    int id = j * N + i;
+                    int i = i0 + DI[d], j = j0 + DJ[d];
+                    if (i < 0 || j < 0 || i >= W || j >= H) continue;
+                    int id = j * W + i;
                     if (comp[id] >= 0 || spill[id] - g[id] < 0.5f) continue;
                     comp[id] = s;
                     stack[sp++] = id;
                 }
             }
-            int di = deep % N, dj = deep / N;
-            boolean mine = di >= lo && di < hiI && dj >= lo && dj < hiI;
             float lvl = (float) Math.floor(spill[deep]);
-            if (edge || rejected || !mine || members.size() < AREA || members.size() > MAX_AREA || lvl - g[deep] < MIN_DEPTH) continue;
+            if (edge || rejected || members.size() < area || members.size() > MAX_AREA * (STEP * STEP) / (st * st) || lvl - g[deep] < minDep) continue;
+            if (box != null) {
+                // грубая сетка: рамка всех мест-кандидатов, в своей ли клетке озеро, решит точная
+                for (int id : members) {
+                    int i = ia + id % W, j = ja + id / W;
+                    box[0] = Math.min(box[0], i); box[1] = Math.min(box[1], j);
+                    box[2] = Math.max(box[2], i); box[3] = Math.max(box[3], j);
+                }
+                any = true;
+                continue;
+            }
+            int di = ia + deep % W, dj = ja + deep / W;
+            if (di < lo || di >= hiI || dj < lo || dj >= hiI) continue;
             // берег: точки сетки вокруг озера тоже получают уровень, чтобы вода дошла до берега между точками
             float dep = lvl - g[deep];
-            for (int id : members) { level[id] = lvl; depth[id] = dep; }
+            for (int id : members) {
+                int gi = (ja + id / W) * N + ia + id % W;
+                outLevel[gi] = lvl;
+                outDepth[gi] = dep;
+            }
             any = true;
         }
-        return new Cell(x0, z0, level, depth, any);
+        return any;
     }
+
+    private float sample(int x, int z, Terrain.Column c) {
+        t.ground(x, z, c);
+        return (float) c.height;
+    }
+
+    // тут озеро не ставится: вода, ручей, лёд, берег моря, провал, лес столбов, острова, низина, край долины реки
+    private static boolean bad(Terrain.Column c) {
+        return c.waterKind != Terrain.WATER_NONE || c.brook || !Double.isNaN(c.iceTop) || c.coast < 150
+                || c.land.pd < 1.6 || c.land.kind == Lands.PILLAR || c.sea.isle != null || c.islet || c.height < MIN_H
+                || c.riverGap < 6;
+    }
+
+    // плитка грубой сетки: 16 x 16 точек через COARSE блоков
+    static final class Tile {
+        final float[] g = new float[256];
+        final boolean[] bad = new boolean[256];
+    }
+
+    private final Map<Long, CompletableFuture<Tile>> tiles = new LinkedHashMap<>(64, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Long, CompletableFuture<Tile>> e) { return size() > 512; }
+    };
+
+    private Tile tile(int ti, int tj) {
+        long key = ((long) ti << 32) ^ (tj & 0xffffffffL);
+        CompletableFuture<Tile> f, mine = null;
+        synchronized (tiles) {
+            f = tiles.get(key);
+            if (f == null) tiles.put(key, f = mine = new CompletableFuture<>());
+        }
+        if (mine != null) {
+            try {
+                Tile tl = new Tile();
+                Terrain.Column c = new Terrain.Column();
+                for (int j = 0; j < 16; j++)
+                    for (int i = 0; i < 16; i++) {
+                        tl.g[j * 16 + i] = sample((ti * 16 + i) * COARSE, (tj * 16 + j) * COARSE, c);
+                        tl.bad[j * 16 + i] = bad(c);
+                    }
+                mine.complete(tl);
+            } catch (Throwable e) { mine.completeExceptionally(e); throw e; }
+        }
+        return f.join();
+    }
+
+    private static final int[] DI = { 1, -1, 0, 0, 1, -1, 1, -1 }, DJ = { 0, 0, 1, -1, 1, 1, -1, -1 };
 }

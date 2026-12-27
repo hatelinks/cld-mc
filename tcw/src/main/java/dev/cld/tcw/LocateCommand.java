@@ -144,7 +144,7 @@ public final class LocateCommand {
         double bx = hit[0], bz = hit[1], bh = -1e9;
         for (int i = -24; i <= 24; i++)
             for (int j = -24; j <= 24; j++) {
-                t.column(hit[0] + i * 12, hit[1] + j * 12, c);
+                t.ground(hit[0] + i * 12, hit[1] + j * 12, c);
                 if (c.height > bh) { bh = c.height; bx = hit[0] + i * 12; bz = hit[1] + j * 12; }
             }
         return report(src, t, "пик", new double[] { bx, bz }, Double.NaN);
@@ -303,7 +303,8 @@ public final class LocateCommand {
                     double x = cx + i * step, z = cz + j * step;
                     if (pre != null && !pre.ok(t, x, z)) continue;
                     if (--budget < 0) return report(src, t, what, null, Double.NaN);
-                    t.column(x, z, c);
+                    // поиск идёт по тысячам точек, горные озёра тут не нужны, а их клетки дорогие
+                    t.ground(x, z, c);
                     double y = probe.at(t, c, x, z);
                     if (!Double.isNaN(y)) return report(src, t, what, new double[] { x, z }, y + 1);
                 }
@@ -359,7 +360,7 @@ public final class LocateCommand {
                     for (int a = -100; a < 100; a += 8)
                         for (int b = -100; b < 100; b += 8) {
                             if (--budget < 0) return report(src, t, "ледниковый язык", null, Double.NaN);
-                            t.column(x + a, z + b, c);
+                            t.ground(x + a, z + b, c);
                             if (c.iceTop > c.height + 3) return report(src, t, "ледниковый язык", new double[] { x + a, z + b }, c.iceTop + 1);
                         }
                 }

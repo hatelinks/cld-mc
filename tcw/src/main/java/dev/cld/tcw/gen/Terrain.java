@@ -207,7 +207,7 @@ public final class Terrain {
     }
 
     // готовая земля без горных озёр, по ней Tarns ищет впадины
-    void ground(double x, double z, Column c) { column(x, z, c, null); }
+    public void ground(double x, double z, Column c) { column(x, z, c, null); }
 
     // глубина озера рядом с точкой: озеро сети рек или горное
     private double lakeDepthAt(Hydro hy, double x, double z) {
