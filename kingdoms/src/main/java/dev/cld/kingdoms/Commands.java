@@ -52,6 +52,8 @@ public final class Commands {
                 // дороги поселения: точки маршрута, чтобы пройти или пролететь вдоль
                 .then(literal("roads").requires(s -> s.hasPermission(2))
                         .then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(Commands::roads)))
+                // биом в точке игрока: как его видит план мира и как он записан в мире
+                .then(literal("biome").requires(s -> s.hasPermission(2)).executes(Commands::biome))
                 .then(literal("light").requires(s -> s.hasPermission(2))
                         .then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(Commands::light)))
                 // форма ещё не начатого поселения: /kingdoms shape <форма> <поселение>
@@ -362,6 +364,26 @@ public final class Commands {
         Realm.get(level).setDirty();
         dev.cld.kingdoms.city.CityBuilder.forget(s.id);
         c.getSource().sendSuccess(() -> tr("cmd.shape", s.name, tr("shape." + dev.cld.kingdoms.city.Shape.KEYS[kind])), true);
+        return 1;
+    }
+
+    private static int biome(CommandContext<CommandSourceStack> c) {
+        ServerLevel level = c.getSource().getLevel();
+        net.minecraft.core.BlockPos at = net.minecraft.core.BlockPos.containing(c.getSource().getPosition());
+        int h = dev.cld.kingdoms.world.Heights.base(level, at.getX(), at.getZ());
+        var gen = level.getChunkSource().getGenerator();
+        var sampler = level.getChunkSource().randomState().sampler();
+        StringBuilder sb = new StringBuilder("земля " + h);
+        for (int y : new int[] {h, level.getSeaLevel() + 16, at.getY()}) {
+            var plan = gen.getBiomeSource().getNoiseBiome(at.getX() >> 2, y >> 2, at.getZ() >> 2, sampler);
+            var world = level.getBiome(new net.minecraft.core.BlockPos(at.getX(), y, at.getZ()));
+            sb.append(" | y=").append(y).append(" план ").append(plan.unwrapKey().map(k -> k.location().toString()).orElse("?"))
+                    .append(" t=").append(plan.value().getBaseTemperature())
+                    .append(" мир ").append(world.unwrapKey().map(k -> k.location().toString()).orElse("?"));
+        }
+        String line = sb.toString();
+        c.getSource().sendSuccess(() -> Component.literal(line), false);
+        dev.cld.kingdoms.KingdomsMod.LOG.info("Биом {} {}: {}", at.getX(), at.getZ(), line);
         return 1;
     }
 
