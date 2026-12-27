@@ -254,6 +254,8 @@ public final class Talk {
                 MutableComponent own = dev.cld.kingdoms.trade.Estate.talk(topic, level, realm, p, site, k, data.getName(), data.getId());
                 // рынок открывает своё окно, разговор на этом кончается
                 if (own != null && topic.equals("market")) return;
+                // короля в своей державе чужаком не зовут
+                if (own == null && role != null && dev.cld.kingdoms.war.Crown.king(k, p.getUUID())) own = Component.translatable("cld_kingdoms.talk.greet_king");
                 text = own != null ? own : Component.literal(Lore.greet(k.nation, site.type, role, data.getJob() == null ? null : "job", en));
             }
         }

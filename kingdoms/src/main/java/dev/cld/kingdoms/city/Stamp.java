@@ -448,7 +448,7 @@ public final class Stamp {
         }
         clearAbove(level, wx, y + 1, wz, 30);
         set(wx, y, wz, plaza && ((lx + lz) & 1) == 0 ? nation.cap : pave(wx, wz));
-        if (plaza && lx == 0 && lz == 0) well(wx, y, wz);
+        if (plaza && Math.abs(lx) <= 1 && Math.abs(lz) <= 1) wellColumn(wx, y, wz, lx, lz);
         if (plaza && plan.plaza >= 9) stall(wx, y, wz, lx, lz);
         if (plaza && plan.plaza >= 12 && plan.site.type == dev.cld.kingdoms.world.SiteType.CAPITAL && Cfg.THRONE.get()) {
             if (Cfg.PALACE.get()) hall(wx, y, wz, lx, lz);
@@ -541,6 +541,19 @@ public final class Stamp {
             }
             set(wx, y + 3, wz, ((dx + dz + i) & 1) == 0 ? nation.flagA : nation.flagB);
         }
+    }
+
+    // колодец на мостовой ставится по столбцу: соседний столбец расчищает всё над собой и снёс бы стенку, вода растеклась бы по площади
+    private void wellColumn(int wx, int y, int wz, int dx, int dz) {
+        boolean rim = dx != 0 || dz != 0;
+        set(wx, y, wz, nation.brick);
+        set(wx, y + 1, wz, rim ? nation.brick.defaultBlockState() : Blocks.WATER.defaultBlockState());
+        if (dx != 0 && dz != 0) {
+            set(wx, y + 2, wz, nation.fence);
+            set(wx, y + 3, wz, nation.fence);
+        }
+        set(wx, y + 4, wz, nation.plank);
+        if (!rim) set(wx, y + 3, wz, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
     }
 
     // колодец посреди площади

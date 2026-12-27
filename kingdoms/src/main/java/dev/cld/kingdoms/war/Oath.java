@@ -49,7 +49,8 @@ public final class Oath {
             if (realm.flags.getOrDefault(p.getUUID() + "|oathdue", 0) > 0) out.add("oath_pay");
             out.add("oath_break");
         } else if (lord < 0) {
-            out.add(topic.equals("oath") ? "oath_yes" : "oath");
+            boolean can = realm.rank(p.getUUID(), k.id)[0] >= 2 && IColonyManager.getInstance().getIColonyByOwner(p.serverLevel(), p) != null;
+            out.add(topic.equals("oath") && can ? "oath_yes" : "oath");
         }
     }
 

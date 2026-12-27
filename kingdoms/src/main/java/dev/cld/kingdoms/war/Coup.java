@@ -83,9 +83,9 @@ public final class Coup {
                 q.tz = site.z;
                 Quests.add(realm, p, q);
                 // сторонники выходят рядом с игроком и бьются за него, после боя расходятся
-                int men = Math.min(8, have / 3);
+                int men = Math.min(10, Math.max(4, have / 2));
                 for (int i = 0; i < men; i++) {
-                    Soldier s = Squad.spawn(level, Squad.free(level, p.blockPosition()), k, id, 1);
+                    Soldier s = Squad.spawn(level, Squad.free(level, p.blockPosition()), k, id, 3);
                     if (s == null) continue;
                     s.rebel = true;
                     s.setCustomName(Component.translatable("cld_kingdoms.coup.rebel"));
@@ -113,6 +113,11 @@ public final class Coup {
         UUID id = p.getUUID();
         k.player = id;
         realm.flags.remove(key(id, k));
+        // новый король сам себе не должен: штрафы за заговор и розыск в этой державе сняты
+        if (realm.debt(id, k.id) > 0) {
+            realm.setDebt(id, k.id, 0);
+            Law.sync(p, realm, k.id);
+        }
         // трон взят силой: честь падает, поселения недовольны, прежний правитель бежит (ответ 40)
         realm.addHonor(id, -Cfg.COUP_HONOR.get());
         for (Site s : realm.sites) {

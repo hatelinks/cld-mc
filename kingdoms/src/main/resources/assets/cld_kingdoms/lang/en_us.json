@@ -521,6 +521,7 @@
   "cld_kingdoms.talk.friend": "And I remember you: you have helped me %s times already.",
   "cld_kingdoms.talk.gate": "The ruler does not speak with those the capital does not know. Help the townsfolk (standing from %s) or earn the rank of guest, then come.",
   "cld_kingdoms.talk.gone": "They have walked too far away. Come closer.",
+  "cld_kingdoms.talk.greet_king": "My liege, the palace and the people await your word.",
   "cld_kingdoms.talk.home.bought": "Written down. Stand where your house will be and tell me.",
   "cld_kingdoms.talk.home.have": "You already have a house.",
   "cld_kingdoms.talk.home.offer": "The right to a house in town costs %s emeralds. Build it or take an empty corner, then tell me where it is.",
