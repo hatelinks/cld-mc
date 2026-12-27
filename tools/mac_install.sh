@@ -29,7 +29,9 @@ if [ -z "$PACK" ]; then
     done
   done
 fi
+case "$PACK" in *"*"*) echo "в пути копии осталась звёздочка: $PACK"; exit 1 ;; esac
 [ -d "$PACK/minecraft/mods" ] || { echo "не нашёл копию сборки, укажи --pack"; exit 1; }
+PACK=$(cd "$PACK" && pwd)
 MC="$PACK/minecraft"
 
 # игра идёт, если лог свежий (в device_bash процессов Мака не видно)
