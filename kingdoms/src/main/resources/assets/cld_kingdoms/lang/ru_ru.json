@@ -335,6 +335,7 @@
   "cld_kingdoms.rank.5": "оруженосец",
   "cld_kingdoms.rank.6": "рыцарь",
   "cld_kingdoms.rank.7": "советник",
+  "cld_kingdoms.rank.8": "король",
   "cld_kingdoms.rank.down": "%s: за преступления вы понижены. Теперь вы %s",
   "cld_kingdoms.rank.ready": "%s: вы заслужили следующий ранг. Спросите о нём у правителя или его людей, столица %s.",
   "cld_kingdoms.rank.up": "%s: ваш новый ранг: %s",

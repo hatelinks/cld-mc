@@ -733,7 +733,7 @@ public final class Quests {
             if (r == null) r = new int[2];
             int next = Math.min(RANK_REP.length - 1, r[0] + 1);
             Site cap = realm.site(k.capital);
-            ranks.add(new Net.JournalRank(p.getUUID().equals(k.player) ? k.name + " \u265B" : k.name, cap == null ? "" : cap.name, r[0], rep, RANK_REP[next], r[1], RANK_DONE[next], r[0] + 1 >= RANK_REP.length));
+            ranks.add(new Net.JournalRank(p.getUUID().equals(k.player) ? k.name + " \u265B" : k.name, cap == null ? "" : cap.name, p.getUUID().equals(k.player) ? 8 : r[0], rep, RANK_REP[next], r[1], RANK_DONE[next], r[0] + 1 >= RANK_REP.length));
         }
         Net.send(p, new Net.Journal(realm.honor(p.getUUID()), maxActive(realm, p.getUUID()), qs, reps, ranks, dev.cld.kingdoms.story.Story.chronicle(realm, p)));
     }

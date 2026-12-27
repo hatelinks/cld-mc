@@ -330,7 +330,7 @@ T = {
     'rank.down': ('%s: за преступления вы понижены. Теперь вы %s', '%s: you are demoted for your crimes. You are now %s'),
     'rank.ready': ('%s: вы заслужили следующий ранг. Спросите о нём у правителя или его людей, столица %s.', '%s: you have earned the next rank. Ask the ruler or his officers about it, capital %s.'),
     'rank.0': ('чужеземец', 'outlander'), 'rank.1': ('гость', 'guest'), 'rank.2': ('поселенец', 'settler'), 'rank.3': ('горожанин', 'burgher'),
-    'rank.4': ('ополченец', 'militiaman'), 'rank.5': ('оруженосец', 'squire'), 'rank.6': ('рыцарь', 'knight'), 'rank.7': ('советник', 'councillor'),
+    'rank.4': ('ополченец', 'militiaman'), 'rank.5': ('оруженосец', 'squire'), 'rank.6': ('рыцарь', 'knight'), 'rank.7': ('советник', 'councillor'), 'rank.8': ('король', 'king'),
     'journal.tab.quests': ('Задания', 'Tasks'),
     'journal.tab.rep': ('Отношение', 'Standing'),
     'journal.honor': ('Честь: %s', 'Honour: %s'),

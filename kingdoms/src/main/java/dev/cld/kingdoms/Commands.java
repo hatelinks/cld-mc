@@ -437,7 +437,7 @@ public final class Commands {
             int rep = realm.kingdomRep(p.getUUID(), k.id);
             int[] r = realm.rank(p.getUUID(), k.id);
             if (rep == 0 && r[0] == 0 && r[1] == 0) continue;
-            c.getSource().sendSuccess(() -> Component.literal(k.name + ": ").append(Component.translatable("cld_kingdoms.rank." + r[0])).append(", " + rep + ", " + r[1]), false);
+            c.getSource().sendSuccess(() -> Component.literal(k.name + ": ").append(Component.translatable("cld_kingdoms.rank." + (c.getSource().getEntity() != null && c.getSource().getEntity().getUUID().equals(k.player) ? 8 : r[0]))).append(", " + rep + ", " + r[1]), false);
         }
         dev.cld.kingdoms.quest.Quests.sync(p);
         return 1;

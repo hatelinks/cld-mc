@@ -335,6 +335,7 @@
   "cld_kingdoms.rank.5": "squire",
   "cld_kingdoms.rank.6": "knight",
   "cld_kingdoms.rank.7": "councillor",
+  "cld_kingdoms.rank.8": "king",
   "cld_kingdoms.rank.down": "%s: you are demoted for your crimes. You are now %s",
   "cld_kingdoms.rank.ready": "%s: you have earned the next rank. Ask the ruler or his officers about it, capital %s.",
   "cld_kingdoms.rank.up": "%s: your new rank is %s",

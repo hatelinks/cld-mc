@@ -1,6 +1,7 @@
 package dev.cld.kingdoms.client;
 
 import dev.cld.kingdoms.net.Net;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -10,13 +11,15 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
 
-// Окно разговора: сверху имя и занятие, под ним реплика, внизу темы кнопками.
+// Окно разговора на пергаменте: слева имя, занятие и реплика, справа темы списком.
+// Тем бывает больше десяти, поэтому они в своей колонке и не отнимают место у текста.
 public final class TalkScreen extends Screen {
+    private static final int EDGE = 0xFF4A3A26, PAPER = 0xFFEFDDA8, PAGE = 0xFFF8EBC2, ROW = 0xFFE9D7A2, HOT = 0xFFFFF6D8, INK = 0x3A2A18, DIM = 0x8A7A5C;
     final int entity;
     private Net.TalkOpen data;
     private List<FormattedCharSequence> lines = List.of();
-    private int boxX, boxY, boxW, boxH, textH;
-    private int scroll;
+    private int x0, y0, w, h, mid;
+    private int scroll, first;
 
     public TalkScreen(Net.TalkOpen data) {
         super(data.name());
@@ -27,71 +30,81 @@ public final class TalkScreen extends Screen {
     public void update(Net.TalkOpen p) {
         this.data = p;
         this.scroll = 0;
+        this.first = 0;
         rebuildWidgets();
     }
 
     @Override
     protected void init() {
+        w = Math.min(width - 12, 440);
+        h = Math.min(height - 12, 236);
+        x0 = (width - w) / 2;
+        y0 = (height - h) / 2;
+        // на узком экране темам хватит трети
+        mid = x0 + w * 11 / 20;
+        lines = font.split(data.text(), mid - x0 - 16);
         int n = data.topics().size() + 1;
-        // когда тем много, окно шире и выше, кнопки в три столбца: иначе тексту не остаётся места
-        boolean many = n > 6;
-        boxW = Math.min(width - 16, many ? 440 : 340);
-        boxX = (width - boxW) / 2;
-        // на узком экране кнопки в один столбец
-        int cols = many && boxW >= 380 ? 3 : boxW >= 240 ? 2 : 1;
-        int rows = (n + cols - 1) / cols;
-        int bh = height < 220 || many ? 16 : 20;
-        int buttonsH = rows * (bh + 2);
-        boxH = many ? height - 12 : Math.min(height - 12, Math.max(120, height * 3 / 4));
-        boxY = (height - boxH) / 2;
-        textH = boxH - 30 - buttonsH - 6;
-        lines = font.split(data.text(), boxW - 16);
-        int bw = (boxW - 12 - (cols - 1) * 4) / cols;
-        int by = boxY + boxH - buttonsH - 4;
-        for (int i = 0; i < n; i++) {
+        int paneH = h - 24;
+        int bh = Math.max(11, Math.min(16, paneH / n));
+        int fit = Math.max(1, paneH / bh);
+        first = Math.max(0, Math.min(first, n - fit));
+        for (int i = first; i < n && i - first < fit; i++) {
             boolean bye = i == n - 1;
             String topic = bye ? "bye" : data.topics().get(i);
             Component label = topic.equals("pay") ? Component.translatable("cld_kingdoms.talk.topic.pay", data.debt())
                     : Component.translatable("cld_kingdoms.talk.topic." + topic);
-            int x = boxX + 6 + (i % cols) * (bw + 4), y = by + (i / cols) * (bh + 2);
-            addRenderableWidget(Button.builder(label, b -> {
+            addRenderableWidget(new Row(mid + 6, y0 + 20 + (i - first) * bh, x0 + w - mid - 12, bh - 1, label, b -> {
                 if (bye) onClose();
                 else PacketDistributor.sendToServer(new Net.TalkAsk(entity, topic));
-            }).bounds(x, y, bw, bh).build());
+            }));
         }
     }
 
     @Override
     public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
-        g.fill(boxX, boxY, boxX + boxW, boxY + boxH, 0xD0101014);
-        g.fill(boxX, boxY, boxX + boxW, boxY + 1, 0xFFC8A040);
-        g.fill(boxX, boxY + boxH - 1, boxX + boxW, boxY + boxH, 0xFFC8A040);
-        g.fill(boxX, boxY, boxX + 1, boxY + boxH, 0xFFC8A040);
-        g.fill(boxX + boxW - 1, boxY, boxX + boxW, boxY + boxH, 0xFFC8A040);
+        g.fill(x0 - 2, y0 - 2, x0 + w + 2, y0 + h + 2, EDGE);
+        g.fill(x0, y0, x0 + w, y0 + h, PAPER);
+        g.fill(x0 + 4, y0 + 16, mid - 2, y0 + h - 4, PAGE);
+        g.fill(mid + 2, y0 + 16, x0 + w - 4, y0 + h - 4, PAGE);
     }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         super.render(g, mx, my, pt);
-        g.drawString(font, data.name(), boxX + 8, boxY + 6, 0xFFE0B0);
-        g.drawString(font, data.job(), boxX + 8, boxY + 17, 0xA0A0A0);
-        int top = boxY + 30;
-        int visible = Math.max(1, textH / 10);
+        g.drawString(font, data.name(), x0 + 8, y0 + 4, INK, false);
+        g.drawString(font, data.job(), x0 + w - 8 - font.width(data.job()), y0 + 4, DIM, false);
+        int top = y0 + 20;
+        int visible = Math.max(1, (h - 28) / 10);
         scroll = Math.max(0, Math.min(scroll, Math.max(0, lines.size() - visible)));
-        for (int i = 0; i < visible && i + scroll < lines.size(); i++) {
-            g.drawString(font, lines.get(i + scroll), boxX + 8, top + i * 10, 0xFFFFFF);
-        }
-        if (lines.size() > visible) {
-            g.drawString(font, scroll + visible < lines.size() ? "v" : "^", boxX + boxW - 12, top + (visible - 1) * 10, 0xC8A040);
-        }
+        for (int i = 0; i < visible && i + scroll < lines.size(); i++) g.drawString(font, lines.get(i + scroll), x0 + 8, top + i * 10, INK, false);
+        if (lines.size() > visible) g.drawString(font, scroll + visible < lines.size() ? "v" : "^", mid - 12, top + (visible - 1) * 10, DIM, false);
     }
 
     @Override
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
-        scroll -= (int) Math.signum(dy);
+        if (mx >= mid) {
+            // темы прокручиваются, только если не влезли
+            first -= (int) Math.signum(dy);
+            rebuildWidgets();
+        } else {
+            scroll -= (int) Math.signum(dy);
+        }
         return true;
     }
 
     @Override
     public boolean isPauseScreen() { return false; }
+
+    // тема строкой на пергаменте вместо серой кнопки
+    private static final class Row extends Button {
+        Row(int x, int y, int w, int h, Component label, OnPress press) { super(x, y, w, h, label, press, DEFAULT_NARRATION); }
+
+        @Override
+        protected void renderWidget(GuiGraphics g, int mx, int my, float pt) {
+            g.fill(getX(), getY(), getX() + width, getY() + height, isHoveredOrFocused() ? HOT : ROW);
+            var font = Minecraft.getInstance().font;
+            String s = font.plainSubstrByWidth(getMessage().getString(), width - 6);
+            g.drawString(font, s, getX() + 4, getY() + (height - 8) / 2, INK, false);
+        }
+    }
 }

@@ -262,7 +262,7 @@ public final class Talk {
             else if (Residents.RULER.equals(role) && site.type == SiteType.CAPITAL && k.player == null && realm.rank(p.getUUID(), k.id)[0] >= 7) topics.add("crown");
         }
         if (Cfg.SQUADS.get() && Residents.CAPTAIN.equals(role) && dev.cld.kingdoms.squad.Squad.limit(realm, p.getUUID()) > 0) topics.add("squad");
-        if (Cfg.STORY.get() && role != null && (storyTopics.isEmpty() || topic.startsWith("king") || topic.startsWith("crown")) && !topic.equals("story")) topics.add("story");
+        if (Cfg.STORY.get() && role != null && (storyTopics.isEmpty() || topic.startsWith("king") || topic.startsWith("crown"))) topics.add("story");
         if (Residents.CAPTAIN.equals(role) && dev.cld.kingdoms.quest.Quests.duelOf(realm, p.getUUID(), site) != null && !topic.equals("duel")) topics.add("duel");
         if (Cfg.QUESTS.get()) {
             if (offerWork) topics.add("work_yes");
