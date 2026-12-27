@@ -62,6 +62,6 @@ for nb, pl in zip(nbts, places):
                 te_ok += 1
     total_bad += len(bad)
     print('%s: блоков %d, совпало %d, расхождений %d; материалы DO в мире %d из %d' % (name, n, n - len(bad), len(bad), te_ok, te_n))
-    for d in bad[:12]:
+    for d in (bad if os.environ.get("ALLDIFF") else bad[:12]):
         print('   ', d)
 sys.exit(1 if total_bad else 0)

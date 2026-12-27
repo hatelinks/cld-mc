@@ -742,6 +742,9 @@ class Build:
 
 def to_nbt(obj):
     from nbtlib import Compound, List, Int, String, Byte, Double, Float, Long
+    from nbtlib.tag import Base
+    if isinstance(obj, Base):
+        return obj
     if isinstance(obj, dict):
         return Compound({k: to_nbt(v) for k, v in obj.items()})
     if isinstance(obj, bool):

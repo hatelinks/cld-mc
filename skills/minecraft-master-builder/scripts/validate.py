@@ -103,7 +103,8 @@ def light_of(s):
 def opaque(name):
     return shapes.is_full(name)
 
-def physics(b, errs, warns, infos):
+def physics(b, errs, warns, infos, found=None):
+    # found: список, куда сложить все места ошибок (для генератора руин)
     blocks = b.blocks
     (mx, my, mz), (Mx, My, Mz) = b.bounds()
     def nm(p):
@@ -116,6 +117,8 @@ def physics(b, errs, warns, infos):
     issues = Counter()
     ex = {}
     def add(kind, p, lst=warns):
+        if found is not None and lst is errs:
+            found.append(p)
         issues[(kind, id(lst))] += 1
         ex.setdefault((kind, id(lst)), (p, lst))
     for p, s in blocks.items():
@@ -125,7 +128,14 @@ def physics(b, errs, warns, infos):
         n = name[10:]
         info = vanilla().get(n, {})
         on_ground = p[1] == my
-        if info.get('gravity') and not on_ground and not has(below(p)):
+        if n == 'pointed_dripstone' and pr.get('vertical_direction') == 'down':
+            # сталактит держится за блок над собой (через весь столбик капельника)
+            q = (p[0], p[1] + 1, p[2])
+            while nm(q) == 'pointed_dripstone':
+                q = (q[0], q[1] + 1, q[2])
+            if not has(q):
+                add('сталактит без опоры сверху упадёт', p, errs)
+        elif info.get('gravity') and not on_ground and not has(below(p)):
             add('сыпучий блок %s висит без опоры и упадёт' % n, p, errs)
         need_below = (n in ('torch', 'soul_torch', 'redstone_torch', 'redstone_wire', 'repeater', 'comparator', 'cake', 'snow')
                       or n.endswith('_carpet') or n.endswith('pressure_plate') or 'rail' in n and n != 'rail_block'
@@ -172,6 +182,15 @@ def physics(b, errs, warns, infos):
                 q = (p[0], p[1] + 1, p[2])
             if not has(q):
                 add('%s висит без опоры' % n, p, errs)
+            else:
+                qn, qp = parse_state(blocks[q])
+                qn = qn.split(':')[-1]
+                thin = any(k in qn for k in ('_wall', 'fence', 'pane', 'bars', 'chain', 'lantern', 'candle', 'leaves'))
+                half = (qn.endswith('_slab') and qp.get('type') != 'double' and
+                        not (pr['face'] == 'floor' and qp.get('type') == 'top') and
+                        not (pr['face'] == 'ceiling' and qp.get('type') == 'bottom'))
+                if thin or half:
+                    add('%s держится только на полной грани, а под ним %s' % (n, qn), p, errs)
         if n.endswith('_door'):
             other = (p[0], p[1] + (1 if pr.get('half') == 'lower' else -1), p[2])
             if parse_state(blocks.get(other, 'minecraft:air'))[0] != name:

@@ -231,7 +231,7 @@ r('fountain', 'Фонтан', [(x, 0, z, 'stone_brick_slab[type=bottom]') for x 
   (0, 2, 0, 'water')], 'вода сверху стечёт в чашу; чашу ставь на твёрдое')
 r('campfire_seat', 'Костёр с бревнами', [(0, 0, 0, 'campfire[lit=true]'), (0, 0, -2, '{w}_log[axis=x]'), (0, 0, 2, '{w}_log[axis=x]'),
     (-2, 0, 0, '{w}_log[axis=z]'), (2, 0, 0, '{w}_log[axis=z]')], 'для лагеря')
-r('grave', 'Надгробие', [(0, 0, 0, 'stone_brick_wall'), (0, 1, 0, 'stone_button[face=floor,facing=north]'), (0, 0, 1, 'coarse_dirt'), (0, 0, 2, 'coarse_dirt')],
+r('grave', 'Надгробие', [(0, 0, 0, 'stone_brick_wall'), (0, 1, 0, 'stone_brick_slab[type=bottom]'), (0, 0, 1, 'coarse_dirt'), (0, 0, 2, 'coarse_dirt')],
   'для кладбища, с цветами')
 
 # ---------- 1.21: медь и туф ----------
