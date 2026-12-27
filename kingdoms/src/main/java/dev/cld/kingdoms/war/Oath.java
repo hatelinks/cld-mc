@@ -42,6 +42,8 @@ public final class Oath {
     public static void topics(List<String> out, Realm realm, ServerPlayer p, Site site, Kingdom k, String role, String topic) {
         if (!Cfg.OATHS.get() || role == null || site.type != SiteType.CAPITAL) return;
         if (!Residents.RULER.equals(role) && !role.startsWith(Residents.ADVISOR)) return;
+        // король своей же державе не присягает
+        if (p.getUUID().equals(k.player)) return;
         int lord = lord(realm, p.getUUID());
         if (lord == k.id) {
             if (realm.flags.getOrDefault(p.getUUID() + "|oathdue", 0) > 0) out.add("oath_pay");
