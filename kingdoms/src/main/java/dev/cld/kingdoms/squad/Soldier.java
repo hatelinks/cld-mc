@@ -47,7 +47,7 @@ public class Soldier extends PathfinderMob {
     public int kills;
     private BlockPos post;
     // служба: 0 воин, караванщик, охрана каравана, боец арены
-    public static final int CARAVAN = 1, CARAVAN_GUARD = 2, ARENA = 3, WATCH = 4, PATROL = 5, SAILOR = 6;
+    public static final int CARAVAN = 1, CARAVAN_GUARD = 2, ARENA = 3, WATCH = 4, PATROL = 5, SAILOR = 6, MONUMENT = 7;
     // за кем идёт дозорный
     Soldier follow;
     public int duty;
@@ -154,6 +154,9 @@ public class Soldier extends PathfinderMob {
         }
         if (duty == ARENA) return e instanceof Player pl && pl.getUUID().equals(foe);
         if (duty == CARAVAN || duty == SAILOR) return false;
+        // стража памятника бьёт того, кто в розыске у её державы
+        if (duty == MONUMENT && e instanceof Player p && !p.isCreative() && !p.isSpectator() && level() instanceof ServerLevel sl
+                && Realm.get(sl.getServer()).debt(p.getUUID(), kingdom()) >= dev.cld.kingdoms.Cfg.WANTED_DEBT.get()) return true;
         if (e instanceof Player p) return raid >= 0 && !p.isCreative() && !p.isSpectator();
         return raid < 0 && e instanceof Enemy && !(e instanceof Creeper);
     }
@@ -196,6 +199,7 @@ public class Soldier extends PathfinderMob {
         if (duty == CARAVAN) dev.cld.kingdoms.trade.Caravans.onDeath(level, this, src.getEntity());
         if (duty == ARENA) dev.cld.kingdoms.trade.Estate.arenaDeath(level, this);
         if (duty == WATCH || duty == PATROL) Watch.onDeath(level, this);
+        if (duty == MONUMENT) dev.cld.kingdoms.city.Monuments.onDeath(level, this);
         UUID own = owner();
         if (own != null && !rebel) Squad.lost(level, own, this);
     }
@@ -225,7 +229,7 @@ public class Soldier extends PathfinderMob {
 
     // часовые и дозор в мир не пишутся: их ставит Watch, пока игрок рядом
     @Override
-    public boolean shouldBeSaved() { return duty != WATCH && duty != PATROL && !rebel && super.shouldBeSaved(); }
+    public boolean shouldBeSaved() { return duty != WATCH && duty != PATROL && duty != MONUMENT && !rebel && super.shouldBeSaved(); }
 
     @Override
     protected boolean shouldDespawnInPeaceful() { return false; }

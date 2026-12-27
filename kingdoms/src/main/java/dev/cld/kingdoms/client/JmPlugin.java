@@ -65,6 +65,19 @@ public final class JmPlugin implements IClientPlugin {
             Net.MapSites map = KingdomsClient.map;
             String group = I18n.get("cld_kingdoms.map.group");
             for (Net.MapSite s : map.sites()) {
+                if (s.type() >= 16) {
+                    boolean ruin = s.type() == 17;
+                    String name = I18n.get("cld_kingdoms.monument." + s.name());
+                    MapImage icon = new MapImage(ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, "textures/map/monument.png"), 32, 32)
+                            .setDisplayWidth(18).setDisplayHeight(18).setColor(ruin ? 0xB0B0B0 : COLORS[Math.floorMod(s.nation(), COLORS.length)]).centerAnchors();
+                    MarkerOverlay mark = new MarkerOverlay(KingdomsMod.NS, new BlockPos(s.x(), 64, s.z()), icon);
+                    mark.setDimension(Level.OVERWORLD).setOverlayGroupName(group).setLabel(name)
+                            .setTitle(I18n.get(ruin ? "cld_kingdoms.map.monument_ruin" : "cld_kingdoms.map.monument", name, s.kingdom()));
+                    mark.setTextProperties(new TextProperties().setColor(0xFFFFFF).setBackgroundColor(0x000000).setBackgroundOpacity(0.5f)
+                            .setOffsetY(15).setFontShadow(true).setMinZoom(2));
+                    api.show(mark);
+                    continue;
+                }
                 SiteType type = SiteType.values()[Math.floorMod(s.type(), SiteType.values().length)];
                 Nation nation = Nation.values()[Math.floorMod(s.nation(), Nation.values().length)];
                 int color = COLORS[nation.ordinal()];

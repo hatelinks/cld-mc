@@ -112,6 +112,12 @@ public final class Market {
                 offers.add(sell((Item) g[0], Math.max(1, Math.min(64, n)), bySea ? 1 : 2));
             }
             for (Object[] o : OWN[k.nation.ordinal()]) offers.add(sell((Item) o[0], 1, Quests.price(realm, p.getUUID(), site, (Integer) o[1])));
+            // карта к ближайшему ещё не найденному памятнику своего народа
+            if (dev.cld.kingdoms.Cfg.MONUMENTS.get() && dev.cld.kingdoms.Cfg.MONUMENT_MAPS.get()) {
+                var m = dev.cld.kingdoms.city.Monuments.unfound(realm, java.util.EnumSet.of(k.nation), p.getUUID(), site.x, site.z);
+                if (m != null) offers.add(new MerchantOffer(new ItemCost(Items.EMERALD, dev.cld.kingdoms.Cfg.MONUMENT_MAP_PRICE.get()),
+                        dev.cld.kingdoms.city.Monuments.map(p.serverLevel(), m), 4, 0, 0));
+            }
             // в порту продают корабль своего народа, если стоит мод Small Ships (ответ 114)
             if (site.port > 0) {
                 Item ship = BuiltInRegistries.ITEM.getOptional(ResourceLocation.fromNamespaceAndPath("smallships", SHIPS[k.nation.ordinal()])).orElse(null);

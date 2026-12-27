@@ -73,6 +73,7 @@ public final class Realms {
         }
         refresh(server);
         planRoads(server);
+        planMonuments(server);
     }
 
     public static boolean plan(MinecraftServer server, boolean force) {
@@ -120,6 +121,10 @@ public final class Realms {
             realm.roadKingdom.addAll(planner.roadKingdom);
             Roads.reindex(level, realm);
             KingdomsMod.LOG.info("Дороги между поселениями: {}, не проложено {}", planner.roads.size(), planner.roadFails);
+            realm.monuments.clear();
+            realm.monuments.addAll(planner.monuments);
+            realm.monumentsPlanned = true;
+            logMonuments(realm);
             realm.planned = true;
             realm.oldWorld = false;
             realm.spawnX = planner.spawnX();
@@ -159,6 +164,40 @@ public final class Realms {
             realm.setDirty();
             Roads.reindex(level, realm);
             KingdomsMod.LOG.info("Дороги между поселениями: {}, не проложено {}", planner.roads.size(), planner.roadFails);
+            planMonuments(server);
+        }));
+    }
+
+    private static void logMonuments(Realm realm) {
+        KingdomsMod.LOG.info("Памятники: {}", realm.monuments.size());
+        for (Monument m : realm.monuments) {
+            Kingdom k = realm.kingdom(m.kingdom);
+            KingdomsMod.LOG.info("  {}{} у державы {}: {} {}", m.kind, m.ruin ? " (руины)" : "", k == null ? "?" : k.name, m.x, m.z);
+        }
+    }
+
+    // мир с планом без памятников: места считаем в фоне, поселения при этом не меняются
+    public static void planMonuments(MinecraftServer server) {
+        ServerLevel level = server.overworld();
+        Realm realm = Realm.get(level);
+        if (planning || realm.monumentsPlanned || realm.sites.isEmpty() || !dev.cld.kingdoms.Cfg.MONUMENTS.get()) return;
+        planning = true;
+        Planner.cancel = false;
+        Planner planner = new Planner(level, level.getSeed() ^ 0x6D6F6E756DL);
+        List<Kingdom> ks = new ArrayList<>(realm.kingdoms);
+        List<Site> ss = new ArrayList<>(realm.sites);
+        CompletableFuture.runAsync(() -> planner.monumentsFor(ks, ss), WORK).whenComplete((v, err) -> server.execute(() -> {
+            planning = false;
+            if (Planner.cancel) return;
+            if (err != null) {
+                KingdomsMod.LOG.error("Места памятников не посчитаны", err);
+                return;
+            }
+            realm.monuments.addAll(planner.monuments);
+            realm.monumentsPlanned = true;
+            realm.setDirty();
+            logMonuments(realm);
+            dev.cld.kingdoms.net.Net.syncMap(server);
         }));
     }
 
