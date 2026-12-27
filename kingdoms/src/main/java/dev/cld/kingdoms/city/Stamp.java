@@ -147,9 +147,12 @@ public final class Stamp {
         // море и озеро за стеной не засыпаем, а внутри стен воды и лавы быть не должно: засыпаем до общего профиля
         // замёрзшая вода тоже вода: фонари растопят лёд, и внутри стен появится озеро
         boolean wet = !top.getFluidState().isEmpty() || frozen(top);
-        if (wet && g <= sea && !dry(wx - plan.site.x, wz - plan.site.z)) return;
+        boolean inside = dry(wx - plan.site.x, wz - plan.site.z);
+        if (wet && g <= sea && !inside) return;
         // засыпанное место не ниже воды, иначе она натечёт обратно от соседей
         if (wet && target < g) target = g;
+        // ручей за стеной перекрываем валом на блок выше воды, иначе он течёт в город по засыпанному руслу
+        if (wet && !inside && g > sea) target = Math.max(target, g + 1);
         BlockState under = (nation == Nation.DESERT ? Blocks.SANDSTONE : Blocks.DIRT).defaultBlockState();
         if (g > target) {
             for (int y = target + 1; y <= g; y++) level.setBlock(pos.set(wx, y, wz), Blocks.AIR.defaultBlockState(), 2);
@@ -559,7 +562,7 @@ public final class Stamp {
                 for (int y = base + 6; y <= top; y++) set(wx, y, wz, brick(wx, y, wz));
             }
             // фонари под сводом
-            if (along == 0 && across == 0) set(wx, base + 5, wz, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+            if ((along == 0 || Math.abs(along) == half - 2) && across == 0) set(wx, base + 5, wz, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
             return;
         }
         if (Math.abs(along) > half - 2 && Math.abs(across) < half - 1) {

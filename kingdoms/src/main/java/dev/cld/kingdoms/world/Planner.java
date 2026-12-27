@@ -168,7 +168,8 @@ public final class Planner {
                 if (height(x + dx, z + dz) <= sea + 1) return -1;
             }
         }
-        int limit = t == SiteType.CASTLE ? 46 : t == SiteType.VILLAGE ? 12 : t == SiteType.RUIN ? 24 : 18;
+        // на крутом склоне дома встают уступами над улицей, поэтому городу нужна пологая земля
+        int limit = t == SiteType.CASTLE ? 46 : t == SiteType.VILLAGE ? 10 : t == SiteType.RUIN ? 24 : 14;
         if (hi - lo > limit) return -1;
         if (tcw != null) {
             // в мире tcw смотрим площадку плотнее: ручьи и каменные столбы уже, чем шаг проверки высот
@@ -180,8 +181,9 @@ public final class Planner {
                 }
             }
             // ручей уже шага сетки, но чтобы попасть внутрь, он пересекает кольцо: два кольца с шагом в два блока
-            for (int ring = 1; ring <= 2; ring++) {
-                int r = (core + 8) * ring / 2;
+            // стена и дома за ней выходят за ядро, поэтому третье кольцо снаружи
+            for (int ring = 1; ring <= 3; ring++) {
+                int r = ring == 3 ? core + 34 : (core + 8) * ring / 2;
                 int n = (int) (Math.PI * r);
                 for (int i = 0; i < n; i++) {
                     double a = Math.PI * 2 * i / n;
@@ -451,7 +453,9 @@ public final class Planner {
                     int nx = cx + dx, nz = cz + dz;
                     int wx = nx * RC + RC / 2, wz = nz * RC + RC / 2;
                     long nk = key(nx, nz);
-                    if (nk != goal && nearOther(wx, wz, from, to)) continue;
+                    // у самого начала и конца чужую землю не проверяем: деревни одного города стоят тесно, и поиск не мог сделать ни шага
+                    boolean ends = Math.max(Math.abs(nx - sx), Math.abs(nz - sz)) <= 3 || Math.max(Math.abs(nx - gx), Math.abs(nz - gz)) <= 3;
+                    if (nk != goal && !ends && nearOther(wx, wz, from, to)) continue;
                     int h = height(wx, wz);
                     double d = dx != 0 && dz != 0 ? 1.4142 : 1;
                     int dh = Math.abs(h - h0);
@@ -588,6 +592,8 @@ public final class Planner {
                 int x = cap.x + (int) (Math.cos(a) * d), z = cap.z + (int) (Math.sin(a) * d);
                 if (spawnDist(x, z) < sdMin || !noOverlap(x, z, rCity / 2 + 60)) continue;
                 if (relief(x, z, SiteType.RUIN) < 0) continue;
+                // руины того же народа стоят в его климате
+                if (t < 30 && !climateFits(k.nation, x, z, false)) continue;
                 add(k, SiteType.RUIN, x, z, -1);
                 break;
             }
@@ -653,7 +659,8 @@ public final class Planner {
         if (nation == Nation.NORTH) {
             // северянам годится прохладный лес, но не тёплая равнина
             Holder<Biome> b = biomes.getNoiseBiome(x >> 2, height(x, z) >> 2, z >> 2, rs.sampler());
-            return b.value().getBaseTemperature() <= 0.7f;
+            // тайга и ельники, но не тёмный лес и не березняк: там нет ни снега, ни хвои
+            return b.value().getBaseTemperature() <= 0.4f;
         }
         // пустынным годится открытая тёплая земля, но не лес и не джунгли
         if (nation == Nation.DESERT) {

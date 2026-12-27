@@ -263,14 +263,15 @@ public final class CityBuilder {
                 // точка у стены и направление от дома
                 int[][] rays = {{ax, wz0 - 1, 0, -1}, {ax, wz0 + lot.d, 0, 1}, {wx0 - 1, az, -1, 0}, {wx0 + lot.w, az, 1, 0}};
                 for (int[] q : rays) {
-                    int before = Stamp.ground(level, q[0], q[1]);
+                    int before = Math.min(Stamp.ground(level, q[0], q[1]), Math.min(Stamp.ground(level, q[0] + q[3], q[1] + q[2]), Stamp.ground(level, q[0] - q[3], q[1] - q[2])));
                     for (int d = 1; d <= 3; d++) {
                         int x = q[0] + q[2] * d, z = q[1] + q[3] * d;
                         if (!loaded(level, x >> 4, z >> 4)) break;
                         // сосед по улице и стена стоят на своём уровне
                         int far = plan.kind(x - site.x, z - site.z);
                         if (far == CityPlan.LOT || far == CityPlan.WALL || far == CityPlan.TOWER) break;
-                        int g = Stamp.ground(level, x, z);
+                        // столб фонаря, обелиск и ствол шириной в блок это не ступень земли: берём низ из трёх столбцов поперёк
+                        int g = Math.min(Stamp.ground(level, x, z), Math.min(Stamp.ground(level, x + q[3], z + q[2]), Stamp.ground(level, x - q[3], z - q[2])));
                         if (Math.abs(g - before) > worst) {
                             worst = Math.abs(g - before);
                             badX = x;
