@@ -133,6 +133,7 @@ public final class Talk {
                 int left = Law.pay(p, realm, k.id);
                 text = Component.translatable(left < 0 ? "cld_kingdoms.talk.no_debt" : left == 0 ? "cld_kingdoms.talk.paid" : "cld_kingdoms.talk.paid_part", had, left);
             }
+            case "pardon" -> text = Component.translatable("cld_kingdoms.talk." + Law.pardon(realm, p, k.id), Cfg.PARDON_REP.get());
             case "move" -> {
                 String refuse = moveRefusal(p, realm, site, data, role);
                 if (refuse != null) {
@@ -335,6 +336,7 @@ public final class Talk {
         if (Cfg.MOVE_IN.get() && !offerMove) topics.add("move");
         int debt = realm.debt(p.getUUID(), k.id);
         if (debt > 0) topics.add("pay");
+        if (debt > 0 && Residents.RULER.equals(role)) topics.add("pardon");
         Component job = data.getJob() == null ? Component.translatable("cld_kingdoms.talk.no_job")
                 : Component.translatable(data.getJob().getJobRegistryEntry().getTranslationKey());
         LAST = text;

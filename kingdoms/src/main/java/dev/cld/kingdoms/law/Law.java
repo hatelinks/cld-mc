@@ -66,41 +66,216 @@ public final class Law {
     // кто погиб в розыске и в каком поселении очнётся
     private static final Map<UUID, Integer> TO_CELL = new HashMap<>();
     private static final Map<UUID, int[]> JAIL_SOON = new HashMap<>();
+    private static final Map<UUID, Long> HUNT = new HashMap<>();
 
     // дело игрока перед державой: кто видел его преступления и сколько за них начислено
     private static final class Case {
         final java.util.Set<UUID> seen = new java.util.HashSet<>();
+        // начислят после доноса
         int amount;
+        int site;
+        String reason = "theft";
+        // когда свидетель добежит до стражи (время мира), 0 если никто не бежит
+        long reportAt;
     }
 
     private static final Map<UUID, Map<Integer, Case>> CASES = new HashMap<>();
 
-    // свидетели: жители и бойцы рядом, которые не спят и видят игрока. Свои бойцы игрока не доносят
+    private static boolean guard(net.minecraft.world.entity.LivingEntity e) {
+        if (e instanceof dev.cld.kingdoms.squad.Soldier) return true;
+        return e instanceof AbstractEntityCitizen c && c.getCitizenData() != null && c.getCitizenData().getJob() != null && c.getCitizenData().getJob().isGuard();
+    }
+
+    // свидетели: жители и бойцы рядом, которые не спят и видят игрока. Свои бойцы игрока не доносят.
+    // Невидимого не видит никто, в темноте видят на 6 блоков, присевшего за спиной не замечают,
+    // закрытое лицо узнаёт только стража вблизи (анкета механик, ответы 5-7)
     private static void witnesses(ServerPlayer p, Case c) {
+        if (p.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY)) return;
         double r = Cfg.WITNESS_RADIUS.get();
+        if (p.serverLevel().getMaxLocalRawBrightness(p.blockPosition()) < 8) r = Math.min(r, Cfg.WITNESS_DARK.get());
+        boolean masked = !p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty(), hid = false;
         for (net.minecraft.world.entity.LivingEntity e : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, p.getBoundingBox().inflate(r, r / 2, r))) {
             if (!e.isAlive() || e.isSleeping() || e.distanceToSqr(p) > r * r) continue;
             boolean npc = e instanceof AbstractEntityCitizen ac ? siteOf(ac) != null
                     : e instanceof dev.cld.kingdoms.squad.Soldier so && !p.getUUID().equals(so.owner());
-            if (npc && e.hasLineOfSight(p)) c.seen.add(e.getUUID());
+            if (!npc || !e.hasLineOfSight(p)) continue;
+            if (p.isCrouching() && e.getLookAngle().dot(p.position().subtract(e.position()).normalize()) < 0) continue;
+            if (masked && !(guard(e) && e.distanceToSqr(p) <= 64)) {
+                hid = true;
+                continue;
+            }
+            c.seen.add(e.getUUID());
         }
+        if (hid) p.sendSystemMessage(tr("law.masked").withStyle(ChatFormatting.GRAY));
     }
 
-    // свидетелей не осталось: начисленное по делу списывается, розыск уходит
+    // свидетелей не осталось до доноса: дела нет
     private static void settle(ServerPlayer p, Realm realm, int kingdom) {
         Map<Integer, Case> m = CASES.get(p.getUUID());
         Case c = m == null ? null : m.get(kingdom);
         if (c == null || !c.seen.isEmpty()) return;
         m.remove(kingdom);
         Kingdom k = realm.kingdom(kingdom);
-        int debt = realm.debt(p.getUUID(), kingdom);
-        int off = Math.min(debt, c.amount);
-        if (off <= 0 || k == null) return;
+        if (c.amount > 0 && k != null) p.sendSystemMessage(tr("law.no_witness", c.amount, k.name).withStyle(ChatFormatting.GREEN));
+    }
+
+    private static String dayKey(UUID p, int kingdom) { return p + "|lawday" + kingdom; }
+
+    // начисление долга: после доноса или сразу, если дело не про свидетелей
+    private static void charge(ServerPlayer p, Realm realm, Site site, int amount, String reason) {
+        Kingdom k = realm.kingdomOf(site);
+        int before = realm.debt(p.getUUID(), k.id);
+        int debt = before + amount;
+        realm.setDebt(p.getUUID(), k.id, debt);
+        // розыск не вечный: срок идёт от последнего дела
+        realm.flags.put(dayKey(p.getUUID(), k.id), (int) (p.serverLevel().getDayTime() / 24000L));
+        realm.setDirty();
+        dev.cld.kingdoms.quest.Quests.onFine(realm, p, site, amount);
+        p.sendSystemMessage(tr("law.fined", tr("law.reason." + reason), amount, debt, k.name).withStyle(ChatFormatting.GOLD));
+        int wanted = Cfg.WANTED_DEBT.get();
+        if (debt >= wanted && before < wanted) {
+            p.sendSystemMessage(tr("law.wanted", k.name).withStyle(ChatFormatting.RED));
+            dev.cld.kingdoms.quest.Quests.onWanted(realm, p, k);
+        }
+        else if (debt < wanted) p.sendSystemMessage(payHint(tr("law.pay_hint", wanted)));
+        sync(p, realm, k.id);
+    }
+
+    // сделанное задание державы списывает часть долга (ответ 12)
+    public static void workOff(Realm realm, ServerPlayer p, int kingdom) {
+        int debt = realm.debt(p.getUUID(), kingdom), off = Math.min(debt, Cfg.WORK_OFF.get());
+        if (off <= 0) return;
         realm.setDebt(p.getUUID(), kingdom, debt - off);
         realm.setDirty();
-        p.sendSystemMessage(tr("law.no_witness", off, k.name).withStyle(ChatFormatting.GREEN));
+        p.sendSystemMessage(tr("law.worked", off, debt - off).withStyle(ChatFormatting.GREEN));
         sync(p, realm, kingdom);
-        dev.cld.kingdoms.quest.Quests.sync(p);
+    }
+
+    // помилование правителя: при высоком отношении державы долг снят. Ответ игроку строкой перевода
+    public static String pardon(Realm realm, ServerPlayer p, int kingdom) {
+        if (realm.debt(p.getUUID(), kingdom) <= 0) return "no_debt";
+        if (realm.kingdomRep(p.getUUID(), kingdom) < Cfg.PARDON_REP.get()) return "pardon_no";
+        realm.setDebt(p.getUUID(), kingdom, 0);
+        realm.flags.remove(dayKey(p.getUUID(), kingdom));
+        realm.setDirty();
+        sync(p, realm, kingdom);
+        return "pardon_yes";
+    }
+
+    // присев с изумрудом в руке свидетеля подкупают, с оружием запугивают (ответы 3 и 4)
+    private static void onTalk(PlayerInteractEvent.EntityInteract e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || !p.isCrouching() || e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND || !on(p.level())) return;
+        Map<Integer, Case> m = CASES.get(p.getUUID());
+        if (m == null) return;
+        UUID who = e.getTarget().getUUID();
+        ItemStack held = p.getMainHandItem();
+        boolean coin = held.is(Items.EMERALD), blade = held.getItem() instanceof net.minecraft.world.item.SwordItem || held.getItem() instanceof net.minecraft.world.item.AxeItem;
+        if (!coin && !blade) return;
+        Realm realm = Realm.get(p.serverLevel());
+        for (var en : new HashMap<>(m).entrySet()) {
+            Case c = en.getValue();
+            if (!c.seen.contains(who)) continue;
+            e.setCanceled(true);
+            e.setCancellationResult(InteractionResult.SUCCESS);
+            if (coin) {
+                int price = Math.max(Cfg.BRIBE_MIN.get(), c.amount / 2);
+                if (emeralds(p) < price) {
+                    p.sendSystemMessage(tr("law.bribe_poor", price).withStyle(ChatFormatting.GRAY));
+                    return;
+                }
+                take(p, price);
+                p.sendSystemMessage(tr("law.bribed", price).withStyle(ChatFormatting.GREEN));
+            } else {
+                if (realm.honor(p.getUUID()) >= 0 && realm.rank(p.getUUID(), en.getKey())[0] < Cfg.SCARE_RANK.get()) {
+                    p.sendSystemMessage(tr("law.scare_no").withStyle(ChatFormatting.GRAY));
+                    return;
+                }
+                realm.addRep(p.getUUID(), c.site, -Cfg.SCARE_REP.get());
+                realm.setDirty();
+                p.sendSystemMessage(tr("law.scared", Cfg.SCARE_REP.get()).withStyle(ChatFormatting.YELLOW));
+            }
+            c.seen.remove(who);
+            settle(p, realm, en.getKey());
+            return;
+        }
+    }
+
+    // охотники за головами приходят за большим долгом вдали от стен (ответ 11)
+    private static void hunters(ServerLevel level, ServerPlayer p) {
+        double a = level.random.nextDouble() * Math.PI * 2;
+        for (int i = 0; i < 3; i++) {
+            int x = p.getBlockX() + (int) Math.round(Math.cos(a) * 20) + level.random.nextInt(7) - 3;
+            int z = p.getBlockZ() + (int) Math.round(Math.sin(a) * 20) + level.random.nextInt(7) - 3;
+            if (!level.hasChunk(x >> 4, z >> 4)) continue;
+            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            BlockPos pos = new BlockPos(x, y, z);
+            if (!level.getFluidState(pos.below()).isEmpty() || Math.abs(y - p.getBlockY()) > 12) continue;
+            net.minecraft.world.entity.Mob mob = (i == 0 ? net.minecraft.world.entity.EntityType.VINDICATOR : net.minecraft.world.entity.EntityType.PILLAGER).create(level);
+            if (mob == null) continue;
+            mob.moveTo(x + 0.5, y, z + 0.5, 0, 0);
+            mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), net.minecraft.world.entity.MobSpawnType.EVENT, null);
+            if (mob instanceof net.minecraft.world.entity.raid.Raider r) r.setCanJoinRaid(false);
+            mob.setCustomName(tr("law.hunter"));
+            mob.setTarget(p);
+            level.addFreshEntity(mob);
+        }
+        p.sendSystemMessage(tr("law.hunters").withStyle(ChatFormatting.RED));
+    }
+
+    // для проверок
+    public static void huntNow(ServerPlayer p) { hunters(p.serverLevel(), p); }
+
+    // раз в секунду: доносы, срок розыска, охотники
+    private static void cases(ServerLevel level, Realm realm) {
+        long now = level.getGameTime();
+        for (var e : new HashMap<>(CASES).entrySet()) {
+            ServerPlayer p = level.getServer().getPlayerList().getPlayer(e.getKey());
+            if (p == null) continue;
+            for (var en : new HashMap<>(e.getValue()).entrySet()) {
+                Case c = en.getValue();
+                if (c.reportAt == 0 || now < c.reportAt || c.seen.isEmpty()) continue;
+                e.getValue().remove(en.getKey());
+                Site site = realm.site(c.site);
+                if (site == null) continue;
+                p.sendSystemMessage(tr("law.reported", site.name).withStyle(ChatFormatting.RED));
+                charge(p, realm, site, c.amount, c.reason);
+            }
+        }
+        if (now % 200 != 0) return;
+        int day = (int) (level.getDayTime() / 24000L);
+        for (ServerPlayer p : level.players()) {
+            Map<Integer, Integer> debts = realm.debts.get(p.getUUID());
+            if (debts == null || realm.jailed.containsKey(p.getUUID())) continue;
+            int max = 0;
+            for (var d : new HashMap<>(debts).entrySet()) {
+                String key = dayKey(p.getUUID(), d.getKey());
+                Integer since = realm.flags.get(key);
+                if (d.getValue() <= 0) {
+                    if (since != null) realm.flags.remove(key);
+                    continue;
+                }
+                if (since == null) {
+                    realm.flags.put(key, day);
+                    continue;
+                }
+                Kingdom k = realm.kingdom(d.getKey());
+                if (day - since >= Cfg.WANTED_DAYS.get() && k != null) {
+                    realm.setDebt(p.getUUID(), d.getKey(), 0);
+                    realm.flags.remove(key);
+                    realm.setDirty();
+                    p.sendSystemMessage(tr("law.expired", k.name, Cfg.WANTED_DAYS.get()).withStyle(ChatFormatting.GREEN));
+                    sync(p, realm, d.getKey());
+                    continue;
+                }
+                max = Math.max(max, d.getValue());
+            }
+            if (max < Cfg.BOUNTY_DEBT.get() || p.isCreative() || p.isSpectator() || realm.at(p.getX(), p.getZ()) != null) continue;
+            Long next = HUNT.get(p.getUUID());
+            if (next != null && now < next) continue;
+            HUNT.put(p.getUUID(), now + 24000L);
+            // первый раз даём день форы
+            if (next != null) hunters(level, p);
+        }
     }
 
     // сколько живых свидетелей помнит дела игрока в этой державе
@@ -108,6 +283,15 @@ public final class Law {
         Map<Integer, Case> m = CASES.get(player);
         Case c = m == null ? null : m.get(kingdom);
         return c == null ? 0 : c.seen.size();
+    }
+
+    // дела, о которых ещё не донесли: держава, сумма, секунд до доноса, свидетелей
+    public static java.util.List<int[]> pending(ServerLevel level, UUID player) {
+        java.util.List<int[]> out = new java.util.ArrayList<>();
+        Map<Integer, Case> m = CASES.get(player);
+        if (m == null) return out;
+        for (var e : m.entrySet()) out.add(new int[]{e.getKey(), e.getValue().amount, (int) Math.max(0, (e.getValue().reportAt - level.getGameTime()) / 20L), e.getValue().seen.size()});
+        return out;
     }
 
     // для проверок: кто из свидетелей где стоит
@@ -144,6 +328,7 @@ public final class Law {
         BRAWL.clear();
         TO_CELL.clear();
         JAIL_SOON.clear();
+        HUNT.clear();
     }
 
     public static void init() {
@@ -154,6 +339,7 @@ public final class Law {
         NeoForge.EVENT_BUS.addListener(Law::onAttack);
         NeoForge.EVENT_BUS.addListener(Law::onDeath);
         NeoForge.EVENT_BUS.addListener(Law::onRespawn);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Law::onTalk);
         // свидетель может погибнуть и без события смерти (команда, чужой мод): ловим и уход из мира убитым. Ушедший со смены не считается
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent e) -> {
             if (CASES.isEmpty() || !(e.getLevel() instanceof ServerLevel sl)) return;
@@ -321,7 +507,16 @@ public final class Law {
     // в камере блоки не ломают и не ставят, иначе стена не держит
     private static void onBreak(BlockEvent.BreakEvent e) {
         if (!(e.getPlayer() instanceof ServerPlayer p)) return;
-        if (Realm.get(p.server.overworld()).jailed.containsKey(p.getUUID())) e.setCanceled(true);
+        Realm realm = Realm.get(p.server.overworld());
+        if (realm.jailed.containsKey(p.getUUID())) {
+            e.setCanceled(true);
+            return;
+        }
+        // взлом дверей города тоже преступление (ответ 8)
+        if (!(e.getState().getBlock() instanceof DoorBlock) || !on(p.level()) || p.isCreative()) return;
+        Site site = cityAt(p.serverLevel(), e.getPos().getX(), e.getPos().getZ());
+        if (site == null || site.state != Site.BUILT || dev.cld.kingdoms.trade.Estate.atHome(realm, p.getUUID(), site, e.getPos())) return;
+        fine(p, realm, site, Cfg.FINE_DOOR.get(), "door");
     }
 
     private static void onPlace(BlockEvent.EntityPlaceEvent e) {
@@ -329,32 +524,35 @@ public final class Law {
         if (Realm.get(p.server.overworld()).jailed.containsKey(p.getUUID())) e.setCanceled(true);
     }
 
-    // штраф копится долгом перед королевством: платить можно позже
+    // преступление: если есть свидетели, один из них бежит к страже, долг начислят после доноса.
+    // До доноса свидетелей можно убить, подкупить или запугать. Заговор и грабёж каравана начисляются сразу
     public static void fine(ServerPlayer p, Realm realm, Site site, int amount, String reason) {
         if (amount <= 0) return;
+        boolean seenOnly = reason.equals("theft") || reason.equals("brawl") || reason.equals("kill") || reason.equals("door");
+        if (!Cfg.WITNESSES.get() || !seenOnly) {
+            charge(p, realm, site, amount, reason);
+            return;
+        }
         Kingdom k = realm.kingdomOf(site);
-        int before = realm.debt(p.getUUID(), k.id);
-        int debt = before + amount;
-        realm.setDebt(p.getUUID(), k.id, debt);
-        Case kase = null;
-        if (Cfg.WITNESSES.get()) {
-            kase = CASES.computeIfAbsent(p.getUUID(), u -> new HashMap<>()).computeIfAbsent(k.id, i -> new Case());
-            kase.amount += amount;
-            witnesses(p, kase);
+        Map<Integer, Case> m = CASES.computeIfAbsent(p.getUUID(), u -> new HashMap<>());
+        Case kase = m.computeIfAbsent(k.id, i -> new Case());
+        witnesses(p, kase);
+        if (kase.seen.isEmpty()) {
+            m.remove(k.id);
+            p.sendSystemMessage(tr("law.unseen", tr("law.reason." + reason)).withStyle(ChatFormatting.GRAY));
+            return;
         }
-        dev.cld.kingdoms.quest.Quests.onFine(realm, p, site, amount);
-        p.sendSystemMessage(tr("law.fined", tr("law.reason." + reason), amount, debt, k.name).withStyle(ChatFormatting.GOLD));
-        int wanted = Cfg.WANTED_DEBT.get();
-        if (debt >= wanted && before < wanted) {
-            p.sendSystemMessage(tr("law.wanted", k.name).withStyle(ChatFormatting.RED));
-            dev.cld.kingdoms.quest.Quests.onWanted(realm, p, k);
+        kase.amount += amount;
+        kase.site = site.id;
+        kase.reason = reason;
+        if (kase.reportAt == 0) {
+            // до стражи бежать от места до центра поселения
+            double far = site.dist(p.getX(), p.getZ());
+            long sec = Math.max(Cfg.REPORT_MIN.get(), Math.min(Cfg.REPORT_MAX.get(), (long) (far / 3)));
+            kase.reportAt = p.serverLevel().getGameTime() + sec * 20L;
         }
-        else if (debt < wanted) p.sendSystemMessage(payHint(tr("law.pay_hint", wanted)));
-        sync(p, realm, k.id);
-        if (kase != null) {
-            if (!kase.seen.isEmpty()) p.sendSystemMessage(tr("law.witnesses", kase.seen.size()).withStyle(ChatFormatting.GRAY));
-            settle(p, realm, k.id);
-        }
+        long left = Math.max(1, (kase.reportAt - p.serverLevel().getGameTime()) / 20L);
+        p.sendSystemMessage(tr("law.witnesses", tr("law.reason." + reason), kase.seen.size(), left).withStyle(ChatFormatting.GOLD));
     }
 
     private static MutableComponent payHint(MutableComponent text) {
@@ -546,6 +744,7 @@ public final class Law {
                 }
             }
         }
+        if (level.getGameTime() % 20 == 0) cases(level, realm);
         if (realm.jailed.isEmpty() || level.getGameTime() % 20 != 0) return;
         for (var e : new HashMap<>(realm.jailed).entrySet()) {
             ServerPlayer p = level.getServer().getPlayerList().getPlayer(e.getKey());
