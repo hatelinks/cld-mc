@@ -30,6 +30,15 @@ public final class Realm extends SavedData {
     public final java.util.Set<Long> roadDone = new java.util.HashSet<>();
     // маршруты дорог посчитаны (в мирах до 0.5.0 считаются при первом запуске)
     public boolean roadsPlanned;
+    // памятники у земель держав (world/Monument) и посчитаны ли их места
+    public final java.util.List<Monument> monuments = new java.util.ArrayList<>();
+    public boolean monumentsPlanned;
+
+    // памятник, на участке которого стоит точка, или null
+    public Monument monumentAt(double x, double z, int margin) {
+        for (Monument m : monuments) if (m.inside(x, z, margin)) return m;
+        return null;
+    }
     // долги игроков перед королевствами в изумрудах: игрок, номер королевства, сумма
     public final java.util.Map<java.util.UUID, java.util.Map<Integer, Integer>> debts = new java.util.HashMap<>();
     // кто сидит в камере: игрок, номер поселения и сколько тиков осталось
@@ -240,6 +249,10 @@ public final class Realm extends SavedData {
         for (int[] r : roads) rs.add(new net.minecraft.nbt.IntArrayTag(r));
         tag.put("roads", rs);
         tag.putBoolean("roads_planned", roadsPlanned);
+        ListTag ms = new ListTag();
+        for (Monument m : monuments) ms.add(m.save());
+        tag.put("monuments", ms);
+        tag.putBoolean("monuments_planned", monumentsPlanned);
         tag.putIntArray("road_kingdom", roadKingdom.stream().mapToInt(Integer::intValue).toArray());
         tag.putLongArray("road_done", roadDone.stream().mapToLong(Long::longValue).toArray());
         return tag;
@@ -298,6 +311,11 @@ public final class Realm extends SavedData {
         for (int i = 0; i < rs.size(); i++) r.roads.add(rs.getIntArray(i));
         for (int v : tag.getIntArray("road_kingdom")) r.roadKingdom.add(v);
         r.roadsPlanned = tag.getBoolean("roads_planned");
+        for (Tag t : tag.getList("monuments", Tag.TAG_COMPOUND)) {
+            Monument m = Monument.load((CompoundTag) t);
+            if (m.kind() != null) r.monuments.add(m);
+        }
+        r.monumentsPlanned = tag.getBoolean("monuments_planned");
         for (long v : tag.getLongArray("road_done")) r.roadDone.add(v);
         return r;
     }

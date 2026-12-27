@@ -632,6 +632,7 @@ public final class Quests {
     private static void onTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) {
         var server = e.getServer();
         dev.cld.kingdoms.trade.Caravans.turn();
+        dev.cld.kingdoms.city.Monuments.tick(server);
         if (server.getTickCount() % 20 != 7) return;
         Realm realm = Realm.get(server);
         ServerLevel level = server.overworld();

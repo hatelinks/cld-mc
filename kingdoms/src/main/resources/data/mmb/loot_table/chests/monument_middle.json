@@ -1,0 +1,297 @@
+{
+ "type": "minecraft:chest",
+ "random_sequence": "mmb:chests/monument_middle",
+ "pools": [
+  {
+   "rolls": {
+    "min": 1,
+    "max": 2
+   },
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:diamond_sword",
+     "weight": 3,
+     "functions": [
+      {
+       "function": "minecraft:enchant_with_levels",
+       "levels": 30
+      },
+      {
+       "function": "minecraft:set_name",
+       "target": "item_name",
+       "name": {
+        "text": "Меч рыцаря",
+        "italic": false,
+        "color": "gold"
+       }
+      },
+      {
+       "function": "minecraft:set_lore",
+       "mode": "append",
+       "lore": [
+        {
+         "text": "Срединные земли",
+         "italic": true,
+         "color": "gray"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:iron_helmet",
+     "weight": 4,
+     "functions": [
+      {
+       "function": "minecraft:enchant_with_levels",
+       "levels": 20
+      },
+      {
+       "function": "minecraft:set_name",
+       "target": "item_name",
+       "name": {
+        "text": "Шлем стражника",
+        "italic": false,
+        "color": "gold"
+       }
+      },
+      {
+       "function": "minecraft:set_lore",
+       "mode": "append",
+       "lore": [
+        {
+         "text": "Срединные земли",
+         "italic": true,
+         "color": "gray"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:enchanted_book",
+     "weight": 5,
+     "functions": [
+      {
+       "function": "minecraft:enchant_randomly"
+      },
+      {
+       "function": "minecraft:set_name",
+       "target": "item_name",
+       "name": {
+        "text": "Псалтырь аббатства",
+        "italic": false,
+        "color": "yellow"
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:golden_apple",
+     "weight": 4,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 1,
+        "max": 2
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:white_banner",
+     "weight": 3,
+     "functions": [
+      {
+       "function": "minecraft:set_name",
+       "target": "item_name",
+       "name": {
+        "text": "Знамя старого королевства",
+        "italic": false,
+        "color": "yellow"
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:sentry_armor_trim_smithing_template",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:book",
+     "weight": 4,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 2,
+        "max": 5
+       }
+      },
+      {
+       "function": "minecraft:set_name",
+       "target": "item_name",
+       "name": {
+        "text": "Летопись",
+        "italic": false,
+        "color": "yellow"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "rolls": {
+    "min": 2,
+    "max": 5
+   },
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:diamond",
+     "weight": 4,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 1,
+        "max": 3
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:emerald",
+     "weight": 10,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 2,
+        "max": 8
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:gold_ingot",
+     "weight": 10,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 2,
+        "max": 6
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:iron_ingot",
+     "weight": 10,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 3,
+        "max": 8
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:enchanted_book",
+     "weight": 5,
+     "functions": [
+      {
+       "function": "minecraft:enchant_randomly"
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:name_tag",
+     "weight": 3
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:saddle",
+     "weight": 3
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:experience_bottle",
+     "weight": 5,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 2,
+        "max": 6
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:enchanted_golden_apple",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:netherite_upgrade_smithing_template",
+     "weight": 1
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "conditions": [
+    {
+     "condition": "minecraft:random_chance",
+     "chance": 0.35
+    }
+   ],
+   "entries": [
+    {
+     "type": "minecraft:loot_table",
+     "value": "minecraft:chests/stronghold_library",
+     "weight": 6
+    },
+    {
+     "type": "minecraft:loot_table",
+     "value": "minecraft:chests/woodland_mansion",
+     "weight": 6
+    },
+    {
+     "type": "minecraft:loot_table",
+     "value": "minecraft:chests/simple_dungeon",
+     "weight": 6
+    },
+    {
+     "type": "minecraft:loot_table",
+     "value": "minecraft:chests/bastion_treasure",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:loot_table",
+     "value": "minecraft:chests/end_city_treasure",
+     "weight": 1
+    }
+   ]
+  }
+ ]
+}

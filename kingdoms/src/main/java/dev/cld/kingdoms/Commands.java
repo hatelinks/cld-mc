@@ -33,6 +33,7 @@ public final class Commands {
         LiteralArgumentBuilder<CommandSourceStack> root = literal("kingdoms").executes(Commands::help)
                 .then(literal("help").executes(Commands::help))
                 .then(literal("list").executes(Commands::list))
+                .then(literal("monuments").requires(s -> s.hasPermission(2)).executes(Commands::monuments))
                 .then(literal("here").executes(Commands::here))
                 .then(literal("pay").executes(Commands::pay))
                 .then(literal("debt").executes(Commands::debt))
@@ -314,6 +315,24 @@ public final class Commands {
         if (key == null) return null;
         for (SiteType t : SiteType.values()) if (t.key.equals(key)) return t;
         return null;
+    }
+
+    // памятники плана с координатами, клик подставляет телепорт
+    private static int monuments(CommandContext<CommandSourceStack> c) {
+        Realm realm = Realm.get(c.getSource().getServer());
+        if (realm.monuments.isEmpty()) {
+            c.getSource().sendSuccess(() -> tr("monument.none"), false);
+            return 0;
+        }
+        for (dev.cld.kingdoms.world.Monument m : realm.monuments) {
+            Kingdom k = realm.kingdom(m.kingdom);
+            Component at = net.minecraft.network.chat.ComponentUtils.wrapInSquareBrackets(Component.literal(m.x + ", ~, " + m.z))
+                    .withStyle(st -> st.withColor(net.minecraft.ChatFormatting.GREEN)
+                            .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.SUGGEST_COMMAND, "/tp @s " + m.x + " " + (m.y > 0 ? m.y + 40 : 200) + " " + m.z)));
+            c.getSource().sendSuccess(() -> tr("monument.line", tr("monument." + m.kind), tr(m.ruin ? "monument.ruin" : "monument.whole"),
+                    k == null ? "?" : k.name, tr("monument.state." + m.state)).append(" ").append(at), false);
+        }
+        return realm.monuments.size();
     }
 
     private static int list(CommandContext<CommandSourceStack> c) {

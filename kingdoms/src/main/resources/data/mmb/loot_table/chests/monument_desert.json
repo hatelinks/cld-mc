@@ -1,0 +1,300 @@
+{
+ "type": "minecraft:chest",
+ "random_sequence": "mmb:chests/monument_desert",
+ "pools": [
+  {
+   "rolls": {
+    "min": 1,
+    "max": 2
+   },
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:golden_sword",
+     "weight": 3,
+     "functions": [
+      {
+       "function": "minecraft:enchant_with_levels",
+       "levels": 30
+      },
+      {
+       "function": "minecraft:set_name",
+       "target": "item_name",
+       "name": {
+        "text": "Скимитар эмира",
+        "italic": false,
+        "color": "gold"
+       }
+      },
+      {
+       "function": "minecraft:set_lore",
+       "mode": "append",
+       "lore": [
+        {
+         "text": "Пустыня",
+         "italic": true,
+         "color": "gray"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:leather_helmet",
+     "weight": 4,
+     "functions": [
+      {
+       "function": "minecraft:set_components",
+       "components": {
+        "minecraft:dyed_color": {
+         "rgb": 15920089
+        }
+       }
+      },
+      {
+       "function": "minecraft:enchant_with_levels",
+       "levels": 20
+      },
+      {
+       "function": "minecraft:set_name",
+       "target": "item_name",
+       "name": {
+        "text": "Тюрбан визиря",
+        "italic": false,
+        "color": "gold"
+       }
+      },
+      {
+       "function": "minecraft:set_lore",
+       "mode": "append",
+       "lore": [
+        {
+         "text": "Пустыня",
+         "italic": true,
+         "color": "gray"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:sweet_berries",
+     "weight": 5,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 3,
+        "max": 8
+       }
+      },
+      {
+       "function": "minecraft:set_name",
+       "target": "item_name",
+       "name": {
+        "text": "Финики",
+        "italic": false,
+        "color": "yellow"
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:sugar",
+     "weight": 5,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 2,
+        "max": 6
+       }
+      },
+      {
+       "function": "minecraft:set_name",
+       "target": "item_name",
+       "name": {
+        "text": "Пряности",
+        "italic": false,
+        "color": "yellow"
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:gold_block",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:dune_armor_trim_smithing_template",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:lantern",
+     "weight": 3,
+     "functions": [
+      {
+       "function": "minecraft:set_name",
+       "target": "item_name",
+       "name": {
+        "text": "Лампа звездочёта",
+        "italic": false,
+        "color": "yellow"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "rolls": {
+    "min": 2,
+    "max": 5
+   },
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:diamond",
+     "weight": 4,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 1,
+        "max": 3
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:emerald",
+     "weight": 10,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 2,
+        "max": 8
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:gold_ingot",
+     "weight": 10,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 2,
+        "max": 6
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:iron_ingot",
+     "weight": 10,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 3,
+        "max": 8
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:enchanted_book",
+     "weight": 5,
+     "functions": [
+      {
+       "function": "minecraft:enchant_randomly"
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:name_tag",
+     "weight": 3
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:saddle",
+     "weight": 3
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:experience_bottle",
+     "weight": 5,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "min": 2,
+        "max": 6
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:enchanted_golden_apple",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:netherite_upgrade_smithing_template",
+     "weight": 1
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "conditions": [
+    {
+     "condition": "minecraft:random_chance",
+     "chance": 0.35
+    }
+   ],
+   "entries": [
+    {
+     "type": "minecraft:loot_table",
+     "value": "minecraft:chests/desert_pyramid",
+     "weight": 6
+    },
+    {
+     "type": "minecraft:loot_table",
+     "value": "minecraft:chests/jungle_temple",
+     "weight": 6
+    },
+    {
+     "type": "minecraft:loot_table",
+     "value": "minecraft:chests/buried_treasure",
+     "weight": 6
+    },
+    {
+     "type": "minecraft:loot_table",
+     "value": "minecraft:chests/bastion_treasure",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:loot_table",
+     "value": "minecraft:chests/end_city_treasure",
+     "weight": 1
+    }
+   ]
+  }
+ ]
+}

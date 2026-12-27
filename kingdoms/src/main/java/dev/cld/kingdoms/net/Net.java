@@ -201,6 +201,15 @@ public final class Net {
                 out.add(new MapSite(s.id, s.type.ordinal(), k.nation.ordinal(), s.x, s.z, s.land(), s.name, k.name, outline == null ? new int[0] : outline));
             }
         }
+        // найденные памятники: тип 16 целый, 17 руины, в имени ключ вида
+        if (marks != Cfg.Marks.OFF) {
+            for (dev.cld.kingdoms.world.Monument m : realm.monuments) {
+                if (m.found.isEmpty() && marks == Cfg.Marks.DISCOVERED) continue;
+                var k = realm.kingdom(m.kingdom);
+                if (k == null) continue;
+                out.add(new MapSite(1000 + m.id, m.ruin ? 17 : 16, k.nation.ordinal(), m.x, m.z, 0, m.kind, k.name, new int[0]));
+            }
+        }
         return new MapSites(Cfg.MAP_BORDERS.get(), out);
     }
 
