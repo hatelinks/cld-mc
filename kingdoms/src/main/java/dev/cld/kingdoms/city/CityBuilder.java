@@ -228,6 +228,7 @@ public final class CityBuilder {
         // вода и лава на земле внутри стен (фонтан на площади, поля и причал не в счёт)
         Stamp stamper = STAMPS.get(site.id);
         int water = 0, inner = 0, empty = 0;
+        StringBuilder wet = new StringBuilder();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (ChunkPos c : all) {
             if (stamper == null || !loaded(level, c.x, c.z)) continue;
@@ -243,10 +244,11 @@ public final class CityBuilder {
                     int kind = plan.kind(lx, lz);
                     if (kind == CityPlan.LOT || kind == CityPlan.PLAZA || kind == CityPlan.FIELD || kind == CityPlan.PIER) continue;
                     int g = Stamp.ground(level, x, z);
-                    if (!level.getBlockState(p.set(x, g, z)).getFluidState().isEmpty()) water++;
+                    if (!level.getBlockState(p.set(x, g, z)).getFluidState().isEmpty() && water++ < 6) wet.append(' ').append(x).append(',').append(g).append(',').append(z);
                 }
             }
         }
+        if (water > 0) KingdomsMod.LOG.info("Вода внутри стен {}: всего {}, первые места{}", site.name, water, wet);
         // дома не вровень с землёй: у стены дома ступенька выше одного блока
         int steps = 0;
         for (CityPlan.Lot lot : plan.lots) {
@@ -482,6 +484,9 @@ public final class CityBuilder {
             java.util.Collections.sort(around);
             gy = around.get(around.size() / 2);
         }
+        // внутри выровненной земли уровень дома задан общим профилем: земля вокруг уже подведена к нему
+        Stamp graded = STAMPS.get(site.id);
+        if (graded != null && Cfg.LEVEL_GROUND.get() && graded.shaped(lot.cx(), lot.cz())) gy = Math.max(graded.grade().lotY(index), level.getSeaLevel());
         int limit = Cfg.LEVEL_MAX.get();
         if (Math.abs(gy - gc) > limit) gy = gc + Integer.signum(gy - gc) * limit;
         int bottom = gy - bp.ground() + 1;

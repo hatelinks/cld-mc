@@ -590,7 +590,14 @@ final class Script {
     private Boolean view(Minecraft mc, Step s) throws Exception {
         MinecraftServer srv = mc.getSingleplayerServer();
         if (srv == null || mc.player == null) return fail("нет мира");
-        String[] p = s.rest.trim().split("\\s+");
+        // ключи k=v могут стоять где угодно в строке, остальное по порядку: x, z, имя
+        List<String> pos = new ArrayList<>();
+        for (String tok : s.rest.trim().split("\\s+")) {
+            int e = tok.indexOf('=');
+            if (e > 0) s.opt.put(tok.substring(0, e), tok.substring(e + 1));
+            else if (!tok.isEmpty()) pos.add(tok);
+        }
+        String[] p = pos.toArray(new String[0]);
         if (p.length < 2) return fail("нужны x и z");
         int n = Integer.parseInt(s.opt.getOrDefault("n", "4"));
         double rad = Double.parseDouble(s.opt.getOrDefault("r", "70")), h = Double.parseDouble(s.opt.getOrDefault("h", "35"));

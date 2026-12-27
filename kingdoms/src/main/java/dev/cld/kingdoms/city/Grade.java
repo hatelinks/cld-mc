@@ -13,6 +13,9 @@ public final class Grade {
     // площадь ровная: на склоне из фонтана вытекала вода
     private final int plaza;
     private final double plazaY;
+    // участки: x0, z0, x1, z1 и уровень земли под домом
+    private final int[][] lots;
+    private final double[] lotY;
 
     public Grade(ServerLevel level, CityPlan plan) {
         int reach = plan.extent + 24;
@@ -51,10 +54,42 @@ public final class Grade {
         this.h = a;
         this.plaza = plan.plaza;
         this.plazaY = Math.round(raw(0, 0));
+        this.lots = new int[plan.lots.size()][];
+        this.lotY = new double[plan.lots.size()];
+        for (int i = 0; i < lots.length; i++) {
+            CityPlan.Lot lot = plan.lots.get(i);
+            lots[i] = new int[] {lot.x0, lot.z0, lot.x0 + lot.w - 1, lot.z0 + lot.d - 1};
+            lotY[i] = Math.round(base(lot.cx(), lot.cz()));
+        }
     }
 
-    // высота верхнего блока земли в местных координатах
+    // уровень земли под домом на участке
+    public int lotY(int index) { return (int) lotY[index]; }
+
+    private static final int SKIRT = 9;
+
+    // Высота верхнего блока земли. Под каждым домом земля ровная, вокруг дома она за девять блоков плавно
+    // сходит к общему профилю: дом не стоит на тумбе и не врезан в склон, улица у двери на уровне пола.
     public double at(int lx, int lz) {
+        double v = base(lx, lz);
+        double sum = 0, wsum = 0;
+        for (int i = 0; i < lots.length; i++) {
+            int[] r = lots[i];
+            int d = Math.max(Math.max(r[0] - lx, lx - r[2]), Math.max(r[1] - lz, lz - r[3]));
+            if (d >= SKIRT) continue;
+            double w = d <= 1 ? 1 : 1 - (d - 1) / (double) (SKIRT - 1);
+            // сглаженный вес: без излома на краю пояса
+            w = w * w * (3 - 2 * w);
+            sum += w * lotY[i];
+            wsum += w;
+        }
+        if (wsum == 0) return v;
+        double rest = Math.max(0, 1 - wsum);
+        return (sum + rest * v) / (wsum + rest);
+    }
+
+    // общий профиль с ровной площадью, без поправки на дома
+    private double base(int lx, int lz) {
         double v = raw(lx, lz);
         int d = Math.max(Math.abs(lx), Math.abs(lz)) - plaza - 2;
         if (d <= 0) return plazaY;

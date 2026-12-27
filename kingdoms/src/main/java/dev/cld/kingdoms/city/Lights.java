@@ -106,7 +106,8 @@ public final class Lights {
                     dark++;
                     if (!place) seen.merge(at.getBlock().toString() + " на " + below.getBlock().toString(), 1, Integer::sum);
                     if (!place) continue;
-                    BlockPos spot = spot(p, lx, lz);
+                    BlockPos spot = ahead(p, lx, lz, reach);
+                    if (spot == null) spot = spot(p, lx, lz);
                     if (spot == null) continue;
                     spot = dress(spot);
                     placed.computeIfAbsent(cell(spot.getX(), spot.getY(), spot.getZ()), k -> new ArrayList<>()).add(spot);
@@ -114,6 +115,31 @@ public final class Lights {
                 }
             }
         }
+    }
+
+    // Под открытым небом фонарь ставим не в самой тёмной точке, а впереди по ходу обхода, чтобы она оказалась на краю
+    // его света: так фонарей нужно вдвое-втрое меньше и они не идут частоколом.
+    private BlockPos ahead(BlockPos p, int lx, int lz, int reach) {
+        if (level.getHeight(Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ()) > p.getY()) return null;
+        int step = Math.max(2, (reach - 4) / 2);
+        for (int s = step; s >= 2; s--) {
+            int x = p.getX() + s, z = p.getZ() + s;
+            if (!inside(lx + s, lz + s) || level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) continue;
+            int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+            // свет идёт по воздуху: на другой высоте фонарь тёмную точку не достанет
+            if (Math.abs(top - p.getY()) > 1) continue;
+            BlockPos q = new BlockPos(x, top, z);
+            if (road(plan.kind(lx + s, lz + s)) || !free(q) || !LAMP.canSurvive(level, q)) continue;
+            if (plan.kind(lx + s, lz + s) == CityPlan.LOT) continue;
+            return q;
+        }
+        return null;
+    }
+
+    private boolean nearRoad(BlockPos p) {
+        int lx = p.getX() - plan.site.x, lz = p.getZ() - plan.site.z;
+        for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) if (road(plan.kind(lx + dx, lz + dz))) return true;
+        return false;
     }
 
     // на улице и дорожке фонарь мешает ходить: сдвигаем его на соседний блок вне дороги, если такой есть
@@ -161,7 +187,8 @@ public final class Lights {
             return spot;
         }
         Nation n = plan.kingdom.nation;
-        boolean low = plan.site.type == SiteType.RUIN || room < 5;
+        // высокий столб только у улицы, на лугу и в саду низкий светильник
+        boolean low = plan.site.type == SiteType.RUIN || room < 5 || !nearRoad(spot);
         // вид столба зависит от места, чтобы одинаковые не шли подряд
         int pick = Math.floorMod(spot.getX() * 31 + spot.getZ() * 17, 3);
         if (n == Nation.DESERT) {

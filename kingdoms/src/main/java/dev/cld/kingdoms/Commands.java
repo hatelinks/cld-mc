@@ -49,6 +49,9 @@ public final class Commands {
                 .then(literal("plan").requires(s -> s.hasPermission(2)).executes(Commands::plan))
                 .then(literal("debug").requires(s -> s.hasPermission(2))
                         .then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(Commands::debug)))
+                // дороги поселения: точки маршрута, чтобы пройти или пролететь вдоль
+                .then(literal("roads").requires(s -> s.hasPermission(2))
+                        .then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(Commands::roads)))
                 .then(literal("light").requires(s -> s.hasPermission(2))
                         .then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(Commands::light)))
                 // форма ещё не начатого поселения: /kingdoms shape <форма> <поселение>
@@ -360,6 +363,33 @@ public final class Commands {
         dev.cld.kingdoms.city.CityBuilder.forget(s.id);
         c.getSource().sendSuccess(() -> tr("cmd.shape", s.name, tr("shape." + dev.cld.kingdoms.city.Shape.KEYS[kind])), true);
         return 1;
+    }
+
+    private static int roads(CommandContext<CommandSourceStack> c) {
+        ServerLevel level = c.getSource().getServer().overworld();
+        Realm realm = Realm.get(level);
+        Site s = site(c);
+        if (s == null) {
+            c.getSource().sendFailure(tr("cmd.no_site"));
+            return 0;
+        }
+        int found = 0;
+        for (int[] p : realm.roads) {
+            int n = p.length / 2;
+            if (n < 2) continue;
+            boolean from = s.dist(p[0], p[1]) < s.estLand() + 40, to = s.dist(p[n * 2 - 2], p[n * 2 - 1]) < s.estLand() + 40;
+            if (!from && !to) continue;
+            found++;
+            StringBuilder b = new StringBuilder("road " + found + " points=" + n + ":");
+            // не больше дюжины точек на дорогу
+            int step = Math.max(1, n / 12);
+            for (int i = 0; i < n; i += step) b.append(' ').append(p[i * 2]).append(',').append(p[i * 2 + 1]);
+            b.append(' ').append(p[n * 2 - 2]).append(',').append(p[n * 2 - 1]);
+            String line = b.toString();
+            c.getSource().sendSuccess(() -> Component.literal(line), false);
+        }
+        if (found == 0) c.getSource().sendSuccess(() -> Component.literal("road 0"), false);
+        return found;
     }
 
     private static int light(CommandContext<CommandSourceStack> c) {

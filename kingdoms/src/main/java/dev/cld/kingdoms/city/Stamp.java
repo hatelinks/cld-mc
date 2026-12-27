@@ -95,6 +95,11 @@ public final class Stamp {
 
     private Grade grade;
 
+    // столбец лежит там, где землю ровняют по общему профилю
+    public boolean shaped(int lx, int lz) {
+        return plan.rad(lx, lz) <= clearRadius() + 3;
+    }
+
     public Grade grade() {
         if (grade == null) grade = new Grade(level, plan);
         return grade;
