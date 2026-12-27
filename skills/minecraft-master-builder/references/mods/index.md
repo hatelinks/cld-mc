@@ -1,0 +1,59 @@
+# Моды сборки: справочники ID
+
+Сгенерировано `scripts/dev/mod_refs.py` из `scripts/data/blocks_pack.json`. Ручные справочники: `domum-ornamentum.md`, `../create.md`, `../create-aeronautics.md`, `../minecolonies-styles.md`.
+
+| Мод | Блоков | Файл | jar |
+|---|---|---|---|
+| `aeronautics` | 43 | `aeronautics.md` | dev.eriksonn.aeronautics.aeronautics-neoforge-1.21.1-1.3.2.jar |
+| `aeroworks` | 8 | `aeroworks.md` | aeroworks-1.5.0.jar |
+| `bellsandwhistles` | 38 | `bellsandwhistles.md` | bellsandwhistles-0.4.7-1.21.1.jar |
+| `burnt_additions` | 77 | `burnt_additions.md` | burnt-1.10.5.4-neoforge-1.21.1.jar |
+| `compactflap` | 4 | `compactflap.md` | compactflap-neoforge-1.21.1-1.0.4.1.jar |
+| `copycats` | 46 | `copycats.md` | copycats-3.0.9+mc.1.21.1-neoforge.jar |
+| `create` | 643 | `create.md` | create-1.21.1-6.0.10.jar |
+| `create_abyss` | 2 | `create_abyss.md` | create_submarine-3.3.0.jar |
+| `create_aquatic_ambitions` | 3 | `create_aquatic_ambitions.md` | create_aquatic_ambitions-1.21.1-2.0.4.jar |
+| `create_confectionery` | 27 | `create_confectionery.md` | create-confectionery1.21.1_v1.1.3b.jar |
+| `create_connected` | 109 | `create_connected.md` | create_connected-1.3.3-mc1.21.1.jar |
+| `create_dragons_plus` | 56 | `create_dragons_plus.md` | CreateDragonsPlus-1.11.9.jar |
+| `create_enchantment_industry` | 20 | `create_enchantment_industry.md` | create-enchantment-industry-2.5.4b.jar |
+| `create_high_seas` | 21 | `create_high_seas.md` | create_submarine-3.3.0.jar |
+| `create_power_loader` | 4 | `create_power_loader.md` | create_power_loader-2.0.5-mc1.21.1.jar |
+| `create_submarine` | 20 | `create_submarine.md` | create_submarine-3.3.0.jar |
+| `create_things_and_misc` | 65 | `create_things_and_misc.md` | create_things_and_misc-4.1.1-neoforge-1.21.1.jar |
+| `create_train_parts` | 16 | `create_train_parts.md` | create_train_parts-0.5.2-1.21.1-6.0.10-281.jar |
+| `create_winery` | 13 | `create_winery.md` | create_winery-2.0.3-neoforge-1.21.1.jar |
+| `createaddition` | 25 | `createaddition.md` | createaddition-1.7.2.jar |
+| `createbigcannons` | 139 | `createbigcannons.md` | createbigcannons-5.11.7+mc.1.21.1.jar |
+| `createcafe` | 61 | `createcafe.md` | createcafe-1.4.3.jar |
+| `createfood` | 1888 | `createfood.md` | createfood-neoforge-1.21.1-3.0.0.jar |
+| `createpropulsion` | 30 | `createpropulsion.md` | createpropulsion-1.1.3.jar |
+| `createrailwaysnavigator` | 10 | `createrailwaysnavigator.md` | createrailwaysnavigator-neoforge-1.21.1-beta-0.10.0-C6.jar |
+| `createthrusters` | 50 | `createthrusters.md` | gadgets-and-gizmos-bundled-V1.2.10.jar |
+| `domum_ornamentum` | 98 | `domum-ornamentum-ids.md` | domum-ornamentum-1.0.228-main.jar |
+| `dragonlib` | 1 | `dragonlib.md` | dragonlib-3.0.29+mc1.21.1-neoforge.jar |
+| `farmersdelight` | 132 | `farmersdelight.md` | FarmersDelight-1.21.1-1.3.4.jar |
+| `ftbquests` | 10 | `ftbquests.md` | ftb-quests-neoforge-2101.1.36.jar |
+| `minecolonies` | 95 | `minecolonies.md` | minecolonies-1.1.1368-1.21.1.jar |
+| `minecolonytax` | 1 | `minecolonytax.md` | cld_kingdoms-neoforge-1.21.1-0.3.0.jar |
+| `moonlight` | 1 | `moonlight.md` | moonlight-1.21.1-3.7.2-neoforge.jar |
+| `multipiston` | 1 | `multipiston.md` | multipiston-1.2.58-1.21.1.jar |
+| `mysticalagradditions` | 26 | `mysticalagradditions.md` | MysticalAgradditions-1.21.1-8.0.15.jar |
+| `mysticalagriculture` | 211 | `mysticalagriculture.md` | MysticalAgriculture-1.21.1-8.0.29.jar |
+| `offroad` | 3 | `offroad.md` | dev.ryanhcode.offroad.offroad-neoforge-1.21.1-1.3.2.jar |
+| `quark` | 809 | `quark.md` | Quark-4.1-486.jar |
+| `railways` | 1447 | `railways.md` | Steam_Rails-1.8.0+neoforge-mc1.21.1.jar |
+| `simulated` | 95 | `simulated.md` | dev.simulated_team.simulated.simulated-neoforge-1.21.1-1.3.2.jar |
+| `sophisticatedbackpacks` | 6 | `sophisticatedbackpacks.md` | sophisticatedbackpacks-1.21.1-3.26.18.2235.jar |
+| `sophisticatedstorage` | 59 | `sophisticatedstorage.md` | sophisticatedstorage-1.21.1-1.6.11.2211.jar |
+| `stockmarket` | 1 | `stockmarket.md` | create-stockmarket-1.1.1+mc1.21.1.jar |
+| `storagedrawers` | 144 | `storagedrawers.md` | StorageDrawers-neoforge-1.21.1-13.11.4.jar |
+| `structurize` | 10 | `structurize.md` | structurize-1.0.832-1.21.1-snapshot.jar |
+| `supplementaries` | 271 | `supplementaries.md` | supplementaries-1.21.1-4.0.2-neoforge.jar |
+| `toms_storage` | 15 | `toms_storage.md` | toms_storage-1.21-2.4.2.jar |
+| `tracks` | 3 | `tracks.md` | tracks-neoforge-1.21.1-1.0.1.jar |
+| `tradeworks` | 58 | `tradeworks.md` | tradeworks-1.0.7.jar |
+| `trading_floor` | 1 | `trading_floor.md` | trading_floor-3.0.16.jar |
+| `veggiesdelight` | 29 | `veggiesdelight.md` | VeggiesDelight-1.21.1-1.9.3.jar |
+| `waystones` | 44 | `waystones.md` | waystones-neoforge-1.21.1-21.1.46.jar |
+| `yungscavebiomes` | 28 | `yungscavebiomes.md` | YungsCaveBiomes-1.21.1-NeoForge-3.1.1.jar |
