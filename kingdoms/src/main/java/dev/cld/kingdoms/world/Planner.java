@@ -122,6 +122,9 @@ public final class Planner {
         biomeCalls++;
         Holder<Biome> b = biomes.getNoiseBiome(x >> 2, y >> 2, z >> 2, rs.sampler());
         if (b.is(BiomeTags.IS_OCEAN) || b.is(BiomeTags.IS_DEEP_OCEAN) || b.is(BiomeTags.IS_RIVER)) return null;
+        // в сборке у бесплодных земель температура тайги (0.25, меняет чужой мод): жаркие биомы узнаём по тегам
+        if (b.is(BiomeTags.IS_BADLANDS)) return Nation.DESERT;
+        if (b.is(BiomeTags.IS_SAVANNA) || b.is(BiomeTags.IS_JUNGLE)) return Nation.MIDLAND;
         Biome biome = b.value();
         return Nation.byTemperature(biome.getBaseTemperature(), !biome.hasPrecipitation());
     }
@@ -661,13 +664,13 @@ public final class Planner {
             // северянам годится прохладный лес, но не тёплая равнина
             Holder<Biome> b = biomes.getNoiseBiome(x >> 2, height(x, z) >> 2, z >> 2, rs.sampler());
             // тайга и ельники, но не тёмный лес и не березняк: там нет ни снега, ни хвои
-            return b.value().getBaseTemperature() <= 0.4f;
+            return b.value().getBaseTemperature() <= 0.4f && !b.is(BiomeTags.IS_SAVANNA) && !b.is(BiomeTags.IS_JUNGLE);
         }
         // пустынным годится открытая тёплая земля, но не лес и не джунгли
         if (nation == Nation.DESERT) {
             Holder<Biome> b = biomes.getNoiseBiome(x >> 2, height(x, z) >> 2, z >> 2, rs.sampler());
             // равнина для песчаника тоже чужая: только сухая жаркая земля (саванна, бесплодные земли)
-            return b.value().getBaseTemperature() >= 1.5f && !b.is(BiomeTags.IS_JUNGLE) && !b.is(BiomeTags.IS_FOREST);
+            return (b.value().getBaseTemperature() >= 1.5f || b.is(BiomeTags.IS_SAVANNA)) && !b.is(BiomeTags.IS_JUNGLE) && !b.is(BiomeTags.IS_FOREST);
         }
         return true;
     }
