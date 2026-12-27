@@ -166,7 +166,8 @@ void main() {
         c = mix(c, mix(HazeColor, vec3(0.92), 0.5), mk * 0.8);
     }
     // туман у края плюс дымка с расстоянием (воздушная перспектива: дальние горы светлее и мягче) цвета неба
-    float haze = Haze * smoothstep(ClipRadius, FogEnd, d);
+    // туман игры бывает ближе края прорисовки, smoothstep с краями наоборот не определён
+    float haze = Haze * smoothstep(ClipRadius, max(FogEnd, ClipRadius + 1.0), d);
     c = mix(c, HazeColor, haze);
     // отладка: тайлы раскрашены по уровню детальности
     if (LodTint.r >= 0.0) c = mix(c, LodTint, 0.45);

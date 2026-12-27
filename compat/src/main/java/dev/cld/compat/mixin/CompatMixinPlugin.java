@@ -93,6 +93,12 @@ public class CompatMixinPlugin implements IMixinConfigPlugin {
             LOG.info("cld_compat: машинист Steam 'n' Rails вместе с Sable {}", apply ? "включено" : "не нужно");
             return apply;
         }
+        if (mixinClassName.endsWith(".MineColoniesRaidFogMixin")) {
+            // туман набега вернуть можно ключом -Dcld_compat.raidFog=true
+            boolean apply = modLoaded("minecolonies") && !Boolean.getBoolean("cld_compat.raidFog");
+            LOG.info("cld_compat: набег MineColonies без тумана мира ({}) {}", targetClassName.substring(targetClassName.lastIndexOf('.') + 1), apply ? "включено" : "не нужно");
+            return apply;
+        }
         if (mixinClassName.endsWith(".AtmosphericsCaveFogMixin")) {
             boolean apply = modLoaded("atmospherics");
             LOG.info("cld_compat: Atmospherics без цветного тумана в пещерных биомах {}", apply ? "включено" : "не нужно");

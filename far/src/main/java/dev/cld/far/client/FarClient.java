@@ -195,7 +195,15 @@ public final class FarClient {
                 }))));
     }
 
+    // туман, с которым игра рисует блоки, после всех модов; дальний рельеф берёт его в следующем кадре
+    static float terrainFogStart, terrainFogEnd = Float.MAX_VALUE;
+
     private static void onStage(RenderLevelStageEvent e) {
+        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SOLID_BLOCKS) {
+            terrainFogStart = com.mojang.blaze3d.systems.RenderSystem.getShaderFogStart();
+            terrainFogEnd = com.mojang.blaze3d.systems.RenderSystem.getShaderFogEnd();
+            return;
+        }
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) return;
         Minecraft mc = Minecraft.getInstance();
         if (shader == null || mc.level == null || mc.level.dimension() != Level.OVERWORLD) return;
