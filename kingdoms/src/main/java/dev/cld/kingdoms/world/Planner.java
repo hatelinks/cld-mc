@@ -434,7 +434,7 @@ public final class Planner {
         java.util.PriorityQueue<double[]> open = new java.util.PriorityQueue<>(Comparator.comparingDouble(n -> n[0]));
         long start = key(sx, sz), goal = key(gx, gz);
         cost.put(start, 0.0);
-        open.add(new double[]{2.5 * Math.hypot(gx - sx, gz - sz), sx, sz, 0});
+        open.add(new double[]{4 * Math.hypot(gx - sx, gz - sz), sx, sz, 0});
         int limit = 6000 + (int) (Math.hypot(gx - sx, gz - sz) * 80);
         boolean found = false;
         while (!open.isEmpty() && limit-- > 0) {
@@ -460,7 +460,8 @@ public final class Planner {
                     double d = dx != 0 && dz != 0 ? 1.4142 : 1;
                     int dh = Math.abs(h - h0);
                     // крутой подъём дорога берёт неохотно, но в горах иначе не пройти вовсе
-                    double c = d * (1 + Math.min(dh * dh / 24.0, 40));
+                    // потолок цены низкий: иначе поиск сначала обходил всю равнину вокруг и тратил запас шагов, не дойдя до хребта
+                    double c = d * (1 + Math.min(dh * dh / 24.0, 8));
                     // через реку дорога идёт мостом, через море и глубокое озеро не идёт
                     if (h < sea - 6) continue;
                     if (h < sea) c += d * 14;
@@ -470,7 +471,7 @@ public final class Planner {
                     cost.put(nk, total);
                     prev.put(nk, k);
                     // оценка с запасом: поиск идёт к цели, а не расползается по всей округе
-                    open.add(new double[]{total + 2.5 * Math.hypot(gx - nx, gz - nz), nx, nz, total});
+                    open.add(new double[]{total + 4 * Math.hypot(gx - nx, gz - nz), nx, nz, total});
                 }
             }
         }
