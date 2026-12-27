@@ -58,6 +58,8 @@ public final class Cfg {
     public static final ModConfigSpec.DoubleValue QUEST_REWARD;
     public static final ModConfigSpec.EnumValue<Marks> MAP_MARKS;
     public static final ModConfigSpec.BooleanValue MAP_BORDERS;
+    public static final ModConfigSpec.BooleanValue DUEL_CAPTAIN, RIVALS, SHIPS, STORY_AFTER;
+    public static final ModConfigSpec.IntValue HOME_BUILD, RIVAL_CHANCE, SHIP_CHANCE;
 
     public enum Appear { GENERATED, GROWING, COMMAND }
     public enum Lang { RU, EN }
@@ -233,6 +235,13 @@ public final class Cfg {
         SEA_FARE = b.comment("Плата за проезд морем на каждые 500 блоков пути, изумруды").defineInRange("sea_fare", 3, 0, 1000);
         PALACE = b.comment("Большой дворец с тронным залом в новых столицах вместо помоста на площади").define("grand_palace", true);
         TOURNEY_DAYS = b.comment("Турнир на арене раз в столько дней: пять кругов и тройной приз (0 выключить)").defineInRange("arena_tourney_days", 5, 0, 365);
+        DUEL_CAPTAIN = b.comment("На звание рыцаря выходит сам капитан стражи, а не его боец").define("duel_captain", true);
+        HOME_BUILD = b.comment("Цена готового дома, который город ставит игроку на его месте (0 выключить)").defineInRange("home_build_price", 60, 0, 6400);
+        RIVALS = b.comment("Соперник: житель державы, который идёт по рангам вместе с игроком").define("rivals", true);
+        RIVAL_CHANCE = b.comment("Шанс в день, что соперник получит следующий ранг, в процентах").defineInRange("rival_chance", 10, 0, 100);
+        SHIPS = b.comment("Корабли горожан у пристаней портов").define("npc_ships", true);
+        SHIP_CHANCE = b.comment("Шанс раз в 10 секунд, что у пристани рядом с игроком отчалит лодка, в процентах").defineInRange("npc_ship_chance", 30, 0, 100);
+        STORY_AFTER = b.comment("Хроника после коронации: король собирает Высокую Корону из трёх осколков").define("story_after_crown", true);
         ARENA_BET = b.comment("Ставка на себя на арене, изумруды: при победе возвращается вдвое (0 выключить)").defineInRange("arena_bet", 10, 0, 1000);
         COURT = b.comment("Двор короля: советы и поручения советников, улучшение поселений из казны").define("court", true);
         COURT_BUILD = b.comment("Сколько казны стоит приказ улучшить одну постройку").defineInRange("court_build_cost", 60, 0, 100000);

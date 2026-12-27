@@ -225,7 +225,7 @@ public final class Talk {
             case "squad" -> text = dev.cld.kingdoms.squad.Squad.hire(level, realm, p, k);
             case "duel" -> {
                 dev.cld.kingdoms.quest.Quest d = dev.cld.kingdoms.quest.Quests.duelOf(realm, p.getUUID(), site);
-                text = d == null ? Component.translatable("cld_kingdoms.talk.duel.none") : dev.cld.kingdoms.quest.Quests.duelStart(level, realm, p, d);
+                text = d == null ? Component.translatable("cld_kingdoms.talk.duel.none") : dev.cld.kingdoms.quest.Quests.duelStart(level, realm, p, d, c, data.getName());
             }
             case "rank" -> text = dev.cld.kingdoms.quest.Quests.rankTalk(level, realm, p, k, site, data.getName());
             case "standing" -> {
@@ -236,6 +236,7 @@ public final class Talk {
                 if (known > 0) text.append(" ").append(Component.translatable("cld_kingdoms.talk.friend", known));
             }
             case "news" -> text = dev.cld.kingdoms.war.Sim.newsTalk(realm);
+            case "story_crown" -> text = dev.cld.kingdoms.story.Story.after(realm, p, k, storyTopics, true);
             case "merc" -> text = dev.cld.kingdoms.squad.Squad.mercenary(level, realm, p, k, false);
             case "merc_yes" -> text = dev.cld.kingdoms.squad.Squad.mercenary(level, realm, p, k, true);
             case "court", "court_task", "court_build", "court_grain" -> text = dev.cld.kingdoms.war.Court.talk(topic, level, realm, p, site, k);
@@ -246,6 +247,13 @@ public final class Talk {
                     MutableComponent council = dev.cld.kingdoms.war.Council.talk(topic, level, realm, p, site, k);
                     if (council != null) {
                         text = council;
+                        break;
+                    }
+                }
+                if (topic.startsWith("rival")) {
+                    MutableComponent rival = dev.cld.kingdoms.story.Rival.talk(topic, realm, p, site, k, data.getName(), level.getDayTime() / 24000L);
+                    if (rival != null) {
+                        text = rival;
                         break;
                     }
                 }
@@ -305,6 +313,7 @@ public final class Talk {
             if (role != null) topics.add("rank");
         }
         if (!data.isChild()) dev.cld.kingdoms.war.Coup.topics(topics, realm, p, site, k, role, data.getId(), topic);
+        dev.cld.kingdoms.story.Rival.topics(topics, realm, p, k, role, topic);
         dev.cld.kingdoms.war.Court.topics(topics, realm, p, site, k, role, topic);
         dev.cld.kingdoms.war.Council.topics(topics, realm, p, site, k, role, topic);
         if (Cfg.MERCS.get() && (Residents.TRADE.equals(role) || (Residents.CAPTAIN.equals(role) && !site.roles.containsKey(Residents.TRADE)))) topics.add(topic.equals("merc") ? "merc_yes" : "merc");

@@ -88,7 +88,7 @@ public final class Story {
             award(p, "prologue");
         }
         int ch = chapter(realm, id, k), st = stage(realm, id, k);
-        if (ch >= CHAPTERS) return Component.translatable("cld_kingdoms.story.end");
+        if (ch >= CHAPTERS) return after(realm, p, k, topics, false);
         if (st == TASK) {
             Quest q = storyQuest(realm, id, k);
             if (q != null) return Component.translatable("cld_kingdoms.story.busy", site.name, Quests.describe(realm, q));
@@ -323,6 +323,38 @@ public final class Story {
         }
     }
 
+    // после коронации (ответ 48): король с тремя осколками собирает Высокую Корону, остальным прежний конец хроники
+    public static MutableComponent after(Realm realm, ServerPlayer p, Kingdom k, List<String> topics, boolean forge) {
+        UUID id = p.getUUID();
+        if (!Cfg.STORY_AFTER.get() || k == null || !id.equals(k.player)) return Component.translatable("cld_kingdoms.story.end");
+        if (flag(realm, id, "highcrown") != 0) return Component.translatable("cld_kingdoms.story.after.done", k.name);
+        int sh = shards(realm, id);
+        if (sh < 3) return Component.translatable("cld_kingdoms.story.after.need", sh);
+        if (!forge) {
+            topics.add("story_crown");
+            return Component.translatable("cld_kingdoms.story.after.offer", k.name);
+        }
+        set(realm, id, "highcrown", 1);
+        realm.addHonor(id, 20);
+        ItemStack crown = new ItemStack(Items.GOLDEN_HELMET);
+        crown.set(DataComponents.CUSTOM_NAME, Component.translatable("cld_kingdoms.story.high_crown").withStyle(s -> s.withColor(ChatFormatting.GOLD).withItalic(false)));
+        crown.set(DataComponents.LORE, new ItemLore(List.of(Component.translatable("cld_kingdoms.story.high_crown_lore", k.name))));
+        crown.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+        crown.set(DataComponents.UNBREAKABLE, new net.minecraft.world.item.component.Unbreakable(true));
+        p.getInventory().placeItemBackInInventory(crown);
+        award(p, "high_crown");
+        // державы видят в этом знак: недовольство при таком короле гаснет, соседи теплеют
+        for (Kingdom o : realm.kingdoms) {
+            if (o.id == k.id) continue;
+            k.relations.merge(o.id, 20, (a, b) -> Math.min(100, a + b));
+            o.relations.merge(k.id, 20, (a, b) -> Math.min(100, a + b));
+        }
+        realm.setDirty();
+        Component line = Component.translatable("cld_kingdoms.story.after.news", p.getGameProfile().getName(), k.name).withStyle(ChatFormatting.LIGHT_PURPLE);
+        for (ServerPlayer o : p.server.getPlayerList().getPlayers()) o.sendSystemMessage(line);
+        return Component.translatable("cld_kingdoms.story.after.forged", k.name);
+    }
+
     public static int shards(Realm realm, UUID p) {
         int n = 0;
         for (Nation nation : Nation.values()) n += flag(realm, p, "shard_" + nation.key);
@@ -352,6 +384,7 @@ public final class Story {
         }
         int sh = shards(realm, id);
         if (sh > 0) out.add(Component.translatable("cld_kingdoms.story.line.shards", sh).withStyle(ChatFormatting.GOLD));
+        if (flag(realm, id, "highcrown") != 0) out.add(Component.translatable("cld_kingdoms.story.line.high_crown").withStyle(ChatFormatting.LIGHT_PURPLE));
         return out;
     }
 

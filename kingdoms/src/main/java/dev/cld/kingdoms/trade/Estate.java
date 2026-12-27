@@ -84,7 +84,10 @@ public final class Estate {
         if (Cfg.WORKSHOPS.get() && Residents.CRAFT.equals(role)) out.add("workshop");
         if (Cfg.HOMES.get() && (Residents.RULER.equals(role) || (role != null && role.startsWith(Residents.ADVISOR)))) {
             if (flag(realm, id, "home", site.id) == 0) out.add(topic.equals("home") ? "home_yes" : "home");
-            else out.add("home_here");
+            else {
+                out.add("home_here");
+                if (Cfg.HOME_BUILD.get() > 0 && flag(realm, id, "homebuilt", site.id) == 0) out.add("home_build");
+            }
         }
         if (Cfg.FAITH.get() && (Residents.PRIEST.equals(role) || (!priestHere(site) && role != null && role.startsWith(Residents.ADVISOR)))) out.add("faith");
         if (Cfg.ARENA.get() && Residents.CAPTAIN.equals(role) && site.type == SiteType.CAPITAL) {
@@ -168,6 +171,29 @@ public final class Estate {
                 realm.setDirty();
                 p.setRespawnPosition(level.dimension(), at, p.getYRot(), true, false);
                 return tr("home.set", at.getX(), at.getY(), at.getZ(), Cfg.HOME_RADIUS.get());
+            }
+            case "home_build" -> {
+                // готовый дом (ответ 158): город сам ставит дом там, где стоит игрок
+                if (flag(realm, id, "home", site.id) == 0 || Cfg.HOME_BUILD.get() == 0) return tr("home.offer", Quests.price(realm, id, site, Cfg.HOME_PRICE.get()));
+                if (flag(realm, id, "homebuilt", site.id) != 0) return tr("home.have");
+                int price = Quests.price(realm, id, site, Cfg.HOME_BUILD.get());
+                if (Law.emeralds(p) < price) return tr("home.poor", price);
+                if (realm.at(p.getX(), p.getZ()) != site) return tr("home.outside");
+                dev.cld.kingdoms.city.CityPlan plan = dev.cld.kingdoms.city.CityBuilder.planIfReady(site.id);
+                int floor = dev.cld.kingdoms.city.House.fit(level, plan, p.getBlockX(), p.getBlockZ());
+                if (floor == Integer.MIN_VALUE) return tr("home.nofit");
+                Law.take(p, price);
+                k.treasury += price / 2;
+                BlockPos at = dev.cld.kingdoms.city.House.build(level, k.nation, p.getBlockX(), floor, p.getBlockZ());
+                realm.flags.put(key(id, "homex", site.id), at.getX());
+                realm.flags.put(key(id, "homey", site.id), at.getY());
+                realm.flags.put(key(id, "homez", site.id), at.getZ());
+                realm.flags.put(key(id, "home", site.id), 2);
+                realm.flags.put(key(id, "homebuilt", site.id), 1);
+                realm.setDirty();
+                p.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, p.getYRot(), 0f);
+                p.setRespawnPosition(level.dimension(), at, p.getYRot(), true, false);
+                return tr("home.built", price);
             }
             case "faith" -> {
                 int today = (int) (level.getDayTime() / 24000L) + 1;

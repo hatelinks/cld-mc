@@ -121,6 +121,24 @@ public final class Commands {
                             c.getSource().sendSuccess(() -> Component.literal("caravan " + ok), false);
                             return ok ? 1 : 0;
                         }))
+                        .then(literal("ship").executes(c -> {
+                            ServerPlayer p = c.getSource().getPlayerOrException();
+                            Realm realm = Realm.get(c.getSource().getServer());
+                            Site port = null;
+                            for (Site s : realm.sites) if (s.port != 0 && s.state == Site.BUILT && (port == null || s.dist(p.getX(), p.getZ()) < port.dist(p.getX(), p.getZ()))) port = s;
+                            boolean ok = port != null && dev.cld.kingdoms.trade.Ships.spawn(c.getSource().getLevel(), realm, port);
+                            String name = port == null ? "-" : port.name;
+                            c.getSource().sendSuccess(() -> Component.literal("ship " + ok + " " + name), false);
+                            return ok ? 1 : 0;
+                        }))
+                        .then(literal("rival").executes(c -> {
+                            ServerPlayer p = c.getSource().getPlayerOrException();
+                            Realm realm = Realm.get(c.getSource().getServer());
+                            Site here = realm.at(p.getX(), p.getZ());
+                            String who = here == null ? null : dev.cld.kingdoms.story.Rival.debug(realm, p, here);
+                            c.getSource().sendSuccess(() -> Component.literal("rival " + who), false);
+                            return who == null ? 0 : 1;
+                        }))
                         .then(literal("plot").executes(c -> {
                             ServerPlayer p = c.getSource().getPlayerOrException();
                             Realm realm = Realm.get(c.getSource().getServer());

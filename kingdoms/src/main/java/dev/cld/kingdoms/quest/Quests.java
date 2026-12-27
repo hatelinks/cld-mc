@@ -531,7 +531,7 @@ public final class Quests {
     }
 
     // капитан выставляет бойца: он бьётся только с этим игроком, остальным его не ранить
-    public static MutableComponent duelStart(ServerLevel level, Realm realm, ServerPlayer p, Quest q) {
+    public static MutableComponent duelStart(ServerLevel level, Realm realm, ServerPlayer p, Quest q, net.minecraft.world.entity.LivingEntity captain, String captainName) {
         if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) {
             q.have = q.need;
             realm.setDirty();
@@ -555,14 +555,25 @@ public final class Quests {
         if (dmg != null) dmg.setBaseValue(Math.max(0, Cfg.DUEL_DAMAGE.get() - 3));
         v.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.WOODEN_SWORD));
         v.setDropChance(net.minecraft.world.entity.EquipmentSlot.MAINHAND, 0);
-        v.setCustomName(Component.translatable("cld_kingdoms.duel.name"));
+        // соперник по службе выходит сам, на рыцаря по настройке бьётся сам капитан (ответы 36, 38)
+        boolean rival = q.foe == dev.cld.kingdoms.story.Rival.MARK;
+        boolean self = !rival && Cfg.DUEL_CAPTAIN.get() && captain != null;
+        if (rival) v.setCustomName(Component.literal(dev.cld.kingdoms.story.Rival.name(realm, p.getUUID(), realm.site(q.site))));
+        else if (self) {
+            v.setCustomName(Component.translatable("cld_kingdoms.duel.captain", captainName));
+            v.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
+            v.setDropChance(net.minecraft.world.entity.EquipmentSlot.HEAD, 0);
+            // сам житель на время боя не виден: бьётся он же, только в доспехе
+            captain.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.INVISIBILITY, 1200, 0, false, false));
+        } else v.setCustomName(Component.translatable("cld_kingdoms.duel.name"));
         v.setCustomNameVisible(true);
         v.setPersistenceRequired();
         v.setCanJoinRaid(false);
         v.getPersistentData().putInt(DUEL_TAG, q.id);
         v.setTarget(p);
         level.addFreshEntity(v);
-        return Component.translatable("cld_kingdoms.talk.duel.start");
+        if (rival) return Component.translatable("cld_kingdoms.talk.rival.fight");
+        return Component.translatable(self ? "cld_kingdoms.talk.duel.self" : "cld_kingdoms.talk.duel.start");
     }
 
     // в поединок никто не лезет: урон бойцу только от самого игрока, и боец не бьёт чужих
@@ -608,6 +619,7 @@ public final class Quests {
         q.have = q.need;
         realm.setDirty();
         ServerPlayer p = level.getServer().getPlayerList().getPlayer(q.player);
+        if (q.foe == dev.cld.kingdoms.story.Rival.MARK) dev.cld.kingdoms.story.Rival.won(level.getServer(), realm, q);
         if (p != null) {
             p.sendSystemMessage(Component.translatable("cld_kingdoms.duel.won").withStyle(ChatFormatting.GREEN));
             sync(p);
@@ -626,6 +638,7 @@ public final class Quests {
         dev.cld.kingdoms.war.Sim.tick(server, realm);
         Bandits.tick(server, realm);
         dev.cld.kingdoms.trade.Caravans.tick(server, realm);
+        dev.cld.kingdoms.trade.Ships.tick(server, realm);
         dev.cld.kingdoms.trade.Estate.tick(server, realm);
         dev.cld.kingdoms.squad.Watch.tick(server, realm);
         dev.cld.kingdoms.war.Oath.tick(server, realm);

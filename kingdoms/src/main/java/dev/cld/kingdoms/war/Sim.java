@@ -145,6 +145,7 @@ public final class Sim {
         dev.cld.kingdoms.trade.Estate.day(server, realm, day);
         Oath.day(server, realm);
         Players.day(server, realm);
+        dev.cld.kingdoms.story.Rival.day(server, realm);
         for (Kingdom k : realm.kingdoms) {
             // неурожай (ответ 81): несколько дней голода, недовольство растёт, пока король не купит зерно или беда не пройдёт сама
             String fk = "famine" + k.id;
