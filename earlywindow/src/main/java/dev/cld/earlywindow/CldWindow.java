@@ -50,6 +50,7 @@ public class CldWindow extends DisplayWindow {
             System.err.println("[cldwindow] colour scheme: " + t);
         }
         Runnable tick = super.start(mcVersion, forgeVersion);
+        lockSize(true);
         boolean dock = false;
         try {
             dock = DockSpin.begin();
@@ -70,6 +71,26 @@ public class CldWindow extends DisplayWindow {
                 DockSpin.pump();
             } catch (Throwable ignored) {}
         };
+    }
+
+    // Пока кадры рисует поток FML, окно нельзя растягивать и разворачивать: на macOS драйвер OpenGL
+    // падал в glBlitFramebuffer, когда окно развернули двойным кликом по заголовку во время загрузки (27.12).
+    // start и setupMinecraftWindow идут в главном потоке, GLFW можно звать отсюда.
+    private void lockSize(boolean lock) {
+        try {
+            long w = (long) field("window").get(this);
+            if (w != 0) org.lwjgl.glfw.GLFW.glfwSetWindowAttrib(w, org.lwjgl.glfw.GLFW.GLFW_RESIZABLE, lock ? org.lwjgl.glfw.GLFW.GLFW_FALSE : org.lwjgl.glfw.GLFW.GLFW_TRUE);
+        } catch (Throwable t) {
+            System.err.println("[cldwindow] resize lock: " + t);
+        }
+    }
+
+    // Игра забирает окно и рисует сама в главном потоке: размер снова можно менять.
+    @Override
+    public long setupMinecraftWindow(java.util.function.IntSupplier width, java.util.function.IntSupplier height, java.util.function.Supplier<String> title, java.util.function.LongSupplier monitor) {
+        long w = super.setupMinecraftWindow(width, height, title, monitor);
+        lockSize(false);
+        return w;
     }
 
     // Без логотипа Mojang.

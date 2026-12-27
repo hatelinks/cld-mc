@@ -31,6 +31,9 @@ final class Probe {
 
         synchronized long pos() { return base + items.size(); }
 
+        // последние n строк для отчёта об остановке
+        synchronized List<String> tail(int n) { return new ArrayList<>(items.subList(Math.max(0, items.size() - n), items.size())); }
+
         synchronized String find(long from, Pattern p) {
             for (long i = Math.max(from, base); i < base + items.size(); i++) {
                 String s = items.get((int) (i - base));

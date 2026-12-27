@@ -2,13 +2,13 @@
 
 Карта кода. Читать вместо разбора исходников; кто меняет мод, обновляет эту страницу в своём PR.
 
-- Папка `earlywindow/`, версия **1.1.0** (`VERSION` в `earlywindow/build.sh`). Это не мод, а сервис FML (провайдер раннего окна `cldwindow`): нет `neoforge.mods.toml`, jar кладётся в `mods/`, NeoForge сам переносит его в слой сервисов.
+- Папка `earlywindow/`, версия **1.1.1** (`VERSION` в `earlywindow/build.sh`). Это не мод, а сервис FML (провайдер раннего окна `cldwindow`): нет `neoforge.mods.toml`, jar кладётся в `mods/`, NeoForge сам переносит его в слой сервисов.
 - Тёмный фон, две пиксельные полоски (память и прогресс загрузки), вращающийся уроборос вместо лисы. Логотип Mojang, лог и версия убраны.
 - Включается в `config/fml.toml`: `earlyWindowProvider = "cldwindow"`. В `pack/minecraft/config/fml.toml` (ПК) включён. На Android пока стандартный `fmlearlywindow`, пока не проверено там.
 
 ## Сборка
 ```sh
-LIBS=/mnt/project-files/libs earlywindow/build.sh   # earlywindow/dist/cld_earlywindow-1.21.1-1.1.0.jar
+LIBS=/mnt/project-files/libs earlywindow/build.sh   # earlywindow/dist/cld_earlywindow-1.21.1-1.1.1.jar
 ```
 Classpath все jar из LIBS подряд; манифест с `Automatic-Module-Name: cld_earlywindow`, собирается `jar`, а не `zip`.
 
@@ -23,6 +23,7 @@ Classpath все jar из LIBS подряд; манифест с `Automatic-Modu
 Почти всё через отражение (`field`, `method`): поля `DisplayWindow` (`renderScheduler`, `font`, `elements`, `colourScheme`, `loadingOverlay`), методы `SimpleFont`, `PerformanceInfo`, конструктор `RenderElement`.
 
 ## Грабли
+- Вылет при загрузке на Маке (27.12, 1.1.0): окно развернули двойным кликом по заголовку, пока поток рендера FML рисовал кадр, и драйвер упал в `glBlitFramebuffer` (`SIGSEGV` в `AppleMetalOpenGLRenderer GLDTextureRec::getTextureResource`, hs_err в папке игры, стек главного потока с `_zoomToScreen` в отчёте macOS `java-*.ips`). Код родителя `DisplayWindow`, не наш. С 1.1.1 `lockSize`: в `start` окно не растягивается (`GLFW_RESIZABLE` false), в `setupMinecraftWindow`, когда окно забирает игра, снова растягивается.
 - Dock (1.1.0): AppKit можно трогать только из главного потока. До передачи окна игре кадры рисует поток рендера FML, главный поток крутит `periodicTick`; после передачи элементы рисует оверлей NeoForge уже в главном потоке. AWT (`java.awt.Taskbar`) не использовать: с `-XstartOnFirstThread` и GLFW он зависает.
 - 1.0.1: поле `globalAlpha` ищется отражением один раз (раньше на каждый элемент каждого кадра).
 - Цвета в FML упакованы как ABGR (`EMERALD = 0xFF6ABF3F` это #3fbf6a).

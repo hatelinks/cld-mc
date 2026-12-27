@@ -107,24 +107,28 @@ final class Script {
         for (int i = 0; i < lines.size(); i++) {
             String s = lines.get(i).strip();
             if (s.isEmpty() || s.startsWith("#")) continue;
-            Matcher m = LINE.matcher(s);
-            m.matches();
-            Map<String, String> opt = new LinkedHashMap<>();
-            for (String kv : m.group(2).trim().split("\\s+")) {
-                int e = kv.indexOf('=');
-                if (e > 0) opt.put(kv.substring(0, e), kv.substring(e + 1));
-            }
-            String op = m.group(1).toLowerCase(Locale.ROOT), rest = m.group(3);
-            // у шагов без регулярки и команды ключи можно писать и в конце строки
-            if (TAIL_OPTS.contains(op)) {
-                Matcher t;
-                while ((t = TAIL.matcher(rest)).find()) {
-                    opt.put(t.group(2), t.group(3));
-                    rest = rest.substring(0, t.start());
-                }
-            }
-            steps.add(new Step(i + 1, s, op, opt, rest.strip()));
+            steps.add(parse(s, i + 1));
         }
+    }
+
+    private static Step parse(String s, int no) {
+        Matcher m = LINE.matcher(s);
+        m.matches();
+        Map<String, String> opt = new LinkedHashMap<>();
+        for (String kv : m.group(2).trim().split("\\s+")) {
+            int e = kv.indexOf('=');
+            if (e > 0) opt.put(kv.substring(0, e), kv.substring(e + 1));
+        }
+        String op = m.group(1).toLowerCase(Locale.ROOT), rest = m.group(3);
+        // у шагов без регулярки и команды ключи можно писать и в конце строки
+        if (TAIL_OPTS.contains(op)) {
+            Matcher t;
+            while ((t = TAIL.matcher(rest)).find()) {
+                opt.put(t.group(2), t.group(3));
+                rest = rest.substring(0, t.start());
+            }
+        }
+        return new Step(no, s, op, opt, rest.strip());
     }
 
     static Script load(AutoTest at) {
@@ -145,7 +149,9 @@ final class Script {
         try {
             List<String> lines = Files.readAllLines(p, StandardCharsets.UTF_8);
             at.line("script " + p.getFileName() + " (" + lines.size() + " строк)");
-            return new Script(at, lines, "quit".equals(at.cfg.getProperty("onfail", "continue").trim()));
+            Script sc = new Script(at, lines, "quit".equals(at.cfg.getProperty("onfail", "continue").trim()));
+            sc.resumeSetup(p.getFileName().toString());
+            return sc;
         } catch (IOException e) {
             at.line("script_missing=" + p);
             return null;
@@ -159,12 +165,14 @@ final class Script {
 
     void summary() {
         if (rec != null) jfrStop();
-        at.line("steps ok=" + ok + " fail=" + failed + " of=" + steps.size());
+        at.line("steps ok=" + ok + " fail=" + failed + " of=" + steps.size() + (deaths > 0 ? " deaths=" + deaths : ""));
     }
 
     // true когда сценарий кончился
     boolean tick(Minecraft mc) {
         move(mc);
+        // пока игрок мёртв и возрождается, шаги ждут (не дольше 20 с)
+        if (res != null && watch(mc)) return false;
         boolean next = false;
         if (shotFor != null) {
             if (!autoShot(mc)) return false;
@@ -189,7 +197,11 @@ final class Script {
                 else failed++;
                 cur.ok = r;
                 cur.sec = secs();
-                cur.info = lastInfo;
+                cur.info = lastInfo + stepDeath;
+                if (!r && res != null && s.no > 0 && res.get("first_fail").isEmpty()) {
+                    res.put("first_fail", s.no);
+                    res.put("first_fail_text", s.text);
+                }
                 if (wantShot(s)) {
                     // снимок на следующих тиках, когда кадр после шага нарисован
                     shotFor = s;
@@ -210,6 +222,15 @@ final class Script {
             markPrev = markCur;
             markCur = new long[] {at.probe.log.pos(), at.probe.chat.pos(), at.probe.titles.pos(), at.probe.replies.pos()};
             Step n = steps.get(idx);
+            stepDeath = "";
+            if (res != null && n.no > 0) {
+                // шаг на диск до того, как он начнётся: если игра на нём упадёт или зависнет, продолжим с него
+                res.put("step", n.no);
+                res.put("text", n.text);
+                res.put("status", "running");
+                snap(mc);
+                res.save();
+            }
             cur = new Result();
             cur.no = n.no;
             cur.text = n.text;
@@ -224,6 +245,7 @@ final class Script {
     private boolean end(Step s) {
         shotFor = null;
         at.writeReport(false);
+        if (!cur.ok && stopOnFail) stoppedOnFail = true;
         return "quit".equals(s.op) || (!cur.ok && stopOnFail);
     }
 
@@ -457,6 +479,10 @@ final class Script {
                 fly = Double.parseDouble(a.isBlank() ? "1" : a);
                 return done(null);
             }
+            case "respawn" -> {
+                respawn = !a.trim().equals("off");
+                return done(null);
+            }
             case "focus" -> {
                 at.probe.focus = !a.trim().equals("off");
                 return done(null);
@@ -515,6 +541,194 @@ final class Script {
             }
             default -> { return fail("нет такого шага " + s.op); }
         }
+    }
+
+    // ---- страховка: шаг на диске, возрождение, продолжение прогона
+
+    Resume res;
+    private boolean respawn, dead, stoppedOnFail;
+    private int deaths, deadTicks;
+    private String stepDeath = "";
+    // где игрок стоял живым в последний раз: туда возвращаем после возрождения
+    private String aliveDim;
+    private double ax, ay, az;
+    private float ayaw, apitch;
+
+    // настройки resume и resume_step, поиск шага прошлого прогона, шаги восстановления перед ним
+    private void resumeSetup(String script) {
+        respawn = Boolean.parseBoolean(at.cfg.getProperty("respawn", "true").trim());
+        res = new Resume(script);
+        String mode = at.cfg.getProperty("resume", "auto").trim();
+        int manual = at.num("resume_step", 0);
+        String status = res.get("status");
+        if (!status.isEmpty()) at.line("resume: прошлый прогон " + res.get("run") + ": " + status + ", шаг " + res.get("step") + ": " + res.get("text"));
+        if (status.equals("running")) aborted();
+        int target = -1;
+        if (mode.equals("false") || mode.equals("off")) {
+            if (res.unfinished()) at.line("resume: resume=false, начинаю сначала");
+        } else if (manual > 0) {
+            target = find(manual, null);
+        } else if (res.unfinished()) {
+            target = find(res.num("step"), res.get("text"));
+        } else if (mode.equals("fail") && res.num("first_fail") > 0) {
+            target = find(res.num("first_fail"), res.get("first_fail_text"));
+        }
+        Resume old = new Resume(script);
+        res.reset();
+        res.put("script", script);
+        res.put("run", at.runDir);
+        res.put("started_ms", at.startedMs);
+        res.put("status", "running");
+        if (target <= 0) {
+            res.save();
+            return;
+        }
+        Step ts = steps.get(target);
+        List<Step> pre = new ArrayList<>();
+        String world = old.get("world");
+        if (!world.isEmpty() && !ts.op.equals("open") && !ts.op.equals("newworld")) {
+            pre.add(pre("open " + world));
+            if (!old.get("gamemode").isEmpty()) pre.add(pre("cmd gamemode " + old.get("gamemode")));
+            if (!old.get("x").isEmpty())
+                pre.add(pre("cmd execute in " + old.get("dim") + " run tp @s " + old.get("x") + " " + old.get("y") + " " + old.get("z") + " " + old.get("yaw") + " " + old.get("pitch")));
+        }
+        // шаги с ключом resume=true (режим, правила, эффекты) повторяются перед продолжением
+        for (int i = 0; i < target; i++) if (flag(steps.get(i), "resume", false)) pre.add(steps.get(i));
+        at.line("resume: продолжаю с шага " + ts.no + ": " + ts.text + " (шагов восстановления " + pre.size() + ", пропущено " + target + ")");
+        res.put("resumed_from", old.get("run"));
+        steps.subList(0, target).clear();
+        steps.addAll(0, pre);
+        res.save();
+    }
+
+    private static Step pre(String text) {
+        Step s = parse(text, 0);
+        return new Step(0, "(resume) " + text, s.op(), s.opt(), s.rest());
+    }
+
+    // шаг прошлого прогона в сценарии: та же строка с тем же текстом, иначе ближайшая с тем же текстом
+    // (сценарий могли поправить), иначе первая строка не раньше номера
+    private int find(int no, String text) {
+        if (text != null && !text.isEmpty()) {
+            for (int i = 0; i < steps.size(); i++) if (steps.get(i).no == no && steps.get(i).text.equals(text)) return i;
+            int best = -1;
+            for (int i = 0; i < steps.size(); i++)
+                if (steps.get(i).text.equals(text) && (best < 0 || Math.abs(steps.get(i).no - no) < Math.abs(steps.get(best).no - no))) best = i;
+            if (best >= 0) {
+                at.line("resume: сценарий изменён, шаг \"" + text + "\" теперь на строке " + steps.get(best).no);
+                return best;
+            }
+            at.line("resume: шага \"" + text + "\" в сценарии больше нет, беру строку " + no);
+        }
+        for (int i = 0; i < steps.size(); i++) if (steps.get(i).no >= no) return i;
+        return -1;
+    }
+
+    // прошлый прогон оборвался без отчёта (сбой JVM, kill, выключение): stop.md в его папку по hs_err и краш-репорту
+    private void aborted() {
+        long since = 0;
+        try {
+            since = Long.parseLong(res.get("started_ms"));
+        } catch (NumberFormatException ignored) {}
+        Path game = FMLPaths.GAMEDIR.get();
+        StringBuilder extra = new StringBuilder();
+        Path hs = Resume.newest(game, "hs_err_pid", since);
+        Path cr = Resume.newest(game.resolve("crash-reports"), "crash-", since);
+        if (hs != null) extra.append(Resume.hsErrHead(hs)).append("\n\n");
+        if (cr != null) extra.append(Resume.crashHead(cr));
+        String why = hs != null ? "сбой JVM (hs_err), игра закрылась без отчёта" : cr != null ? "краш игры без отчёта автотеста" : "игра оборвалась без отчёта (закрыли процесс, сбой или выключение)";
+        at.line("resume: прошлый прогон оборвался на шаге " + res.get("step") + ": " + why);
+        res.put("status", "aborted");
+        String run = res.get("run");
+        Resume.writeStop(run.isEmpty() ? null : Path.of(run), "aborted", why, res, null, null, extra.toString());
+    }
+
+    // каждый тик: где стоит игрок (на диск при следующем шаге), смерть и возрождение. true: шаги ждут
+    private boolean watch(Minecraft mc) {
+        if (mc.player == null) return false;
+        if (mc.screen instanceof net.minecraft.client.gui.screens.DeathScreen ds) {
+            if (!dead) {
+                dead = true;
+                deadTicks = 0;
+                deaths++;
+                res.put("deaths", deaths);
+                String why = deathText(ds);
+                at.line("death: " + why + (respawn ? ", возрождаю" : ", respawn off"));
+                stepDeath = " (смерть игрока: " + why + ")";
+            }
+            if (!respawn) return false;
+            // возрождение как кнопкой; если ответа нет, повторяем раз в 2 с
+            if (mc.player.isAlive()) mc.setScreen(null);
+            else if (deadTicks % 40 == 0) mc.player.respawn();
+            return deadTicks++ < 400;
+        }
+        if (dead && mc.player.isAlive()) {
+            dead = false;
+            if (aliveDim != null && Boolean.parseBoolean(at.cfg.getProperty("respawn_back", "true").trim())) {
+                at.line("death: возрождён, возвращаю на место смерти");
+                command(mc, String.format(Locale.ROOT, "execute in %s run tp @s %.2f %.2f %.2f %.1f %.1f", aliveDim, ax, ay, az, ayaw, apitch));
+            }
+            return false;
+        }
+        if (!dead && mc.player.isAlive() && mc.player.tickCount % 10 == 0) {
+            aliveDim = mc.player.level().dimension().location().toString();
+            ax = mc.player.getX();
+            ay = mc.player.getY();
+            az = mc.player.getZ();
+            ayaw = mc.player.getYRot();
+            apitch = mc.player.getXRot();
+        }
+        return false;
+    }
+
+    private static String deathText(net.minecraft.client.gui.screens.DeathScreen ds) {
+        try {
+            Field f = net.minecraft.client.gui.screens.DeathScreen.class.getDeclaredField("causeOfDeath");
+            f.setAccessible(true);
+            Object c = f.get(ds);
+            if (c instanceof Component comp && !comp.getString().isBlank()) return comp.getString();
+        } catch (Exception ignored) {}
+        return ds.getTitle().getString();
+    }
+
+    // где игрок сейчас: мир, измерение, место, режим, здоровье, экран
+    void snap(Minecraft mc) {
+        if (res == null) return;
+        res.put("screen", mc.screen == null ? "none" : mc.screen.getClass().getName() + " " + mc.screen.getTitle().getString());
+        MinecraftServer srv = mc.getSingleplayerServer();
+        if (srv == null || mc.player == null || mc.gameMode == null) return;
+        Path w = srv.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).toAbsolutePath().normalize().getFileName();
+        if (w != null) res.put("world", w.toString());
+        boolean useAlive = (dead || !mc.player.isAlive()) && aliveDim != null;
+        res.put("dim", useAlive ? aliveDim : mc.player.level().dimension().location().toString());
+        res.put("x", String.format(Locale.ROOT, "%.2f", useAlive ? ax : mc.player.getX()));
+        res.put("y", String.format(Locale.ROOT, "%.2f", useAlive ? ay : mc.player.getY()));
+        res.put("z", String.format(Locale.ROOT, "%.2f", useAlive ? az : mc.player.getZ()));
+        res.put("yaw", String.format(Locale.ROOT, "%.1f", useAlive ? ayaw : mc.player.getYRot()));
+        res.put("pitch", String.format(Locale.ROOT, "%.1f", useAlive ? apitch : mc.player.getXRot()));
+        res.put("gamemode", mc.gameMode.getPlayerMode().getName());
+        res.put("health", String.format(Locale.ROOT, "%.1f", mc.player.getHealth()));
+    }
+
+    // конец сценария: дошёл до конца или остановился на проваленном шаге (onfail=quit), тогда следующий запуск начнёт с него
+    void finishState(Minecraft mc) {
+        if (res == null) return;
+        snap(mc);
+        if (stoppedOnFail) {
+            res.put("status", "failed");
+            res.save();
+            at.stop("fail", "шаг не выполнен, onfail=quit: " + (cur == null ? "" : cur.text + ": " + cur.info), null);
+        } else {
+            res.put("status", "finished");
+            res.save();
+        }
+    }
+
+    // шаг и состояние на диск, когда что-то случилось не в тике (зависание, закрытие игры)
+    void markStatus(String status) {
+        if (res == null) return;
+        res.put("status", status);
+        res.save();
     }
 
     private int lastSections = -1;

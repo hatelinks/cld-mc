@@ -1,0 +1,19 @@
+# Пример страховки (cld_autotest 0.6.0): смерть игрока, продолжение с шага после сбоя.
+# В config/cld_autotest.properties: script=resume.txt, onfail=quit (остановиться на первом проваленном шаге).
+# Шаг пишется на диск до начала: если игра упадёт, зависнет или шаг провалится, следующий запуск
+# откроет тот же мир, вернёт режим и место игрока, повторит шаги с resume=true и начнёт с этого шага.
+newworld name=autotest_resume replace=true type=normal mode=creative seed=12345
+cmd resume=true gamerule doDaylightCycle false
+cmd resume=true time set noon
+cmd resume=true difficulty normal
+cmd gamemode survival
+# игрок погибнет: автотест сам нажмёт Возродиться и вернёт его на место смерти
+cmd kill @s
+wait 3s
+cmd gamemode creative
+log после смерти сценарий идёт дальше
+# нарочный провал: при onfail=quit прогон остановится здесь, в папке прогона будет stop.md
+wait_chat t=3 такой строки не будет
+log сюда дойдёт следующий запуск (resume=auto), если поправить шаг выше
+save
+quit
