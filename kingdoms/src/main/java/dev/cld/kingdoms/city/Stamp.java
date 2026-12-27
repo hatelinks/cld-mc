@@ -849,7 +849,7 @@ public final class Stamp {
         long key = ((long) cx << 32) | (cz & 0xffffffffL);
         Integer k = gardens.get(key);
         if (k != null) return k;
-        int kind = mix(cx * 7919 + plan.site.id * 31, cz * 104729) % 6;
+        int kind = mix(cx * 7919 + plan.site.id * 31, cz * 104729) % 8;
         if (zone(cx * CELL + 3 - ox, cz * CELL + 3 - oz) != YARDS) kind = -1;
         for (int x = cx * CELL - ox; kind >= 0 && x < cx * CELL - ox + CELL; x++) {
             for (int z = cz * CELL - oz; z < cz * CELL - oz + CELL; z++) {
@@ -971,6 +971,29 @@ public final class Stamp {
                             dx < 0 ? net.minecraft.core.Direction.WEST : net.minecraft.core.Direction.EAST));
                 } else if (ax == 2 && az == 2) set(wx, y + 1, wz, leaves());
                 else if (d == 2 && mix(wx, wz) % 2 == 0) plant(wx, y, wz, flower(wx, wz));
+            }
+            case 6 -> {
+                // часовня (ответ 159): мощёный пол, четыре столба, кровля, алтарь с огнём
+                if (d <= 2) set(wx, y, wz, nation.brick);
+                if (d <= 2) set(wx, y + 4, wz, nation.cap);
+                if (ax == 2 && az == 2) for (int i = 1; i <= 3; i++) set(wx, y + i, wz, nation.fence);
+                if (d == 0) {
+                    set(wx, y + 1, wz, nation.cap);
+                    set(wx, y + 2, wz, Blocks.LANTERN);
+                } else if (dx == 0 && dz == 1) set(wx, y + 1, wz, Blocks.RED_CARPET);
+            }
+            case 7 -> {
+                // учебный круг стражи (ответ 163): песок за оградой, чучело из сена
+                if (d == 2) {
+                    if (!(dx == 0 && dz == 2)) set(wx, y + 1, wz, nation.fence);
+                } else {
+                    set(wx, y, wz, nation == Nation.DESERT ? Blocks.SMOOTH_SANDSTONE : Blocks.COARSE_DIRT);
+                    if (d == 0) {
+                        set(wx, y + 1, wz, nation.fence);
+                        set(wx, y + 2, wz, Blocks.HAY_BLOCK);
+                        set(wx, y + 3, wz, Blocks.CARVED_PUMPKIN);
+                    }
+                }
             }
             default -> {
                 // поленница и котёл

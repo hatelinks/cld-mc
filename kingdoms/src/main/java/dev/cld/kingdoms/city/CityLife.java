@@ -148,6 +148,20 @@ public final class CityLife {
         }
     }
 
+    // король платит из казны: одна постройка поселения сразу идёт на уровень выше (ответ 84)
+    public static boolean upgradeNow(ServerLevel level, Realm realm, Site site) {
+        if (site.colonyId < 0) return false;
+        IColony colony = com.minecolonies.api.colony.IColonyManager.getInstance().getColonyByWorld(site.colonyId, level);
+        CityPlan plan = CityBuilder.plan(level, realm, site);
+        Kingdom k = realm.kingdomOf(site);
+        Packs.Index idx = k == null ? null : Packs.get(k.pack, level.registryAccess());
+        if (colony == null || plan == null || idx == null) return false;
+        if (!upgradeOne(level, site, colony, plan, idx, k.pack, true)) return false;
+        site.growth++;
+        realm.setDirty();
+        return true;
+    }
+
     private static boolean upgradeOne(ServerLevel level, Site site, IColony colony, CityPlan plan, Packs.Index idx, String pack, boolean byBuilders) {
         for (CityPlan.Lot lot : plan.lots) {
             for (IBuilding b : colony.getServerBuildingManager().getBuildings().values()) {

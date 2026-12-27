@@ -58,6 +58,24 @@ public final class Commands {
                 .then(literal("rep").requires(s -> s.hasPermission(2))
                         .then(argument("delta", com.mojang.brigadier.arguments.IntegerArgumentType.integer(-2000, 2000))
                                 .then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(Commands::rep))))
+                // админу: сюжет игрока начинается заново во всех державах (ответ 137)
+                .then(literal("storyreset").requires(s -> s.hasPermission(2)).executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    Realm realm = Realm.get(c.getSource().getServer());
+                    String pre = p.getUUID() + "|st";
+                    int n = 0;
+                    for (String key : new java.util.ArrayList<>(realm.flags.keySet())) {
+                        if (!key.startsWith(pre)) continue;
+                        realm.flags.remove(key);
+                        n++;
+                    }
+                    realm.quests.removeIf(q -> q.story > 0 && p.getUUID().equals(q.player));
+                    realm.setDirty();
+                    dev.cld.kingdoms.quest.Quests.sync(p);
+                    int cleared = n;
+                    c.getSource().sendSuccess(() -> tr("cmd.storyreset", cleared), true);
+                    return 1;
+                }))
                 // для проверок: поставить ранг в державе поселения и счёт заданий под следующий ранг
                 .then(literal("setrank").requires(s -> s.hasPermission(2))
                         .then(argument("rank", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 7))
@@ -98,6 +116,13 @@ public final class Commands {
                             c.getSource().sendSuccess(() -> Component.literal("plot ready"), false);
                             return 1;
                         }))
+                        .then(literal("raid").then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
+                            Site s = site(c);
+                            if (s == null) return 0;
+                            String res = dev.cld.kingdoms.quest.Defence.debug(c.getSource().getLevel(), s);
+                            c.getSource().sendSuccess(() -> Component.literal("raid " + res), false);
+                            return 1;
+                        })))
                         .then(literal("ambush").executes(c -> {
                             dev.cld.kingdoms.quest.Bandits.debug(c.getSource().getLevel(), c.getSource().getPlayerOrException());
                             return 1;

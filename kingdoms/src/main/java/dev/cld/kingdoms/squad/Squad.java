@@ -65,6 +65,11 @@ public final class Squad {
         Nation n = k == null ? Nation.MIDLAND : k.nation;
         s.setKingdom(k == null ? -1 : k.id, n.ordinal());
         s.setOwner(owner);
+        // чужие воины по сложности игры (ответ 178): на лёгкой слабее, на сложной сильнее
+        if (owner == null && Cfg.HARDER.get()) {
+            net.minecraft.world.Difficulty d = level.getDifficulty();
+            lvl += d == net.minecraft.world.Difficulty.HARD ? 1 : d == net.minecraft.world.Difficulty.EASY ? -1 : 0;
+        }
         s.setSoldierLevel(lvl);
         ItemStack coat = new ItemStack(Items.LEATHER_CHESTPLATE);
         coat.set(DataComponents.DYED_COLOR, new DyedItemColor(COLORS[n.ordinal()], false));
@@ -93,6 +98,29 @@ public final class Squad {
         return around;
     }
 
+    private static String mercKey(UUID p) { return p + "|mercs"; }
+
+    // наёмники (ответ 129): за изумруды и без ранга, идут в ту же дружину
+    public static MutableComponent mercenary(ServerLevel level, Realm realm, ServerPlayer p, Kingdom k, boolean pay) {
+        int have = realm.flags.getOrDefault(mercKey(p.getUUID()), 0), max = Cfg.MERC_MAX.get(), price = Cfg.MERC_PRICE.get();
+        if (have >= max) return Component.translatable("cld_kingdoms.talk.merc.full", have);
+        if (!pay) return Component.translatable("cld_kingdoms.talk.merc.offer", price, max - have);
+        if (!p.isCreative()) {
+            if (dev.cld.kingdoms.law.Law.emeralds(p) < price) return Component.translatable("cld_kingdoms.talk.merc.poor", price);
+            dev.cld.kingdoms.law.Law.take(p, price);
+        }
+        Soldier s = spawn(level, free(level, p.blockPosition()), k, p.getUUID(), 2);
+        if (s != null) {
+            s.merc = true;
+            s.setCustomName(Component.translatable("cld_kingdoms.squad.merc"));
+        }
+        realm.flags.put(mercKey(p.getUUID()), have + 1);
+        realm.flags.merge(key(p.getUUID()), 1, Integer::sum);
+        realm.setDirty();
+        Sim.info(p);
+        return Component.translatable("cld_kingdoms.talk.merc.done", have + 1, max);
+    }
+
     // капитан стражи даёт людей по рангу, жалованье им платит держава (ответ 127)
     public static MutableComponent hire(ServerLevel level, Realm realm, ServerPlayer p, Kingdom k) {
         int limit = limit(realm, p.getUUID()), have = count(realm, p.getUUID());
@@ -115,6 +143,7 @@ public final class Squad {
     static void lost(ServerLevel level, UUID owner, Soldier s) {
         Realm realm = Realm.get(level.getServer());
         realm.flags.put(key(owner), Math.max(0, count(realm, owner) - 1));
+        if (s.merc) realm.flags.put(mercKey(owner), Math.max(0, realm.flags.getOrDefault(mercKey(owner), 0) - 1));
         realm.setDirty();
         ServerPlayer p = level.getServer().getPlayerList().getPlayer(owner);
         if (p != null) {
@@ -137,6 +166,7 @@ public final class Squad {
         if (order == 3) {
             // распущены все, и те, кто остался далеко: место в отряде свободно
             realm.flags.put(key(p.getUUID()), 0);
+            realm.flags.remove(mercKey(p.getUUID()));
             realm.setDirty();
         }
         p.displayClientMessage(Component.translatable("cld_kingdoms.squad.order." + order, n), true);

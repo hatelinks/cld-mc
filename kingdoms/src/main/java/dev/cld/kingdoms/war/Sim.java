@@ -425,6 +425,14 @@ public final class Sim {
         p.sendSystemMessage(Component.translatable(cell != null ? "cld_kingdoms.war.prisoner" : "cld_kingdoms.war.prisoner_free", foe.name, ransom).withStyle(ChatFormatting.RED));
     }
 
+    // последние вести державы для разговора (ответ 129)
+    public static MutableComponent newsTalk(Realm realm) {
+        if (realm.news.isEmpty()) return Component.translatable("cld_kingdoms.talk.news.none");
+        MutableComponent text = Component.translatable("cld_kingdoms.talk.news.head");
+        for (int i = realm.news.size() - 1, n = 0; i >= 0 && n < 3; i--, n++) text.append(" ").append(line(realm.news.get(i))).append(".");
+        return text;
+    }
+
     // экран державы (ответ 128): казна, налог, вассалы, войны, отношения, новости
     public static void info(ServerPlayer p) {
         Realm realm = Realm.get(p.server);

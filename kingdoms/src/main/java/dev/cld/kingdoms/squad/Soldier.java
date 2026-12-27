@@ -57,6 +57,8 @@ public class Soldier extends PathfinderMob {
     public UUID foe;
     // сторонник игрока в перевороте: в дружину не входит, после боя уходит
     public boolean rebel;
+    // наёмник: нанят за изумруды
+    public boolean merc;
 
     public Soldier(EntityType<? extends Soldier> type, Level level) {
         super(type, level);
@@ -183,7 +185,7 @@ public class Soldier extends PathfinderMob {
     }
 
     public void name() {
-        if (owner() != null) setCustomName(Component.translatable("cld_kingdoms.squad.name", soldierLevel()));
+        if (owner() != null && !merc && !rebel) setCustomName(Component.translatable("cld_kingdoms.squad.name", soldierLevel()));
     }
 
     @Override
@@ -241,6 +243,7 @@ public class Soldier extends PathfinderMob {
         t.putInt("kills", kills);
         if (owner() != null) t.putUUID("owner", owner());
         t.putInt("duty", duty);
+        t.putBoolean("merc", merc);
         t.putInt("ref", ref);
         t.putInt("road", road);
         t.putInt("vert", vert);
@@ -259,6 +262,7 @@ public class Soldier extends PathfinderMob {
         kills = t.getInt("kills");
         if (t.hasUUID("owner")) setOwner(t.getUUID("owner"));
         duty = t.getInt("duty");
+        merc = t.getBoolean("merc");
         ref = t.contains("ref") ? t.getInt("ref") : -1;
         road = t.contains("road") ? t.getInt("road") : -1;
         vert = t.getInt("vert");

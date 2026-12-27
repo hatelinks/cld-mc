@@ -198,6 +198,7 @@ public final class Quests {
         NeoForge.EVENT_BUS.addListener(Quests::onDeath);
         NeoForge.EVENT_BUS.addListener(Quests::onTick);
         NeoForge.EVENT_BUS.addListener(Quests::onDuelDamage);
+        NeoForge.EVENT_BUS.addListener(Defence::onDeath);
         NeoForge.EVENT_BUS.addListener((LivingDeathEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p && e.getSource().getEntity() instanceof dev.cld.kingdoms.squad.Soldier s) dev.cld.kingdoms.war.Sim.onPlayerDeath(p, s);
         });
@@ -474,6 +475,9 @@ public final class Quests {
         }
         if (q.story > 0 && home != null) dev.cld.kingdoms.story.Story.onTaskDone(realm, p, home, q);
         if (q.kind == Quest.BATTLE && home != null) dev.cld.kingdoms.war.Sim.onBattleDone(realm, p, home, q);
+        dev.cld.kingdoms.war.Court.onDone(realm, p, q);
+        // помощь игрока успокаивает людей (ответ 25)
+        if (home != null && home.unrest > 0) home.unrest = Math.max(0, home.unrest - Cfg.HELP_CALM.get());
         // испытание пройдено: ранг сразу
         if (q.trial > 0 && home != null && realm.kingdomOf(home) != null) rise(realm, p, realm.kingdomOf(home), q.trial);
         int after = level(realm.rep(p.getUUID(), q.site));
@@ -619,6 +623,8 @@ public final class Quests {
         dev.cld.kingdoms.trade.Estate.tick(server, realm);
         dev.cld.kingdoms.squad.Watch.tick(server, realm);
         dev.cld.kingdoms.war.Oath.tick(server, realm);
+        Defence.tick(server, realm);
+        dev.cld.kingdoms.war.Culture.tick(server, realm);
         for (Quest q : realm.quests) {
             if (q.kind != Quest.LAIR || q.spawned) continue;
             ServerPlayer p = server.getPlayerList().getPlayer(q.player);
