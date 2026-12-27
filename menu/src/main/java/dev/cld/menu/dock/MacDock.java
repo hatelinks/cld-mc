@@ -13,7 +13,7 @@ import org.lwjgl.system.macosx.ObjCRuntime;
 public final class MacDock {
     public static final boolean MAC = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac");
 
-    private static boolean ready, broken;
+    private static boolean ready, broken, logged;
     private static long send, push, pop;
 
     private MacDock() {}
@@ -43,6 +43,10 @@ public final class MacDock {
                 long app = msg(cls("NSApplication"), "sharedApplication");
                 msg(app, "setApplicationIconImage:", img);
                 if (img != 0) msg(img, "release");
+                if (!logged) {
+                    logged = true;
+                    System.out.println("[cld dock] icon on");
+                }
                 return true;
             } finally {
                 if (pool != 0 && pop != 0) JNI.invokePV(pool, pop);
