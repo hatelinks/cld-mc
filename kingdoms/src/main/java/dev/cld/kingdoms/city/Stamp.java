@@ -46,6 +46,65 @@ public final class Stamp {
 
     private int hash(int x, int z, int mod) { return (int) Math.floorMod(mix(mix(plan.site.seed, x), z), (long) mod); }
 
+    private static boolean natural(BlockState st) {
+        return st.is(Blocks.GRASS_BLOCK) || st.is(Blocks.DIRT) || st.is(Blocks.COARSE_DIRT) || st.is(Blocks.PODZOL) || st.is(Blocks.SAND) || st.is(Blocks.RED_SAND)
+                || st.is(Blocks.SNOW_BLOCK) || st.is(Blocks.STONE) || st.is(Blocks.GRAVEL);
+    }
+
+    // участок постройки под цвет земли вокруг: голая земля и чужая трава или песок становятся тем, что лежит рядом, под снегом снег.
+    // inner: красить и внутри участка (памятник), иначе только полосу вокруг, а внутри лишь землю и снег (сад замка не трогаем)
+    public static void blend(ServerLevel level, int x0, int z0, int x1, int z1, int pad, boolean inner) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        java.util.Map<net.minecraft.world.level.block.Block, Integer> count = new java.util.HashMap<>();
+        int all = 0, snowy = 0, r = pad + 3;
+        for (int x = x0 - r; x <= x1 + r; x += 2) {
+            for (int z = z0 - r; z <= z1 + r; z += 2) {
+                boolean ring = x < x0 - pad || x > x1 + pad || z < z0 - pad || z > z1 + pad;
+                if (!ring || level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) continue;
+                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                BlockState top = level.getBlockState(p.set(x, y - 1, z));
+                if (top.is(Blocks.SNOW)) {
+                    snowy++;
+                    top = level.getBlockState(p.set(x, y - 2, z));
+                }
+                if (!natural(top) || top.is(Blocks.DIRT)) continue;
+                all++;
+                count.merge(top.getBlock(), 1, Integer::sum);
+            }
+        }
+        if (all < 8) return;
+        net.minecraft.world.level.block.Block best = Blocks.GRASS_BLOCK;
+        int max = 0;
+        for (var e : count.entrySet()) {
+            if (e.getValue() > max) {
+                max = e.getValue();
+                best = e.getKey();
+            }
+        }
+        // смешанная земля вокруг: своей не навязываем
+        boolean paint = max * 2 > all;
+        boolean snow = snowy * 2 > all;
+        BlockState want = best.defaultBlockState(), layer = Blocks.SNOW.defaultBlockState();
+        for (int x = x0 - pad; x <= x1 + pad; x++) {
+            for (int z = z0 - pad; z <= z1 + pad; z++) {
+                if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) continue;
+                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+                BlockState top = level.getBlockState(p.set(x, y - 1, z));
+                if (top.is(Blocks.SNOW) || !natural(top)) continue;
+                boolean in = x >= x0 && x <= x1 && z >= z0 && z <= z1;
+                boolean swap = top.is(Blocks.DIRT) || ((inner || !in) && (top.is(Blocks.GRASS_BLOCK) || top.is(Blocks.SAND) || top.is(Blocks.COARSE_DIRT)));
+                if (paint && swap && !top.is(best)) {
+                    level.setBlock(p, want, 2 | 16);
+                    top = want;
+                }
+                if (!snow || !level.getBlockState(p.set(x, y, z)).isAir()) continue;
+                level.setBlock(p, layer, 2 | 16);
+                if (top.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.SNOWY))
+                    level.setBlock(p.set(x, y - 1, z), top.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.SNOWY, true), 2 | 16);
+            }
+        }
+    }
+
     // земля под деревьями и травой: y верхнего блока грунта
     public static int ground(ServerLevel level, int x, int z) {
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;

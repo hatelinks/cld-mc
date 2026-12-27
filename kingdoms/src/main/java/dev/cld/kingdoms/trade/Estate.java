@@ -181,7 +181,7 @@ public final class Estate {
                 if (realm.at(p.getX(), p.getZ()) != site) return tr("home.outside");
                 dev.cld.kingdoms.city.CityPlan plan = dev.cld.kingdoms.city.CityBuilder.planIfReady(site.id);
                 int floor = dev.cld.kingdoms.city.House.fit(level, plan, p.getBlockX(), p.getBlockZ());
-                if (floor == Integer.MIN_VALUE) return tr("home.nofit");
+                if (floor == Integer.MIN_VALUE) return tr("home.nofit" + dev.cld.kingdoms.city.House.why);
                 Law.take(p, price);
                 k.treasury += price / 2;
                 BlockPos at = dev.cld.kingdoms.city.House.build(level, k.nation, p.getBlockX(), floor, p.getBlockZ());

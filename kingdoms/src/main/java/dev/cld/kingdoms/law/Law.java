@@ -110,6 +110,19 @@ public final class Law {
         return c == null ? 0 : c.seen.size();
     }
 
+    // для проверок: кто из свидетелей где стоит
+    public static java.util.List<String> witnessList(ServerLevel level, UUID player, int kingdom) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        Map<Integer, Case> m = CASES.get(player);
+        Case c = m == null ? null : m.get(kingdom);
+        if (c == null) return out;
+        for (UUID id : c.seen) {
+            net.minecraft.world.entity.Entity e = level.getEntity(id);
+            out.add(e == null ? id + " (не в мире)" : id + " " + e.getName().getString() + " " + e.blockPosition().toShortString());
+        }
+        return out;
+    }
+
     // свидетель погиб: вычёркиваем его из всех дел
     private static void witnessDied(ServerLevel level, UUID dead) {
         if (CASES.isEmpty()) return;
@@ -141,6 +154,12 @@ public final class Law {
         NeoForge.EVENT_BUS.addListener(Law::onAttack);
         NeoForge.EVENT_BUS.addListener(Law::onDeath);
         NeoForge.EVENT_BUS.addListener(Law::onRespawn);
+        // свидетель может погибнуть и без события смерти (команда, чужой мод): ловим и уход из мира убитым. Ушедший со смены не считается
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent e) -> {
+            if (CASES.isEmpty() || !(e.getLevel() instanceof ServerLevel sl)) return;
+            var why = e.getEntity().getRemovalReason();
+            if (why == net.minecraft.world.entity.Entity.RemovalReason.KILLED) witnessDied(sl, e.getEntity().getUUID());
+        });
         NeoForge.EVENT_BUS.addListener(Law::onBreak);
         NeoForge.EVENT_BUS.addListener(Law::onPlace);
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {

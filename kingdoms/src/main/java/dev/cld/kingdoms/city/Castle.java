@@ -86,26 +86,43 @@ public final class Castle {
             AT.put(site.id, next);
             return false;
         }
-        if (k.nation == Nation.MIDLAND) horses(level, wx0 + W - 1, y0, wz0 + D - 1);
+        Stamp.blend(level, wx0, wz0, wx0 + W - 1, wz0 + D - 1, 12, false);
+        horses(level, wx0, y0, wz0);
         AT.remove(site.id);
         KingdomsMod.LOG.info("{}: замок короля (вариант {}) поставлен у {} {} {}", site.name, variant + 1, wx0 + W / 2, gy, wz0 + D / 2);
         return true;
     }
 
-    // две лошади на привязи в стойлах конюшни срединного замка; места стойл из build.py
-    private static void horses(ServerLevel level, int ox, int oy, int oz) {
-        int[][] stalls = {{28, 3, 29, 4}, {34, 3, 35, 4}};
-        for (int[] s : stalls) {
-            BlockPos at = new BlockPos(ox - s[0], oy + 1, oz - s[1]), post = new BlockPos(ox - s[2], oy + 1, oz - s[3]);
-            if (!level.getBlockState(at).isAir() || !level.getBlockState(post).is(net.minecraft.tags.BlockTags.FENCES)) continue;
-            net.minecraft.world.entity.animal.horse.Horse h = net.minecraft.world.entity.EntityType.HORSE.create(level);
-            if (h == null) continue;
-            h.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180f, 0f);
-            h.finalizeSpawn(level, level.getCurrentDifficultyAt(at), net.minecraft.world.entity.MobSpawnType.STRUCTURE, null);
-            h.setTamed(true);
-            h.setPersistenceRequired();
-            level.addFreshEntity(h);
-            h.setLeashedTo(net.minecraft.world.entity.decoration.LeashFenceKnotEntity.getOrCreateKnot(level, post), true);
+    // две лошади на привязи в конюшне: ищем столбы забора под крышей, у которых рядом свободное место с полом
+    private static void horses(ServerLevel level, int wx0, int y0, int wz0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        java.util.List<BlockPos> done = new java.util.ArrayList<>();
+        for (int y = y0 + 1; y <= y0 + SUNK + 3 && done.size() < 2; y++) {
+            for (int x = wx0 + 1; x < wx0 + W - 1 && done.size() < 2; x++) {
+                next:
+                for (int z = wz0 + 1; z < wz0 + D - 1 && done.size() < 2; z++) {
+                    if (!level.getBlockState(p.set(x, y, z)).is(net.minecraft.tags.BlockTags.WOODEN_FENCES)) continue;
+                    BlockPos post = p.immutable();
+                    for (BlockPos o : done) if (o.distManhattan(post) < 4) continue next;
+                    // под открытым небом это ограда двора, а не стойло
+                    if (level.canSeeSky(post.above(3))) continue;
+                    for (net.minecraft.core.Direction dir : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                        BlockPos at = post.relative(dir);
+                        if (!level.getBlockState(at).isAir() || !level.getBlockState(at.above()).isAir() || !level.getBlockState(at.below()).blocksMotion()) continue;
+                        net.minecraft.world.entity.animal.horse.Horse h = net.minecraft.world.entity.EntityType.HORSE.create(level);
+                        if (h == null) continue next;
+                        h.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180f, 0f);
+                        h.finalizeSpawn(level, level.getCurrentDifficultyAt(at), net.minecraft.world.entity.MobSpawnType.STRUCTURE, null);
+                        h.setTamed(true);
+                        h.setPersistenceRequired();
+                        level.addFreshEntity(h);
+                        h.setLeashedTo(net.minecraft.world.entity.decoration.LeashFenceKnotEntity.getOrCreateKnot(level, post), true);
+                        done.add(post);
+                        continue next;
+                    }
+                }
+            }
         }
+        if (done.isEmpty()) KingdomsMod.LOG.info("Замок у {} {}: стойла для лошадей не нашлись", wx0, wz0);
     }
 }

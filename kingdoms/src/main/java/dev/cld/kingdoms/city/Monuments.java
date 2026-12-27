@@ -67,6 +67,7 @@ public final class Monuments {
     }
 
     private static Job job;
+    private static int waitLog = -1;
     // посты стражи: памятник и номер поста
     private static final Map<Long, Soldier> POSTS = new HashMap<>();
     private static final Map<Long, Long> DEAD = new HashMap<>();
@@ -165,7 +166,11 @@ public final class Monuments {
                 Monument.Kind k = m.kind();
                 if (m.dist(p.getX(), p.getZ()) > near + Math.max(k.w(), k.d()) / 2.0) continue;
                 // рядом строится поселение: ждём, чтобы не делить время тика
-                if (CityBuilder.busy()) return;
+                if (CityBuilder.busy()) {
+                    if (waitLog != m.id) KingdomsMod.LOG.info("Памятник {} у {} {} ждёт: рядом строится поселение", m.kind, m.x, m.z);
+                    waitLog = m.id;
+                    return;
+                }
                 Job j = new Job();
                 j.m = m;
                 j.load = CompletableFuture.supplyAsync(() -> {
@@ -295,7 +300,10 @@ public final class Monuments {
         if (t % 40 == 0) realm.setDirty();
         if (i < n) return;
         if (m.cave) shaft(level, m, j.y0);
-        else snow(level, m, j.y0);
+        else {
+            snow(level, m, j.y0);
+            Stamp.blend(level, x0, z0, x0 + k.w() - 1, z0 + k.d() - 1, pad, true);
+        }
         m.state = Monument.BUILT;
         realm.setDirty();
         job = null;
@@ -399,28 +407,27 @@ public final class Monuments {
             for (ServerPlayer p : level.players()) if (!p.isSpectator() && m.dist(p.getX(), p.getZ()) < 150 + Math.max(k.w(), k.d()) / 2.0) near = true;
             if (!near) continue;
             int x0 = m.x0() - 3, z0 = m.z0() - 3, x1 = m.x0() + k.w() + 2, z1 = m.z0() + k.d() + 2;
-            // пост 0 смотритель, дальше стража по углам и серединам сторон, последние два паломники
+            // пост 0 смотритель, дальше стража по углам и серединам сторон. Паломников владелец убрал (анкета механик, ответ 147)
             int[][] spots = {{m.x, z0 - 2}, {m.x - 3, z0}, {m.x + 3, z0}, {x0, z0}, {x1, z0}, {x0, z1}, {x1, z1}, {x0, m.z}, {x1, m.z}};
-            int posts = Math.min(guards, spots.length - 1) + 3;
+            int posts = Math.min(guards, spots.length - 1) + 1;
             for (int i = 0; i < posts; i++) {
                 long key = (long) m.id << 8 | i;
                 if (POSTS.containsKey(key)) continue;
                 Long dead = DEAD.get(key);
                 if (dead != null && now < dead) continue;
-                boolean pilgrim = i >= posts - 2;
-                int sx = pilgrim ? m.x + (i == posts - 1 ? 7 : -7) : spots[i][0], sz = pilgrim ? z0 - 5 : spots[i][1];
+                int sx = spots[i][0], sz = spots[i][1];
                 if (!level.hasChunk(sx >> 4, sz >> 4)) continue;
                 int y = Stamp.ground(level, sx, sz) + 1;
-                Soldier s = Squad.spawn(level, new BlockPos(sx, y, sz), kd, null, i == 0 || pilgrim ? 1 : 3);
+                Soldier s = Squad.spawn(level, new BlockPos(sx, y, sz), kd, null, i == 0 ? 1 : 3);
                 if (s == null) continue;
                 s.duty = Soldier.MONUMENT;
                 s.ref = i;
                 s.road = m.id;
                 s.setOrder(Soldier.STAY);
-                if (i == 0 || pilgrim) {
+                if (i == 0) {
                     // без оружия и доспехов: это не бойцы
                     for (EquipmentSlot slot : EquipmentSlot.values()) s.setItemSlot(slot, ItemStack.EMPTY);
-                    s.setCustomName(Component.translatable(pilgrim ? "cld_kingdoms.monument.pilgrim" : "cld_kingdoms.monument.keeper"));
+                    s.setCustomName(Component.translatable("cld_kingdoms.monument.keeper"));
                 } else {
                     s.setCustomName(Component.translatable("cld_kingdoms.monument.guard"));
                 }
