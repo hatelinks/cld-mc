@@ -662,7 +662,7 @@ hang(8, 5, 5); hang(12, 5, 6); hang(16, 5, 5)
 
 # конюшня (низ северного корпуса, восток): четыре стойла, сено, поилки, сбруя
 wipe(27, 1, 2, 39, 5, 8)
-b.scatter(b.cells(27, 0, 2, 39, 0, 8), [('coarse_dirt', 3), ('podzol', 1), ('dirt_path', 1), ('cobblestone', 1)], seed=22)
+b.scatter(b.cells(27, 0, 2, 39, 0, 8), [('coarse_dirt', 3), ('podzol', 1), ('cobblestone', 1)], seed=22)
 for x in (29, 32, 35, 38):
     for z in (2, 3, 4):
         b.set(x, 1, z, 'spruce_fence')

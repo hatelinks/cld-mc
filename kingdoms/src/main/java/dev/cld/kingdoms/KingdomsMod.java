@@ -50,6 +50,7 @@ public final class KingdomsMod {
             Realms.onStop();
             dev.cld.kingdoms.trade.Caravans.clear();
             dev.cld.kingdoms.city.Monuments.clear();
+            dev.cld.kingdoms.city.Paste.clear();
             dev.cld.kingdoms.trade.Estate.clear();
             dev.cld.kingdoms.squad.Watch.clear();
             dev.cld.kingdoms.war.Oath.clear();
