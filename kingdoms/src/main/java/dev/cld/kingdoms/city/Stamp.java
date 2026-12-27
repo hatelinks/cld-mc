@@ -123,18 +123,23 @@ public final class Stamp {
     }
 
     private static final int NO_GRADE = Integer.MIN_VALUE;
+    private static final int EDGE_MAX = 40;
 
     // до какой высоты ровнять столбец: внутри поселения по общему профилю, за краем плавный переход к природной земле
     private int target(int wx, int wz, int lx, int lz) {
         double r = plan.rad(lx, lz);
         int in = clearRadius() + 3;
-        if (r > in + 10) return NO_GRADE;
+        if (r > in + EDGE_MAX) return NO_GRADE;
         int s = grade().y(lx, lz);
         if (r <= in) return s;
         int g = ground(level, wx, wz);
         // провал или вход в пещеру у края застройки перекрываем по профилю, а не подводим землю к его дну
-        if (g < s - 6) g = s;
-        double t = (r - in) / 10.0;
+        if (g < s - 6 && r <= in + 10) g = s;
+        // чем выше склон над профилем, тем шире переход: гора у края сходит откосом, а не срезана стеной
+        double w = Math.max(10, Math.min(EDGE_MAX, Math.abs(g - s) * 1.6));
+        double t = (r - in) / w;
+        if (t >= 1) return NO_GRADE;
+        t = t * t * (3 - 2 * t);
         return (int) Math.round(s * (1 - t) + g * t);
     }
 
@@ -149,6 +154,8 @@ public final class Stamp {
         // море и озеро за стеной не засыпаем, а внутри стен воды и лавы быть не должно: засыпаем до общего профиля
         // замёрзшая вода тоже вода: фонари растопят лёд, и внутри стен появится озеро
         boolean wet = !top.getFluidState().isEmpty() || frozen(top);
+        // снег на земле запоминаем: после выравнивания он ложится обратно
+        boolean snowy = top.is(Blocks.SNOW_BLOCK) || top.is(Blocks.POWDER_SNOW) || level.getBlockState(pos.set(wx, g + 1, wz)).is(Blocks.SNOW);
         boolean inside = dry(wx - plan.site.x, wz - plan.site.z);
         if (wet && g <= sea && !inside) return;
         // засыпанное место не ниже воды, иначе она натечёт обратно от соседей
@@ -169,7 +176,7 @@ public final class Stamp {
             level.setBlock(pos.set(wx, target, wz), topSoil(), 34);
         }
         // в холодном биоме выровненная земля не остаётся зелёным пятном среди снега
-        if (level.getBiome(pos.set(wx, target, wz)).value().coldEnoughToSnow(pos) && level.getBlockState(pos.set(wx, target + 1, wz)).isAir()
+        if ((snowy || level.getBiome(pos.set(wx, target, wz)).value().coldEnoughToSnow(pos)) && level.getBlockState(pos.set(wx, target + 1, wz)).isAir()
                 && Blocks.SNOW.defaultBlockState().canSurvive(level, pos)) {
             level.setBlock(pos, Blocks.SNOW.defaultBlockState(), 34);
         }

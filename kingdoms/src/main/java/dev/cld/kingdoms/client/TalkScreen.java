@@ -41,7 +41,7 @@ public final class TalkScreen extends Screen {
         x0 = (width - w) / 2;
         y0 = (height - h) / 2;
         // на узком экране темам хватит трети
-        mid = x0 + w * 11 / 20;
+        mid = x0 + w / 2;
         lines = font.split(data.text(), mid - x0 - 16);
         int n = data.topics().size() + 1;
         int paneH = h - 24;
@@ -114,8 +114,26 @@ public final class TalkScreen extends Screen {
         protected void renderWidget(GuiGraphics g, int mx, int my, float pt) {
             g.fill(getX(), getY(), getX() + width, getY() + height, isHoveredOrFocused() ? HOT : ROW);
             var font = Minecraft.getInstance().font;
-            String s = font.plainSubstrByWidth(getMessage().getString(), width - 6);
-            g.drawString(font, s, getX() + 4, getY() + (height - 8) / 2, INK, false);
+            String s = getMessage().getString();
+            int room = width - 7, need = font.width(s);
+            if (need <= room) {
+                g.drawString(font, s, getX() + 4, getY() + (height - 8) / 2, INK, false);
+                return;
+            }
+            // длинная тема не режется: в высокой строке идёт в две строки, в низкой буквы мельче
+            var two = font.split(getMessage(), room);
+            if (height >= 19 && two.size() == 2) {
+                g.drawString(font, two.get(0), getX() + 4, getY() + height / 2 - 9, INK, false);
+                g.drawString(font, two.get(1), getX() + 4, getY() + height / 2, INK, false);
+                return;
+            }
+            float k = Math.max(0.6f, room / (float) need);
+            if (need * k > room) s = font.plainSubstrByWidth(s, (int) (room / k) - font.width("..")) + "..";
+            g.pose().pushPose();
+            g.pose().translate(getX() + 4, getY() + (height - 8 * k) / 2f, 0);
+            g.pose().scale(k, k, 1);
+            g.drawString(font, s, 0, 0, INK, false);
+            g.pose().popPose();
         }
     }
 }

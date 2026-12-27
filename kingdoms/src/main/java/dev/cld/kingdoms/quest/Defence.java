@@ -98,6 +98,18 @@ public final class Defence {
         IColony c = colony(level, s);
         if (c == null) return "no colony";
         IRaiderManager.RaidSettings d = IRaiderManager.RaidSettings.defaultRaidSettings();
-        return String.valueOf(c.getRaiderManager().raiderEvent(new IRaiderManager.RaidSettings(true, d.raidType(), false, d.raiderAmount(), d.location())));
+        var res = c.getRaiderManager().raiderEvent(new IRaiderManager.RaidSettings(true, d.raidType(), false, d.raiderAmount(), d.location()));
+        if (!String.valueOf(res).equals("NO_SPAWN_POINT")) return String.valueOf(res);
+        // MineColonies не нашёл места сам: ставим налётчиков у края земли поселения
+        for (int i = 0; i < 16; i++) {
+            double a = i * Math.PI / 8;
+            int x = s.x + (int) (Math.cos(a) * (s.estLand() + 12)), z = s.z + (int) (Math.sin(a) * (s.estLand() + 12));
+            if (!level.hasChunk(x >> 4, z >> 4)) continue;
+            net.minecraft.core.BlockPos at = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new net.minecraft.core.BlockPos(x, 0, z));
+            if (!level.getFluidState(at.below()).isEmpty()) continue;
+            res = c.getRaiderManager().raiderEvent(new IRaiderManager.RaidSettings(true, d.raidType(), false, d.raiderAmount(), at));
+            return res + " at " + at.getX() + " " + at.getZ();
+        }
+        return String.valueOf(res);
     }
 }
