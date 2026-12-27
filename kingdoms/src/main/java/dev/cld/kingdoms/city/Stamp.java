@@ -109,7 +109,7 @@ public final class Stamp {
         if (gradeJob == null) {
             // первый вызов на потоке сервера: дальше Heights только читает
             dev.cld.kingdoms.world.Heights.fast(level, plan.site.x, plan.site.z);
-            gradeJob = java.util.concurrent.CompletableFuture.supplyAsync(() -> new Grade(level, plan));
+            gradeJob = java.util.concurrent.CompletableFuture.supplyAsync(() -> new Grade(level, plan), dev.cld.kingdoms.world.Realms.WORK);
             return false;
         }
         if (!gradeJob.isDone()) return false;

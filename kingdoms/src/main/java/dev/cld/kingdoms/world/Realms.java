@@ -15,6 +15,13 @@ import java.util.concurrent.CompletableFuture;
 public final class Realms {
     private Realms() {}
 
+    // свои потоки для долгих расчётов. В общем пуле нельзя: tcw считает реки континента параллельным потоком,
+    // и рабочий общего пула, пока ждёт его, берёт чужую задачу, которой нужен тот же континент, и встаёт навсегда
+    public static final java.util.concurrent.ExecutorService WORK = java.util.concurrent.Executors.newFixedThreadPool(2, r -> {
+        Thread t = new Thread(r, "cld-kingdoms-plan");
+        t.setDaemon(true);
+        return t;
+    });
     private static volatile boolean planning;
     // колонии поселений NPC: по номеру колонии
     private static volatile Set<Integer> npcColonies = Set.of();
@@ -77,7 +84,7 @@ public final class Realms {
         Planner.cancel = false;
         Planner planner = new Planner(level, level.getSeed());
         long t0 = System.currentTimeMillis();
-        CompletableFuture.runAsync(planner::run).whenComplete((v, err) -> server.execute(() -> {
+        CompletableFuture.runAsync(planner::run, WORK).whenComplete((v, err) -> server.execute(() -> {
             planning = false;
             if (Planner.cancel) {
                 KingdomsMod.LOG.info("План королевств прерван: мир закрывается");
@@ -125,7 +132,7 @@ public final class Realms {
         Planner planner = new Planner(level, level.getSeed());
         List<Kingdom> ks = new ArrayList<>(realm.kingdoms);
         List<Site> ss = new ArrayList<>(realm.sites);
-        CompletableFuture.runAsync(() -> planner.roadsFor(ks, ss)).whenComplete((v, err) -> server.execute(() -> {
+        CompletableFuture.runAsync(() -> planner.roadsFor(ks, ss), WORK).whenComplete((v, err) -> server.execute(() -> {
             planning = false;
             if (Planner.cancel) return;
             if (err != null) {

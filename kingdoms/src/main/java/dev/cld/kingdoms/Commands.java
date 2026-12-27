@@ -290,7 +290,11 @@ public final class Commands {
         src.sendSuccess(() -> cmd("/kingdoms debt", "help.debt"), false);
         src.sendSuccess(() -> cmd("/kingdoms journal", "help.journal"), false);
         src.sendSuccess(() -> cmd("/kingdoms pay", "help.pay"), false);
+        src.sendSuccess(() -> cmd("/kingdoms retinue <игрок>", "help.retinue"), false);
+        src.sendSuccess(() -> cmd("/kingdoms band <игрок>", "help.band"), false);
+        src.sendSuccess(() -> cmd("/kingdoms proclaim", "help.proclaim"), false);
         if (src.hasPermission(2)) {
+            src.sendSuccess(() -> cmd("/kingdoms storyreset", "help.storyreset"), false);
             src.sendSuccess(() -> cmd("/kingdoms tp <название>", "help.tp"), false);
             src.sendSuccess(() -> cmd("/kingdoms build <название>", "help.build"), false);
             src.sendSuccess(() -> cmd("/kingdoms place <вид> [народ] [держава|new]", "help.place"), false);
