@@ -365,7 +365,7 @@ public final class ColumnTile {
             }
         TileMesh.Quads q = new TileMesh.Quads();
         tops(q, n, m, b, ty, tc, gone, o.merge());
-        if (water != null) waterTops(water, s, hh, ww, what, gone, o.merge());
+        if (water != null) waterSides(water, s, o, hh, ww, ty, what, gone, waterTops(water, s, hh, ww, what, gone, o.merge()));
         sides(q, s, o, ty, tc, kd, rock, rk, gone);
         if (lowv != null) under(q, s, o, lowv, ty, gone);
         if (single && o.treeDensity() > 0) trees(q, s, o, ty, what, gone);
@@ -492,8 +492,8 @@ public final class ColumnTile {
         return w;
     }
 
-    // Прозрачная вода отдельным слоем над дном.
-    private static void waterTops(TileMesh.Quads q, Cols s, short[] hh, short[] ww, byte[] what, boolean[] gone, boolean merge) {
+    // Прозрачная вода отдельным слоем над дном. Возвращает цвет воды по столбцам (0, не вода).
+    private static int[] waterTops(TileMesh.Quads q, Cols s, short[] hh, short[] ww, byte[] what, boolean[] gone, boolean merge) {
         int n = s.n, m = s.m, b = s.cell;
         int[] col = new int[m * m];
         for (int id = 0; id < m * m; id++) {
@@ -531,6 +531,37 @@ public final class ColumnTile {
                 q.vertex(x + w * b, y, z + d * b, c);
                 q.vertex(x + w * b, y, z, c);
             }
+        return col;
+    }
+
+    // Бока воды там, где сосед ниже её уровня (суша или вода пониже). Без них вода выше соседей висела
+    // в воздухе плоскостью: так рисовались водяные стены рек и озёр tcw и водопады.
+    private static void waterSides(TileMesh.Quads q, Cols s, Opts o, short[] hh, short[] ww, float[] ty, byte[] what, boolean[] gone, int[] col) {
+        int n = s.n, m = s.m, b = s.cell;
+        Run run = new Run(q, o.merge());
+        for (int dir = 0; dir < 4; dir++) {
+            int step = dir == 0 ? -1 : dir == 1 ? 1 : dir == 2 ? -m : m;
+            double shade = dir < 2 ? o.we() : o.ns();
+            for (int a = 1; a <= n; a++) {
+                run.reset();
+                for (int r = 1; r <= n; r++) {
+                    int i = dir < 2 ? a : r, j = dir < 2 ? r : a, id = j * m + i, nb = id + step;
+                    float x = (i - 1) * b, z = (j - 1) * b;
+                    if (dir == 0) run.next(x, z, x, z + b);
+                    else if (dir == 1) run.next(x + b, z, x + b, z + b);
+                    else if (dir == 2) run.next(x, z, x + b, z);
+                    else run.next(x, z + b, x + b, z + b);
+                    if (col[id] == 0) continue;
+                    float hi = ww[id] - 0.1f;
+                    float lo = gone[nb] ? hh[id] : what[nb] == 1 ? ww[nb] - 0.1f : ty[nb];
+                    // снимки до 1.5.3 искали дно не глубже 48 блоков: у такой воды дно неизвестно, бок идёт до соседа
+                    if (ww[id] - hh[id] < 48) lo = Math.max(lo, hh[id]);
+                    if (lo >= hi) continue;
+                    int c = col[id];
+                    run.seg(lo, hi, c & 0xFF000000 | TileMesh.shadeRgb(c & 0xFFFFFF, shade) & 0xF8F8F8);
+                }
+            }
+        }
     }
 
     // Куски боков одного ряда: одинаковые куски соседних столбцов продолжают один квад.

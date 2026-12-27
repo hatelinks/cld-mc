@@ -21,6 +21,8 @@ final class SeenCapture {
     private static final int[] PROBE = { 1, 2, 4, 8, 16, 32, 64, 128, 256 };
     // на таких расстояниях от чанка смотрится высота земли вокруг
     private static final int[] AROUND = { 16, 48, 96, 160 };
+    // дно воды ищется на такую глубину: водяные стены tcw бывают выше 48 блоков, и дно на 48 давало дыру под стеной
+    private static final int DEEP = 256;
 
     // только поток игры
     private static final BlockPos.MutableBlockPos TINT = new BlockPos.MutableBlockPos();
@@ -66,7 +68,7 @@ final class SeenCapture {
                         // пруд на летающем острове: висит, если под его дном воздух. Раньше вода сразу
                         // считалась землёй, и от пруда до земли шёл столб цвета дна (песок, земля)
                         int bed = top;
-                        while (bed > minY && top - bed < 48 && !chunk.getBlockState(p.setY(bed)).getFluidState().isEmpty()) bed--;
+                        while (bed > minY && top - bed < DEEP && !chunk.getBlockState(p.setY(bed)).getFluidState().isEmpty()) bed--;
                         BlockState b = chunk.getBlockState(p.setY(bed));
                         // под водой сразу воздух: струя падает с острова, висит сама вода
                         if (!b.getFluidState().isEmpty()) low = Integer.MIN_VALUE;
@@ -97,9 +99,9 @@ final class SeenCapture {
                 p.setY(top);
                 if (st.getFluidState().is(FluidTags.WATER)) {
                     out.w[k] = (short) (top + 1);
-                    // вниз до дна, глубже 48 блоков дно не различить
+                    // вниз до дна
                     int y = top;
-                    while (y > minY && top - y < 48 && !st.getFluidState().isEmpty()) {
+                    while (y > minY && top - y < DEEP && !st.getFluidState().isEmpty()) {
                         p.setY(--y);
                         st = chunk.getBlockState(p);
                     }
