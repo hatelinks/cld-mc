@@ -11,7 +11,9 @@ sys.path.insert(0, os.path.join(here, '..', '..', '..', 'skills', 'minecraft-mas
 from mcb import Build
 import furniture as F
 
-b = Build('royal_castle_mid', mode='vanilla')
+# стиль народа: mid (срединные земли), north (север), desert (пустыня); python3 -B build.py north
+STYLE = next((a for a in sys.argv[1:] if a in ('mid', 'north', 'desert')), 'mid')
+b = Build('royal_castle_' + STYLE, mode='vanilla')
 W = 'stone_bricks'
 TRIM = 'chiseled_stone_bricks'
 ST = 'stone_brick_stairs'
@@ -724,15 +726,21 @@ for cx, cz in CORNERS:
 
 # шатры из сланца на угловых башнях и флагштоки: силуэт королевского замка
 for cx, cz in CORNERS:
-    M.spire(b, cx, cz, TT + 3, 5, 9, 'deepslate_tiles')
+    if STYLE == 'desert':
+        # в пустыне вместо шатров купола из позеленевшей меди с золотым навершием
+        b.dome(cx, TT + 3, cz, 5, 'waxed_oxidized_cut_copper')
+        b.set(cx, TT + 9, cz, 'gold_block'); b.set(cx, TT + 10, cz, 'lightning_rod', facing='up')
+    else:
+        M.spire(b, cx, cz, TT + 3, 5, 9, 'mangrove_planks' if STYLE == 'north' else 'deepslate_tiles')
     # дозорная площадка под шатром: жаровня, запас стрел, стойка с копьями
     for dx, dz, blk, kw in ((2, 0, 'campfire', {}), (-2, 1, 'barrel', {'facing': 'up'}), (-2, -1, 'fletching_table', {}), (0, 2, 'target', {})):
         b.set(cx + dx, TT, cz + dz, W)
         b.set(cx + dx, TT + 1, cz + dz, blk, **kw)
     b.set(cx - 1, TT, cz - 2, W); b.set(cx, TT, cz - 2, W)
     F.place(b, 'weapon_rack', cx - 1, TT + 1, cz - 2, front='south')
-    b.pillar(cx, cz, TT + 12, TT + 14, 'spruce_fence')
-    b.set(cx, TT + 15, cz, 'lightning_rod', facing='up')
+    if STYLE != 'desert':
+        b.pillar(cx, cz, TT + 12, TT + 14, 'spruce_fence')
+        b.set(cx, TT + 15, cz, 'lightning_rod', facing='up')
 
 # ---------- фасады: градиент, мох у воды, износ ----------
 outer = []
@@ -761,9 +769,62 @@ for (x, y, z), s in list(b.blocks.items()):
         if b.name_at(x + dx, y, z + dz) != 'minecraft:' + W and 'pane' in (b.name_at(x + dx, y, z + dz) or ''):
             b.set(x + dx, y, z + dz, W)
 
+# ---------- палитра народа ----------
+REMAP = {
+    'north': {
+        'stone_bricks': 'deepslate_bricks', 'stone_brick_stairs': 'deepslate_brick_stairs', 'stone_brick_slab': 'deepslate_brick_slab',
+        'stone_brick_wall': 'deepslate_brick_wall', 'chiseled_stone_bricks': 'chiseled_deepslate', 'mossy_stone_bricks': 'cobbled_deepslate',
+        'cracked_stone_bricks': 'cracked_deepslate_bricks', 'tuff_bricks': 'deepslate_tiles', 'andesite': 'cobbled_deepslate',
+        'polished_andesite': 'polished_deepslate', 'polished_diorite': 'calcite', 'cobblestone': 'cobbled_deepslate',
+        'mossy_cobblestone': 'cobbled_deepslate', 'cobblestone_wall': 'cobbled_deepslate_wall', 'smooth_stone_slab': 'polished_deepslate_slab',
+        'red_wall_banner': 'light_blue_wall_banner', 'yellow_wall_banner': 'white_wall_banner', 'blue_wall_banner': 'light_blue_wall_banner',
+        'red_carpet': 'light_blue_carpet', 'blue_carpet': 'white_carpet', 'vine': 'air', 'potted_red_tulip': 'potted_spruce_sapling',
+    },
+    'desert': {
+        'stone_bricks': 'cut_sandstone', 'stone_brick_stairs': 'sandstone_stairs', 'stone_brick_slab': 'cut_sandstone_slab',
+        'stone_brick_wall': 'sandstone_wall', 'chiseled_stone_bricks': 'chiseled_sandstone', 'mossy_stone_bricks': 'smooth_sandstone',
+        'cracked_stone_bricks': 'sandstone', 'tuff_bricks': 'smooth_sandstone', 'andesite': 'sandstone',
+        'polished_andesite': 'smooth_sandstone', 'polished_diorite': 'cut_red_sandstone', 'cobblestone': 'sandstone',
+        'mossy_cobblestone': 'red_sandstone', 'cobblestone_wall': 'sandstone_wall', 'smooth_stone_slab': 'smooth_sandstone_slab',
+        'gravel': 'sandstone', 'grass_block': 'sand', 'coarse_dirt': 'sand', 'podzol': 'sand', 'dirt': 'sandstone', 'dirt_path': 'smooth_sandstone',
+        'red_wall_banner': 'orange_wall_banner', 'yellow_wall_banner': 'cyan_wall_banner', 'blue_wall_banner': 'cyan_wall_banner',
+        'red_carpet': 'orange_carpet', 'blue_carpet': 'cyan_carpet', 'vine': 'air', 'potted_red_tulip': 'potted_dead_bush',
+        'spruce_planks': 'acacia_planks', 'spruce_slab': 'acacia_slab', 'spruce_stairs': 'acacia_stairs', 'spruce_fence': 'acacia_fence',
+        'spruce_door': 'acacia_door', 'spruce_trapdoor': 'acacia_trapdoor', 'spruce_log': 'acacia_log', 'stripped_spruce_wood': 'stripped_acacia_wood',
+        'spruce_pressure_plate': 'acacia_pressure_plate', 'dark_oak_planks': 'jungle_planks', 'dark_oak_stairs': 'jungle_stairs',
+        'dark_oak_slab': 'jungle_slab', 'dark_oak_log': 'jungle_log', 'dark_oak_fence': 'jungle_fence', 'stripped_dark_oak_log': 'stripped_jungle_log',
+    },
+}.get(STYLE, {})
+for pos, st in list(b.blocks.items()):
+    name, _, rest = st.partition('[')
+    to = REMAP.get(name[len('minecraft:'):])
+    if to == 'air':
+        b.blocks[pos] = 'minecraft:air'
+    elif to:
+        b.blocks[pos] = 'minecraft:' + to + ('[' + rest if rest and to not in ('sand', 'sandstone', 'smooth_sandstone') else '')
+
+# Шаблон для мода: земля вокруг замка заменена пустотой (structure_void), мод на её месте оставляет землю города
+# со снегом и травой как вокруг. Двор и мощёный подход остаются.
+def export_mod(path):
+    soft = {'minecraft:grass_block', 'minecraft:coarse_dirt', 'minecraft:podzol', 'minecraft:dirt', 'minecraft:sand', 'minecraft:sandstone'}
+    keep = dict(b.blocks)
+    for x in range(MX1, MX2 + 1):
+        for z in range(MZ1, MZ2 + 1):
+            if (10 <= x <= 35 and 10 <= z <= 39) or (19 <= x <= 26 and z <= -7):
+                continue
+            if b.blocks.get((x, 0, z)) not in soft or b.blocks.get((x, 1, z), 'minecraft:air') != 'minecraft:air':
+                continue
+            for y in range(-3, 1):
+                if b.blocks.get((x, y, z)) in soft:
+                    b.blocks[(x, y, z)] = 'minecraft:structure_void'
+    b.save_nbt(path)
+    b.blocks.clear(); b.blocks.update(keep)
+
 if __name__ == '__main__':
     out = os.path.join(here, 'out')
     os.makedirs(out, exist_ok=True)
-    fmts = ('nbt', 'datapack', 'materials', 'png') if '--quick' not in sys.argv else ('nbt', 'png')
-    print(b.save_all(os.path.join(out, 'royal_castle_mid'), formats=fmts))
+    fmts = ('nbt', 'materials', 'png') if '--quick' not in sys.argv else ('nbt', 'png')
+    print(b.save_all(os.path.join(out, 'royal_castle_' + STYLE), formats=fmts))
     print(b.size(), len(b.blocks))
+    if '--mod' in sys.argv:
+        export_mod(os.path.join(here, '..', '..', 'src', 'main', 'resources', 'data', 'cld_kingdoms', 'structure', 'royal_castle_' + STYLE + '.nbt'))

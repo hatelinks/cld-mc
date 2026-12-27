@@ -27,10 +27,11 @@ public final class Castle {
 
     private Castle() {}
 
-    public static boolean has(Nation n) { return n == Nation.MIDLAND; }
+    public static boolean has(Nation n) { return true; }
 
+    // у каждого народа свой шаблон: серый камень и сланцевые шатры, тёмный сланец и красные шатры, песчаник и медные купола
     private static ResourceLocation template(Nation n) {
-        return ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, "royal_castle_mid");
+        return ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, "royal_castle_" + (n == Nation.NORTH ? "north" : n == Nation.DESERT ? "desert" : "mid"));
     }
 
     public static void clear() { AT.clear(); }
@@ -64,6 +65,8 @@ public final class Castle {
         BlockPos origin = new BlockPos(wx0 + W - 1, y0, wz0 + D - 1);
         StructurePlaceSettings set = new StructurePlaceSettings().setRotation(Rotation.CLOCKWISE_180).setIgnoreEntities(true).setKnownShape(true)
                 .setBoundingBox(new BoundingBox(xa, y0, wz0, xb, y0 + H, wz0 + D - 1));
+        // пустота шаблона вокруг замка оставляет землю города как есть
+        set.addProcessor(new net.minecraft.world.level.levelgen.structure.templatesystem.BlockIgnoreProcessor(java.util.List.of(net.minecraft.world.level.block.Blocks.STRUCTURE_VOID)));
         t.placeInWorld(level, origin, origin, set, level.random, 2 | 16 | 32);
         if (xb < wx0 + W - 1) {
             AT.put(site.id, strip + 1);
