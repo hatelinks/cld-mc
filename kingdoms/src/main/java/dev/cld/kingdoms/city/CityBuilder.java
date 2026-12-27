@@ -41,6 +41,8 @@ public final class CityBuilder {
         // досветка: номер прохода, чанк в проходе, пауза до следующего прохода
         Lights lights;
         int lightPass, lightChunk, lightWait, drained;
+        // столбец в текущем чанке штампа
+        int col;
     }
 
     private static final Map<Integer, Work> WORK = new HashMap<>();
@@ -391,16 +393,22 @@ public final class CityBuilder {
                 // соседи нужны, чтобы блоки на краю чанка не грузили мир сами
                 if (!loaded(level, c.x, c.z) || !loaded(level, c.x + 1, c.z) || !loaded(level, c.x - 1, c.z) || !loaded(level, c.x, c.z + 1) || !loaded(level, c.x, c.z - 1)) break;
                 int done = 0;
-                for (int dx = 0; dx < 16; dx++) {
-                    for (int dz = 0; dz < 16; dz++) {
-                        int wx = c.getMinBlockX() + dx, wz = c.getMinBlockZ() + dz;
-                        int lx = wx - site.x, lz = wz - site.z;
-                        if (Math.abs(lx) > plan.extent || Math.abs(lz) > plan.extent) continue;
-                        if (plan.kind(lx, lz) != CityPlan.NONE) done++;
-                        stamp.column(wx, wz);
+                // чанк с лесом и стеной сам занимает до двух секунд: время смотрим и внутри чанка, продолжаем с того же столбца
+                boolean whole = true;
+                for (; w.col < 256; w.col++) {
+                    if ((w.col & 7) == 0 && w.col > 0 && System.nanoTime() - stampStart > Cfg.PLACE_MS.get() * 1_000_000L) {
+                        whole = false;
+                        break;
                     }
+                    int wx = c.getMinBlockX() + (w.col >> 4), wz = c.getMinBlockZ() + (w.col & 15);
+                    int lx = wx - site.x, lz = wz - site.z;
+                    if (Math.abs(lx) > plan.extent || Math.abs(lz) > plan.extent) continue;
+                    if (plan.kind(lx, lz) != CityPlan.NONE) done++;
+                    stamp.column(wx, wz);
                 }
                 budget -= Math.max(done, 16);
+                if (!whole) break;
+                w.col = 0;
                 site.stamp++;
             }
             realm.setDirty();

@@ -132,6 +132,8 @@ public final class Stamp {
         int s = grade().y(lx, lz);
         if (r <= in) return s;
         int g = ground(level, wx, wz);
+        // провал или вход в пещеру у края застройки перекрываем по профилю, а не подводим землю к его дну
+        if (g < s - 6) g = s;
         double t = (r - in) / 10.0;
         return (int) Math.round(s * (1 - t) + g * t);
     }
