@@ -55,6 +55,8 @@ public class Soldier extends PathfinderMob {
     public int ref = -1, road = -1, vert, dir = 1;
     // с кем бьётся боец арены
     public UUID foe;
+    // сторонник игрока в перевороте: в дружину не входит, после боя уходит
+    public boolean rebel;
 
     public Soldier(EntityType<? extends Soldier> type, Level level) {
         super(type, level);
@@ -193,14 +195,14 @@ public class Soldier extends PathfinderMob {
         if (duty == ARENA) dev.cld.kingdoms.trade.Estate.arenaDeath(level, this);
         if (duty == WATCH || duty == PATROL) Watch.onDeath(level, this);
         UUID own = owner();
-        if (own != null) Squad.lost(level, own, this);
+        if (own != null && !rebel) Squad.lost(level, own, this);
     }
 
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
         // отряд распущен, а этот боец был далеко: уходит сам
-        if (tickCount % 100 == 0 && owner() != null && level() instanceof ServerLevel sl && Squad.count(Realm.get(sl.getServer()), owner()) == 0) discard();
+        if (tickCount % 100 == 0 && owner() != null && !rebel && level() instanceof ServerLevel sl && Squad.count(Realm.get(sl.getServer()), owner()) == 0) discard();
         if (tickCount % 40 == 9 && duty == PATROL && level() instanceof ServerLevel sl) Watch.step(sl, this);
         if (tickCount % 20 == 3 && (duty == CARAVAN || duty == CARAVAN_GUARD) && level() instanceof ServerLevel sl) dev.cld.kingdoms.trade.Caravans.step(sl, this);
     }
@@ -220,7 +222,7 @@ public class Soldier extends PathfinderMob {
 
     // часовые и дозор в мир не пишутся: их ставит Watch, пока игрок рядом
     @Override
-    public boolean shouldBeSaved() { return duty != WATCH && duty != PATROL && super.shouldBeSaved(); }
+    public boolean shouldBeSaved() { return duty != WATCH && duty != PATROL && !rebel && super.shouldBeSaved(); }
 
     @Override
     protected boolean shouldDespawnInPeaceful() { return false; }

@@ -235,7 +235,22 @@ public final class Talk {
                 int known = dev.cld.kingdoms.quest.Quests.known(realm, p.getUUID(), site, data.getId());
                 if (known > 0) text.append(" ").append(Component.translatable("cld_kingdoms.talk.friend", known));
             }
+            case "plot", "coup", "coup_yes" -> text = dev.cld.kingdoms.war.Coup.talk(topic, level, realm, p, site, k, role, data.getId());
+            case "oath", "oath_yes", "oath_pay", "oath_break" -> text = dev.cld.kingdoms.war.Oath.talk(topic, level, realm, p, site, k);
             default -> {
+                if (topic.startsWith("sea")) {
+                    MutableComponent sea = dev.cld.kingdoms.trade.Sea.talk(topic, level, realm, p, site, k);
+                    if (sea != null) {
+                        // после высадки собеседник остался за морем: окно закрывается ответом без тем
+                        if (topic.startsWith("sea_")) {
+                            LAST = sea;
+                            Net.send(p, new Net.TalkOpen(entityId, Component.literal(data.getName()), Component.empty(), sea, 0, List.of()));
+                            return;
+                        }
+                        text = sea;
+                        break;
+                    }
+                }
                 MutableComponent own = dev.cld.kingdoms.trade.Estate.talk(topic, level, realm, p, site, k, data.getName(), data.getId());
                 // рынок открывает своё окно, разговор на этом кончается
                 if (own != null && topic.equals("market")) return;
@@ -276,7 +291,10 @@ public final class Talk {
             topics.add("standing");
             if (role != null) topics.add("rank");
         }
+        if (!data.isChild()) dev.cld.kingdoms.war.Coup.topics(topics, realm, p, site, k, role, data.getId(), topic);
+        dev.cld.kingdoms.war.Oath.topics(topics, realm, p, site, k, role, topic);
         dev.cld.kingdoms.trade.Estate.topics(topics, realm, p, site, k, role, topic);
+        if (!data.isChild()) dev.cld.kingdoms.trade.Sea.topics(topics, realm, site, topic);
         topics.add("place");
         topics.add("few");
         topics.add("needs");
