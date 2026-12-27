@@ -200,6 +200,17 @@ def finalize(b):
             inst = note_instrument(b.blocks.get((pos[0], pos[1] - 1, pos[2])))
             if p.get('instrument') != inst:
                 p['instrument'] = inst; b.blocks[pos] = state_str(n, p); fixed += 1
+    # тропинка и пашня под твёрдым блоком в игре сразу становятся землёй (твёрдый: высота от целого блока или объём от 0.73, забор и стена тоже)
+    soft = ('lantern', 'torch', 'carpet', 'grass', 'fern', 'sapling', 'rail', 'pressure_plate', 'button', 'candle',
+            'sign', 'banner', 'vine', 'snow', 'petals', 'mushroom', 'tulip', 'poppy', 'dandelion', 'flower', 'bush', 'wheat',
+            'carrots', 'potatoes', 'beetroots', 'chain', 'campfire', 'ladder', 'cobweb')
+    for pos in list(b.blocks):
+        n = parse_state(b.blocks[pos])[0]
+        if n in ('minecraft:dirt_path', 'minecraft:farmland'):
+            up = b.blocks.get((pos[0], pos[1] + 1, pos[2]))
+            un = parse_state(up)[0].split(':')[-1] if up else 'air'
+            if un != 'air' and not any(k in un for k in soft):
+                b.blocks[pos] = 'minecraft:dirt'; fixed += 1
     return fixed
 
 def note_instrument(below):
