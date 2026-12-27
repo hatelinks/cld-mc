@@ -114,7 +114,7 @@ def run(b):
         "platinum_sheet": "Платиновый лист", "platinum_casing": "Платиновый корпус", "platinum_fluid_tank": "Платиновый бак",
         "pine_resin": "Сосновая смола", "turpentine": "Скипидар", "oxidizer": "Окислитель", "redstone_converter": "Редстоун-преобразователь",
         "redstone_transmission": "Редстоун-трансмиссия", "tilt_adapter": "Адаптер наклона", "cable": "Кабель",
-        "cable_spool": "Катушка кабеля", "cable_hub": "Кабельный узел", "cable_relay": "Кабельное реле",
+        "cable_hub": "Кабельный узел", "cable_relay": "Кабельное реле",
         "auto_glue": "Автоклей", "assembler_stick": "Автосборка", "glued_contraption_mover": "Переносчик штуковин",
         "glued_contraption_cloner": "Клонировщик штуковин", "contraption_remover": "Удалитель штуковин",
         "coral_generator": "Коралловый генератор",
@@ -141,7 +141,6 @@ def run(b):
     b.adv(A, "createpropulsion:im_vectoring_it", title="Управляемый вектор", deps=["vector_thruster"], optional=True)
     pa("liquid_vector_thruster")
     pa("cable", text="Кабель передаёт энергию между блоками Propulsion.")
-    pa("cable_spool")
     pa("cable_hub")
     pa("cable_relay")
     pa("ion_thruster", text="Ионный двигатель работает на энергии вместо топлива: тихо и без выхлопа.")

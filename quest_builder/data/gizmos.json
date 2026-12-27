@@ -715,32 +715,6 @@
    ]
   },
   {
-   "k": "ion_thruster",
-   "title": "Ионный двигатель",
-   "sub": "",
-   "x": 0,
-   "y": 0,
-   "desc": [],
-   "icon": null,
-   "optional": true,
-   "tasks": [
-    {
-     "type": "item",
-     "id": "createthrusters:ion_thruster",
-     "count": 1
-    }
-   ],
-   "rewards": [
-    {
-     "type": "xp",
-     "amount": 60
-    }
-   ],
-   "deps": [
-    "gizmos/ship_coupler"
-   ]
-  },
-  {
    "k": "claw",
    "title": "Клешня",
    "sub": "",
