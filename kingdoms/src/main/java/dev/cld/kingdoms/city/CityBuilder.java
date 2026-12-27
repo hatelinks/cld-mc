@@ -621,7 +621,11 @@ public final class CityBuilder {
                 }
                 if (target == g) continue;
                 stamper.shape(x, z, target);
-                if (kind == CityPlan.PATH) level.setBlock(p.set(x, target, z), stamper.pathBlock(), 34);
+                if (kind == CityPlan.PATH) {
+                    level.setBlock(p.set(x, target, z), stamper.pathBlock(), 34);
+                    // снег, который вернула подсыпка, с дорожки убираем: под ним её не видно
+                    if (level.getBlockState(p.set(x, target + 1, z)).is(Blocks.SNOW)) level.setBlock(p, Blocks.AIR.defaultBlockState(), 34);
+                }
             }
         }
         for (int x = wx0; !prepared && x < wx0 + lot.w; x++) {

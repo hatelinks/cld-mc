@@ -88,6 +88,7 @@
   "cld_kingdoms.configuration.capital_max": "Capital citizens, max",
   "cld_kingdoms.configuration.capital_min": "Capital citizens, min",
   "cld_kingdoms.configuration.capital_radius": "Capital territory",
+  "cld_kingdoms.configuration.caravan_cart": "Caravan cart",
   "cld_kingdoms.configuration.caravan_chance": "Caravan chance, %",
   "cld_kingdoms.configuration.caravan_guards": "Caravan guards",
   "cld_kingdoms.configuration.caravan_pause_minutes": "Minutes between caravans",

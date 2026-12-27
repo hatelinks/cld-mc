@@ -581,6 +581,7 @@ C = {
     'caravans': ('Караваны', 'Caravans'),
     'caravan_chance': ('Шанс каравана, %', 'Caravan chance, %'),
     'caravan_pause_minutes': ('Пауза между караванами, мин', 'Minutes between caravans'),
+    'caravan_cart': ('Повозка в караване', 'Caravan cart'),
     'caravan_guards': ('Охрана каравана', 'Caravan guards'),
     'caravan_rob_honor': ('Грабёж: потеря чести', 'Robbery: honour lost'),
     'caravan_rob_standing': ('Грабёж: потеря отношения', 'Robbery: standing lost'),
