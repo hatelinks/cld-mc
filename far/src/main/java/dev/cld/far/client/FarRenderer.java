@@ -511,8 +511,12 @@ final class FarRenderer {
         float rain = FarConfig.WEATHER.get() ? mc.level.getRainLevel(partial) : 0, thunder = FarConfig.WEATHER.get() ? mc.level.getThunderLevel(partial) : 0;
         float dim = (float) (FarConfig.BRIGHTNESS.get() * (1 - 0.18 * rain - 0.15 * thunder));
         for (int i = 0; i < 3; i++) b[i] *= dim;
-        RenderSystem.setShaderFogStart((float) (dist * FarConfig.FOG.get() * (1 - 0.35 * rain)));
-        RenderSystem.setShaderFogEnd((float) dist);
+        // туман игры ближе прорисовки (дождь у модов погоды и т. п.): дальний рельеф прячется в нём так же,
+        // иначе город рядом в дымке, а горы за ним чёткие (Брандхолл в дождь, 1.5.6)
+        float tEnd = FarClient.terrainFogEnd, tStart = Math.min(FarClient.terrainFogStart, tEnd - 1);
+        boolean gameFog = tEnd < rd - 1;
+        RenderSystem.setShaderFogStart(gameFog ? tStart : (float) (dist * FarConfig.FOG.get() * (1 - 0.35 * rain)));
+        RenderSystem.setShaderFogEnd(gameFog ? tEnd : (float) dist);
         RenderSystem.setShaderColor(b[0], b[1], b[2], 1);
         RenderSystem.enableDepthTest();
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
