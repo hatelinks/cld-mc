@@ -137,6 +137,17 @@ public final class WaterFeature extends Feature<NoneFeatureConfiguration> {
                     level.scheduleTick(p, Fluids.WATER, 0);
                     any = true;
                 } else if (hasLakes && lakes[j * 16 + i] != Integer.MIN_VALUE && top < (wl = Math.min(wl, lakes[j * 16 + i]))) {
+                    // берег озера: сухой сосед ниже воды (там рельеф прорезала пещера или овраг, которых нет в модели)
+                    // поднимается до воды, иначе на краю озера стоит стенка воды
+                    for (int d = 0; d < 4; d++) {
+                        int dx = d == 0 ? 1 : d == 1 ? -1 : 0, dz = d == 2 ? 1 : d == 3 ? -1 : 0;
+                        int ni = i + dx, nj = j + dz;
+                        boolean wet = ni >= 0 && nj >= 0 && ni < 16 && nj < 16 ? lakes[nj * 16 + ni] != Integer.MIN_VALUE
+                                : river(t, x + dx, z + dz, w2) == Terrain.WATER_LAKE;
+                        if (wet) continue;
+                        int ntop = sf.at(ni, nj) - 1;
+                        if (ntop < wl && !level.getFluidState(p.set(x + dx, ntop + 1, z + dz)).is(FluidTags.WATER)) bank(level, p, x + dx, z + dz, ntop, wl);
+                    }
                     for (int y = top + 1; y <= wl; y++) {
                         p.set(x, y, z);
                         BlockState s = level.getBlockState(p);

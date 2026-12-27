@@ -58,6 +58,7 @@ public final class Terrain {
         sea = new SeaIsles(macro, seed);
         polar = new Polar(seed);
         lands = new Lands(seed, this);
+        tarns = opt.endSea() ? null : new Tarns(this);
     }
 
     public long seed() { return seed; }
@@ -190,7 +191,33 @@ public final class Terrain {
         b.cont.qz = a.cont.qz;
     }
 
-    public Column column(double x, double z, Column c) { return column(x, z, c, null); }
+    // горные озёра по настоящему рельефу (Tarns), в мире TC Islands их нет
+    private final Tarns tarns;
+
+    public Column column(double x, double z, Column c) {
+        column(x, z, c, null);
+        if (tarns != null && c.waterKind == WATER_NONE) {
+            double l = tarns.level(x, z, null);
+            if (!Double.isNaN(l) && c.height < l - 0.3) {
+                c.water = l;
+                c.waterKind = WATER_LAKE;
+            }
+        }
+        return c;
+    }
+
+    // готовая земля без горных озёр, по ней Tarns ищет впадины
+    void ground(double x, double z, Column c) { column(x, z, c, null); }
+
+    // глубина озера рядом с точкой: озеро сети рек или горное
+    private double lakeDepthAt(Hydro hy, double x, double z) {
+        double d = hy == null ? 0 : hy.lakeDepth(x, z);
+        if (tarns != null) {
+            double[] t = new double[1];
+            if (!Double.isNaN(tarns.level(x, z, t))) d = Math.max(d, t[0]);
+        }
+        return d;
+    }
 
     // земля с уже прорезанными реками для расчёта ручьёв: точка русла (sx, sz) в координатах сети рек,
     // сама река в игре сдвинута изгибами, поэтому берём то место, куда эта точка попадает
@@ -418,7 +445,10 @@ public final class Terrain {
      * Вода рек и озёр в столбце без расчёта рельефа (для фичи воды): out = {уровень воды, дно русла}.
      * Возвращает вид воды; дно русла NaN для озёр.
      */
-    public int water(double x, double z, double[] out) {
+    public int water(double x, double z, double[] out) { return water(x, z, out, true); }
+
+    // без горных озёр: для мест провалов (Lands), иначе поиск провала и поиск озера ждали бы друг друга
+    int water(double x, double z, double[] out, boolean withTarns) {
         out[0] = out[1] = Double.NaN;
         Macro.Cont c = macro.cont(x, z, contTmp.get());
         if (!c.landCell) return WATER_NONE;
@@ -450,6 +480,14 @@ public final class Terrain {
             out[0] = Math.floor(ll);
             out[1] = Double.NaN;
             kind = WATER_LAKE;
+        }
+        if (kind == WATER_NONE && withTarns && tarns != null) {
+            double tl = tarns.level(x, z, null);
+            if (!Double.isNaN(tl)) {
+                out[0] = tl;
+                out[1] = Double.NaN;
+                kind = WATER_LAKE;
+            }
         }
         return kind;
     }
@@ -483,7 +521,7 @@ public final class Terrain {
                 double wl = w[0];
                 float g = (float) Math.floor(column(x, z, col).height);
                 ground[id] = g;
-                boolean lake = kind == WATER_LAKE && wl > g && wl - g <= hydroAt(x, z).lakeDepth(x, z) + LAKE_SLACK;
+                boolean lake = kind == WATER_LAKE && wl > g && wl - g <= lakeDepthAt(hydroAt(x, z), x, z) + LAKE_SLACK;
                 if (!lake) {
                     level[id] = kind == WATER_RIVER ? Math.max(g, (float) Math.floor(wl)) : g;
                     done[id] = true;
