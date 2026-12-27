@@ -46,9 +46,12 @@ public final class TalkScreen extends Screen {
         int n = data.topics().size() + 1;
         int paneH = h - 24;
         int bh = Math.max(11, Math.min(16, paneH / n));
-        int fit = Math.max(1, paneH / bh);
-        first = Math.max(0, Math.min(first, n - fit));
-        for (int i = first; i < n && i - first < fit; i++) {
+        int fit = Math.max(2, paneH / bh);
+        // не влезли: последней строкой идёт переход к следующим темам
+        boolean paged = n > fit;
+        int per = paged ? fit - 1 : fit;
+        if (first >= n || first < 0) first = 0;
+        for (int i = first; i < n && i - first < per; i++) {
             boolean bye = i == n - 1;
             String topic = bye ? "bye" : data.topics().get(i);
             Component label = topic.equals("pay") ? Component.translatable("cld_kingdoms.talk.topic.pay", data.debt())
@@ -56,6 +59,12 @@ public final class TalkScreen extends Screen {
             addRenderableWidget(new Row(mid + 6, y0 + 20 + (i - first) * bh, x0 + w - mid - 12, bh - 1, label, b -> {
                 if (bye) onClose();
                 else PacketDistributor.sendToServer(new Net.TalkAsk(entity, topic));
+            }));
+        }
+        if (paged) {
+            addRenderableWidget(new Row(mid + 6, y0 + 20 + per * bh, x0 + w - mid - 12, bh - 1, Component.translatable("cld_kingdoms.talk.topic.more"), b -> {
+                first = first + per >= n ? 0 : first + per;
+                rebuildWidgets();
             }));
         }
     }
@@ -84,7 +93,8 @@ public final class TalkScreen extends Screen {
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
         if (mx >= mid) {
             // темы прокручиваются, только если не влезли
-            first -= (int) Math.signum(dy);
+            int n = data.topics().size() + 1;
+            first = Math.max(0, Math.min(n - 1, first - (int) Math.signum(dy)));
             rebuildWidgets();
         } else {
             scroll -= (int) Math.signum(dy);

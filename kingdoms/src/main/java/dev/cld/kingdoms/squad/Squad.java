@@ -80,6 +80,19 @@ public final class Squad {
         return s;
     }
 
+    // свободная клетка рядом: пол под ногами и два блока воздуха, иначе боец задохнётся в стене
+    public static BlockPos free(ServerLevel level, BlockPos around) {
+        for (int n = 0; n < 24; n++) {
+            BlockPos pos = around.offset(level.random.nextInt(9) - 4, 0, level.random.nextInt(9) - 4);
+            for (int dy = 1; dy >= -2; dy--) {
+                BlockPos at = pos.above(dy);
+                if (level.getBlockState(at).getCollisionShape(level, at).isEmpty() && level.getBlockState(at.above()).getCollisionShape(level, at.above()).isEmpty()
+                        && level.getFluidState(at).isEmpty() && level.getBlockState(at.below()).isFaceSturdy(level, at.below(), net.minecraft.core.Direction.UP)) return at;
+            }
+        }
+        return around;
+    }
+
     // капитан стражи даёт людей по рангу, жалованье им платит держава (ответ 127)
     public static MutableComponent hire(ServerLevel level, Realm realm, ServerPlayer p, Kingdom k) {
         int limit = limit(realm, p.getUUID()), have = count(realm, p.getUUID());
@@ -87,7 +100,7 @@ public final class Squad {
         if (have >= limit) return Component.translatable("cld_kingdoms.talk.squad.full", have, limit);
         int n = limit - have;
         for (int i = 0; i < n; i++) {
-            BlockPos pos = p.blockPosition().offset(level.random.nextInt(5) - 2, 0, level.random.nextInt(5) - 2);
+            BlockPos pos = free(level, p.blockPosition());
             Soldier s = spawn(level, pos, k, p.getUUID(), 1);
             // первый в дружине несёт знамя игрока (ответ 151)
             ItemStack crest = have == 0 && i == 0 ? dev.cld.kingdoms.trade.Estate.crest(p) : ItemStack.EMPTY;

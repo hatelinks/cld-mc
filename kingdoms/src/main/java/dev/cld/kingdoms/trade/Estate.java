@@ -167,7 +167,8 @@ public final class Estate {
                 return tr("home.set", at.getX(), at.getY(), at.getZ(), Cfg.HOME_RADIUS.get());
             }
             case "faith" -> {
-                if (Quests.takenToday(level, realm, id, site, giverId)) return tr("faith.later");
+                int today = (int) (level.getDayTime() / 24000L) + 1;
+                if (flag(realm, id, "faithday", site.id) == today) return tr("faith.later");
                 int count = 0;
                 for (Quest q : Quests.of(realm, id)) if (q.faith) count++;
                 if (count > 0) return tr("faith.busy");
@@ -175,10 +176,12 @@ public final class Estate {
                 q.player = id;
                 q.site = site.id;
                 q.giver = giver;
-                q.giverId = giverId;
+                // без номера жителя: его обычная работа в этот день не занята
+                q.giverId = -1;
                 q.day = level.getDayTime() / 24000L;
                 q.kind = Quest.DELIVER;
                 q.faith = true;
+                realm.flags.put(key(id, "faithday", site.id), today);
                 Object[][] alms = {{Items.BREAD, 8}, {Items.CANDLE, 4}, {Items.HONEY_BOTTLE, 2}, {Items.BAKED_POTATO, 8}, {Items.WHITE_WOOL, 6}};
                 Object[] a = alms[new Random(site.seed + q.day * 31 + giverId).nextInt(alms.length)];
                 q.item = BuiltInRegistries.ITEM.getKey((Item) a[0]).toString();
@@ -329,7 +332,8 @@ public final class Estate {
                 net.minecraft.world.phys.Vec3 look = p.getLookAngle();
                 BlockPos pos = BlockPos.containing(p.getX() + look.x * 7, p.getY(), p.getZ() + look.z * 7);
                 pos = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos);
-                if (Math.abs(pos.getY() - p.getBlockY()) > 4) pos = p.blockPosition();
+                // под крышей карта высот даёт кровлю: тогда свободная клетка рядом с игроком
+                if (Math.abs(pos.getY() - p.getBlockY()) > 4) pos = Squad.free(level, p.blockPosition());
                 Soldier s = Squad.spawn(level, pos, realm.kingdomOf(site), null, (int) a[0] * 2 - 1);
                 if (s == null) continue;
                 s.duty = Soldier.ARENA;

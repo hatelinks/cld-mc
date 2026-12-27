@@ -135,6 +135,8 @@ T = {
     'book.row.realm': ('Державы и дружина', 'Realms and troop'),
     'book.row.close': ('Закрыть', 'Close'),
     'book.emeralds': ('%s изумрудов', '%s emeralds'),
+    'talk.gone': ('Собеседник отошёл слишком далеко. Подойдите ближе.', 'They have walked too far away. Come closer.'),
+    'talk.topic.more': ('Ещё темы...', 'More topics...'),
     'law.reason.theft': ('кражу', 'theft'), 'law.reason.brawl': ('драку', 'a brawl'), 'law.reason.kill': ('убийство жителя', 'killing a citizen'),
     'law.fined': ('Штраф за %s: %s изумрудов. Всего долг %s (%s).', 'Fine for %s: %s emeralds. You now owe %s (%s).'),
     'law.wanted': ('Вы в розыске! Стража державы %s нападёт при встрече. Заплатите долг: /kingdoms pay', 'You are wanted! The guard of %s will attack on sight. Pay your debt: /kingdoms pay'),

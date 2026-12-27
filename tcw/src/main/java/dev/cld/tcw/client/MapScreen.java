@@ -196,7 +196,11 @@ public final class MapScreen extends Screen {
             double[] w = world(mx, my);
             info = "X " + (int) w[0] + "  Z " + (int) w[1] + heightAt(w[0], w[1]) + "   " + info;
         }
-        g.drawString(font, info, l, tp + s + 4, 0xE0E0E0);
+        // подпись внутри карты снизу: под картой на узком экране стоят кнопки
+        g.fill(l, tp + s - 11, Math.min(l + s, l + font.width(info) + 6), tp + s, 0xB0000000);
+        g.enableScissor(l, tp, l + s, tp + s);
+        g.drawString(font, info, l + 3, tp + s - 9, 0xE0E0E0);
+        g.disableScissor();
         if (note != null) g.drawString(font, note, l, 8, 0xA0A0A0);
     }
 

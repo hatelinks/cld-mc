@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 
 // Стража на стенах и дозоры (ответы 150, 153): часовые на башнях и у ворот, дозор ходит от ворот к воротам через площадь.
+// Столица шире сотни блоков: пост ставится за 144 блока от игрока, иначе с площади стены пустые.
 // Часовые есть только рядом с игроком и в мир не сохраняются: ушёл игрок, пост пуст.
 public final class Watch {
     private Watch() {}
@@ -44,7 +45,7 @@ public final class Watch {
         for (var it = POSTS.entrySet().iterator(); it.hasNext(); ) {
             Soldier s = it.next().getValue();
             if (s.isRemoved() || !s.isAlive()) it.remove();
-            else if (!Cfg.WALL_GUARDS.get() || level.getNearestPlayer(s, 144) == null) {
+            else if (!Cfg.WALL_GUARDS.get() || level.getNearestPlayer(s, 192) == null) {
                 s.discard();
                 it.remove();
             }
@@ -55,7 +56,7 @@ public final class Watch {
             if (p.isSpectator()) continue;
             for (Site site : realm.sites) {
                 if (site.state != Site.BUILT || site.type == SiteType.RUIN || site.type == SiteType.VILLAGE) continue;
-                if (site.dist(p.getX(), p.getZ()) > site.land() + 96) continue;
+                if (site.dist(p.getX(), p.getZ()) > site.land() + 128) continue;
                 CityPlan plan = CityBuilder.plan(level, realm, site);
                 if (plan == null) continue;
                 man(level, realm, site, plan, p, now);
@@ -75,7 +76,7 @@ public final class Watch {
             if (have != null) continue;
             Long dead = DEAD.get(key);
             if (dead != null && now < dead) continue;
-            if (p.distanceToSqr(sp[0] + 0.5, p.getY(), sp[1] + 0.5) > 96 * 96 || !level.hasChunk(sp[0] >> 4, sp[1] >> 4)) continue;
+            if (p.distanceToSqr(sp[0] + 0.5, p.getY(), sp[1] + 0.5) > 144 * 144 || !level.hasChunk(sp[0] >> 4, sp[1] >> 4)) continue;
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, sp[0], sp[1]);
             Soldier s = Squad.spawn(level, new BlockPos(sp[0], y, sp[1]), k, null, sp[2] == 0 ? 3 : 2);
             if (s == null) continue;

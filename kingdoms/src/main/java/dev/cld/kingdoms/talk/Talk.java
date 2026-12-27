@@ -84,7 +84,12 @@ public final class Talk {
     public static void ask(ServerPlayer p, int entityId, String topic) {
         if (!Cfg.TALK.get()) return;
         Entity ent = p.serverLevel().getEntity(entityId);
-        if (!(ent instanceof AbstractEntityCitizen c) || c.distanceToSqr(p) > 64 || !c.isAlive()) return;
+        if (!(ent instanceof AbstractEntityCitizen c) || !c.isAlive()) return;
+        // житель мог отойти, пока игрок читал: молча не отвечать нельзя
+        if (c.distanceToSqr(p) > 256) {
+            p.displayClientMessage(Component.translatable("cld_kingdoms.talk.gone"), true);
+            return;
+        }
         Site site = siteOf(c);
         ICitizenData data = c.getCitizenData();
         if (site == null || data == null) return;
