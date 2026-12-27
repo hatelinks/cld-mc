@@ -58,6 +58,8 @@ public final class Commands {
                 .then(literal("rep").requires(s -> s.hasPermission(2))
                         .then(argument("delta", com.mojang.brigadier.arguments.IntegerArgumentType.integer(-2000, 2000))
                                 .then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(Commands::rep))))
+                // для проверок: выдать нужное по взятым заданиям (предметы, счёт охоты)
+                .then(literal("questfill").requires(s -> s.hasPermission(2)).executes(Commands::questfill))
                 // биом в точке игрока: как его видит план мира и как он записан в мире
                 .then(literal("biome").requires(s -> s.hasPermission(2)).executes(Commands::biome))
                 .then(literal("light").requires(s -> s.hasPermission(2))
@@ -390,6 +392,26 @@ public final class Commands {
             c.getSource().sendSuccess(() -> Component.literal(k.name + ": ").append(Component.translatable("cld_kingdoms.rank." + r[0])).append(", " + rep + ", " + r[1]), false);
         }
         dev.cld.kingdoms.quest.Quests.sync(p);
+        return 1;
+    }
+
+    private static int questfill(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        var p = c.getSource().getPlayerOrException();
+        Realm realm = Realm.get(c.getSource().getServer());
+        int n = 0;
+        for (var q : dev.cld.kingdoms.quest.Quests.of(realm, p.getUUID())) {
+            if (q.kind == dev.cld.kingdoms.quest.Quest.DELIVER) {
+                var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(q.item));
+                p.getInventory().add(new net.minecraft.world.item.ItemStack(item, q.need));
+            } else if (q.kind == dev.cld.kingdoms.quest.Quest.HUNT) {
+                q.have = q.need;
+            }
+            n++;
+        }
+        realm.setDirty();
+        dev.cld.kingdoms.quest.Quests.sync(p);
+        int total = n;
+        c.getSource().sendSuccess(() -> Component.literal("questfill " + total), false);
         return 1;
     }
 
