@@ -49,10 +49,12 @@ for p in "$@"; do
   send "forceload add $((x - 8)) $((z - 8)) $((x + ${SPAN:-72})) $((z + ${SPAN:-72}))" 6
   send "place template mmb:$n $x -60 $z" 5
 done
+# EXTRA: свои команды через ;, например проверка таблиц добычи: loot spawn 0 -50 0 loot mmb:chests/x
+IFS=';'; for c in ${EXTRA:-}; do send "$c" 2; done; unset IFS
 send "save-all flush" 15
 send "stop" 20
 wait $PID || true
 pkill -f "sleep infinity" 2>/dev/null || true
-grep -E "Placed|Failed|Couldn|Unknown|Error|error|enabled" console.log | head -40
+grep -E "Placed|Failed|Couldn|Unknown|Error|error|enabled|Dropped|No loot" console.log | head -40
 set -- "$@"
 python3 -I "$HERE/compare_world.py" "$RUN/world" $NBTS -- "$@"

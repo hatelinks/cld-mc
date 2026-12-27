@@ -730,7 +730,7 @@
 для кладбища, с цветами
 
 - (0, 0, 0) `stone_brick_wall`
-- (0, 1, 0) `stone_button[face=floor,facing=north]`
+- (0, 1, 0) `stone_brick_slab[type=bottom]`
 - (0, 0, 1) `coarse_dirt`
 - (0, 0, 2) `coarse_dirt`
 

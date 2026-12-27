@@ -103,7 +103,8 @@ def light_of(s):
 def opaque(name):
     return shapes.is_full(name)
 
-def physics(b, errs, warns, infos):
+def physics(b, errs, warns, infos, found=None):
+    # found: список, куда сложить все места ошибок (для генератора руин)
     blocks = b.blocks
     (mx, my, mz), (Mx, My, Mz) = b.bounds()
     def nm(p):
@@ -116,6 +117,8 @@ def physics(b, errs, warns, infos):
     issues = Counter()
     ex = {}
     def add(kind, p, lst=warns):
+        if found is not None and lst is errs:
+            found.append(p)
         issues[(kind, id(lst))] += 1
         ex.setdefault((kind, id(lst)), (p, lst))
     for p, s in blocks.items():
@@ -172,6 +175,15 @@ def physics(b, errs, warns, infos):
                 q = (p[0], p[1] + 1, p[2])
             if not has(q):
                 add('%s висит без опоры' % n, p, errs)
+            else:
+                qn, qp = parse_state(blocks[q])
+                qn = qn.split(':')[-1]
+                thin = any(k in qn for k in ('_wall', 'fence', 'pane', 'bars', 'chain', 'lantern', 'candle', 'leaves'))
+                half = (qn.endswith('_slab') and qp.get('type') != 'double' and
+                        not (pr['face'] == 'floor' and qp.get('type') == 'top') and
+                        not (pr['face'] == 'ceiling' and qp.get('type') == 'bottom'))
+                if thin or half:
+                    add('%s держится только на полной грани, а под ним %s' % (n, qn), p, errs)
         if n.endswith('_door'):
             other = (p[0], p[1] + (1 if pr.get('half') == 'lower' else -1), p[2])
             if parse_state(blocks.get(other, 'minecraft:air'))[0] != name:
