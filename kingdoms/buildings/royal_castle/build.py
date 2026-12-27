@@ -919,5 +919,6 @@ if __name__ == '__main__':
     fmts = ('nbt', 'materials', 'png') if '--quick' not in sys.argv else ('nbt', 'png')
     print(b.save_all(os.path.join(out, NAME), formats=fmts))
     print(b.size(), len(b.blocks))
-    if '--mod' in sys.argv:
+    # у севера и пустыни свои планы: build_north.py и build_desert.py, отсюда в мод идёт только срединный замок
+    if '--mod' in sys.argv and STYLE == 'mid':
         export_mod(os.path.join(here, '..', '..', 'src', 'main', 'resources', 'data', 'cld_kingdoms', 'structure', NAME + '.nbt'))

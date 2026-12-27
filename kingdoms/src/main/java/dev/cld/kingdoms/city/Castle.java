@@ -29,9 +29,9 @@ public final class Castle {
 
     public static boolean has(Nation n) { return true; }
 
-    // У каждого народа свой шаблон: серый камень и сланцевые шатры, тёмный сланец и красные шатры, песчаник и медные купола.
-    // Столицы одного народа получают разные варианты: круглые башни с шатрами, квадратные башни с полубашнями
-    // на куртинах, шпили над воротами с открытыми площадками спереди.
+    // У каждого народа свой замок по своему плану: каменный замок с куртинами и башнями у срединных земель,
+    // двор конунга с валом, частоколом и медовым залом у севера, касба с садом и тронным айваном у пустыни.
+    // Столицы одного народа получают разные варианты плана (башни, очертание стен, крыши, двор).
     private static ResourceLocation template(Nation n, int variant) {
         String name = "royal_castle_" + (n == Nation.NORTH ? "north" : n == Nation.DESERT ? "desert" : "mid");
         return ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, variant == 0 ? name : name + "_" + (variant + 1));
