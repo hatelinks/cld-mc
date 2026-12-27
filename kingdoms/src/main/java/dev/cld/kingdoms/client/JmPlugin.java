@@ -89,6 +89,14 @@ public final class JmPlugin implements IClientPlugin {
                 mark.setTextProperties(text);
                 api.show(mark);
             }
+            // цели взятых заданий: жёлтый значок поверх значка поселения, в подсказке текст задания
+            for (Net.JournalQuest q : KingdomsClient.journal.quests()) {
+                MapImage icon = new MapImage(ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, "textures/map/quest.png"), 32, 32)
+                        .setDisplayWidth(12).setDisplayHeight(12).setColor(0xFFD820).setAnchorX(-4).setAnchorY(16);
+                MarkerOverlay mark = new MarkerOverlay(KingdomsMod.NS, new BlockPos(q.x(), 64, q.z()), icon);
+                mark.setDimension(Level.OVERWORLD).setOverlayGroupName(group).setTitle(q.text().getString());
+                api.show(mark);
+            }
         } catch (Exception e) {
             KingdomsMod.LOG.warn("map marks failed", e);
         }

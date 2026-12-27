@@ -31,6 +31,7 @@ public final class KingdomsMod {
     public KingdomsMod(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, Cfg.SPEC);
         modBus.addListener(Net::register);
+        dev.cld.kingdoms.squad.Squad.init(modBus);
         var structureTypes = net.neoforged.neoforge.registries.DeferredRegister.create(net.minecraft.core.registries.Registries.STRUCTURE_TYPE, NS);
         structureTypes.register("site", () -> dev.cld.kingdoms.world.SiteStructure.TYPE);
         structureTypes.register(modBus);
@@ -44,6 +45,9 @@ public final class KingdomsMod {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> dev.cld.kingdoms.world.Planner.cancel = true);
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
             Realms.onStop();
+            dev.cld.kingdoms.trade.Caravans.clear();
+            dev.cld.kingdoms.trade.Estate.clear();
+            dev.cld.kingdoms.squad.Watch.clear();
             CityBuilder.clear();
             CityLife.clear();
             Packs.clear();
@@ -68,6 +72,7 @@ public final class KingdomsMod {
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> Commands.register(e.getDispatcher()));
         Law.init();
         Talk.init();
+        dev.cld.kingdoms.quest.Quests.init();
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
             dev.cld.kingdoms.client.KingdomsClient.init(modBus, container);
         }

@@ -2,7 +2,7 @@
 
 Карта кода. Читать вместо разбора исходников; кто меняет мод, обновляет эту страницу в своём PR.
 
-- modId `tcw`, папка `tcw/`, версия **0.11.7** (зашита в `tcw/build.sh`, переменная `VERSION`, без `${VERSION:-}`).
+- modId `tcw`, папка `tcw/`, версия **0.11.8** (зашита в `tcw/build.sh`, переменная `VERSION`, без `${VERSION:-}`).
 - Свой генератор рельефа поверх ванильного `NoiseBasedChunkGenerator`: континенты, хребты 8 стилей, реки до океана, озёра, снег, ледники, свои пещеры, горные биомы. Высота мира 768 (Y от -128 до 640), море 63.
 - Тип мира по умолчанию. Ставится на клиент и на сервер. От него зависит cld_far (берёт тот же `Terrain` по сиду) и cld_erosion (защита воды генератора: `Worlds.overworldType`, `isTcw`, `terrain(ServerLevel)`, `column`, поля `Column.waterKind`, `brook`, `riverGap`, `land.pd`; переименовал поле, поправь `erosion/.../TcwWater`).
 - Пререлизы: `releases/tcw-<версия>/`.
@@ -10,7 +10,7 @@
 ## Сборка и проверка
 
 ```sh
-LIBS=/mnt/project-files/libs tcw/build.sh          # tcw/dist/tcw-neoforge-1.21.1-0.11.7.jar
+LIBS=/mnt/project-files/libs tcw/build.sh          # tcw/dist/tcw-neoforge-1.21.1-0.11.8.jar
 ```
 `build.sh` сначала запускает `tools/build_data.py <client-*-extra.jar> build/classes`: все json мира (тип измерения, пресет, noise_settings, биомы, фичи, biome modifier) генерируются из ванильных файлов, в `src/main/resources/data` лежат только два biome modifier. Потом javac.
 
@@ -76,6 +76,7 @@ java -cp /tmp/tcw Sea <seed> <cx> <cz> <размер> <блоков на пик�
 | `EndFeature` (`tcw:end`, vegetal_decoration) | Только в Крае с настройками `tcw:end` и вне ванильного центра: нижний пояс островов чернокамень, у дна обсидиан (местами плачущий), в хорусовых лесах 3-16 хорусов на чанк (`ChorusFlowerBlock.generatePlant`), на вершинах от 135 с шансом 1/3 на чанк пурпурный шпиль 9-20 блоков со стержнем Края. Подключается biome modifier `end_telipailo.json`, `end_islands.json` (`#minecraft:is_end`, по типу мира). |
 | `EndStructures` + `mixin/StructureMixin` | Наш Край: старт структуры над пустотой (середина чанка) отбрасывается сразу; после генерации первая часть (основание города Края) должна целиком стоять на острове (каждые 4 блока край дальше 0.02, дно острова ниже основания на 2+, верх не ниже основания больше чем на 4). Башни, мосты и корабль висят в воздухе, как в ванили. |
 | `client/ClientSetup` | Редактор пресета (кнопка «Настроить»), кнопка «Карта мира», клиентская команда `/tcwmap` (только одиночная игра). |
+| `client/MapMarks` | Метки других модов на карте мира в игре (`/tcwmap`): `set(имя мода, xs, zs, цвета, названия)`, зовётся через рефлексию (cld_kingdoms 0.10.0 ставит открытые поселения). С 0.11.8. |
 | `client/MapScreen`, `client/OptionsScreen` | Экран карты мира (колесо, перетаскивание) и экран 6 настроек. |
 
 ### Данные (`tools/build_data.py`)

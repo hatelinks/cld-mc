@@ -450,6 +450,26 @@ public final class Stamp {
         set(wx, y, wz, plaza && ((lx + lz) & 1) == 0 ? nation.cap : pave(wx, wz));
         if (plaza && lx == 0 && lz == 0) well(wx, y, wz);
         if (plaza && plan.plaza >= 9) stall(wx, y, wz, lx, lz);
+        if (plaza && plan.plaza >= 12 && plan.site.type == dev.cld.kingdoms.world.SiteType.CAPITAL && Cfg.THRONE.get()) throne(wx, y, wz, lx, lz);
+    }
+
+    // Тронный помост на дворцовой площади столицы (ответ 145): возвышение под навесом цветов державы, трон спиной к дворцу.
+    private void throne(int wx, int y, int wz, int lx, int lz) {
+        int dx = lx + 4, dz = lz + 4;
+        if (Math.abs(dx) > 2 || Math.abs(dz) > 2) return;
+        set(wx, y + 1, wz, nation.cap);
+        boolean corner = Math.abs(dx) == 2 && Math.abs(dz) == 2;
+        if (corner) for (int i = 2; i <= 4; i++) set(wx, y + i, wz, nation.fence);
+        else if (dz == -2 && Math.abs(dx) <= 1) {
+            // спинка
+            set(wx, y + 2, wz, nation.brick);
+            if (dx == 0) set(wx, y + 3, wz, nation.brick);
+        } else if (dx == 0 && dz == -1) {
+            set(wx, y + 2, wz, Blocks.QUARTZ_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, net.minecraft.core.Direction.NORTH));
+        } else if (dx == 0 && dz >= 0) {
+            set(wx, y + 2, wz, Blocks.RED_CARPET);
+        }
+        set(wx, y + 5, wz, ((dx + dz) & 1) == 0 ? nation.flagA : nation.flagB);
     }
 
     // Рыночные прилавки на площади столицы и города: навес из шерсти цветов державы на четырёх столбах, под ним товар.

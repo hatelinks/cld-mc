@@ -1,0 +1,635 @@
+{
+ "key": "kingdoms_story",
+ "id": "",
+ "title": "Хроника королевств",
+ "subtitle": "Сюжет: Высокая Корона и три народа",
+ "group": "Хозяйство и путешествия",
+ "icon": "minecraft:writable_book",
+ "order": 23,
+ "quests": [
+  {
+   "k": "intro",
+   "title": "Хроника королевств",
+   "sub": "Летопись вашего пути",
+   "desc": [
+    "Здесь записано пройденное в сюжете королевств. Квесты засчитываются сами.",
+    "Сюжет ведут правитель, советники и капитан стражи: тема «Что тревожит державу?». Главы открываются рангом в державе.",
+    "Журнал мода открывается клавишей N, там видно, куда идти дальше."
+   ],
+   "x": 0,
+   "y": 0,
+   "icon": "minecraft:writable_book",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "check",
+     "title": "Прочитать вступление"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "deps": []
+  },
+  {
+   "k": "prologue",
+   "title": "У ворот",
+   "sub": "",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Войдите в любое поселение королевства. Первый встречный расскажет о Высокой Короне и Расколе."
+   ],
+   "icon": "minecraft:writable_book",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/prologue",
+     "title": "Выслушать первого встречного"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 20
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "kingdoms_story/intro"
+   ]
+  },
+  {
+   "k": "north_1",
+   "title": "Долгая зима",
+   "sub": "Север",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Принесите уголь к общим очагам северной державы."
+   ],
+   "icon": "minecraft:coal",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/north_1",
+     "title": "Долгая зима"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "kingdoms_story/prologue"
+   ]
+  },
+  {
+   "k": "north_2",
+   "title": "Волчий перевал",
+   "sub": "Север",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Выжгите логово нечисти на перевале."
+   ],
+   "icon": "minecraft:iron_sword",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/north_2",
+     "title": "Волчий перевал"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "kingdoms_story/north_1"
+   ]
+  },
+  {
+   "k": "north_3",
+   "title": "Весть из-за льда",
+   "sub": "Север",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Отнесите письмо о леднике и решите, говорить ли людям правду."
+   ],
+   "icon": "minecraft:paper",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/north_3",
+     "title": "Весть из-за льда"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 80
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
+    }
+   ],
+   "deps": [
+    "kingdoms_story/north_2"
+   ]
+  },
+  {
+   "k": "north_4",
+   "title": "Город подо льдом",
+   "sub": "Север",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Дойдите до павшего города и найдите осколок севера."
+   ],
+   "icon": "minecraft:cracked_stone_bricks",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/north_4",
+     "title": "Город подо льдом"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 100
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "kingdoms_story/north_3"
+   ]
+  },
+  {
+   "k": "north_5",
+   "title": "&6&lЧей осколок",
+   "sub": "Север",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Решите, кому достанется осколок северной Короны."
+   ],
+   "icon": "minecraft:amethyst_shard",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/north_5",
+     "title": "Чей осколок"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 200
+    },
+    {
+     "type": "choice",
+     "table": "choice_home"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 8
+    }
+   ],
+   "deps": [
+    "kingdoms_story/north_4"
+   ],
+   "finale": true
+  },
+  {
+   "k": "midland_1",
+   "title": "Пустые амбары",
+   "sub": "Срединные земли",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Принесите хлеб в амбары срединной державы."
+   ],
+   "icon": "minecraft:coal",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/midland_1",
+     "title": "Пустые амбары"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "kingdoms_story/prologue"
+   ]
+  },
+  {
+   "k": "midland_2",
+   "title": "Старая дорога",
+   "sub": "Срединные земли",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Разорите стан шайки на старой дороге."
+   ],
+   "icon": "minecraft:iron_sword",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/midland_2",
+     "title": "Старая дорога"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "kingdoms_story/midland_1"
+   ]
+  },
+  {
+   "k": "midland_3",
+   "title": "Письмо претенденту",
+   "sub": "Срединные земли",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Отнесите письмо претенденту и скажите слово за корону или за него."
+   ],
+   "icon": "minecraft:paper",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/midland_3",
+     "title": "Письмо претенденту"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 80
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
+    }
+   ],
+   "deps": [
+    "kingdoms_story/midland_2"
+   ]
+  },
+  {
+   "k": "midland_4",
+   "title": "Поле последней битвы",
+   "sub": "Срединные земли",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Дойдите до павшего города и найдите осколок срединных земель."
+   ],
+   "icon": "minecraft:cracked_stone_bricks",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/midland_4",
+     "title": "Поле последней битвы"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 100
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "kingdoms_story/midland_3"
+   ]
+  },
+  {
+   "k": "midland_5",
+   "title": "&6&lКонец войны",
+   "sub": "Срединные земли",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Решите, кому достанется осколок срединной Короны."
+   ],
+   "icon": "minecraft:amethyst_shard",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/midland_5",
+     "title": "Конец войны"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 200
+    },
+    {
+     "type": "choice",
+     "table": "choice_home"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 8
+    }
+   ],
+   "deps": [
+    "kingdoms_story/midland_4"
+   ],
+   "finale": true
+  },
+  {
+   "k": "desert_1",
+   "title": "Счёт воды",
+   "sub": "Пустыня",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Принесите воду в вёдрах в цистерну пустынной державы."
+   ],
+   "icon": "minecraft:coal",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/desert_1",
+     "title": "Счёт воды"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "kingdoms_story/prologue"
+   ]
+  },
+  {
+   "k": "desert_2",
+   "title": "Сухой колодец",
+   "sub": "Пустыня",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Вычистите нечисть у сухого колодца."
+   ],
+   "icon": "minecraft:iron_sword",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/desert_2",
+     "title": "Сухой колодец"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "kingdoms_story/desert_1"
+   ]
+  },
+  {
+   "k": "desert_3",
+   "title": "Делёж воды",
+   "sub": "Пустыня",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Отнесите письмо и решите, как делить воду."
+   ],
+   "icon": "minecraft:paper",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/desert_3",
+     "title": "Делёж воды"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 80
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
+    }
+   ],
+   "deps": [
+    "kingdoms_story/desert_2"
+   ]
+  },
+  {
+   "k": "desert_4",
+   "title": "Провал",
+   "sub": "Пустыня",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Дойдите до павшего города и найдите осколок пустыни."
+   ],
+   "icon": "minecraft:cracked_stone_bricks",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/desert_4",
+     "title": "Провал"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 100
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "kingdoms_story/desert_3"
+   ]
+  },
+  {
+   "k": "desert_5",
+   "title": "&6&lКуда течёт вода",
+   "sub": "Пустыня",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Решите, кому достанется осколок пустынной Короны."
+   ],
+   "icon": "minecraft:amethyst_shard",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/desert_5",
+     "title": "Куда течёт вода"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 200
+    },
+    {
+     "type": "choice",
+     "table": "choice_home"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 8
+    }
+   ],
+   "deps": [
+    "kingdoms_story/desert_4"
+   ],
+   "finale": true
+  },
+  {
+   "k": "shards",
+   "title": "&6&lТри осколка",
+   "sub": "",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите осколки Высокой Короны всех трёх народов. Говорят, Корону можно сковать заново."
+   ],
+   "icon": "minecraft:amethyst_cluster",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/shards",
+     "title": "Найти три осколка"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 300
+    },
+    {
+     "type": "choice",
+     "table": "choice_home"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 8
+    }
+   ],
+   "deps": [
+    "kingdoms_story/north_4",
+    "kingdoms_story/midland_4",
+    "kingdoms_story/desert_4"
+   ],
+   "finale": true
+  }
+ ],
+ "color": "&2",
+ "no_bg": true
+}

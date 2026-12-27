@@ -149,6 +149,8 @@ public final class Law {
         if (site == null) return;
         IColony colony = Colonies.byId(level, site.colonyId);
         if (colony == null || !cityContainer(colony, c.pos)) return;
+        // у своего дома сундуки свои
+        if (dev.cld.kingdoms.trade.Estate.atHome(Realm.get(level), p.getUUID(), site, c.pos)) return;
         OPENED.put(p.getUUID(), new Opened(site.id, count(e.getContainer())));
     }
 
@@ -217,6 +219,9 @@ public final class Law {
         }
     }
 
+    // плен: после гибели игрок очнётся в камере этого поселения
+    public static void toCell(UUID player, int site) { TO_CELL.put(player, site); }
+
     private static void onRespawn(PlayerEvent.PlayerRespawnEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || e.isEndConquered()) return;
         Integer id = TO_CELL.remove(p.getUUID());
@@ -243,9 +248,13 @@ public final class Law {
         int before = realm.debt(p.getUUID(), k.id);
         int debt = before + amount;
         realm.setDebt(p.getUUID(), k.id, debt);
+        dev.cld.kingdoms.quest.Quests.onFine(realm, p, site, amount);
         p.sendSystemMessage(tr("law.fined", tr("law.reason." + reason), amount, debt, k.name).withStyle(ChatFormatting.GOLD));
         int wanted = Cfg.WANTED_DEBT.get();
-        if (debt >= wanted && before < wanted) p.sendSystemMessage(tr("law.wanted", k.name).withStyle(ChatFormatting.RED));
+        if (debt >= wanted && before < wanted) {
+            p.sendSystemMessage(tr("law.wanted", k.name).withStyle(ChatFormatting.RED));
+            dev.cld.kingdoms.quest.Quests.onWanted(realm, p, k);
+        }
         else if (debt < wanted) p.sendSystemMessage(payHint(tr("law.pay_hint", wanted)));
         sync(p, realm, k.id);
     }

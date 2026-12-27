@@ -82,6 +82,38 @@ public final class Roads {
         }
     }
 
+    // есть ли дорога державы ближе r блоков от точки
+    public static boolean near(int x, int z, int r) {
+        for (int cx = (x - r) >> 4; cx <= (x + r) >> 4; cx++) {
+            for (int cz = (z - r) >> 4; cz <= (z + r) >> 4; cz++) {
+                List<int[]> segs = INDEX.get(ChunkPos.asLong(cx, cz));
+                if (segs == null) continue;
+                for (int[] s : segs) if (dist(x, z, s) <= r) return true;
+            }
+        }
+        return false;
+    }
+
+    // ближайший отрезок дороги не дальше r блоков: x1, z1, x2, z2 и номер дороги
+    public static int[] segNear(int x, int z, int r) {
+        int[] best = null;
+        double bd = r + 1;
+        for (int cx = (x - r) >> 4; cx <= (x + r) >> 4; cx++) {
+            for (int cz = (z - r) >> 4; cz <= (z + r) >> 4; cz++) {
+                List<int[]> segs = INDEX.get(ChunkPos.asLong(cx, cz));
+                if (segs == null) continue;
+                for (int[] s : segs) {
+                    double d = dist(x, z, s);
+                    if (d < bd) {
+                        bd = d;
+                        best = s;
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
     private static double dist(int x, int z, int[] s) {
         double dx = s[2] - s[0], dz = s[3] - s[1];
         double len = dx * dx + dz * dz;

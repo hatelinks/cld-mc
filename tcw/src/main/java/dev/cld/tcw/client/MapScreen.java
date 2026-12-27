@@ -175,13 +175,36 @@ public final class MapScreen extends Screen {
             dot(g, marks[2], marks[3], 0xFFFFDD00);
             dot(g, marks[0], marks[1], 0xFFFF2020);
         } else if (spawn != null) dot(g, spawn.getX(), spawn.getZ(), 0xFFFFDD00);
+        // метки других модов: имя видно вблизи или под мышью
+        String hover = null;
+        if (marks != null) {
+            for (MapMarks.Mark m : MapMarks.all()) {
+                int px = (int) Math.round(l + s / 2.0 + (m.x() - cx) / scale() + (dragging ? dragX : 0));
+                int py = (int) Math.round(tp + s / 2.0 + (m.z() - cz) / scale() + (dragging ? dragZ : 0));
+                if (px < l - 4 || py < tp - 4 || px > l + s + 4 || py > tp + s + 4) continue;
+                g.fill(px - 3, py - 3, px + 3, py + 3, 0xFF000000);
+                g.fill(px - 2, py - 2, px + 2, py + 2, m.color());
+                boolean over = Math.abs(mx - px) <= 4 && Math.abs(my - py) <= 4;
+                if (over) hover = m.name();
+                else if (scale() <= 8) g.drawString(font, m.name(), px + 5, py - 4, 0xFFFFFF);
+            }
+        }
         g.disableScissor();
+        if (hover != null) g.renderTooltip(font, Component.literal(hover), mx, my);
+        // подписи внутри карты снизу двумя строками: под картой на узком экране стоят кнопки, а в одну строку не влезает
         String info = "1 пиксель = " + scale() + " блоков";
+        String at = null;
         if (inside(mx, my) && !dragging) {
             double[] w = world(mx, my);
-            info = "X " + (int) w[0] + "  Z " + (int) w[1] + heightAt(w[0], w[1]) + "   " + info;
+            at = "X " + (int) w[0] + "  Z " + (int) w[1] + heightAt(w[0], w[1]);
         }
-        g.drawString(font, info, l, tp + s + 4, 0xE0E0E0);
+        int lines = at == null ? 1 : 2;
+        int wide = Math.max(font.width(info), at == null ? 0 : font.width(at)) + 6;
+        g.fill(l, tp + s - 1 - lines * 10, Math.min(l + s, l + wide), tp + s, 0xB0000000);
+        g.enableScissor(l, tp, l + s, tp + s);
+        if (at != null) g.drawString(font, at, l + 3, tp + s - 19, 0xE0E0E0);
+        g.drawString(font, info, l + 3, tp + s - 9, 0xE0E0E0);
+        g.disableScissor();
         if (note != null) g.drawString(font, note, l, 8, 0xA0A0A0);
     }
 

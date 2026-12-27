@@ -1,0 +1,348 @@
+package dev.cld.kingdoms.squad;
+
+import dev.cld.kingdoms.war.Sim;
+import dev.cld.kingdoms.world.Kingdom;
+import dev.cld.kingdoms.world.Realm;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+
+import java.util.EnumSet;
+import java.util.Optional;
+import java.util.UUID;
+
+// Воин державы. С хозяином это дружинник игрока (ответы 94-97), без хозяина и с raid это вражеский отряд у ворот.
+public class Soldier extends PathfinderMob {
+    public static final byte FOLLOW = 0, STAY = 1, GUARD = 2;
+    private static final EntityDataAccessor<Integer> KINGDOM = SynchedEntityData.defineId(Soldier.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> LEVEL = SynchedEntityData.defineId(Soldier.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> NATION = SynchedEntityData.defineId(Soldier.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Byte> ORDER = SynchedEntityData.defineId(Soldier.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Optional<UUID>> OWNER = SynchedEntityData.defineId(Soldier.class, EntityDataSerializers.OPTIONAL_UUID);
+
+    // номер задания боя у ворот, -1 у дружинника
+    public int raid = -1;
+    public int kills;
+    private BlockPos post;
+    // служба: 0 воин, караванщик, охрана каравана, боец арены
+    public static final int CARAVAN = 1, CARAVAN_GUARD = 2, ARENA = 3, WATCH = 4, PATROL = 5;
+    // за кем идёт дозорный
+    Soldier follow;
+    public int duty;
+    // поселение каравана, дорога, точка на ней и куда идём
+    public int ref = -1, road = -1, vert, dir = 1;
+    // с кем бьётся боец арены
+    public UUID foe;
+
+    public Soldier(EntityType<? extends Soldier> type, Level level) {
+        super(type, level);
+        setPersistenceRequired();
+    }
+
+    public static AttributeSupplier.Builder attrs() {
+        return PathfinderMob.createMobAttributes().add(Attributes.MAX_HEALTH, 24).add(Attributes.ATTACK_DAMAGE, 4)
+                .add(Attributes.MOVEMENT_SPEED, 0.32).add(Attributes.FOLLOW_RANGE, 32).add(Attributes.ARMOR, 4);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder b) {
+        super.defineSynchedData(b);
+        b.define(KINGDOM, -1);
+        b.define(LEVEL, 1);
+        b.define(NATION, 1);
+        b.define(ORDER, FOLLOW);
+        b.define(OWNER, Optional.empty());
+    }
+
+    public int kingdom() { return entityData.get(KINGDOM); }
+
+    public void setKingdom(int id, int nation) {
+        entityData.set(KINGDOM, id);
+        entityData.set(NATION, nation);
+    }
+
+    public int nation() { return entityData.get(NATION); }
+
+    public int soldierLevel() { return entityData.get(LEVEL); }
+
+    public byte order() { return entityData.get(ORDER); }
+
+    public void setOrder(byte o) {
+        entityData.set(ORDER, o);
+        post = blockPosition();
+        if (o != FOLLOW) getNavigation().stop();
+    }
+
+    public UUID owner() { return entityData.get(OWNER).orElse(null); }
+
+    public void setOwner(UUID id) { entityData.set(OWNER, Optional.ofNullable(id)); }
+
+    private Player ownerPlayer() {
+        UUID id = owner();
+        return id == null ? null : level().getPlayerByUUID(id);
+    }
+
+    // уровень бойца: здоровье и удар растут (ответ 97)
+    public void setSoldierLevel(int lvl) {
+        lvl = Math.max(1, Math.min(5, lvl));
+        entityData.set(LEVEL, lvl);
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(20 + lvl * 4);
+        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(3 + lvl);
+        getAttribute(Attributes.ARMOR).setBaseValue(2 + lvl * 2);
+        setHealth(getMaxHealth());
+    }
+
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.15, true));
+        goalSelector.addGoal(2, new Follow());
+        goalSelector.addGoal(3, new Post());
+        goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8) {
+            @Override
+            public boolean canUse() { return duty == 0 && (owner() == null || order() == GUARD) && super.canUse(); }
+        });
+        goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8));
+        targetSelector.addGoal(1, new HurtByTargetGoal(this) {
+            @Override
+            public boolean canUse() { return super.canUse() && !friend(mob.getLastHurtByMob()); }
+        });
+        targetSelector.addGoal(2, new OwnerFight());
+        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false, this::enemy));
+    }
+
+    private boolean friend(LivingEntity e) {
+        if (e == null) return false;
+        UUID own = owner();
+        if (own != null && e.getUUID().equals(own)) return true;
+        return e instanceof Soldier s && ((own != null && own.equals(s.owner())) || (raid >= 0 && s.raid == raid));
+    }
+
+    private boolean enemy(LivingEntity e) {
+        if (friend(e) || !e.isAlive()) return false;
+        if (e instanceof Soldier s) {
+            if (s.kingdom() == kingdom() && raid < 0 && s.raid < 0) return false;
+            // отряд у ворот бьётся с дружиной игрока и наоборот
+            if (raid >= 0 || s.raid >= 0) return raid != s.raid;
+            return level() instanceof ServerLevel sl && Sim.atWar(Realm.get(sl.getServer()), kingdom(), s.kingdom());
+        }
+        if (duty == ARENA) return e instanceof Player pl && pl.getUUID().equals(foe);
+        if (duty == CARAVAN) return false;
+        if (e instanceof Player p) return raid >= 0 && !p.isCreative() && !p.isSpectator();
+        return raid < 0 && e instanceof Enemy && !(e instanceof Creeper);
+    }
+
+    @Override
+    public boolean hurt(DamageSource src, float amount) {
+        // свои своих не ранят
+        if (src.getEntity() instanceof LivingEntity e && friend(e)) return false;
+        // в бой на арене чужие не лезут
+        if (duty == ARENA && src.getEntity() instanceof LivingEntity e && !e.getUUID().equals(foe)) return false;
+        if ((duty == CARAVAN || duty == CARAVAN_GUARD) && src.getEntity() instanceof ServerPlayer pl && !pl.isCreative()) dev.cld.kingdoms.trade.Caravans.alarm(this, pl);
+        return super.hurt(src, amount);
+    }
+
+    @Override
+    public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
+        boolean hit = super.doHurtTarget(target);
+        if (hit && target instanceof LivingEntity le && !le.isAlive() && owner() != null) {
+            kills++;
+            int next = 1 + kills / 4;
+            if (next > soldierLevel() && soldierLevel() < 5) {
+                setSoldierLevel(next);
+                name();
+                Player p = ownerPlayer();
+                if (p != null) p.displayClientMessage(Component.translatable("cld_kingdoms.squad.level", soldierLevel()), true);
+            }
+        }
+        return hit;
+    }
+
+    public void name() {
+        if (owner() != null) setCustomName(Component.translatable("cld_kingdoms.squad.name", soldierLevel()));
+    }
+
+    @Override
+    public void die(DamageSource src) {
+        super.die(src);
+        if (!(level() instanceof ServerLevel level)) return;
+        if (raid >= 0) Sim.onRaidDeath(this, src.getEntity());
+        if (duty == CARAVAN) dev.cld.kingdoms.trade.Caravans.onDeath(level, this, src.getEntity());
+        if (duty == ARENA) dev.cld.kingdoms.trade.Estate.arenaDeath(level, this);
+        if (duty == WATCH || duty == PATROL) Watch.onDeath(level, this);
+        UUID own = owner();
+        if (own != null) Squad.lost(level, own, this);
+    }
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        // отряд распущен, а этот боец был далеко: уходит сам
+        if (tickCount % 100 == 0 && owner() != null && level() instanceof ServerLevel sl && Squad.count(Realm.get(sl.getServer()), owner()) == 0) discard();
+        if (tickCount % 40 == 9 && duty == PATROL && level() instanceof ServerLevel sl) Watch.step(sl, this);
+        if (tickCount % 20 == 3 && (duty == CARAVAN || duty == CARAVAN_GUARD) && level() instanceof ServerLevel sl) dev.cld.kingdoms.trade.Caravans.step(sl, this);
+    }
+
+    // у караванщика можно купить товар его города
+    @Override
+    protected net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
+        if (duty == CARAVAN && player instanceof ServerPlayer sp && hand == net.minecraft.world.InteractionHand.MAIN_HAND && getTarget() == null) {
+            dev.cld.kingdoms.trade.Caravans.trade(sp, this);
+            return net.minecraft.world.InteractionResult.SUCCESS;
+        }
+        return super.mobInteract(player, hand);
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double d) { return false; }
+
+    // часовые и дозор в мир не пишутся: их ставит Watch, пока игрок рядом
+    @Override
+    public boolean shouldBeSaved() { return duty != WATCH && duty != PATROL && super.shouldBeSaved(); }
+
+    @Override
+    protected boolean shouldDespawnInPeaceful() { return false; }
+
+    @Override
+    protected void dropCustomDeathLoot(ServerLevel level, DamageSource src, boolean byPlayer) {}
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag t) {
+        super.addAdditionalSaveData(t);
+        t.putInt("kingdom", kingdom());
+        t.putInt("nation", nation());
+        t.putInt("soldier_level", soldierLevel());
+        t.putByte("order", order());
+        t.putInt("raid", raid);
+        t.putInt("kills", kills);
+        if (owner() != null) t.putUUID("owner", owner());
+        t.putInt("duty", duty);
+        t.putInt("ref", ref);
+        t.putInt("road", road);
+        t.putInt("vert", vert);
+        t.putInt("dir", dir);
+        if (foe != null) t.putUUID("foe", foe);
+        if (post != null) t.putLong("post", post.asLong());
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag t) {
+        super.readAdditionalSaveData(t);
+        setKingdom(t.getInt("kingdom"), t.getInt("nation"));
+        entityData.set(LEVEL, Math.max(1, t.getInt("soldier_level")));
+        entityData.set(ORDER, t.getByte("order"));
+        raid = t.contains("raid") ? t.getInt("raid") : -1;
+        kills = t.getInt("kills");
+        if (t.hasUUID("owner")) setOwner(t.getUUID("owner"));
+        duty = t.getInt("duty");
+        ref = t.contains("ref") ? t.getInt("ref") : -1;
+        road = t.contains("road") ? t.getInt("road") : -1;
+        vert = t.getInt("vert");
+        dir = t.getInt("dir") < 0 ? -1 : 1;
+        if (t.hasUUID("foe")) foe = t.getUUID("foe");
+        if (t.contains("post")) post = BlockPos.of(t.getLong("post"));
+    }
+
+    // идти за хозяином, далеко отстал: перенестись к нему
+    private final class Follow extends Goal {
+        private int wait;
+
+        Follow() { setFlags(EnumSet.of(Flag.MOVE)); }
+
+        @Override
+        public boolean canUse() {
+            Player p = ownerPlayer();
+            return p != null && order() == FOLLOW && getTarget() == null && distanceToSqr(p) > 49;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            Player p = ownerPlayer();
+            return p != null && order() == FOLLOW && getTarget() == null && distanceToSqr(p) > 16;
+        }
+
+        @Override
+        public void tick() {
+            Player p = ownerPlayer();
+            if (p == null || --wait > 0) return;
+            wait = 10;
+            if (distanceToSqr(p) > 28 * 28 && p.onGround()) {
+                teleportTo(p.getX() + random.nextInt(5) - 2, p.getY(), p.getZ() + random.nextInt(5) - 2);
+                getNavigation().stop();
+            } else {
+                getNavigation().moveTo(p, 1.2);
+            }
+        }
+
+        @Override
+        public void stop() { getNavigation().stop(); }
+    }
+
+    // стоять или охранять: вернуться на место, если увели боем
+    private final class Post extends Goal {
+        Post() { setFlags(EnumSet.of(Flag.MOVE)); }
+
+        @Override
+        public boolean canUse() {
+            return order() != FOLLOW && post != null && getTarget() == null && post.distSqr(blockPosition()) > (order() == GUARD ? 144 : 4);
+        }
+
+        @Override
+        public void start() { getNavigation().moveTo(post.getX() + 0.5, post.getY(), post.getZ() + 0.5, 1.0); }
+
+        @Override
+        public boolean canContinueToUse() { return !getNavigation().isDone() && getTarget() == null; }
+    }
+
+    // бить того, кого бьёт хозяин, и того, кто бьёт хозяина
+    private final class OwnerFight extends Goal {
+        private LivingEntity pick;
+
+        OwnerFight() { setFlags(EnumSet.of(Flag.TARGET)); }
+
+        @Override
+        public boolean canUse() {
+            Player p = ownerPlayer();
+            if (p == null || order() == STAY) return false;
+            LivingEntity a = p.getLastHurtByMob(), b = p.getLastHurtMob();
+            pick = a != null && a.isAlive() && !friend(a) ? a : b != null && b.isAlive() && !friend(b) && !(b instanceof Player) ? b : null;
+            // жителей поселений дружина не трогает, даже если хозяин ударил
+            if (pick instanceof com.minecolonies.api.entity.citizen.AbstractEntityCitizen) pick = null;
+            return pick != null && distanceToSqr(pick) < 32 * 32;
+        }
+
+        @Override
+        public void start() { setTarget(pick); }
+
+        @Override
+        public boolean canContinueToUse() { return false; }
+    }
+
+    public static Component title(Kingdom k) {
+        return Component.translatable("cld_kingdoms.squad.foe_name", k == null ? "?" : k.name);
+    }
+
+    public boolean ownedBy(ServerPlayer p) { return p.getUUID().equals(owner()); }
+}

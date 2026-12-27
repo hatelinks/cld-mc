@@ -25,6 +25,8 @@ public final class Site {
     // 0 нет порта, иначе сторона света 1-4 (юг, запад, север, восток), где вода
     public int port;
     public int state = PLAN;
+    // недовольство жителей 0..100: при 100 бунт, податей нет
+    public int unrest;
     public int colonyId = -1;
     // игровой день основания и последнего роста
     public long foundedDay = -1, grownDay = -1;
@@ -67,6 +69,7 @@ public final class Site {
         t.putInt("parent", parent);
         t.putInt("port", port);
         t.putInt("state", state);
+        t.putInt("unrest", unrest);
         t.putInt("colony", colonyId);
         t.putLong("founded", foundedDay);
         t.putLong("grown", grownDay);
@@ -101,6 +104,7 @@ public final class Site {
         s.parent = t.getInt("parent");
         s.port = t.getInt("port");
         s.state = t.getInt("state");
+        s.unrest = t.getInt("unrest");
         s.colonyId = t.getInt("colony");
         s.foundedDay = t.getLong("founded");
         s.grownDay = t.getLong("grown");

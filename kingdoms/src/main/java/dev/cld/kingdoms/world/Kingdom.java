@@ -10,6 +10,13 @@ public final class Kingdom {
     public String pack = "";
     public long seed;
     public int capital = -1;
+    // казна в изумрудах, налог в процентах, отношения с другими державами (-100..100)
+    public int treasury, tax = 10;
+    public final java.util.Map<Integer, Integer> relations = new java.util.HashMap<>();
+    // игрок на троне, пока нет: правит NPC
+    public java.util.UUID player;
+    // законы короля битами, см. war/Crown
+    public int laws;
 
     public CompoundTag save() {
         CompoundTag t = new CompoundTag();
@@ -19,6 +26,13 @@ public final class Kingdom {
         t.putString("pack", pack);
         t.putLong("seed", seed);
         t.putInt("capital", capital);
+        t.putInt("treasury", treasury);
+        t.putInt("tax", tax);
+        t.putInt("laws", laws);
+        CompoundTag rel = new CompoundTag();
+        for (var e : relations.entrySet()) rel.putInt(String.valueOf(e.getKey()), e.getValue());
+        t.put("relations", rel);
+        if (player != null) t.putUUID("player", player);
         return t;
     }
 
@@ -31,6 +45,12 @@ public final class Kingdom {
         k.pack = t.getString("pack");
         k.seed = t.getLong("seed");
         k.capital = t.getInt("capital");
+        k.treasury = t.getInt("treasury");
+        k.tax = t.contains("tax") ? t.getInt("tax") : 10;
+        k.laws = t.getInt("laws");
+        CompoundTag rel = t.getCompound("relations");
+        for (String key : rel.getAllKeys()) k.relations.put(Integer.parseInt(key), rel.getInt(key));
+        if (t.hasUUID("player")) k.player = t.getUUID("player");
         return k;
     }
 }

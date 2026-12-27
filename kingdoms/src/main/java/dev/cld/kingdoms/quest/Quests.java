@@ -1,0 +1,748 @@
+package dev.cld.kingdoms.quest;
+
+import com.minecolonies.api.colony.ICitizenData;
+import com.minecolonies.api.colony.IColony;
+import com.minecolonies.api.colony.buildings.IBuilding;
+import com.minecolonies.api.colony.requestsystem.request.IRequest;
+import com.minecolonies.core.colony.buildings.AbstractBuilding;
+import dev.cld.kingdoms.Cfg;
+import dev.cld.kingdoms.law.Law;
+import dev.cld.kingdoms.net.Net;
+import dev.cld.kingdoms.world.Kingdom;
+import dev.cld.kingdoms.world.Realm;
+import dev.cld.kingdoms.world.Site;
+import dev.cld.kingdoms.world.SiteType;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+import java.util.UUID;
+
+// Задания жителей и ратуши, репутация в поселении и честь игрока.
+// Задание на день у каждого жителя одно и то же для всех (считается от дня и жителя), взять его можно раз в день.
+public final class Quests {
+    private Quests() {}
+
+    // пороги ступеней репутации: чужак, знакомый, свой, уважаемый, почётный гость, друг города
+    public static final int[] LEVELS = {0, 50, 150, 300, 600, 1000};
+
+    public static int level(int rep) {
+        int l = 0;
+        for (int i = 0; i < LEVELS.length; i++) if (rep >= LEVELS[i]) l = i;
+        return rep < 0 ? -1 : l;
+    }
+
+    // Ранги в державе (ответы 31, 32): нужны и отношение державы, и сделанные для неё задания.
+    // Последний ранг советник: дальше только корона, она придёт с сюжетом.
+    public static final int[] RANK_REP = {0, 40, 120, 250, 450, 700, 1000, 1400};
+    public static final int[] RANK_DONE = {0, 2, 5, 10, 16, 24, 34, 46};
+
+    // можно ли подняться на ранг выше прямо сейчас
+    public static boolean canRise(Realm realm, UUID player, int kingdom) {
+        int[] r = realm.rank(player, kingdom);
+        if (r[0] + 1 >= RANK_REP.length) return false;
+        return realm.kingdomRep(player, kingdom) >= RANK_REP[r[0] + 1] && r[1] >= RANK_DONE[r[0] + 1];
+    }
+
+    // разговор с правителем или его людьми о ранге: повышает, если заслужил, иначе говорит, чего не хватает
+    // с какого ранга повышение идёт через испытание (ответ 32)
+    public static final int TRIAL_FROM = 3;
+
+    private static Quest trialOf(Realm realm, UUID player, int kingdom) {
+        for (Quest q : of(realm, player)) {
+            Site s = realm.site(q.site);
+            if (q.trial > 0 && s != null && s.kingdom == kingdom) return q;
+        }
+        return null;
+    }
+
+    // испытание на ранг: логово покрупнее или письмо в самое дальнее поселение державы
+    private static Quest trial(ServerLevel level, Realm realm, ServerPlayer p, Site site, String giver, int rank) {
+        Quest q = new Quest();
+        q.player = p.getUUID();
+        q.site = site.id;
+        q.giver = giver;
+        q.giverId = -1;
+        q.day = day(level);
+        q.trial = rank;
+        Random rnd = new Random(site.seed * 17 + rank * 7919L + p.getUUID().getLeastSignificantBits());
+        // рыцарем становятся через поединок с человеком капитана стражи (ответ 36)
+        if (rank == 6) {
+            q.kind = Quest.DUEL;
+            q.need = 1;
+            q.emeralds = 8 * rank;
+            q.rep = 10 + rank * 3;
+            return q;
+        }
+        Site far = null;
+        if (rank % 3 == 1) {
+            for (Site s : realm.sites) {
+                if (s == site || s.kingdom != site.kingdom || s.type == SiteType.RUIN) continue;
+                if (far == null || site.dist(s.x, s.z) > site.dist(far.x, far.z)) far = s;
+            }
+        }
+        if (far != null) {
+            q.kind = Quest.LETTER;
+            q.target = far.id;
+            q.need = 1;
+        } else {
+            lair(site, rnd, q, 5 + rank * 2);
+        }
+        q.emeralds = 8 * rank;
+        q.rep = 10 + rank * 3;
+        return q;
+    }
+
+    // поручение хроники заводится мимо предела заданий
+    public static void add(Realm realm, ServerPlayer p, Quest q) {
+        q.id = realm.nextQuest++;
+        realm.quests.add(q);
+        realm.setDirty();
+        sync(p);
+    }
+
+    public static void lairFor(Site site, Random rnd, Quest q, int need) { lair(site, rnd, q, need); }
+
+    // для проверок: логово обычным заданием от ратуши
+    public static Quest debugLair(ServerLevel level, Realm realm, ServerPlayer p, Site site) {
+        Quest q = new Quest();
+        q.player = p.getUUID();
+        q.site = site.id;
+        q.giver = site.name;
+        q.giverId = -1;
+        q.day = day(level);
+        lair(site, new Random(), q, 5);
+        q.emeralds = 11;
+        q.rep = 15;
+        q.id = realm.nextQuest++;
+        realm.quests.add(q);
+        realm.setDirty();
+        sync(p);
+        return q;
+    }
+
+    private static void lair(Site site, Random rnd, Quest q, int need) {
+        q.kind = Quest.LAIR;
+        q.need = need;
+        double a = rnd.nextDouble() * Math.PI * 2;
+        int d = site.land() + 70 + rnd.nextInt(Math.max(1, Cfg.QUEST_HUNT_RANGE.get()));
+        q.tx = site.x + (int) Math.round(Math.cos(a) * d);
+        q.tz = site.z + (int) Math.round(Math.sin(a) * d);
+    }
+
+    public static MutableComponent rankTalk(ServerLevel level, Realm realm, ServerPlayer p, Kingdom k, Site site, String giver) {
+        int[] r = realm.rank(p.getUUID(), k.id);
+        MutableComponent now = Component.translatable("cld_kingdoms.rank." + r[0]);
+        if (r[0] + 1 >= RANK_REP.length) return Component.translatable("cld_kingdoms.talk.rank.top", now);
+        int rep = realm.kingdomRep(p.getUUID(), k.id);
+        if (!canRise(realm, p.getUUID(), k.id)) {
+            return Component.translatable("cld_kingdoms.talk.rank.wait", now, Component.translatable("cld_kingdoms.rank." + (r[0] + 1)),
+                    rep, RANK_REP[r[0] + 1], r[1], RANK_DONE[r[0] + 1]);
+        }
+        if (r[0] + 1 >= TRIAL_FROM && Cfg.QUEST_TRIALS.get()) {
+            Quest t = trialOf(realm, p.getUUID(), k.id);
+            if (t != null) return Component.translatable("cld_kingdoms.talk.rank.trial_wait", describe(realm, t));
+            t = trial(level, realm, p, site, giver, r[0] + 1);
+            t.id = realm.nextQuest++;
+            realm.quests.add(t);
+            realm.setDirty();
+            sync(p);
+            return Component.translatable("cld_kingdoms.talk.rank.trial", Component.translatable("cld_kingdoms.rank." + (r[0] + 1)), describe(realm, t));
+        }
+        return rise(realm, p, k, r[0] + 1);
+    }
+
+    private static MutableComponent rise(Realm realm, ServerPlayer p, Kingdom k, int rank) {
+        int[] r = realm.rank(p.getUUID(), k.id);
+        r[0] = Math.max(r[0], rank);
+        realm.setDirty();
+        realm.addHonor(p.getUUID(), 5);
+        sync(p);
+        MutableComponent next = Component.translatable("cld_kingdoms.rank." + r[0]);
+        p.sendSystemMessage(Component.translatable("cld_kingdoms.rank.up", k.name, next).withStyle(ChatFormatting.GOLD));
+        return Component.translatable("cld_kingdoms.talk.rank.up", next, k.name);
+    }
+
+    // розыск срывает ранг на ступень (ответ 35)
+    public static void onWanted(Realm realm, ServerPlayer p, Kingdom k) {
+        int[] r = realm.rank(p.getUUID(), k.id);
+        if (r[0] <= 0) return;
+        r[0]--;
+        realm.setDirty();
+        p.sendSystemMessage(Component.translatable("cld_kingdoms.rank.down", k.name, Component.translatable("cld_kingdoms.rank." + r[0])).withStyle(ChatFormatting.RED));
+        sync(p);
+    }
+
+    // сколько заданий игрок может вести: ранг даёт ещё по одному за каждые две ступени лучшего ранга
+    public static int maxActive(Realm realm, UUID player) {
+        int best = 0;
+        var m = realm.ranks.get(player);
+        if (m != null) for (int[] r : m.values()) best = Math.max(best, r[0]);
+        return Cfg.QUEST_MAX.get() + best / 2;
+    }
+
+    public static void init() {
+        NeoForge.EVENT_BUS.addListener(Quests::onDeath);
+        NeoForge.EVENT_BUS.addListener(Quests::onTick);
+        NeoForge.EVENT_BUS.addListener(Quests::onDuelDamage);
+        NeoForge.EVENT_BUS.addListener((LivingDeathEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && e.getSource().getEntity() instanceof dev.cld.kingdoms.squad.Soldier s) dev.cld.kingdoms.war.Sim.onPlayerDeath(p, s);
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p) {
+                sync(p);
+                dev.cld.kingdoms.war.Sim.info(p);
+            }
+        });
+    }
+
+    // что по ремеслу просит житель: предмет, сколько, цена штуки в сотых изумруда
+    private static final Object[][] POOL = {
+            {"baker", Items.WHEAT, 24, 12}, {"cook", Items.COAL, 16, 20}, {"chef", Items.SUGAR, 12, 20},
+            {"farmer", Items.BONE_MEAL, 16, 15}, {"planter", Items.BONE_MEAL, 16, 15}, {"florist", Items.BONE_MEAL, 12, 15},
+            {"builder", Items.COBBLESTONE, 64, 4}, {"miner", Items.TORCH, 32, 8}, {"quarrier", Items.TORCH, 32, 8},
+            {"lumberjack", Items.IRON_AXE, 1, 300}, {"fisherman", Items.STRING, 12, 25}, {"smelter", Items.COAL, 24, 20},
+            {"blacksmith", Items.IRON_INGOT, 12, 60}, {"mechanic", Items.REDSTONE, 16, 30}, {"stonemason", Items.STONE, 48, 6},
+            {"sawmill", Items.OAK_LOG, 32, 10}, {"fletcher", Items.FEATHER, 16, 25}, {"glassblower", Items.SAND, 32, 6},
+            {"dyer", Items.BONE_MEAL, 12, 15}, {"crusher", Items.COBBLESTONE, 64, 4}, {"sifter", Items.GRAVEL, 32, 6},
+            {"knight", Items.IRON_INGOT, 8, 60}, {"ranger", Items.ARROW, 32, 12}, {"archer", Items.ARROW, 32, 12}, {"druid", Items.GLASS_BOTTLE, 12, 15},
+            {"healer", Items.HONEY_BOTTLE, 4, 150}, {"teacher", Items.PAPER, 16, 15}, {"pupil", Items.PAPER, 8, 15},
+            {"researcher", Items.BOOK, 6, 80}, {"student", Items.PAPER, 16, 15}, {"enchanter", Items.LAPIS_LAZULI, 12, 40},
+            {"shepherd", Items.SHEARS, 1, 200}, {"cowboy", Items.WHEAT, 24, 12}, {"swineherd", Items.CARROT, 24, 12},
+            {"chickenherder", Items.WHEAT_SEEDS, 32, 6}, {"rabbitherder", Items.CARROT, 24, 12}, {"beekeeper", Items.GLASS_BOTTLE, 12, 15},
+            {"deliveryman", Items.LEATHER, 6, 60}, {"composter", Items.WHEAT_SEEDS, 32, 6}, {"undertaker", Items.STONE_BRICKS, 32, 8},
+            {"alchemist", Items.NETHER_WART, 8, 100}, {"concretemixer", Items.GRAVEL, 32, 6}, {"netherworker", Items.OBSIDIAN, 10, 100},
+    };
+    private static final Object[][] COMMON = {{Items.BREAD, 12, 25}, {Items.TORCH, 32, 8}, {Items.COAL, 16, 20}, {Items.OAK_LOG, 24, 10}, {Items.COOKED_BEEF, 8, 40}};
+
+    private static long day(ServerLevel level) { return level.getDayTime() / 24000L; }
+
+    private static String jobKey(ICitizenData data) {
+        if (data.getJob() == null) return "";
+        ResourceLocation id = data.getJob().getJobRegistryEntry().getKey();
+        return id == null ? "" : id.getPath();
+    }
+
+    // настоящая нужда города: первый подходящий открытый запрос мастерских
+    private static ItemStack need(IColony colony, Random rnd) {
+        List<ItemStack> want = new ArrayList<>();
+        for (IBuilding b : colony.getServerBuildingManager().getBuildings().values()) {
+            if (!(b instanceof AbstractBuilding ab)) continue;
+            List<Integer> ids = new ArrayList<>();
+            ids.add(-1);
+            for (ICitizenData c : b.getAllAssignedCitizen()) ids.add(c.getId());
+            for (int id : ids) {
+                for (IRequest<?> req : ab.getOpenRequests(id)) {
+                    List<ItemStack> shown = req.getDisplayStacks();
+                    if (shown.isEmpty() || shown.get(0).isEmpty()) continue;
+                    ItemStack st = shown.get(0);
+                    // инструмент и доспех с прочностью просить не будем: запрос на них уровнем, а не предметом
+                    if (st.isDamageableItem() || st.getMaxStackSize() == 1) continue;
+                    want.add(st);
+                    if (want.size() >= 12) break;
+                }
+            }
+        }
+        return want.isEmpty() ? ItemStack.EMPTY : want.get(rnd.nextInt(want.size()));
+    }
+
+    // Задание, которое этот житель предлагает сегодня. Одно и то же, пока день не сменится.
+    public static Quest offer(ServerLevel level, Realm realm, Site site, IColony colony, ICitizenData data, String role, UUID player) {
+        if (!Cfg.QUESTS.get() || data.isChild()) return null;
+        long day = day(level);
+        Random rnd = new Random(site.seed * 31 + data.getId() * 7919L + day * 104729L);
+        Quest q = new Quest();
+        q.player = player;
+        q.site = site.id;
+        q.giver = data.getName();
+        q.giverId = data.getId();
+        q.day = day;
+        boolean guard = data.getJob() != null && data.getJob().isGuard();
+        int pick = rnd.nextInt(100);
+        if (role != null || (guard && pick < 60)) {
+            // ратуша и стража: охота на нечисть в округе или письмо в другое поселение державы
+            Site to = role != null && pick < 45 ? letterTarget(realm, site, rnd) : null;
+            // то же письмо второй раз не даём
+            if (to != null) for (Quest o : of(realm, player)) if (o.kind == Quest.LETTER && o.site == site.id && o.target == to.id) to = null;
+            if (to != null) {
+                q.kind = Quest.LETTER;
+                q.target = to.id;
+                q.need = 1;
+                int dist = (int) site.dist(to.x, to.z);
+                q.emeralds = 4 + dist / 250;
+                q.rep = 8 + dist / 500;
+            } else if (pick % 3 == 0 && Cfg.QUEST_LAIRS.get()) {
+                // логово нечисти в стороне от поселения (ответ 101)
+                lair(site, rnd, q, 5 + rnd.nextInt(4));
+                q.emeralds = 6 + q.need;
+                q.rep = 10 + q.need;
+            } else {
+                q.kind = Quest.HUNT;
+                q.need = 8 + rnd.nextInt(9);
+                q.emeralds = 3 + q.need / 2;
+                q.rep = 6 + q.need / 2;
+            }
+        } else {
+            q.kind = Quest.DELIVER;
+            ItemStack real = colony != null && pick < Cfg.QUEST_REAL.get() ? need(colony, rnd) : ItemStack.EMPTY;
+            int cents;
+            if (!real.isEmpty()) {
+                q.item = BuiltInRegistries.ITEM.getKey(real.getItem()).toString();
+                q.need = Math.max(4, Math.min(32, real.getMaxStackSize() / 2));
+                cents = 20;
+            } else {
+                Object[] row = null;
+                String job = jobKey(data);
+                for (Object[] r : POOL) if (job.contains((String) r[0])) row = new Object[]{r[1], r[2], r[3]};
+                if (row == null || pick % 4 == 0) row = COMMON[rnd.nextInt(COMMON.length)];
+                q.item = BuiltInRegistries.ITEM.getKey((Item) row[0]).toString();
+                q.need = (Integer) row[1];
+                cents = (Integer) row[2];
+            }
+            q.emeralds = Math.max(2, q.need * cents / 100);
+            q.rep = 5 + q.emeralds / 2;
+        }
+        // награда растёт с репутацией в этом поселении (ответ 62)
+        int lvl = Math.max(0, level(realm.rep(player, site.id)));
+        int rank = realm.rank(player, site.kingdom)[0];
+        int known = Math.min(4, realm.friends.getOrDefault(giverKey(player, site, data.getId()), 0));
+        q.emeralds = (int) Math.round(q.emeralds * (1 + 0.15 * lvl + 0.1 * rank + 0.05 * known) * Cfg.QUEST_REWARD.get());
+        return q;
+    }
+
+    private static Site letterTarget(Realm realm, Site from, Random rnd) {
+        List<Site> all = new ArrayList<>();
+        for (Site s : realm.sites) {
+            if (s == from || s.kingdom != from.kingdom || s.type == SiteType.RUIN) continue;
+            if (from.dist(s.x, s.z) > Cfg.QUEST_LETTER_DIST.get()) continue;
+            all.add(s);
+        }
+        return all.isEmpty() ? null : all.get(rnd.nextInt(all.size()));
+    }
+
+    // сколько раз игрок выручал этого жителя
+    public static int known(Realm realm, UUID player, Site site, int citizen) {
+        return realm.friends.getOrDefault(giverKey(player, site, citizen), 0);
+    }
+
+    private static String giverKey(UUID player, Site site, int citizen) { return player + ":" + site.id + ":" + citizen; }
+
+    public static boolean takenToday(ServerLevel level, Realm realm, UUID player, Site site, int citizen) {
+        Long d = realm.offered.get(giverKey(player, site, citizen));
+        return d != null && d == day(level);
+    }
+
+    public static List<Quest> of(Realm realm, UUID player) {
+        List<Quest> out = new ArrayList<>();
+        for (Quest q : realm.quests) if (q.player.equals(player)) out.add(q);
+        return out;
+    }
+
+    // null если взять можно, иначе причина отказа
+    public static String refusal(ServerLevel level, Realm realm, ServerPlayer p, Site site, int citizen) {
+        if (realm.debt(p.getUUID(), site.kingdom) >= Cfg.WANTED_DEBT.get()) return "wanted";
+        if (realm.rep(p.getUUID(), site.id) < 0) return "hated";
+        if (takenToday(level, realm, p.getUUID(), site, citizen)) return "today";
+        if (of(realm, p.getUUID()).size() >= maxActive(realm, p.getUUID())) return "many";
+        return null;
+    }
+
+    public static void accept(ServerLevel level, Realm realm, ServerPlayer p, Site site, Quest q) {
+        q.id = realm.nextQuest++;
+        realm.quests.add(q);
+        realm.offered.put(giverKey(p.getUUID(), site, q.giverId), day(level));
+        // старые отметки не копим
+        long today = day(level);
+        realm.offered.values().removeIf(d -> d < today);
+        realm.setDirty();
+        sync(p);
+    }
+
+    public static MutableComponent itemName(Quest q) {
+        Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(q.item));
+        return item.getDescription().copy();
+    }
+
+    // что надо сделать, одной строкой
+    public static MutableComponent describe(Realm realm, Quest q) {
+        Site s = realm.site(q.site);
+        String where = s == null ? "?" : s.name;
+        MutableComponent text = switch (q.kind) {
+            case Quest.LAIR -> Component.translatable("cld_kingdoms.quest.lair", q.need, q.tx, q.tz, where);
+            case Quest.DUEL -> Component.translatable("cld_kingdoms.quest.duel", where);
+            case Quest.BATTLE -> {
+                Kingdom foe = realm.kingdom(q.foe);
+                yield Component.translatable("cld_kingdoms.quest.battle", foe == null ? "?" : foe.name, where, q.need);
+            }
+            case Quest.VISIT -> {
+                Site to = realm.site(q.target);
+                yield Component.translatable(to != null && to.type == SiteType.RUIN ? "cld_kingdoms.story.visit" : "cld_kingdoms.story.visit_far", where, to == null ? "?" : to.name);
+            }
+            case Quest.HUNT -> Component.translatable("cld_kingdoms.quest.hunt", q.need, where);
+            case Quest.LETTER -> {
+                Site to = realm.site(q.target);
+                yield Component.translatable("cld_kingdoms.quest.letter", to == null ? "?" : to.name, where);
+            }
+            default -> Component.translatable("cld_kingdoms.quest.deliver", itemName(q).withStyle(ChatFormatting.YELLOW), q.need, where);
+        };
+        if (q.story > 0) return Component.translatable("cld_kingdoms.story.quest", text);
+        return q.trial > 0 ? Component.translatable("cld_kingdoms.quest.trial", text) : text;
+    }
+
+    private static int count(ServerPlayer p, Item item) {
+        int n = 0;
+        for (ItemStack st : p.getInventory().items) if (st.is(item)) n += st.getCount();
+        return n;
+    }
+
+    // сколько сделано сейчас: у доставки это предметы в рюкзаке
+    public static int progress(ServerPlayer p, Quest q) {
+        if (q.kind == Quest.DELIVER) return Math.min(q.need, count(p, BuiltInRegistries.ITEM.get(ResourceLocation.parse(q.item))));
+        return Math.min(q.need, q.have);
+    }
+
+    // задания, которые можно сдать жителю этого поселения прямо сейчас
+    public static List<Quest> ready(Realm realm, ServerPlayer p, Site here) {
+        List<Quest> out = new ArrayList<>();
+        for (Quest q : of(realm, p.getUUID())) {
+            if (q.kind == Quest.LETTER) {
+                if (q.target == here.id) out.add(q);
+            } else if (q.site == here.id && progress(p, q) >= q.need) out.add(q);
+        }
+        return out;
+    }
+
+    public static MutableComponent complete(ServerLevel level, Realm realm, ServerPlayer p, Quest q) {
+        if (q.kind == Quest.DELIVER) {
+            Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(q.item));
+            p.getInventory().clearOrCountMatchingItems(s -> s.is(item), q.need, p.inventoryMenu.getCraftSlots());
+        }
+        realm.quests.remove(q);
+        if (q.faith) dev.cld.kingdoms.trade.Estate.bless(p);
+        // помощники, которые сейчас в игре, получают равную долю и то же отношение
+        List<ServerPlayer> share = new ArrayList<>();
+        share.add(p);
+        for (UUID h : q.helpers) {
+            ServerPlayer o = p.server.getPlayerList().getPlayer(h);
+            if (o != null && o != p) share.add(o);
+        }
+        int each = Math.max(1, q.emeralds / share.size());
+        for (ServerPlayer o : share) {
+            int left = each;
+            while (left > 0) {
+                int n = Math.min(64, left);
+                o.getInventory().placeItemBackInInventory(new ItemStack(Items.EMERALD, n));
+                left -= n;
+            }
+            o.inventoryMenu.broadcastChanges();
+            if (o != p) {
+                realm.addRep(o.getUUID(), q.site, q.rep);
+                realm.addHonor(o.getUUID(), 1);
+                o.sendSystemMessage(Component.translatable("cld_kingdoms.quest.shared", p.getGameProfile().getName(), each, q.rep).withStyle(ChatFormatting.GREEN));
+                sync(o);
+            }
+        }
+        if (q.giverId >= 0 && realm.site(q.site) != null) realm.friends.merge(giverKey(p.getUUID(), realm.site(q.site), q.giverId), 1, Integer::sum);
+        int before = level(realm.rep(p.getUUID(), q.site));
+        realm.addRep(p.getUUID(), q.site, q.rep);
+        // письмо поднимает отношение и там, куда его принесли
+        if (q.kind == Quest.LETTER && q.target >= 0) realm.addRep(p.getUUID(), q.target, Math.max(2, q.rep / 2));
+        realm.addHonor(p.getUUID(), 1);
+        Site home = realm.site(q.site);
+        if (home != null) {
+            realm.rank(p.getUUID(), home.kingdom)[1]++;
+            // заслужил следующий ранг: подсказка, к кому идти (ответ 44)
+            if (q.trial == 0 && q.story == 0 && canRise(realm, p.getUUID(), home.kingdom)) {
+                Kingdom k = realm.kingdomOf(home);
+                Site cap = k == null ? null : realm.site(k.capital);
+                p.sendSystemMessage(Component.translatable("cld_kingdoms.rank.ready", k == null ? "?" : k.name, cap == null ? "?" : cap.name).withStyle(ChatFormatting.GOLD));
+            }
+        }
+        if (q.story > 0 && home != null) dev.cld.kingdoms.story.Story.onTaskDone(realm, p, home, q);
+        if (q.kind == Quest.BATTLE && home != null) dev.cld.kingdoms.war.Sim.onBattleDone(realm, p, home, q);
+        // испытание пройдено: ранг сразу
+        if (q.trial > 0 && home != null && realm.kingdomOf(home) != null) rise(realm, p, realm.kingdomOf(home), q.trial);
+        int after = level(realm.rep(p.getUUID(), q.site));
+        Site s = realm.site(q.site);
+        if (after > before && s != null) {
+            p.sendSystemMessage(Component.translatable("cld_kingdoms.rep.up", s.name, Component.translatable("cld_kingdoms.rep.level." + after)).withStyle(ChatFormatting.GREEN));
+        }
+        sync(p);
+        return Component.translatable("cld_kingdoms.quest.done", each, q.rep);
+    }
+
+    // отказ от задания: небольшой минус к отношению (ответ 67)
+    public static void drop(Realm realm, ServerPlayer p, int id) {
+        for (Quest q : of(realm, p.getUUID())) {
+            if (q.id != id) continue;
+            realm.quests.remove(q);
+            realm.addRep(p.getUUID(), q.site, -Cfg.QUEST_DROP_REP.get());
+            Site s = realm.site(q.site);
+            p.sendSystemMessage(Component.translatable("cld_kingdoms.quest.dropped", s == null ? "?" : s.name, Cfg.QUEST_DROP_REP.get()).withStyle(ChatFormatting.GRAY));
+        }
+        sync(p);
+    }
+
+    // закон и честь: штраф портит отношение в поселении и честь игрока (ответ 75)
+    public static void onFine(Realm realm, ServerPlayer p, Site site, int amount) {
+        realm.addRep(p.getUUID(), site.id, -Math.max(5, amount));
+        realm.addHonor(p.getUUID(), -3);
+        sync(p);
+    }
+
+    private static final String TAG = "cld_kq";
+    private static final String DUEL_TAG = "cld_kduel";
+
+    // задание-поединок игрока в этом поселении, если есть и ещё не выигран
+    public static Quest duelOf(Realm realm, UUID player, Site site) {
+        for (Quest q : of(realm, player)) if (q.kind == Quest.DUEL && q.site == site.id && q.have < q.need) return q;
+        return null;
+    }
+
+    private static net.minecraft.world.entity.Entity duelist(ServerLevel level, Quest q) {
+        for (net.minecraft.world.entity.Entity en : level.getAllEntities()) {
+            if (en.isAlive() && en.getPersistentData().contains(DUEL_TAG) && en.getPersistentData().getInt(DUEL_TAG) == q.id) return en;
+        }
+        return null;
+    }
+
+    // капитан выставляет бойца: он бьётся только с этим игроком, остальным его не ранить
+    public static MutableComponent duelStart(ServerLevel level, Realm realm, ServerPlayer p, Quest q) {
+        if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) {
+            q.have = q.need;
+            realm.setDirty();
+            sync(p);
+            return Component.translatable("cld_kingdoms.talk.duel.peaceful");
+        }
+        if (duelist(level, q) != null) return Component.translatable("cld_kingdoms.talk.duel.going");
+        net.minecraft.world.entity.monster.Vindicator v = net.minecraft.world.entity.EntityType.VINDICATOR.create(level);
+        if (v == null) return Component.translatable("cld_kingdoms.talk.duel.going");
+        net.minecraft.world.phys.Vec3 look = p.getLookAngle();
+        net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(p.getX() + look.x * 7, p.getY(), p.getZ() + look.z * 7);
+        pos = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos);
+        if (Math.abs(pos.getY() - p.getBlockY()) > 4) pos = p.blockPosition();
+        v.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, p.getYRot(), 0);
+        v.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), net.minecraft.world.entity.MobSpawnType.EVENT, null);
+        var hp = v.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        if (hp != null) hp.setBaseValue(Cfg.DUEL_HEALTH.get());
+        v.setHealth(v.getMaxHealth());
+        // топор поборника убивал игрока без брони за два удара: меч послабее и свой урон
+        var dmg = v.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+        if (dmg != null) dmg.setBaseValue(Math.max(0, Cfg.DUEL_DAMAGE.get() - 3));
+        v.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.WOODEN_SWORD));
+        v.setDropChance(net.minecraft.world.entity.EquipmentSlot.MAINHAND, 0);
+        v.setCustomName(Component.translatable("cld_kingdoms.duel.name"));
+        v.setCustomNameVisible(true);
+        v.setPersistenceRequired();
+        v.setCanJoinRaid(false);
+        v.getPersistentData().putInt(DUEL_TAG, q.id);
+        v.setTarget(p);
+        level.addFreshEntity(v);
+        return Component.translatable("cld_kingdoms.talk.duel.start");
+    }
+
+    // в поединок никто не лезет: урон бойцу только от самого игрока, и боец не бьёт чужих
+    private static void onDuelDamage(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) {
+        if (!(e.getEntity().level() instanceof ServerLevel level)) return;
+        var target = e.getEntity();
+        var from = e.getSource().getEntity();
+        if (target.getPersistentData().contains(DUEL_TAG)) {
+            Quest q = byId(Realm.get(level.getServer()), target.getPersistentData().getInt(DUEL_TAG));
+            if (q == null || !(from instanceof ServerPlayer p) || !p.getUUID().equals(q.player)) e.setCanceled(true);
+        } else if (from != null && from.getPersistentData().contains(DUEL_TAG)) {
+            Quest q = byId(Realm.get(level.getServer()), from.getPersistentData().getInt(DUEL_TAG));
+            if (q == null || !(target instanceof ServerPlayer p) || !p.getUUID().equals(q.player)) e.setCanceled(true);
+        }
+    }
+
+    private static Quest byId(Realm realm, int id) {
+        for (Quest q : realm.quests) if (q.id == id) return q;
+        return null;
+    }
+
+    // игрок пал или ушёл: боец уходит, поединок можно начать заново
+    private static void duelWatch(net.minecraft.server.MinecraftServer server, Realm realm) {
+        ServerLevel level = server.overworld();
+        for (net.minecraft.world.entity.Entity en : level.getAllEntities()) {
+            if (!en.getPersistentData().contains(DUEL_TAG) || !en.isAlive()) continue;
+            Quest q = byId(realm, en.getPersistentData().getInt(DUEL_TAG));
+            ServerPlayer p = q == null ? null : server.getPlayerList().getPlayer(q.player);
+            if (q == null || p == null || !p.isAlive() || p.serverLevel() != level || p.distanceToSqr(en) > 48 * 48) {
+                en.discard();
+                if (p != null) p.sendSystemMessage(Component.translatable("cld_kingdoms.duel.lost").withStyle(ChatFormatting.GRAY));
+            }
+        }
+    }
+
+    private static boolean duelDeath(LivingDeathEvent e) {
+        if (!e.getEntity().getPersistentData().contains(DUEL_TAG) || !(e.getEntity().level() instanceof ServerLevel level)) return false;
+        Realm realm = Realm.get(level.getServer());
+        Quest q = byId(realm, e.getEntity().getPersistentData().getInt(DUEL_TAG));
+        if (q == null) return true;
+        q.have = q.need;
+        realm.setDirty();
+        ServerPlayer p = level.getServer().getPlayerList().getPlayer(q.player);
+        if (p != null) {
+            p.sendSystemMessage(Component.translatable("cld_kingdoms.duel.won").withStyle(ChatFormatting.GREEN));
+            sync(p);
+        }
+        return true;
+    }
+
+    // нечисть логова выходит, когда игрок подошёл: до этого в мире ничего нет
+    private static void onTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) {
+        var server = e.getServer();
+        if (server.getTickCount() % 20 != 7) return;
+        Realm realm = Realm.get(server);
+        ServerLevel level = server.overworld();
+        duelWatch(server, realm);
+        dev.cld.kingdoms.story.Story.tick(server, realm);
+        dev.cld.kingdoms.war.Sim.tick(server, realm);
+        Bandits.tick(server, realm);
+        dev.cld.kingdoms.trade.Caravans.tick(server, realm);
+        dev.cld.kingdoms.trade.Estate.tick(server, realm);
+        dev.cld.kingdoms.squad.Watch.tick(server, realm);
+        for (Quest q : realm.quests) {
+            if (q.kind != Quest.LAIR || q.spawned) continue;
+            ServerPlayer p = server.getPlayerList().getPlayer(q.player);
+            if (p == null || p.serverLevel() != level || p.distanceToSqr(q.tx + 0.5, p.getY(), q.tz + 0.5) > 48 * 48) continue;
+            if (!level.hasChunk(q.tx >> 4, q.tz >> 4)) continue;
+            q.spawned = true;
+            realm.setDirty();
+            Site s = realm.site(q.site);
+            if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) {
+                // на мирной сложности нечисть не живёт: логово считается пустым
+                q.have = q.need;
+                p.sendSystemMessage(Component.translatable("cld_kingdoms.quest.lair_empty", s == null ? "?" : s.name).withStyle(ChatFormatting.GREEN));
+                sync(p);
+                continue;
+            }
+            Random rnd = new Random(q.id * 31L + q.tx);
+            for (int i = 0; i < q.need; i++) spawn(level, q, rnd);
+            p.sendSystemMessage(Component.translatable("cld_kingdoms.quest.lair_found").withStyle(ChatFormatting.RED));
+        }
+    }
+
+    private static void spawn(ServerLevel level, Quest q, Random rnd) {
+        net.minecraft.core.BlockPos pos = null;
+        for (int t = 0; t < 8; t++) {
+            int x = q.tx + rnd.nextInt(13) - 6, z = q.tz + rnd.nextInt(13) - 6;
+            int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            pos = new net.minecraft.core.BlockPos(x, y, z);
+            if (level.getFluidState(pos.below()).isEmpty()) break;
+        }
+        int r = rnd.nextInt(10);
+        var type = r < 5 ? net.minecraft.world.entity.EntityType.ZOMBIE : r < 8 ? net.minecraft.world.entity.EntityType.SKELETON : net.minecraft.world.entity.EntityType.SPIDER;
+        net.minecraft.world.entity.Mob mob = type.create(level);
+        if (mob == null) return;
+        mob.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, rnd.nextFloat() * 360, 0);
+        mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), net.minecraft.world.entity.MobSpawnType.EVENT, null);
+        // шлем, чтобы днём не сгорели, и не пропадали без игрока
+        if (type != net.minecraft.world.entity.EntityType.SPIDER) {
+            mob.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
+            mob.setDropChance(net.minecraft.world.entity.EquipmentSlot.HEAD, 0);
+        }
+        mob.setPersistenceRequired();
+        mob.getPersistentData().putInt(TAG, q.id);
+        level.addFreshEntity(mob);
+    }
+
+    // гибель нечисти из логова засчитывается, кто бы её ни убил
+    private static boolean lairDeath(LivingDeathEvent e) {
+        if (!e.getEntity().getPersistentData().contains(TAG) || !(e.getEntity().level() instanceof ServerLevel level)) return false;
+        int id = e.getEntity().getPersistentData().getInt(TAG);
+        Realm realm = Realm.get(level.getServer());
+        for (Quest q : realm.quests) {
+            if (q.id != id || q.kind != Quest.LAIR) continue;
+            q.have++;
+            if (e.getSource().getEntity() instanceof ServerPlayer killer && !killer.getUUID().equals(q.player)) q.helpers.add(killer.getUUID());
+            realm.setDirty();
+            ServerPlayer p = level.getServer().getPlayerList().getPlayer(q.player);
+            if (p != null) {
+                Site s = realm.site(q.site);
+                if (q.have >= q.need) p.sendSystemMessage(Component.translatable("cld_kingdoms.quest.hunt_ready", s == null ? "?" : s.name).withStyle(ChatFormatting.GREEN));
+                sync(p);
+            }
+        }
+        return true;
+    }
+
+    private static void onDeath(LivingDeathEvent e) {
+        if (lairDeath(e) || duelDeath(e)) return;
+        if (!(e.getEntity() instanceof Enemy) || !(e.getSource().getEntity() instanceof ServerPlayer p)) return;
+        if (p.serverLevel().dimension() != net.minecraft.world.level.Level.OVERWORLD) return;
+        Realm realm = Realm.get(p.server);
+        Bandits.onKill(realm, p, e.getEntity());
+        for (Quest q : realm.quests) {
+            if (q.kind != Quest.HUNT || q.have >= q.need) continue;
+            ServerPlayer owner = q.player.equals(p.getUUID()) ? p : p.server.getPlayerList().getPlayer(q.player);
+            // чужая охота засчитывается, если хозяин задания рядом: делают вместе (ответ 65)
+            if (owner == null || (owner != p && (!Cfg.QUEST_SHARED.get() || owner.distanceToSqr(p) > 48 * 48))) continue;
+            Site s = realm.site(q.site);
+            if (s == null || s.dist(e.getEntity().getX(), e.getEntity().getZ()) > s.land() + Cfg.QUEST_HUNT_RANGE.get()) continue;
+            q.have++;
+            if (owner != p) q.helpers.add(p.getUUID());
+            realm.setDirty();
+            if (q.have >= q.need) owner.sendSystemMessage(Component.translatable("cld_kingdoms.quest.hunt_ready", s.name).withStyle(ChatFormatting.GREEN));
+            sync(owner);
+        }
+    }
+
+    // журнал игроку: задания, отношение поселений, честь
+    public static void sync(ServerPlayer p) {
+        Realm realm = Realm.get(p.server);
+        List<Net.JournalQuest> qs = new ArrayList<>();
+        for (Quest q : of(realm, p.getUUID())) {
+            Site s = realm.site(q.site);
+            Site to = q.kind == Quest.LETTER || (q.kind == Quest.VISIT && q.have < q.need) ? realm.site(q.target) : s;
+            // логово, пока не разорено, ведёт к себе, потом обратно в поселение
+            boolean atLair = (q.kind == Quest.LAIR || q.kind == Quest.BATTLE) && q.have < q.need;
+            qs.add(new Net.JournalQuest(q.id, describe(realm, q), q.kind == Quest.DELIVER ? -1 : q.have, q.need, q.kind == Quest.DELIVER ? q.item : "",
+                    q.emeralds, q.rep, q.giver, atLair ? q.tx : to == null ? 0 : to.x, atLair ? q.tz : to == null ? 0 : to.z));
+        }
+        List<Net.JournalRep> reps = new ArrayList<>();
+        var map = realm.rep.get(p.getUUID());
+        if (map != null) {
+            for (var e : map.entrySet()) {
+                Site s = realm.site(e.getKey());
+                if (s == null) continue;
+                Kingdom k = realm.kingdomOf(s);
+                reps.add(new Net.JournalRep(s.name, k == null ? "" : k.name, e.getValue(), level(e.getValue())));
+            }
+        }
+        reps.sort((a, b) -> Integer.compare(b.rep(), a.rep()));
+        List<Net.JournalRank> ranks = new ArrayList<>();
+        for (Kingdom k : realm.kingdoms) {
+            int rep = realm.kingdomRep(p.getUUID(), k.id);
+            var mine = realm.ranks.get(p.getUUID());
+            int[] r = mine == null ? null : mine.get(k.id);
+            if (r == null && rep == 0) continue;
+            if (r == null) r = new int[2];
+            int next = Math.min(RANK_REP.length - 1, r[0] + 1);
+            Site cap = realm.site(k.capital);
+            ranks.add(new Net.JournalRank(p.getUUID().equals(k.player) ? k.name + " \u265B" : k.name, cap == null ? "" : cap.name, p.getUUID().equals(k.player) ? 8 : r[0], rep, RANK_REP[next], r[1], RANK_DONE[next], r[0] + 1 >= RANK_REP.length));
+        }
+        Net.send(p, new Net.Journal(realm.honor(p.getUUID()), maxActive(realm, p.getUUID()), qs, reps, ranks, dev.cld.kingdoms.story.Story.chronicle(realm, p)));
+    }
+
+    // цена для игрока с учётом отношения: друзьям города дешевле (ответ 71)
+    public static int price(Realm realm, UUID player, Site site, int base) {
+        int lvl = Math.max(0, level(realm.rep(player, site.id)));
+        return Math.max(1, (int) Math.round(base * (1 - 0.08 * lvl)));
+    }
+
+    public static int emeralds(ServerPlayer p) { return Law.emeralds(p); }
+}

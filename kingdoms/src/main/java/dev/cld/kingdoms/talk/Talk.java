@@ -84,7 +84,12 @@ public final class Talk {
     public static void ask(ServerPlayer p, int entityId, String topic) {
         if (!Cfg.TALK.get()) return;
         Entity ent = p.serverLevel().getEntity(entityId);
-        if (!(ent instanceof AbstractEntityCitizen c) || c.distanceToSqr(p) > 64 || !c.isAlive()) return;
+        if (!(ent instanceof AbstractEntityCitizen c) || !c.isAlive()) return;
+        // житель мог отойти, пока игрок читал: молча не отвечать нельзя
+        if (c.distanceToSqr(p) > 256) {
+            p.displayClientMessage(Component.translatable("cld_kingdoms.talk.gone"), true);
+            return;
+        }
         Site site = siteOf(c);
         ICitizenData data = c.getCitizenData();
         if (site == null || data == null) return;
@@ -95,9 +100,22 @@ public final class Talk {
         boolean en = en(p);
         String role = Residents.roleOf(site, data.getId());
         MutableComponent text;
-        boolean offerMove = false;
+        boolean offerMove = false, offerWork = false, offerWar = false;
+        List<String> storyTopics = new ArrayList<>();
+        if (topic.startsWith("st_")) {
+            MutableComponent chosen = dev.cld.kingdoms.story.Story.choose(realm, p, k, site, topic);
+            if (chosen != null) {
+                LAST = chosen;
+                Net.send(p, new Net.TalkOpen(entityId, Component.literal(data.getName()), Component.empty(), chosen, 0, List.of("standing", "place")));
+                return;
+            }
+        }
         switch (topic) {
-            case "place" -> text = Component.literal(Lore.place(realm, site, en));
+            case "place" -> {
+                text = Component.literal(Lore.place(realm, site, en));
+                if (Cfg.MARKET.get()) text.append(" ").append(dev.cld.kingdoms.trade.Market.about(site, k.nation));
+                if (site.type == SiteType.CAPITAL || site.type == SiteType.CITY) text.append(" ").append(Component.translatable("cld_kingdoms.talk.quarters"));
+            }
             case "few" -> text = Component.literal(Lore.whyFew(realm, site, role, data.isChild(), en));
             case "ruins" -> text = Component.literal(Lore.ruins(en));
             case "law" -> {
@@ -114,28 +132,151 @@ public final class Talk {
             case "move" -> {
                 String refuse = moveRefusal(p, realm, site, data, role);
                 if (refuse != null) {
-                    text = refuse.equals("stranger") ? Component.literal(Lore.moveIn(en)) : Component.translatable("cld_kingdoms.talk.move." + refuse, Cfg.MOVE_FEE.get());
+                    text = refuse.equals("stranger") ? Component.literal(Lore.moveIn(en)) : Component.translatable("cld_kingdoms.talk.move." + refuse, moveFee(realm, p, site));
                 } else {
-                    text = Component.translatable("cld_kingdoms.talk.move.offer", Cfg.MOVE_FEE.get());
+                    text = Component.translatable("cld_kingdoms.talk.move.offer", moveFee(realm, p, site));
                     offerMove = true;
                 }
             }
             case "move_yes" -> {
                 String refuse = moveRefusal(p, realm, site, data, role);
                 if (refuse != null) {
-                    text = refuse.equals("stranger") ? Component.literal(Lore.moveIn(en)) : Component.translatable("cld_kingdoms.talk.move." + refuse, Cfg.MOVE_FEE.get());
+                    text = refuse.equals("stranger") ? Component.literal(Lore.moveIn(en)) : Component.translatable("cld_kingdoms.talk.move." + refuse, moveFee(realm, p, site));
                 } else {
-                    move(p, colony, data);
+                    move(p, colony, data, moveFee(realm, p, site));
                     Net.send(p, new Net.TalkOpen(entityId, Component.literal(data.getName()), Component.empty(),
                             Component.translatable("cld_kingdoms.talk.move.done"), 0, List.of()));
                     c.discard();
                     return;
                 }
             }
-            default -> text = Component.literal(Lore.greet(k.nation, site.type, role, data.getJob() == null ? null : "job", en));
+            case "work" -> {
+                String no = dev.cld.kingdoms.quest.Quests.refusal(level, realm, p, site, data.getId());
+                dev.cld.kingdoms.quest.Quest q = no == null ? dev.cld.kingdoms.quest.Quests.offer(level, realm, site, colony, data, role, p.getUUID()) : null;
+                if (no == null && q == null) no = "none";
+                if (no != null) {
+                    text = Component.translatable("cld_kingdoms.talk.work." + no, Cfg.QUEST_MAX.get());
+                } else {
+                    text = Component.translatable("cld_kingdoms.talk.work.offer", dev.cld.kingdoms.quest.Quests.describe(realm, q), q.emeralds);
+                    offerWork = true;
+                }
+            }
+            case "work_yes" -> {
+                String no = dev.cld.kingdoms.quest.Quests.refusal(level, realm, p, site, data.getId());
+                dev.cld.kingdoms.quest.Quest q = no == null ? dev.cld.kingdoms.quest.Quests.offer(level, realm, site, colony, data, role, p.getUUID()) : null;
+                if (q == null) {
+                    text = Component.translatable("cld_kingdoms.talk.work." + (no == null ? "none" : no), Cfg.QUEST_MAX.get());
+                } else {
+                    dev.cld.kingdoms.quest.Quests.accept(level, realm, p, site, q);
+                    text = Component.translatable("cld_kingdoms.talk.work.taken");
+                }
+            }
+            case "work_done" -> {
+                List<dev.cld.kingdoms.quest.Quest> ready = dev.cld.kingdoms.quest.Quests.ready(realm, p, site);
+                if (ready.isEmpty()) {
+                    text = Component.translatable("cld_kingdoms.talk.work.not_ready");
+                } else {
+                    text = Component.empty();
+                    for (dev.cld.kingdoms.quest.Quest q : ready) {
+                        if (!text.getSiblings().isEmpty()) text.append(" ");
+                        text.append(dev.cld.kingdoms.quest.Quests.complete(level, realm, p, q));
+                    }
+                }
+            }
+            case "prologue" -> text = dev.cld.kingdoms.story.Story.prologue(realm, p, site, k);
+            case "story" -> text = dev.cld.kingdoms.story.Story.talk(level, realm, p, k, site, data.getName(), storyTopics);
+            case "crown" -> text = dev.cld.kingdoms.war.Crown.ask(level, realm, p, k, site, storyTopics, false);
+            case "crown_yes" -> text = dev.cld.kingdoms.war.Crown.ask(level, realm, p, k, site, storyTopics, true);
+            case "king", "king_tax_up", "king_tax_down", "king_law_draft", "king_law_trade", "king_law_faith", "king_abdicate" ->
+                    text = dev.cld.kingdoms.war.Crown.rule(level, realm, p, k, topic, storyTopics);
+            case "war" -> {
+                text = dev.cld.kingdoms.war.Sim.report(realm, k);
+                if (dev.cld.kingdoms.war.Sim.warOf(realm, k.id) != null && dev.cld.kingdoms.war.Sim.battleOf(realm, p.getUUID()) == null
+                        && realm.debt(p.getUUID(), k.id) == 0 && site.state == Site.BUILT) {
+                    text.append(" ").append(Component.translatable("cld_kingdoms.talk.war.offer", site.name));
+                    offerWar = true;
+                }
+            }
+            case "war_yes" -> {
+                dev.cld.kingdoms.quest.Quest b = dev.cld.kingdoms.war.Sim.battleOf(realm, p.getUUID()) != null ? null
+                        : dev.cld.kingdoms.war.Sim.battle(level, realm, p, k, site, data.getName());
+                if (b == null) {
+                    text = Component.translatable("cld_kingdoms.talk.war.none");
+                } else {
+                    dev.cld.kingdoms.quest.Quests.add(realm, p, b);
+                    text = Component.translatable("cld_kingdoms.talk.war.taken", b.tx, b.tz);
+                }
+            }
+            case "donate" -> {
+                int gift = Cfg.DONATE.get();
+                if (Law.emeralds(p) < gift) {
+                    text = Component.translatable("cld_kingdoms.talk.donate.poor", gift);
+                } else {
+                    Law.take(p, gift);
+                    k.treasury += gift;
+                    realm.addRep(p.getUUID(), site.id, 3);
+                    dev.cld.kingdoms.war.Sim.boost(realm, k.id, 1);
+                    realm.setDirty();
+                    dev.cld.kingdoms.quest.Quests.sync(p);
+                    dev.cld.kingdoms.war.Sim.info(p);
+                    text = Component.translatable("cld_kingdoms.talk.donate.done", gift, k.treasury);
+                }
+            }
+            case "squad" -> text = dev.cld.kingdoms.squad.Squad.hire(level, realm, p, k);
+            case "duel" -> {
+                dev.cld.kingdoms.quest.Quest d = dev.cld.kingdoms.quest.Quests.duelOf(realm, p.getUUID(), site);
+                text = d == null ? Component.translatable("cld_kingdoms.talk.duel.none") : dev.cld.kingdoms.quest.Quests.duelStart(level, realm, p, d);
+            }
+            case "rank" -> text = dev.cld.kingdoms.quest.Quests.rankTalk(level, realm, p, k, site, data.getName());
+            case "standing" -> {
+                int rep = realm.rep(p.getUUID(), site.id);
+                int lvl = dev.cld.kingdoms.quest.Quests.level(rep);
+                text = Component.translatable("cld_kingdoms.talk.standing", Component.translatable("cld_kingdoms.rep.level." + lvl), rep, realm.honor(p.getUUID()));
+                int known = dev.cld.kingdoms.quest.Quests.known(realm, p.getUUID(), site, data.getId());
+                if (known > 0) text.append(" ").append(Component.translatable("cld_kingdoms.talk.friend", known));
+            }
+            default -> {
+                MutableComponent own = dev.cld.kingdoms.trade.Estate.talk(topic, level, realm, p, site, k, data.getName(), data.getId());
+                // рынок открывает своё окно, разговор на этом кончается
+                if (own != null && topic.equals("market")) return;
+                text = own != null ? own : Component.literal(Lore.greet(k.nation, site.type, role, data.getJob() == null ? null : "job", en));
+            }
         }
         List<String> topics = new ArrayList<>();
+        // к правителю столицы пускают не каждого (ответ 71): чужака выслушает только про долг
+        boolean gate = Cfg.PALACE_GATE.get() && Cfg.QUESTS.get() && Residents.RULER.equals(role) && site.type == SiteType.CAPITAL
+                && realm.rep(p.getUUID(), site.id) < dev.cld.kingdoms.quest.Quests.LEVELS[1] && realm.rank(p.getUUID(), k.id)[0] < 1;
+        if (gate) {
+            int owe = realm.debt(p.getUUID(), k.id);
+            if (!topic.equals("pay")) text = Component.translatable("cld_kingdoms.talk.gate", dev.cld.kingdoms.quest.Quests.LEVELS[1]);
+            if (owe > 0) topics.add("pay");
+            Component title = data.getJob() == null ? Component.translatable("cld_kingdoms.talk.no_job") : Component.translatable(data.getJob().getJobRegistryEntry().getTranslationKey());
+            LAST = text;
+            Net.send(p, new Net.TalkOpen(entityId, Component.literal(data.getName()), title, text, owe, topics));
+            return;
+        }
         if (offerMove) topics.add("move_yes");
+        topics.addAll(storyTopics);
+        if (offerWar) topics.add("war_yes");
+        if (Cfg.WARS.get() && role != null) {
+            if (!topic.equals("war") && !offerWar) topics.add("war");
+            topics.add("donate");
+        }
+        if (Cfg.WARS.get() && role != null && storyTopics.isEmpty()) {
+            if (dev.cld.kingdoms.war.Crown.king(k, p.getUUID())) topics.add("king");
+            else if (Residents.RULER.equals(role) && site.type == SiteType.CAPITAL && k.player == null && realm.rank(p.getUUID(), k.id)[0] >= 7) topics.add("crown");
+        }
+        if (Cfg.SQUADS.get() && Residents.CAPTAIN.equals(role) && dev.cld.kingdoms.squad.Squad.limit(realm, p.getUUID()) > 0) topics.add("squad");
+        if (Cfg.STORY.get() && role != null && (storyTopics.isEmpty() || topic.startsWith("king") || topic.startsWith("crown"))) topics.add("story");
+        if (Residents.CAPTAIN.equals(role) && dev.cld.kingdoms.quest.Quests.duelOf(realm, p.getUUID(), site) != null && !topic.equals("duel")) topics.add("duel");
+        if (Cfg.QUESTS.get()) {
+            if (offerWork) topics.add("work_yes");
+            if (!dev.cld.kingdoms.quest.Quests.ready(realm, p, site).isEmpty() && !topic.equals("work_done")) topics.add("work_done");
+            if (!offerWork && !data.isChild()) topics.add("work");
+            topics.add("standing");
+            if (role != null) topics.add("rank");
+        }
+        dev.cld.kingdoms.trade.Estate.topics(topics, realm, p, site, k, role, topic);
         topics.add("place");
         topics.add("few");
         topics.add("needs");
@@ -192,14 +333,19 @@ public final class Talk {
         IColony own = IColonyManager.getInstance().getIColonyByOwner(p.serverLevel(), p);
         if (own == null || Realms.isNpcColony(own.getID())) return "no_colony";
         if (own.getCitizenManager().getCurrentCitizenCount() >= own.getCitizenManager().getMaxCitizens()) return "no_room";
-        if (Law.emeralds(p) < Cfg.MOVE_FEE.get()) return "no_money";
+        if (Law.emeralds(p) < moveFee(realm, p, site)) return "no_money";
         return null;
     }
 
-    private static void move(ServerPlayer p, IColony from, ICitizenData data) {
+    // друзьям поселения переезд жителя дешевле (ответ 71)
+    private static int moveFee(Realm realm, ServerPlayer p, Site site) {
+        return dev.cld.kingdoms.quest.Quests.price(realm, p.getUUID(), site, Cfg.MOVE_FEE.get());
+    }
+
+    private static void move(ServerPlayer p, IColony from, ICitizenData data, int fee) {
         IColony own = IColonyManager.getInstance().getIColonyByOwner(p.serverLevel(), p);
         if (own == null) return;
-        Law.take(p, Cfg.MOVE_FEE.get());
+        Law.take(p, fee);
         ICitizenData n = own.getCitizenManager().createAndRegisterCivilianData();
         n.setGender(data.isFemale());
         n.setName(data.getName());
