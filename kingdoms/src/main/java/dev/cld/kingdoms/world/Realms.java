@@ -61,7 +61,8 @@ public final class Realms {
                 return;
             }
             // города только в новых мирах: в старом мире плана не будет, пока админ не попросит
-            if (server.overworld().getGameTime() > 12000L) {
+            // мир, где план начали и не досчитали (игру закрыли раньше), старым не считается
+            if (server.overworld().getGameTime() > 12000L && !realm.planBegun) {
                 realm.planned = true;
                 realm.oldWorld = true;
                 realm.setDirty();
@@ -82,9 +83,22 @@ public final class Realms {
         for (Site s : realm.sites) if (s.colonyId >= 0) return false;
         planning = true;
         Planner.cancel = false;
-        Planner planner = new Planner(level, level.getSeed());
+        realm.planBegun = true;
+        realm.setDirty();
+        Planner planner;
+        try {
+            planner = new Planner(level, level.getSeed());
+        } catch (Throwable e) {
+            planning = false;
+            KingdomsMod.LOG.error("План королевств не начат", e);
+            return false;
+        }
         long t0 = System.currentTimeMillis();
-        CompletableFuture.runAsync(planner::run, WORK).whenComplete((v, err) -> server.execute(() -> {
+        KingdomsMod.LOG.info("План королевств: расчёт начат");
+        CompletableFuture.runAsync(() -> {
+            KingdomsMod.LOG.info("План королевств: поток расчёта работает");
+            planner.run();
+        }, WORK).whenComplete((v, err) -> server.execute(() -> {
             planning = false;
             if (Planner.cancel) {
                 KingdomsMod.LOG.info("План королевств прерван: мир закрывается");
