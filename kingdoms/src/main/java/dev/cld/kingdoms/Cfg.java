@@ -53,11 +53,13 @@ public final class Cfg {
     public static final ModConfigSpec.BooleanValue TITLES, TALK;
     public static final ModConfigSpec.BooleanValue QUESTS;
     public static final ModConfigSpec.IntValue QUEST_MAX, QUEST_REAL, QUEST_DROP_REP, QUEST_HUNT_RANGE, QUEST_LETTER_DIST;
-    public static final ModConfigSpec.BooleanValue QUEST_LAIRS, QUEST_TRIALS, QUEST_ARROW, QUEST_TRACKER_RIGHT, QUEST_SHARED, PALACE_GATE, BANDITS, STORY, STORY_SCENE, WARS, WAR_NEWS, WAR_PRISON, SQUADS, MARKET, CARAVANS, LOANS, WORKSHOPS, HOMES, FAITH, ARENA, CRESTS, CITY_SOUNDS, WALL_GUARDS, THRONE, QUEST_BOOK, QUEST_HUD, COUPS, OATHS, SEA_ROUTES, PALACE;
-    public static final ModConfigSpec.IntValue WAR_CHANCE, WAR_RANSOM, SQUAD_DRAFT, SQUAD_KNIGHT, SQUAD_COUNCIL, SQUAD_KING, CARAVAN_CHANCE, CARAVAN_PAUSE, CARAVAN_GUARDS, CARAVAN_HONOR, CARAVAN_REP, CARAVAN_FINE, LOAN, LOAN_RATE, LOAN_DAYS, WORKSHOP_PRICE, HOME_PRICE, HOME_RADIUS, ARENA_FEE, ARENA_PRIZE, WALL_GUARD_MAX, DONATE, DUEL_HEALTH, DUEL_DAMAGE, COUP_RANK, COUP_SUPPORT, COUP_BETRAY, COUP_FINE, COUP_GUARD, COUP_HONOR, COUP_UNREST, OATH_TAX, OATH_GUARDS, SEA_FARE, BANDIT_CHANCE, BANDIT_PAUSE, BANDIT_SAFE, BANDIT_REP;
+    public static final ModConfigSpec.BooleanValue QUEST_LAIRS, QUEST_TRIALS, QUEST_ARROW, QUEST_TRACKER_RIGHT, QUEST_SHARED, PALACE_GATE, BANDITS, STORY, STORY_SCENE, WARS, WAR_NEWS, WAR_PRISON, SQUADS, MARKET, CARAVANS, LOANS, WORKSHOPS, HOMES, FAITH, ARENA, CRESTS, CITY_SOUNDS, WALL_GUARDS, THRONE, QUEST_BOOK, QUEST_HUD, COUNCIL, REALM_CREST, PVP_WAR, RAID_WAR, COLONY_ATTACKS, COURT, RAID_HELP, CULTURE, MERCS, HARDER, COUPS, OATHS, SEA_ROUTES, PALACE, ROYAL_CASTLE, UNIQUE_SHAPES;
+    public static final ModConfigSpec.IntValue WAR_CHANCE, WAR_RANSOM, SQUAD_DRAFT, SQUAD_KNIGHT, SQUAD_COUNCIL, SQUAD_KING, CARAVAN_CHANCE, CARAVAN_PAUSE, CARAVAN_GUARDS, CARAVAN_HONOR, CARAVAN_REP, CARAVAN_FINE, LOAN, LOAN_RATE, LOAN_DAYS, WORKSHOP_PRICE, HOME_PRICE, HOME_RADIUS, ARENA_FEE, ARENA_PRIZE, WALL_GUARD_MAX, DONATE, DUEL_HEALTH, DUEL_DAMAGE, COUP_RANK, COUP_SUPPORT, COUP_BETRAY, COUP_FINE, COUP_GUARD, COUP_HONOR, COUP_UNREST, OATH_TAX, OATH_GUARDS, TOURNEY_DAYS, ARENA_BET, FAMINE, GRAIN_COST, RAID_NEWBIE, PROCLAIM_CITIZENS, PROCLAIM_HONOR, COLONY_ATTACK_CHANCE, COLONY_ATTACK_SIZE, CULTURE_RANK, MERC_PRICE, MERC_MAX, HELP_CALM, COURT_BUILD, RAID_REWARD, SEA_FARE, BANDIT_CHANCE, BANDIT_PAUSE, BANDIT_SAFE, BANDIT_REP;
     public static final ModConfigSpec.DoubleValue QUEST_REWARD;
     public static final ModConfigSpec.EnumValue<Marks> MAP_MARKS;
     public static final ModConfigSpec.BooleanValue MAP_BORDERS;
+    public static final ModConfigSpec.BooleanValue DUEL_CAPTAIN, RIVALS, SHIPS, STORY_AFTER, TAX_WEALTH;
+    public static final ModConfigSpec.IntValue HOME_BUILD, RIVAL_CHANCE, SHIP_CHANCE;
 
     public enum Appear { GENERATED, GROWING, COMMAND }
     public enum Lang { RU, EN }
@@ -232,6 +234,41 @@ public final class Cfg {
         SEA_ROUTES = b.comment("Морские пути между портами: корабли с товаром и проезд за плату").define("sea_routes", true);
         SEA_FARE = b.comment("Плата за проезд морем на каждые 500 блоков пути, изумруды").defineInRange("sea_fare", 3, 0, 1000);
         PALACE = b.comment("Большой дворец с тронным залом в новых столицах вместо помоста на площади").define("grand_palace", true);
+        ROYAL_CASTLE = b.comment("Замок короля в новых столицах: куртины с башнями, большой зал с троном, кухня, покои, совет, казна, темница, конюшня, кузница. Ратуша тогда стоит рядом на главной улице").define("royal_castle", true);
+        UNIQUE_SHAPES = b.comment("Свой контур стен у каждого нового поселения: формы в мире не повторяются. Выключить, чтобы вернуть общие контуры по видам").define("unique_shapes", true);
+        TOURNEY_DAYS = b.comment("Турнир на арене раз в столько дней: пять кругов и тройной приз (0 выключить)").defineInRange("arena_tourney_days", 5, 0, 365);
+        TAX_WEALTH = b.comment("Налог с построенного поселения зависит от числа построек и счастья жителей").define("tax_by_wealth", true);
+        DUEL_CAPTAIN = b.comment("На звание рыцаря выходит сам капитан стражи, а не его боец").define("duel_captain", true);
+        HOME_BUILD = b.comment("Цена готового дома, который город ставит игроку на его месте (0 выключить)").defineInRange("home_build_price", 60, 0, 6400);
+        RIVALS = b.comment("Соперник: житель державы, который идёт по рангам вместе с игроком").define("rivals", true);
+        RIVAL_CHANCE = b.comment("Шанс в день, что соперник получит следующий ранг, в процентах").defineInRange("rival_chance", 10, 0, 100);
+        SHIPS = b.comment("Корабли горожан у пристаней портов").define("npc_ships", true);
+        SHIP_CHANCE = b.comment("Шанс раз в 10 секунд, что у пристани рядом с игроком отчалит лодка, в процентах").defineInRange("npc_ship_chance", 30, 0, 100);
+        STORY_AFTER = b.comment("Хроника после коронации: король собирает Высокую Корону из трёх осколков").define("story_after_crown", true);
+        ARENA_BET = b.comment("Ставка на себя на арене, изумруды: при победе возвращается вдвое (0 выключить)").defineInRange("arena_bet", 10, 0, 1000);
+        COURT = b.comment("Двор короля: советы и поручения советников, улучшение поселений из казны").define("court", true);
+        COURT_BUILD = b.comment("Сколько казны стоит приказ улучшить одну постройку").defineInRange("court_build_cost", 60, 0, 100000);
+        RAID_HELP = b.comment("Помощь при рейде на поселение: награда тем, кто бил налётчиков").define("raid_help", true);
+        RAID_REWARD = b.comment("Изумрудов за каждого убитого налётчика при обороне поселения").defineInRange("raid_reward", 2, 0, 100);
+        CULTURE = b.comment("Бонус культуры на земле державы, где игрок принят: север стойкость, срединные земли удача, пустыня скорость").define("culture_bonus", true);
+        CULTURE_RANK = b.comment("С какого ранга в державе действует бонус её культуры").defineInRange("culture_bonus_rank", 2, 0, 8);
+        MERCS = b.comment("Наёмники: глава торговой гильдии нанимает бойцов за изумруды без ранга").define("mercenaries", true);
+        MERC_PRICE = b.comment("Цена одного наёмника, изумруды").defineInRange("mercenary_price", 24, 1, 10000);
+        MERC_MAX = b.comment("Сколько наёмников можно держать сверх своей дружины").defineInRange("mercenary_max", 3, 0, 20);
+        HARDER = b.comment("Сила врагов по сложности игры: на лёгкой воины слабее, на сложной сильнее").define("difficulty_scaling", true);
+        HELP_CALM = b.comment("На сколько сделанное задание снижает недовольство в поселении").defineInRange("help_calms_unrest", 1, 0, 20);
+        PVP_WAR = b.comment("Игроки двух держав бьют друг друга, только если державы воюют; своих бить нельзя. Игроков без державы правило не касается").define("pvp_only_at_war", true);
+        RAID_WAR = b.comment("Рейд War n Taxes на колонию только в войну держав, на города NPC тоже").define("raids_only_at_war", true);
+        RAID_NEWBIE = b.comment("Колония игрока без державы меньше стольких жителей от рейдов защищена").defineInRange("raid_newbie_citizens", 12, 0, 500);
+        PROCLAIM_CITIZENS = b.comment("Сколько жителей нужно колонии, чтобы провозгласить своё королевство").defineInRange("proclaim_citizens", 25, 1, 500);
+        PROCLAIM_HONOR = b.comment("Сколько чести нужно для своего королевства").defineInRange("proclaim_honor", 50, 0, 1000);
+        COLONY_ATTACKS = b.comment("Держава шлёт отряд на колонию своего врага: того, кто у неё в розыске или воюет с ней").define("colony_attacks", true);
+        COLONY_ATTACK_CHANCE = b.comment("Шанс такого похода в день, проценты").defineInRange("colony_attack_chance", 15, 0, 100);
+        COLONY_ATTACK_SIZE = b.comment("Сколько воинов в отряде").defineInRange("colony_attack_size", 6, 1, 40);
+        COUNCIL = b.comment("Совет при короле-игроке: войну объявляет голосование совета, мир идёт переговорами").define("council", true);
+        FAMINE = b.comment("Шанс неурожая в державе за день, в десятых долях процента (0 выключить)").defineInRange("famine_chance", 15, 0, 1000);
+        GRAIN_COST = b.comment("Сколько казны стоит закупить зерно и снять голод").defineInRange("grain_cost", 80, 0, 100000);
+        REALM_CREST = b.comment("Герб державы: свой узор на знамёнах её поселений").define("realm_crest", true);
         QUEST_HUD = b.comment("Плашка с заданиями королевств на экране во время игры").define("quest_tracker_hud", false);
         BANDITS = b.comment("Засады бандитов на дорогах между поселениями").define("road_bandits", true);
         BANDIT_CHANCE = b.comment("Шанс засады в процентах, проверка раз в 10 секунд на дороге").defineInRange("road_bandit_chance", 8, 0, 100);

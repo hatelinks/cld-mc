@@ -198,6 +198,8 @@ public final class Quests {
         NeoForge.EVENT_BUS.addListener(Quests::onDeath);
         NeoForge.EVENT_BUS.addListener(Quests::onTick);
         NeoForge.EVENT_BUS.addListener(Quests::onDuelDamage);
+        NeoForge.EVENT_BUS.addListener(Defence::onDeath);
+        NeoForge.EVENT_BUS.addListener(dev.cld.kingdoms.war.Players::onDamage);
         NeoForge.EVENT_BUS.addListener((LivingDeathEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p && e.getSource().getEntity() instanceof dev.cld.kingdoms.squad.Soldier s) dev.cld.kingdoms.war.Sim.onPlayerDeath(p, s);
         });
@@ -384,6 +386,10 @@ public final class Quests {
             case Quest.LAIR -> Component.translatable("cld_kingdoms.quest.lair", q.need, q.tx, q.tz, where);
             case Quest.DUEL -> Component.translatable("cld_kingdoms.quest.duel", where);
             case Quest.COUP -> Component.translatable("cld_kingdoms.quest.coup", where, q.need);
+            case Quest.SIEGE -> {
+                Kingdom foe = realm.kingdom(q.foe);
+                yield Component.translatable("cld_kingdoms.quest.siege", foe == null ? "?" : foe.name, q.giver, q.need);
+            }
             case Quest.BATTLE -> {
                 Kingdom foe = realm.kingdom(q.foe);
                 yield Component.translatable("cld_kingdoms.quest.battle", foe == null ? "?" : foe.name, where, q.need);
@@ -474,6 +480,10 @@ public final class Quests {
         }
         if (q.story > 0 && home != null) dev.cld.kingdoms.story.Story.onTaskDone(realm, p, home, q);
         if (q.kind == Quest.BATTLE && home != null) dev.cld.kingdoms.war.Sim.onBattleDone(realm, p, home, q);
+        dev.cld.kingdoms.war.Court.onDone(realm, p, q);
+        dev.cld.kingdoms.war.Players.onDone(realm, p, q, home);
+        // помощь игрока успокаивает людей (ответ 25)
+        if (home != null && home.unrest > 0) home.unrest = Math.max(0, home.unrest - Cfg.HELP_CALM.get());
         // испытание пройдено: ранг сразу
         if (q.trial > 0 && home != null && realm.kingdomOf(home) != null) rise(realm, p, realm.kingdomOf(home), q.trial);
         int after = level(realm.rep(p.getUUID(), q.site));
@@ -521,7 +531,7 @@ public final class Quests {
     }
 
     // капитан выставляет бойца: он бьётся только с этим игроком, остальным его не ранить
-    public static MutableComponent duelStart(ServerLevel level, Realm realm, ServerPlayer p, Quest q) {
+    public static MutableComponent duelStart(ServerLevel level, Realm realm, ServerPlayer p, Quest q, net.minecraft.world.entity.LivingEntity captain, String captainName) {
         if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) {
             q.have = q.need;
             realm.setDirty();
@@ -545,14 +555,25 @@ public final class Quests {
         if (dmg != null) dmg.setBaseValue(Math.max(0, Cfg.DUEL_DAMAGE.get() - 3));
         v.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.WOODEN_SWORD));
         v.setDropChance(net.minecraft.world.entity.EquipmentSlot.MAINHAND, 0);
-        v.setCustomName(Component.translatable("cld_kingdoms.duel.name"));
+        // соперник по службе выходит сам, на рыцаря по настройке бьётся сам капитан (ответы 36, 38)
+        boolean rival = q.foe == dev.cld.kingdoms.story.Rival.MARK;
+        boolean self = !rival && Cfg.DUEL_CAPTAIN.get() && captain != null;
+        if (rival) v.setCustomName(Component.literal(dev.cld.kingdoms.story.Rival.name(realm, p.getUUID(), realm.site(q.site))));
+        else if (self) {
+            v.setCustomName(Component.translatable("cld_kingdoms.duel.captain", captainName));
+            v.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
+            v.setDropChance(net.minecraft.world.entity.EquipmentSlot.HEAD, 0);
+            // сам житель на время боя не виден: бьётся он же, только в доспехе
+            captain.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.INVISIBILITY, 1200, 0, false, false));
+        } else v.setCustomName(Component.translatable("cld_kingdoms.duel.name"));
         v.setCustomNameVisible(true);
         v.setPersistenceRequired();
         v.setCanJoinRaid(false);
         v.getPersistentData().putInt(DUEL_TAG, q.id);
         v.setTarget(p);
         level.addFreshEntity(v);
-        return Component.translatable("cld_kingdoms.talk.duel.start");
+        if (rival) return Component.translatable("cld_kingdoms.talk.rival.fight");
+        return Component.translatable(self ? "cld_kingdoms.talk.duel.self" : "cld_kingdoms.talk.duel.start");
     }
 
     // в поединок никто не лезет: урон бойцу только от самого игрока, и боец не бьёт чужих
@@ -598,6 +619,7 @@ public final class Quests {
         q.have = q.need;
         realm.setDirty();
         ServerPlayer p = level.getServer().getPlayerList().getPlayer(q.player);
+        if (q.foe == dev.cld.kingdoms.story.Rival.MARK) dev.cld.kingdoms.story.Rival.won(level.getServer(), realm, q);
         if (p != null) {
             p.sendSystemMessage(Component.translatable("cld_kingdoms.duel.won").withStyle(ChatFormatting.GREEN));
             sync(p);
@@ -616,9 +638,12 @@ public final class Quests {
         dev.cld.kingdoms.war.Sim.tick(server, realm);
         Bandits.tick(server, realm);
         dev.cld.kingdoms.trade.Caravans.tick(server, realm);
+        dev.cld.kingdoms.trade.Ships.tick(server, realm);
         dev.cld.kingdoms.trade.Estate.tick(server, realm);
         dev.cld.kingdoms.squad.Watch.tick(server, realm);
         dev.cld.kingdoms.war.Oath.tick(server, realm);
+        Defence.tick(server, realm);
+        dev.cld.kingdoms.war.Culture.tick(server, realm);
         for (Quest q : realm.quests) {
             if (q.kind != Quest.LAIR || q.spawned) continue;
             ServerPlayer p = server.getPlayerList().getPlayer(q.player);
@@ -713,7 +738,7 @@ public final class Quests {
             Site s = realm.site(q.site);
             Site to = q.kind == Quest.LETTER || (q.kind == Quest.VISIT && q.have < q.need) ? realm.site(q.target) : s;
             // логово, пока не разорено, ведёт к себе, потом обратно в поселение
-            boolean atLair = (q.kind == Quest.LAIR || q.kind == Quest.BATTLE || q.kind == Quest.COUP) && q.have < q.need;
+            boolean atLair = (q.kind == Quest.LAIR || q.kind == Quest.BATTLE || q.kind == Quest.COUP || q.kind == Quest.SIEGE) && q.have < q.need;
             qs.add(new Net.JournalQuest(q.id, describe(realm, q), q.kind == Quest.DELIVER ? -1 : q.have, q.need, q.kind == Quest.DELIVER ? q.item : "",
                     q.emeralds, q.rep, q.giver, atLair ? q.tx : to == null ? 0 : to.x, atLair ? q.tz : to == null ? 0 : to.z));
         }

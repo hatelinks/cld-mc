@@ -12,7 +12,15 @@ final class TcwHeights {
     // свой столбец у каждого потока: профиль земли считается в фоне
     private final ThreadLocal<Terrain.Column> cols = ThreadLocal.withInitial(Terrain.Column::new);
 
-    private TcwHeights(Terrain terrain) { this.terrain = terrain; }
+    // мир TC Islands: вокруг островов пустота, а не море
+    final boolean voidSea;
+    // насколько глубоко в острове должна быть точка, чтобы там строить
+    private static final double EDGE = 0.08;
+
+    private TcwHeights(Terrain terrain) {
+        this.terrain = terrain;
+        this.voidSea = terrain.opt.endSea() && terrain.arch != null;
+    }
 
     // null, если мир не наш
     static TcwHeights of(ServerLevel level) {
@@ -27,6 +35,8 @@ final class TcwHeights {
         Terrain.Column col = cols.get();
         terrain.column(x, z, col);
         if (col.land.kind != 0) return true;
+        // край острова и пустота за ним не для стройки (ответ 16)
+        if (voidSea && terrain.arch.edge(x, z, col.height) <= EDGE) return true;
         return col.waterKind == Terrain.WATER_RIVER || col.waterKind == Terrain.WATER_LAKE;
     }
 
@@ -41,6 +51,14 @@ final class TcwHeights {
     int height(int x, int z) {
         Terrain.Column col = cols.get();
         terrain.column(x, z, col);
+        return (int) Math.floor(col.height) + 1;
+    }
+
+    // высота для плана: за краем острова земли нет, для плана это как глубокая вода
+    int planHeight(int x, int z) {
+        Terrain.Column col = cols.get();
+        terrain.column(x, z, col);
+        if (voidSea && terrain.arch.edge(x, z, col.height) <= 0.02) return -4096;
         return (int) Math.floor(col.height) + 1;
     }
 }

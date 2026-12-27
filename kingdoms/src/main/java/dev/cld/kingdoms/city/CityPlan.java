@@ -64,6 +64,8 @@ public final class CityPlan {
     // то же в мерке формы: контур земли на карте повторяет форму города
     public final double landGauge;
     public final int population;
+    // участок замка короля или null
+    public final Lot castle;
     public final List<Lot> lots = new ArrayList<>();
     public final List<Field> fields = new ArrayList<>();
     // ворота: местные x, z и ось 0 проезд вдоль z, 1 вдоль x
@@ -109,12 +111,45 @@ public final class CityPlan {
         } else {
             missing.add(hall);
         }
+        // замок короля: к северу от площади воротами на юг, ратуша тогда стоит левее на главной улице.
+        // Со стороны воды замок не ставим.
+        Lot castle = null;
+        if (palace != null && t == SiteType.CAPITAL && site.rev >= 1 && site.port != 3 && Cfg.ROYAL_CASTLE.get() && Castle.has(kingdom.nation)) {
+            castle = new Lot();
+            castle.level = 1;
+            castle.rot = 2;
+            castle.w = Castle.W;
+            castle.d = Castle.D;
+            castle.front = 0;
+            castle.zone = "castle";
+            castle.x0 = -castle.w / 2;
+            castle.z0 = -plaza - 2 - castle.d;
+            palace.x0 = castle.x0 - 6 - palace.w;
+            palace.z0 = -3 - palace.d;
+            lots.add(castle);
+        }
+        this.castle = castle;
         this.wcz = t == SiteType.CASTLE ? -(plaza + 2 + palaceDepth / 2) : 0;
         int kind = site.shape < 0 ? Shape.CIRCLE : site.shape;
-        this.shape = Shape.of(kind, site.seed, t, site.port, radii);
+        this.shape = Shape.of(kind, site.seed, site.form, t, site.port, radii);
         int need = t == SiteType.CASTLE ? Math.max(core, palaceDepth / 2 + plaza + 22) : core;
-        boolean twoRings = walled && palace != null && t == SiteType.CAPITAL && (kind == Shape.LEGACY || kind == Shape.DOUBLE);
-        boolean box = walled && palace != null && (kind == Shape.CITADEL || (kind == Shape.DOUBLE && t == SiteType.CASTLE));
+        if (castle != null) {
+            // городская стена обходит замок с запасом при любой форме города
+            for (int i = 0; i <= 8; i++) {
+                double cx = castle.x0 + castle.w * i / 8.0, cz = castle.z0 - 2;
+                double f = Math.max(0.5, shape.f(Math.atan2(cz, cx)));
+                need = Math.max(need, (int) Math.ceil((Math.hypot(cx, cz) + 14) / f));
+            }
+            for (int i = 0; i <= 4; i++) {
+                double cz = castle.z0 + castle.d * i / 4.0;
+                double f = Math.max(0.5, shape.f(Math.atan2(cz, castle.x0)));
+                need = Math.max(need, (int) Math.ceil((Math.hypot(castle.x0 - 2, cz) + 14) / f));
+            }
+            need = Math.min(need, site.radius - 30);
+        }
+        // у замка свои стены: второе кольцо и цитадель вокруг него не нужны
+        boolean twoRings = castle == null && walled && palace != null && t == SiteType.CAPITAL && (kind == Shape.LEGACY || kind == Shape.DOUBLE);
+        boolean box = castle == null && walled && palace != null && (kind == Shape.CITADEL || (kind == Shape.DOUBLE && t == SiteType.CASTLE));
         Shape in = Shape.of(Shape.CIRCLE, 0, t, 0, null);
         int inR = 0, inZ = 0;
         if (twoRings) {
@@ -702,8 +737,8 @@ public final class CityPlan {
         int east = (int) (reach * shape.f(0)), west = (int) (reach * shape.f(Math.PI));
         // проспект север-юг: на юг от площади за ворота, на север за дворцом
         if (Math.abs(lx) <= 2) {
-            Lot palace = lots.isEmpty() ? null : lots.get(0);
-            int northEnd = palace != null && "palace".equals(palace.zone) ? palace.z0 - 3 : -plaza;
+            Lot palace = castle != null ? castle : lots.isEmpty() ? null : lots.get(0);
+            int northEnd = palace != null && ("palace".equals(palace.zone) || palace == castle) ? palace.z0 - 3 : -plaza;
             if (lz > 0 && lz <= Math.max(wcz + south + out, edge)) return true;
             if (site.type != SiteType.CASTLE && lz < northEnd && lz >= Math.min(wcz - north - out, -edge)) return true;
         }

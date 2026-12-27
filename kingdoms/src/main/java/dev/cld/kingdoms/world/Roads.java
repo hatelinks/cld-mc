@@ -168,16 +168,16 @@ public final class Roads {
         if (!top.getFluidState().isEmpty()) {
             // лаву не трогаем, через воду кладём настил вровень с поверхностью
             if (!top.getFluidState().is(net.minecraft.tags.FluidTags.WATER)) return;
-            level.setBlock(p.set(x, y, z), nation.plank.defaultBlockState(), 2);
+            level.setBlock(p.set(x, y, z), nation.plank.defaultBlockState(), 34);
         } else {
-            level.setBlock(p.set(x, y, z), stone(nation, x, z).defaultBlockState(), 2);
+            level.setBlock(p.set(x, y, z), stone(nation, x, z).defaultBlockState(), 34);
         }
         // над дорогой убираем только растительность: скалу не прорубаем
         for (int i = 1; i <= 12; i++) {
             BlockState st = level.getBlockState(p.set(x, y + i, z));
             if (st.isAir()) continue;
             if (!plant(st) || !st.getFluidState().isEmpty()) break;
-            level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+            level.setBlock(p, Blocks.AIR.defaultBlockState(), 34);
         }
     }
 

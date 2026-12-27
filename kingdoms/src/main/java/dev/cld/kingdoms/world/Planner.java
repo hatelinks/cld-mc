@@ -107,7 +107,7 @@ public final class Planner {
         Integer h = heights.get(key);
         if (h != null) return h;
         heightCalls++;
-        int v = tcw != null ? tcw.height(x, z) : gen.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, rs);
+        int v = tcw != null ? tcw.planHeight(x, z) : gen.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, rs);
         heights.put(key, v);
         return v;
     }
@@ -251,6 +251,7 @@ public final class Planner {
     private Site add(Kingdom k, SiteType t, int x, int z, int parent) {
         Site s = new Site();
         s.id = sites.size();
+        s.rev = 1;
         s.kingdom = k.id;
         s.type = t;
         s.x = x;
@@ -261,7 +262,8 @@ public final class Planner {
         s.parent = parent;
         s.name = Names.place(k.nation, s.seed);
         for (int tries = 0; tries < 40 && nameTaken(s.name); tries++) s.name = Names.place(k.nation, s.seed + tries + 1);
-        if (ports && (t == SiteType.CAPITAL || t == SiteType.CITY)) {
+        // в TC Islands вокруг пустота: портов и пристаней там нет
+        if (ports && !(tcw != null && tcw.voidSea) && (t == SiteType.CAPITAL || t == SiteType.CITY)) {
             s.port = portSide(x, z, coreRadius(t));
             if (s.port == 0) {
                 // берег не дальше 150 блоков: двигаем город к воде, там он станет портом (ответ анкеты о формах)

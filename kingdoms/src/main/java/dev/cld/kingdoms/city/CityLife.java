@@ -148,7 +148,23 @@ public final class CityLife {
         }
     }
 
+    // король платит из казны: одна постройка поселения сразу идёт на уровень выше (ответ 84)
+    public static boolean upgradeNow(ServerLevel level, Realm realm, Site site) {
+        if (site.colonyId < 0) return false;
+        IColony colony = com.minecolonies.api.colony.IColonyManager.getInstance().getColonyByWorld(site.colonyId, level);
+        CityPlan plan = CityBuilder.plan(level, realm, site);
+        Kingdom k = realm.kingdomOf(site);
+        Packs.Index idx = k == null ? null : Packs.get(k.pack, level.registryAccess());
+        if (colony == null || plan == null || idx == null) return false;
+        if (!upgradeOne(level, site, colony, plan, idx, k.pack, true)) return false;
+        site.growth++;
+        realm.setDirty();
+        return true;
+    }
+
     private static boolean upgradeOne(ServerLevel level, Site site, IColony colony, CityPlan plan, Packs.Index idx, String pack, boolean byBuilders) {
+        // пока схема встаёт, трава и цветы под ней не сыплют предметы
+        Litter.quiet(level, site, 400);
         for (CityPlan.Lot lot : plan.lots) {
             for (IBuilding b : colony.getServerBuildingManager().getBuildings().values()) {
                 BlockPos p = b.getPosition();
@@ -221,8 +237,8 @@ public final class CityLife {
             for (int y = base + 1; y <= base + 5; y++) {
                 p.set(x, y, z);
                 BlockState cur = level.getBlockState(p);
-                if (close && (cur.isAir() || cur.canBeReplaced())) level.setBlock(p, bars, 3);
-                else if (!close && cur.is(Blocks.IRON_BARS)) level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+                if (close && (cur.isAir() || cur.canBeReplaced())) level.setBlock(p, bars, 35);
+                else if (!close && cur.is(Blocks.IRON_BARS)) level.setBlock(p, Blocks.AIR.defaultBlockState(), 35);
             }
         }
         return true;

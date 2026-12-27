@@ -84,10 +84,16 @@ public final class Estate {
         if (Cfg.WORKSHOPS.get() && Residents.CRAFT.equals(role)) out.add("workshop");
         if (Cfg.HOMES.get() && (Residents.RULER.equals(role) || (role != null && role.startsWith(Residents.ADVISOR)))) {
             if (flag(realm, id, "home", site.id) == 0) out.add(topic.equals("home") ? "home_yes" : "home");
-            else out.add("home_here");
+            else {
+                out.add("home_here");
+                if (Cfg.HOME_BUILD.get() > 0 && flag(realm, id, "homebuilt", site.id) == 0) out.add("home_build");
+            }
         }
         if (Cfg.FAITH.get() && (Residents.PRIEST.equals(role) || (!priestHere(site) && role != null && role.startsWith(Residents.ADVISOR)))) out.add("faith");
-        if (Cfg.ARENA.get() && Residents.CAPTAIN.equals(role) && site.type == SiteType.CAPITAL) out.add(topic.equals("arena") ? "arena_yes" : "arena");
+        if (Cfg.ARENA.get() && Residents.CAPTAIN.equals(role) && site.type == SiteType.CAPITAL) {
+            out.add(topic.equals("arena") ? "arena_yes" : "arena");
+            if (topic.equals("arena") && Cfg.ARENA_BET.get() > 0) out.add("arena_bet");
+        }
         if (Cfg.CRESTS.get() && Residents.CAPTAIN.equals(role)) out.add("crest");
     }
 
@@ -166,6 +172,29 @@ public final class Estate {
                 p.setRespawnPosition(level.dimension(), at, p.getYRot(), true, false);
                 return tr("home.set", at.getX(), at.getY(), at.getZ(), Cfg.HOME_RADIUS.get());
             }
+            case "home_build" -> {
+                // готовый дом (ответ 158): город сам ставит дом там, где стоит игрок
+                if (flag(realm, id, "home", site.id) == 0 || Cfg.HOME_BUILD.get() == 0) return tr("home.offer", Quests.price(realm, id, site, Cfg.HOME_PRICE.get()));
+                if (flag(realm, id, "homebuilt", site.id) != 0) return tr("home.have");
+                int price = Quests.price(realm, id, site, Cfg.HOME_BUILD.get());
+                if (Law.emeralds(p) < price) return tr("home.poor", price);
+                if (realm.at(p.getX(), p.getZ()) != site) return tr("home.outside");
+                dev.cld.kingdoms.city.CityPlan plan = dev.cld.kingdoms.city.CityBuilder.planIfReady(site.id);
+                int floor = dev.cld.kingdoms.city.House.fit(level, plan, p.getBlockX(), p.getBlockZ());
+                if (floor == Integer.MIN_VALUE) return tr("home.nofit");
+                Law.take(p, price);
+                k.treasury += price / 2;
+                BlockPos at = dev.cld.kingdoms.city.House.build(level, k.nation, p.getBlockX(), floor, p.getBlockZ());
+                realm.flags.put(key(id, "homex", site.id), at.getX());
+                realm.flags.put(key(id, "homey", site.id), at.getY());
+                realm.flags.put(key(id, "homez", site.id), at.getZ());
+                realm.flags.put(key(id, "home", site.id), 2);
+                realm.flags.put(key(id, "homebuilt", site.id), 1);
+                realm.setDirty();
+                p.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, p.getYRot(), 0f);
+                p.setRespawnPosition(level.dimension(), at, p.getYRot(), true, false);
+                return tr("home.built", price);
+            }
             case "faith" -> {
                 int today = (int) (level.getDayTime() / 24000L) + 1;
                 if (flag(realm, id, "faithday", site.id) == today) return tr("faith.later");
@@ -194,18 +223,21 @@ public final class Estate {
             case "arena" -> {
                 if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return tr("arena.peaceful");
                 if (flag(realm, id, "arena", k.id) == (int) (level.getDayTime() / 24000L) + 1) return tr("arena.later");
-                return tr("arena.offer", Cfg.ARENA_FEE.get(), Cfg.ARENA_PRIZE.get());
+                return tr(tourney(level) ? "arena.offer_tourney" : "arena.offer", Cfg.ARENA_FEE.get(), Cfg.ARENA_PRIZE.get() * (tourney(level) ? 3 : 1), Cfg.ARENA_BET.get());
             }
-            case "arena_yes" -> {
+            case "arena_yes", "arena_bet" -> {
                 if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return tr("arena.peaceful");
                 if (ARENA.containsKey(id)) return tr("arena.going");
                 if (flag(realm, id, "arena", k.id) == (int) (level.getDayTime() / 24000L) + 1) return tr("arena.later");
                 if (Law.emeralds(p) < Cfg.ARENA_FEE.get()) return tr("arena.poor", Cfg.ARENA_FEE.get());
-                Law.take(p, Cfg.ARENA_FEE.get());
+                // ставка на себя (ответ 165): при победе возвращается вдвое
+                int bet = topic.equals("arena_bet") ? Cfg.ARENA_BET.get() : 0;
+                if (Law.emeralds(p) < Cfg.ARENA_FEE.get() + bet) return tr("arena.poor", Cfg.ARENA_FEE.get() + bet);
+                Law.take(p, Cfg.ARENA_FEE.get() + bet);
                 realm.flags.put(key(id, "arena", k.id), (int) (level.getDayTime() / 24000L) + 1);
                 realm.setDirty();
-                ARENA.put(id, new long[]{0, site.id, level.getGameTime() + 60, 0});
-                return tr("arena.start");
+                ARENA.put(id, new long[]{0, site.id, level.getGameTime() + 60, 0, tourney(level) ? 1 : 0, bet});
+                return tr(bet > 0 ? "arena.start_bet" : "arena.start", bet);
             }
             case "crest" -> {
                 ItemStack hand = p.getMainHandItem();
@@ -340,19 +372,27 @@ public final class Estate {
                 s.foe = p.getUUID();
                 s.setCustomName(Component.translatable("cld_kingdoms.arena.fighter", a[0]));
                 s.setTarget(p);
-                p.sendSystemMessage(Component.translatable("cld_kingdoms.arena.round", a[0], ROUNDS).withStyle(ChatFormatting.GOLD));
+                p.sendSystemMessage(Component.translatable("cld_kingdoms.arena.round", a[0], rounds(a)).withStyle(ChatFormatting.GOLD));
             }
         }
     }
 
     private static final int ROUNDS = 3;
 
+    // турнир раз в несколько дней (ответ 164): кругов больше, приз втрое
+    private static boolean tourney(ServerLevel level) {
+        int every = Cfg.TOURNEY_DAYS.get();
+        return every > 0 && (level.getDayTime() / 24000L) % every == 0;
+    }
+
+    private static int rounds(long[] a) { return a[4] > 0 ? 5 : ROUNDS; }
+
     public static void arenaDeath(ServerLevel level, Soldier s) {
         if (s.foe == null) return;
         long[] a = ARENA.get(s.foe);
         if (a == null) return;
         ServerPlayer p = level.getServer().getPlayerList().getPlayer(s.foe);
-        if (a[0] < ROUNDS) {
+        if (a[0] < rounds(a)) {
             a[2] = level.getGameTime() + 80;
             a[3] = 0;
             return;
@@ -360,13 +400,14 @@ public final class Estate {
         ARENA.remove(s.foe);
         if (p == null) return;
         Realm realm = Realm.get(level.getServer());
-        give(p, Cfg.ARENA_PRIZE.get());
-        realm.addHonor(p.getUUID(), 3);
+        int prize = Cfg.ARENA_PRIZE.get() * (a[4] > 0 ? 3 : 1) + (int) a[5] * 2;
+        give(p, prize);
+        realm.addHonor(p.getUUID(), a[4] > 0 ? 6 : 3);
         realm.addRep(p.getUUID(), (int) a[1], 15);
         realm.setDirty();
         Quests.sync(p);
         level.playSound(null, p.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1, 1);
-        p.sendSystemMessage(Component.translatable("cld_kingdoms.arena.won", Cfg.ARENA_PRIZE.get()).withStyle(ChatFormatting.GREEN));
+        p.sendSystemMessage(Component.translatable(a[4] > 0 ? "cld_kingdoms.arena.won_tourney" : "cld_kingdoms.arena.won", prize).withStyle(ChatFormatting.GREEN));
     }
 
     // звуки города там, где стоят его здания: колокол у ратуши, молот у кузницы, говор на рынке

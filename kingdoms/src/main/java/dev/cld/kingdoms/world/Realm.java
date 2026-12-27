@@ -21,6 +21,8 @@ public final class Realm extends SavedData {
     public boolean planned;
     // мир был старым при первом запуске с модом, городов в нём нет
     public boolean oldWorld;
+    // расчёт плана в этом мире уже начинали: если он не дошёл до конца, после перезапуска начнётся снова
+    public boolean planBegun;
     public int spawnX, spawnZ;
     // дороги между поселениями: ломаные из пар x, z, держава каждой и чанки, где камень уже уложен
     public final List<int[]> roads = new ArrayList<>();
@@ -154,6 +156,7 @@ public final class Realm extends SavedData {
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider provider) {
         tag.putBoolean("planned", planned);
         tag.putBoolean("old_world", oldWorld);
+        tag.putBoolean("plan_begun", planBegun);
         tag.putInt("spawn_x", spawnX);
         tag.putInt("spawn_z", spawnZ);
         ListTag ks = new ListTag();
@@ -246,6 +249,7 @@ public final class Realm extends SavedData {
         Realm r = new Realm();
         r.planned = tag.getBoolean("planned");
         r.oldWorld = tag.getBoolean("old_world");
+        r.planBegun = tag.getBoolean("plan_begun");
         r.spawnX = tag.getInt("spawn_x");
         r.spawnZ = tag.getInt("spawn_z");
         ListTag ks = tag.getList("kingdoms", Tag.TAG_COMPOUND);

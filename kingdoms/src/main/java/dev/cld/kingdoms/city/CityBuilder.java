@@ -46,6 +46,10 @@ public final class CityBuilder {
     }
 
     private static final Map<Integer, Work> WORK = new HashMap<>();
+
+    public static boolean working(int siteId) { return WORK.containsKey(siteId); }
+
+    public static boolean busy() { return !WORK.isEmpty(); }
     // раскладки и штампы считаются один раз за запуск сервера
     private static final Map<Integer, CityPlan> PLANS = new HashMap<>();
     private static final Map<Integer, Stamp> STAMPS = new HashMap<>();
@@ -86,17 +90,17 @@ public final class CityBuilder {
         if (k == null) return null;
         Packs.Index idx = Packs.get(k.pack, level.registryAccess());
         if (idx == null) return null;
-        if (site.shape < 0) {
-            // начатые до 0.4.0 поселения остаются круглыми, новые получают форму по месту
-            if (site.stamp > 0 || site.state == Site.BUILT || site.colonyId >= 0) site.shape = Shape.LEGACY;
-            else site.shape = Shape.pick(k.nation, site.type, site.seed, site.port > 0, hill(level, site));
+        if (site.shape < 0 || site.sig == null) {
+            assign(level, realm, site, k);
             realm.setDirty();
         }
         // раскладка столицы считается секунду-две: в фоне, стройка ждёт
         java.util.concurrent.CompletableFuture<CityPlan> job = PLANNING.get(site.id);
         if (job == null) {
             double[] radii = site.shape == Shape.TERRAIN ? terrainRadii(level, site) : null;
-            PLANNING.put(site.id, java.util.concurrent.CompletableFuture.supplyAsync(() -> new CityPlan(site, k, idx, radii)));
+            // нетронутая столица старого мира тоже получает замок
+            if (site.rev < 1 && site.lot == 0 && site.stamp == 0 && site.colonyId < 0) site.rev = 1;
+            PLANNING.put(site.id, java.util.concurrent.CompletableFuture.supplyAsync(() -> new CityPlan(site, k, idx, radii), dev.cld.kingdoms.world.Realms.WORK));
             return null;
         }
         if (!job.isDone()) return null;
@@ -144,6 +148,48 @@ public final class CityBuilder {
     }
 
     // центр заметно выше окрестностей: место для цитадели
+    private static boolean started(Site s) {
+        return s.stamp > 0 || s.lot > 0 || s.state == Site.BUILT || s.colonyId >= 0;
+    }
+
+    // наименьшая непохожесть на контуры, уже занятые в мире
+    private static double apart(Realm realm, Site site, byte[] sig) {
+        double best = 9;
+        for (Site o : realm.sites) if (o != site && o.sig != null) best = Math.min(best, Shape.differ(sig, o.sig));
+        return best;
+    }
+
+    // Выбор формы и своего контура. Начатые поселения остаются как были, новые получают контур,
+    // непохожий на все уже выбранные в мире.
+    public static void assign(ServerLevel level, Realm realm, Site site, Kingdom k) {
+        if (site.shape < 0) {
+            // начатые до 0.4.0 поселения остаются круглыми, новые получают форму по месту
+            if (started(site)) site.shape = Shape.LEGACY;
+            else site.shape = Shape.pick(k.nation, site.type, site.seed, site.port > 0, hill(level, site));
+        }
+        double[] radii = site.shape == Shape.TERRAIN ? terrainRadii(level, site) : null;
+        if (started(site) || site.shape == Shape.LEGACY || !Cfg.UNIQUE_SHAPES.get()) {
+            site.sig = Shape.of(site.shape, site.seed, site.form, site.type, site.port, radii).sig();
+            return;
+        }
+        int bestForm = 1;
+        double bestGap = -1;
+        byte[] bestSig = null;
+        for (int form = 1; form <= 300; form++) {
+            byte[] sig = Shape.of(site.shape, site.seed, form, site.type, site.port, radii).sig();
+            double gap = apart(realm, site, sig);
+            if (gap > bestGap) {
+                bestGap = gap;
+                bestForm = form;
+                bestSig = sig;
+            }
+            if (gap >= Shape.APART) break;
+        }
+        site.form = bestForm;
+        site.sig = bestSig;
+        KingdomsMod.LOG.info("Форма {}: {}, свой контур {}, до ближайшего чужого {}", site.name, Shape.KEYS[site.shape], bestForm, bestGap > 8 ? "нет других" : String.format("%.2f", bestGap));
+    }
+
     private static boolean hill(ServerLevel level, Site s) {
         int r = core(s);
         int h0 = dev.cld.kingdoms.world.Heights.base(level, s.x, s.z);
@@ -301,7 +347,7 @@ public final class CityBuilder {
                     }
                 }
             }
-            if (worst > 1 && steps++ < 8) uneven.append(' ').append(lot.bp.hut()).append(' ').append(badX).append(',').append(badZ).append(" ступень ").append(worst);
+            if (worst > 1 && steps++ < 8) uneven.append(' ').append(lot.bp == null ? "castle" : lot.bp.hut()).append(' ').append(badX).append(',').append(badZ).append(" ступень ").append(worst);
         }
         if (steps > 0) KingdomsMod.LOG.info("Дома не вровень {}: всего {}, первые{}", site.name, steps, uneven);
         return new int[] {lights.dark, seen, all.size(), water, steps, inner == 0 ? 0 : empty * 100 / inner};
@@ -421,8 +467,8 @@ public final class CityBuilder {
             CityPlan.Lot lot = plan.lots.get(site.lot);
             int x0 = site.x + lot.x0, z0 = site.z + lot.z0;
             if (!ensure(level, x0 - 5, z0 - 5, x0 + lot.w + 5, z0 + lot.d + 5)) return;
-            phase = "lot " + lot.bp.hut();
-            if (!placeLot(level, realm, site, plan, site.lot)) return;
+            phase = lot.bp == null ? "castle" : "lot " + lot.bp.hut();
+            if (lot.bp == null ? !Castle.place(level, site, k, lot, site.lot, STAMPS.get(site.id)) : !placeLot(level, realm, site, plan, site.lot)) return;
             site.lot++;
             w.lotTimer = Math.max(1, 20 / Cfg.PLOTS_PER_SECOND.get());
             w.settle = 0;
@@ -479,6 +525,7 @@ public final class CityBuilder {
         realm.setDirty();
         WORK.remove(site.id);
         FORCED.remove(site.id);
+        Litter.done(level, site);
         KingdomsMod.LOG.info("Поселение {} ({}) готово: участков {}, колония {}", site.name, site.type.key, plan.lots.size(), site.colonyId);
     }
 
@@ -558,7 +605,7 @@ public final class CityBuilder {
                 }
                 if (target == g) continue;
                 stamper.shape(x, z, target);
-                if (kind == CityPlan.PATH) level.setBlock(p.set(x, target, z), stamper.pathBlock(), 2);
+                if (kind == CityPlan.PATH) level.setBlock(p.set(x, target, z), stamper.pathBlock(), 34);
             }
         }
         for (int x = wx0; !prepared && x < wx0 + lot.w; x++) {
@@ -568,18 +615,18 @@ public final class CityBuilder {
                 // пустоты под домом закладываем
                 for (int y = Math.min(g, gy) - 1; levelGround && y >= gy - 8; y--) {
                     BlockState below = level.getBlockState(p.set(x, y, z));
-                    if (below.isAir() || !below.getFluidState().isEmpty() || below.canBeReplaced()) level.setBlock(p, fill, 2);
+                    if (below.isAir() || !below.getFluidState().isEmpty() || below.canBeReplaced()) level.setBlock(p, fill, 34);
                 }
                 if (g > gy) {
                     if (levelGround || !rim) {
-                        for (int y = gy + 1; y <= g; y++) level.setBlock(p.set(x, y, z), Blocks.AIR.defaultBlockState(), 2);
+                        for (int y = gy + 1; y <= g; y++) level.setBlock(p.set(x, y, z), Blocks.AIR.defaultBlockState(), 34);
                     }
                     Stamp.clearAbove(level, x, gy + 1, z, bp.sy() + 30);
                 } else {
                     Stamp.clearAbove(level, x, g + 1, z, bp.sy() + 30);
                     if (levelGround) {
                         int from = Math.max(g + 1, gy - 40);
-                        for (int y = from; y <= gy; y++) level.setBlock(p.set(x, y, z), y == gy && rim ? soil : fill, 2);
+                        for (int y = from; y <= gy; y++) level.setBlock(p.set(x, y, z), y == gy && rim ? soil : fill, 34);
                     }
                 }
             }

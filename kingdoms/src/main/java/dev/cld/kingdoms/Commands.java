@@ -54,10 +54,44 @@ public final class Commands {
                         .then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(Commands::roads)))
                 // журнал текстом: задания, отношение, ранги (то же, что окно на клавише N)
                 .then(literal("journal").executes(Commands::journal))
+                // король берёт игрока в свиту или отпускает
+                .then(literal("retinue").then(argument("player", net.minecraft.commands.arguments.EntityArgument.player()).executes(c -> {
+                    c.getSource().sendSuccess(() -> { try { return dev.cld.kingdoms.war.Players.retinue(c.getSource().getPlayerOrException(), net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player")); } catch (Exception e) { return Component.literal("?"); } }, false);
+                    return 1;
+                })))
+                // побратимы: общий счёт дел на пути к трону
+                .then(literal("band").then(argument("player", net.minecraft.commands.arguments.EntityArgument.player()).executes(c -> {
+                    c.getSource().sendSuccess(() -> { try { return dev.cld.kingdoms.war.Players.band(c.getSource().getPlayerOrException(), net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player")); } catch (Exception e) { return Component.literal("?"); } }, false);
+                    return 1;
+                })))
+                // своя колония становится королевством
+                .then(literal("proclaim").executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    c.getSource().sendSuccess(() -> dev.cld.kingdoms.war.Players.proclaim(p), false);
+                    return 1;
+                }))
                 // отношение поселения к игроку: для проверок и для админа
                 .then(literal("rep").requires(s -> s.hasPermission(2))
                         .then(argument("delta", com.mojang.brigadier.arguments.IntegerArgumentType.integer(-2000, 2000))
                                 .then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(Commands::rep))))
+                // админу: сюжет игрока начинается заново во всех державах (ответ 137)
+                .then(literal("storyreset").requires(s -> s.hasPermission(2)).executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    Realm realm = Realm.get(c.getSource().getServer());
+                    String pre = p.getUUID() + "|st";
+                    int n = 0;
+                    for (String key : new java.util.ArrayList<>(realm.flags.keySet())) {
+                        if (!key.startsWith(pre)) continue;
+                        realm.flags.remove(key);
+                        n++;
+                    }
+                    realm.quests.removeIf(q -> q.story > 0 && p.getUUID().equals(q.player));
+                    realm.setDirty();
+                    dev.cld.kingdoms.quest.Quests.sync(p);
+                    int cleared = n;
+                    c.getSource().sendSuccess(() -> tr("cmd.storyreset", cleared), true);
+                    return 1;
+                }))
                 // для проверок: поставить ранг в державе поселения и счёт заданий под следующий ранг
                 .then(literal("setrank").requires(s -> s.hasPermission(2))
                         .then(argument("rank", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 7))
@@ -87,6 +121,24 @@ public final class Commands {
                             c.getSource().sendSuccess(() -> Component.literal("caravan " + ok), false);
                             return ok ? 1 : 0;
                         }))
+                        .then(literal("ship").executes(c -> {
+                            ServerPlayer p = c.getSource().getPlayerOrException();
+                            Realm realm = Realm.get(c.getSource().getServer());
+                            Site port = null;
+                            for (Site s : realm.sites) if (s.port != 0 && s.state == Site.BUILT && (port == null || s.dist(p.getX(), p.getZ()) < port.dist(p.getX(), p.getZ()))) port = s;
+                            boolean ok = port != null && dev.cld.kingdoms.trade.Ships.spawn(c.getSource().getLevel(), realm, port);
+                            String name = port == null ? "-" : port.name;
+                            c.getSource().sendSuccess(() -> Component.literal("ship " + ok + " " + name), false);
+                            return ok ? 1 : 0;
+                        }))
+                        .then(literal("rival").executes(c -> {
+                            ServerPlayer p = c.getSource().getPlayerOrException();
+                            Realm realm = Realm.get(c.getSource().getServer());
+                            Site here = realm.at(p.getX(), p.getZ());
+                            String who = here == null ? null : dev.cld.kingdoms.story.Rival.debug(realm, p, here);
+                            c.getSource().sendSuccess(() -> Component.literal("rival " + who), false);
+                            return who == null ? 0 : 1;
+                        }))
                         .then(literal("plot").executes(c -> {
                             ServerPlayer p = c.getSource().getPlayerOrException();
                             Realm realm = Realm.get(c.getSource().getServer());
@@ -96,6 +148,24 @@ public final class Commands {
                             realm.flags.put(p.getUUID() + "|plot" + near.kingdom, dev.cld.kingdoms.Cfg.COUP_SUPPORT.get());
                             realm.setDirty();
                             c.getSource().sendSuccess(() -> Component.literal("plot ready"), false);
+                            return 1;
+                        }))
+                        .then(literal("raid").then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
+                            Site s = site(c);
+                            if (s == null) return 0;
+                            String res = dev.cld.kingdoms.quest.Defence.debug(c.getSource().getLevel(), s);
+                            c.getSource().sendSuccess(() -> Component.literal("raid " + res), false);
+                            return 1;
+                        })))
+                        .then(literal("siege").executes(c -> {
+                            ServerPlayer p = c.getSource().getPlayerOrException();
+                            Realm realm = Realm.get(c.getSource().getServer());
+                            var own = com.minecolonies.api.colony.IColonyManager.getInstance().getIColonyByOwner(p.serverLevel(), p);
+                            if (own == null || realm.kingdoms.isEmpty()) {
+                                c.getSource().sendSuccess(() -> Component.literal("siege: no colony"), false);
+                                return 0;
+                            }
+                            dev.cld.kingdoms.war.Players.siege(p.serverLevel(), realm, p, own, realm.kingdoms.get(0));
                             return 1;
                         }))
                         .then(literal("ambush").executes(c -> {
@@ -123,6 +193,8 @@ public final class Commands {
                 .then(literal("biome").requires(s -> s.hasPermission(2)).executes(Commands::biome))
                 .then(literal("light").requires(s -> s.hasPermission(2))
                         .then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(Commands::light)))
+                // формы всех поселений мира и число повторов: /kingdoms shapes
+                .then(literal("shapes").requires(s -> s.hasPermission(2)).executes(Commands::shapes))
                 // форма ещё не начатого поселения: /kingdoms shape <форма> <поселение>
                 .then(literal("shape").requires(s -> s.hasPermission(2))
                         .then(argument("shape", StringArgumentType.word())
@@ -220,12 +292,17 @@ public final class Commands {
         src.sendSuccess(() -> cmd("/kingdoms debt", "help.debt"), false);
         src.sendSuccess(() -> cmd("/kingdoms journal", "help.journal"), false);
         src.sendSuccess(() -> cmd("/kingdoms pay", "help.pay"), false);
+        src.sendSuccess(() -> cmd("/kingdoms retinue <игрок>", "help.retinue"), false);
+        src.sendSuccess(() -> cmd("/kingdoms band <игрок>", "help.band"), false);
+        src.sendSuccess(() -> cmd("/kingdoms proclaim", "help.proclaim"), false);
         if (src.hasPermission(2)) {
+            src.sendSuccess(() -> cmd("/kingdoms storyreset", "help.storyreset"), false);
             src.sendSuccess(() -> cmd("/kingdoms tp <название>", "help.tp"), false);
             src.sendSuccess(() -> cmd("/kingdoms build <название>", "help.build"), false);
             src.sendSuccess(() -> cmd("/kingdoms place <вид> [народ] [держава|new]", "help.place"), false);
             src.sendSuccess(() -> cmd("/kingdoms status", "help.status"), false);
             src.sendSuccess(() -> cmd("/kingdoms shape ", "help.shape"), false);
+            src.sendSuccess(() -> cmd("/kingdoms shapes", "help.shapes"), false);
             src.sendSuccess(() -> cmd("/kingdoms plan", "help.plan"), false);
         }
         return 1;
@@ -416,6 +493,47 @@ public final class Commands {
         return n;
     }
 
+    // выбирает форму каждому поселению мира, печатает таблицу и считает одинаковые контуры
+    private static int shapes(CommandContext<CommandSourceStack> c) {
+        ServerLevel level = c.getSource().getServer().overworld();
+        Realm realm = Realm.get(level);
+        java.util.List<Site> all = new java.util.ArrayList<>();
+        for (Site s : realm.sites) {
+            dev.cld.kingdoms.world.Kingdom k = realm.kingdomOf(s);
+            if (k == null) continue;
+            if (s.shape < 0 || s.sig == null) dev.cld.kingdoms.city.CityBuilder.assign(level, realm, s, k);
+            all.add(s);
+        }
+        realm.setDirty();
+        int same = 0;
+        double closest = 9;
+        String pair = "";
+        for (int i = 0; i < all.size(); i++) {
+            Site a = all.get(i);
+            double near = 9;
+            for (int j = 0; j < all.size(); j++) {
+                if (i == j) continue;
+                Site b = all.get(j);
+                double d = dev.cld.kingdoms.city.Shape.differ(a.sig, b.sig);
+                near = Math.min(near, d);
+                if (j > i && d < dev.cld.kingdoms.city.Shape.APART) same++;
+                if (j > i && d < closest) {
+                    closest = d;
+                    pair = a.name + " и " + b.name;
+                }
+            }
+            String line = a.name + " (" + a.type.key + "): " + dev.cld.kingdoms.city.Shape.KEYS[a.shape] + ", контур " + a.form + ", до ближайшего " + String.format("%.2f", near);
+            KingdomsMod.LOG.info("Форма: {}", line);
+            if (i < 60) c.getSource().sendSuccess(() -> Component.literal(line), false);
+        }
+        int total = all.size(), dup = same;
+        String sum = String.format("%.2f", closest);
+        KingdomsMod.LOG.info("Формы поселений: всего {}, одинаковых пар {}, самые похожие {} ({})", total, dup, pair, sum);
+        String who = pair;
+        c.getSource().sendSuccess(() -> tr("cmd.shapes", total, dup, who, sum), false);
+        return total;
+    }
+
     private static int shape(CommandContext<CommandSourceStack> c) {
         ServerLevel level = c.getSource().getServer().overworld();
         Site s = site(c);
@@ -429,6 +547,8 @@ public final class Commands {
             return 0;
         }
         s.shape = kind;
+        s.form = 0;
+        s.sig = null;
         Realm.get(level).setDirty();
         dev.cld.kingdoms.city.CityBuilder.forget(s.id);
         c.getSource().sendSuccess(() -> tr("cmd.shape", s.name, tr("shape." + dev.cld.kingdoms.city.Shape.KEYS[kind])), true);
@@ -592,7 +712,7 @@ public final class Commands {
             }
             if (plan != null) {
                 StringBuilder sb = new StringBuilder("   lots:");
-                for (CityPlan.Lot l : plan.lots) sb.append(' ').append(l.bp.hut().replace("blockhut", "")).append(l.level);
+                for (CityPlan.Lot l : plan.lots) sb.append(' ').append(l.bp == null ? "castle" : l.bp.hut().replace("blockhut", "")).append(l.level);
                 sb.append(" | missing:");
                 for (CityPlan.Want w : plan.missing) sb.append(' ').append(w.hut().replace("blockhut", ""));
                 final String lots = sb.toString();

@@ -47,7 +47,30 @@ public final class Sim {
         };
     }
 
+    // доход от построек и счастья жителей, в процентах (ответ 118). Пока поселение не построено, ровно 100
+    private static int wealth(MinecraftServer server, Site s) {
+        if (!Cfg.TAX_WEALTH.get() || s.colonyId < 0) return 100;
+        try {
+            var colony = com.minecolonies.api.colony.IColonyManager.getInstance().getColonyByWorld(s.colonyId, server.overworld());
+            if (colony == null) return 100;
+            int houses = colony.getServerBuildingManager().getBuildings().size();
+            // счастье 0-10: при 5 доход обычный, каждая постройка сверх десяти прибавляет процент
+            int pct = 70 + (int) Math.round(colony.getOverallHappiness() * 6) + Math.max(0, houses - 10);
+            return Math.max(50, Math.min(160, pct));
+        } catch (Throwable e) {
+            return 100;
+        }
+    }
+
     public static int rel(Kingdom a, Kingdom b) { return a.relations.getOrDefault(b.id, 0); }
+
+    // мир по переговорам короля
+    static void endWar(MinecraftServer server, Realm realm, War w, String key, Object... args) {
+        Kingdom a = realm.kingdom(w.a), b = realm.kingdom(w.b);
+        realm.wars.remove(w);
+        if (a != null && b != null) setRel(a, b, -15);
+        news(server, realm, server.overworld().getDayTime() / 24000L, key, args);
+    }
 
     private static void setRel(Kingdom a, Kingdom b, int v) {
         v = Math.max(-100, Math.min(100, v));
@@ -136,20 +159,35 @@ public final class Sim {
     private static void day(MinecraftServer server, Realm realm, long day) {
         dev.cld.kingdoms.trade.Estate.day(server, realm, day);
         Oath.day(server, realm);
+        Players.day(server, realm);
+        dev.cld.kingdoms.story.Rival.day(server, realm);
         for (Kingdom k : realm.kingdoms) {
+            // неурожай (ответ 81): несколько дней голода, недовольство растёт, пока король не купит зерно или беда не пройдёт сама
+            String fk = "famine" + k.id;
+            int until = realm.flags.getOrDefault(fk, 0);
+            if (until > 0 && day >= until) {
+                realm.flags.remove(fk);
+                until = 0;
+                news(server, realm, day, "famine_end", k.name);
+            } else if (until == 0 && Cfg.FAMINE.get() > 0 && RND.nextInt(1000) < Cfg.FAMINE.get()) {
+                until = (int) day + 5 + RND.nextInt(4);
+                realm.flags.put(fk, until);
+                news(server, realm, day, "famine", k.name);
+            }
+            boolean famine = until > 0;
             int income = 0;
             for (Site s : realm.sites) {
                 if (s.kingdom != k.id || s.type == SiteType.RUIN) continue;
                 // недовольство: высокий налог злит, низкий успокаивает (ответы 81, 119)
                 int before = s.unrest;
-                int mood = (k.tax > 15 ? k.tax - 15 : -2) + ((k.laws & Crown.DRAFT) != 0 ? 1 : 0) - ((k.laws & Crown.FAITH) != 0 ? 3 : 0);
+                int mood = (k.tax > 15 ? k.tax - 15 : -2) + ((k.laws & Crown.DRAFT) != 0 ? 1 : 0) - ((k.laws & Crown.FAITH) != 0 ? 3 : 0) + (famine ? 4 : 0);
                 s.unrest = Math.max(0, Math.min(100, s.unrest + mood));
                 if (s.unrest >= 100 && before < 100) {
                     news(server, realm, day, "riot", s.name, k.name);
                     Crown.onRiot(server, realm, k, s);
                 }
                 if (s.unrest >= 100) continue;
-                income += base(s) * k.tax / 10;
+                income += base(s) * k.tax / 10 * wealth(server, s) / 100;
             }
             // вольная торговля прибавляет доход, праздники стоят казне
             if ((k.laws & Crown.TRADE) != 0) income += income * 15 / 100;
@@ -172,14 +210,14 @@ public final class Sim {
                 setRel(a, b, rel(a, b) + RND.nextInt(9) - 4 + (a.nation == b.nation ? 1 : -1));
                 if (rel(a, b) < -50 && warOf(realm, a.id) == null && warOf(realm, b.id) == null && RND.nextInt(100) < Cfg.WAR_CHANCE.get()) {
                     Kingdom who = a.treasury >= b.treasury ? a : b, whom = who == a ? b : a;
-                    if (who.treasury >= 120) declare(server, realm, day, who, whom);
+                    if (who.treasury >= 120 && (who.player == null || !Cfg.COUNCIL.get())) declare(server, realm, day, who, whom);
                 }
             }
         }
         for (War w : new ArrayList<>(realm.wars)) fight(server, realm, day, w);
     }
 
-    private static void declare(MinecraftServer server, Realm realm, long day, Kingdom a, Kingdom b) {
+    static void declare(MinecraftServer server, Realm realm, long day, Kingdom a, Kingdom b) {
         War w = new War();
         w.a = a.id;
         w.b = b.id;
@@ -230,6 +268,7 @@ public final class Sim {
             target.parent = a.capital;
             target.unrest = 40;
             news(server, realm, day, "peace_capture", win.name, lose.name, target.name);
+            if (target.id == b.capital) Crown.onRiot(server, realm, b, target);
             for (ServerPlayer p : server.getPlayerList().getPlayers()) Net.sync(p);
         } else {
             int tribute = Math.max(0, Math.min(lose.treasury, 100 + Math.abs(w.score) * 15));
@@ -339,7 +378,7 @@ public final class Sim {
 
     private static void battles(MinecraftServer server, Realm realm, ServerLevel level) {
         for (Quest q : realm.quests) {
-            if ((q.kind != Quest.BATTLE && q.kind != Quest.COUP) || q.spawned) continue;
+            if ((q.kind != Quest.BATTLE && q.kind != Quest.COUP && q.kind != Quest.SIEGE) || q.spawned) continue;
             ServerPlayer p = server.getPlayerList().getPlayer(q.player);
             if (p == null || p.serverLevel() != level || p.distanceToSqr(q.tx + 0.5, p.getY(), q.tz + 0.5) > 40 * 40) continue;
             if (!level.hasChunk(q.tx >> 4, q.tz >> 4)) continue;
@@ -355,13 +394,13 @@ public final class Sim {
                 s.raid = q.id;
                 s.setTarget(p);
             }
-            p.sendSystemMessage(Component.translatable(q.kind == Quest.COUP ? "cld_kingdoms.coup.fight" : "cld_kingdoms.war.battle_start", foe == null ? "?" : foe.name).withStyle(ChatFormatting.RED));
+            p.sendSystemMessage(Component.translatable(q.kind == Quest.COUP ? "cld_kingdoms.coup.fight" : q.kind == Quest.SIEGE ? "cld_kingdoms.siege.fight" : "cld_kingdoms.war.battle_start", foe == null ? "?" : foe.name).withStyle(ChatFormatting.RED));
         }
         // отряд, чьё задание бросили или сдали, уходит
         for (net.minecraft.world.entity.Entity en : level.getAllEntities()) {
             if (!(en instanceof Soldier s) || s.raid < 0 || !s.isAlive()) continue;
             boolean live = false;
-            for (Quest q : realm.quests) if (q.id == s.raid && (q.kind == Quest.BATTLE || q.kind == Quest.COUP) && q.have < q.need) live = true;
+            for (Quest q : realm.quests) if (q.id == s.raid && (q.kind == Quest.BATTLE || q.kind == Quest.COUP || q.kind == Quest.SIEGE) && q.have < q.need) live = true;
             if (!live) s.discard();
         }
     }
@@ -378,6 +417,14 @@ public final class Sim {
                 ServerPlayer plotter = level.getServer().getPlayerList().getPlayer(q.player);
                 if (q.have >= q.need) Coup.onGuardDown(level, realm, q);
                 else if (plotter != null) Quests.sync(plotter);
+                return;
+            }
+            if (q.kind == Quest.SIEGE) {
+                q.have++;
+                realm.setDirty();
+                ServerPlayer owner = level.getServer().getPlayerList().getPlayer(q.player);
+                if (q.have >= q.need) Players.onSiegeWon(level, realm, q);
+                else if (owner != null) Quests.sync(owner);
                 return;
             }
             if (q.kind != Quest.BATTLE) continue;
@@ -423,6 +470,14 @@ public final class Sim {
         }
         if (cell != null) Law.toCell(p.getUUID(), cell.id);
         p.sendSystemMessage(Component.translatable(cell != null ? "cld_kingdoms.war.prisoner" : "cld_kingdoms.war.prisoner_free", foe.name, ransom).withStyle(ChatFormatting.RED));
+    }
+
+    // последние вести державы для разговора (ответ 129)
+    public static MutableComponent newsTalk(Realm realm) {
+        if (realm.news.isEmpty()) return Component.translatable("cld_kingdoms.talk.news.none");
+        MutableComponent text = Component.translatable("cld_kingdoms.talk.news.head");
+        for (int i = realm.news.size() - 1, n = 0; i >= 0 && n < 3; i--, n++) text.append(" ").append(line(realm.news.get(i))).append(".");
+        return text;
     }
 
     // экран державы (ответ 128): казна, налог, вассалы, войны, отношения, новости

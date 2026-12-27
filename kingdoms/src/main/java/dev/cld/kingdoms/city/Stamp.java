@@ -78,12 +78,12 @@ public final class Stamp {
             BlockState st = level.getBlockState(p.setY(y));
             if (st.isAir()) continue;
             if (y > from + 6 && !st.is(BlockTags.LOGS) && !st.is(BlockTags.LEAVES) && !st.is(Blocks.SNOW)) continue;
-            level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+            level.setBlock(p, Blocks.AIR.defaultBlockState(), 34);
         }
     }
 
     private void set(int x, int y, int z, BlockState st) {
-        level.setBlock(pos.set(x, y, z), st, 2);
+        level.setBlock(pos.set(x, y, z), st, 34);
     }
 
     private void set(int x, int y, int z, Block b) { set(x, y, z, b.defaultBlockState()); }
@@ -109,7 +109,7 @@ public final class Stamp {
         if (gradeJob == null) {
             // первый вызов на потоке сервера: дальше Heights только читает
             dev.cld.kingdoms.world.Heights.fast(level, plan.site.x, plan.site.z);
-            gradeJob = java.util.concurrent.CompletableFuture.supplyAsync(() -> new Grade(level, plan));
+            gradeJob = java.util.concurrent.CompletableFuture.supplyAsync(() -> new Grade(level, plan), dev.cld.kingdoms.world.Realms.WORK);
             return false;
         }
         if (!gradeJob.isDone()) return false;
@@ -123,18 +123,23 @@ public final class Stamp {
     }
 
     private static final int NO_GRADE = Integer.MIN_VALUE;
+    private static final int EDGE_MAX = 40;
 
     // до какой высоты ровнять столбец: внутри поселения по общему профилю, за краем плавный переход к природной земле
     private int target(int wx, int wz, int lx, int lz) {
         double r = plan.rad(lx, lz);
         int in = clearRadius() + 3;
-        if (r > in + 10) return NO_GRADE;
+        if (r > in + EDGE_MAX) return NO_GRADE;
         int s = grade().y(lx, lz);
         if (r <= in) return s;
         int g = ground(level, wx, wz);
         // провал или вход в пещеру у края застройки перекрываем по профилю, а не подводим землю к его дну
-        if (g < s - 6) g = s;
-        double t = (r - in) / 10.0;
+        if (g < s - 6 && r <= in + 10) g = s;
+        // чем выше склон над профилем, тем шире переход: гора у края сходит откосом, а не срезана стеной
+        double w = Math.max(10, Math.min(EDGE_MAX, Math.abs(g - s) * 1.6));
+        double t = (r - in) / w;
+        if (t >= 1) return NO_GRADE;
+        t = t * t * (3 - 2 * t);
         return (int) Math.round(s * (1 - t) + g * t);
     }
 
@@ -149,6 +154,8 @@ public final class Stamp {
         // море и озеро за стеной не засыпаем, а внутри стен воды и лавы быть не должно: засыпаем до общего профиля
         // замёрзшая вода тоже вода: фонари растопят лёд, и внутри стен появится озеро
         boolean wet = !top.getFluidState().isEmpty() || frozen(top);
+        // снег на земле запоминаем: после выравнивания он ложится обратно
+        boolean snowy = top.is(Blocks.SNOW_BLOCK) || top.is(Blocks.POWDER_SNOW) || level.getBlockState(pos.set(wx, g + 1, wz)).is(Blocks.SNOW);
         boolean inside = dry(wx - plan.site.x, wz - plan.site.z);
         if (wet && g <= sea && !inside) return;
         // засыпанное место не ниже воды, иначе она натечёт обратно от соседей
@@ -157,26 +164,43 @@ public final class Stamp {
         if (wet && !inside && g > sea) target = Math.max(target, g + 1);
         BlockState under = (nation == Nation.DESERT ? Blocks.SANDSTONE : Blocks.DIRT).defaultBlockState();
         if (g > target) {
-            for (int y = target + 1; y <= g; y++) level.setBlock(pos.set(wx, y, wz), Blocks.AIR.defaultBlockState(), 2);
+            for (int y = target + 1; y <= g; y++) level.setBlock(pos.set(wx, y, wz), Blocks.AIR.defaultBlockState(), 34);
         } else if (g < target) {
             // над глубокой ямой кладём только перекрытие
             int from = target - g > 14 ? target - 3 : g;
-            for (int y = from; y < target; y++) level.setBlock(pos.set(wx, y, wz), under, 2);
+            for (int y = from; y < target; y++) level.setBlock(pos.set(wx, y, wz), under, 34);
         }
         clearAbove(level, wx, target + 1, wz, 6);
         BlockState at = level.getBlockState(pos.set(wx, target, wz));
         if (g != target || !soil(at) || at.is(Blocks.SNOW_BLOCK) || at.is(Blocks.POWDER_SNOW) || !at.getFluidState().isEmpty() || frozen(at)) {
-            level.setBlock(pos.set(wx, target, wz), topSoil(), 2);
+            level.setBlock(pos.set(wx, target, wz), topSoil(), 34);
         }
         // в холодном биоме выровненная земля не остаётся зелёным пятном среди снега
-        if (level.getBiome(pos.set(wx, target, wz)).value().coldEnoughToSnow(pos) && level.getBlockState(pos.set(wx, target + 1, wz)).isAir()
-                && Blocks.SNOW.defaultBlockState().canSurvive(level, pos)) {
-            level.setBlock(pos, Blocks.SNOW.defaultBlockState(), 2);
+        // под срубленным деревом снега не было: смотрим и на соседей, иначе снег ляжет рваными пятнами
+        if (!snowy) snowy = level.getBiome(pos.set(wx, target, wz)).value().coldEnoughToSnow(pos) || snowNear(wx, wz);
+        if (snowy && level.getBlockState(pos.set(wx, target + 1, wz)).isAir() && Blocks.SNOW.defaultBlockState().canSurvive(level, pos)) {
+            level.setBlock(pos, Blocks.SNOW.defaultBlockState(), 34);
+            // трава под снегом белая и с боков: на уступах не видно голой земли
+            BlockState below = level.getBlockState(pos.set(wx, target, wz));
+            if (below.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.SNOWY)) {
+                level.setBlock(pos, below.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.SNOWY, true), 34);
+            }
         }
         for (int y = target - 1; y >= target - 8; y--) {
             BlockState st = level.getBlockState(pos.set(wx, y, wz));
-            if (!soil(st) || !st.getFluidState().isEmpty()) level.setBlock(pos, under, 2);
+            if (!soil(st) || !st.getFluidState().isEmpty()) level.setBlock(pos, under, 34);
         }
+    }
+
+    // лежит ли снег в трёх блоках от столбца хотя бы с одной стороны
+    private boolean snowNear(int wx, int wz) {
+        for (int i = 0; i < 4; i++) {
+            int x = wx + (i == 0 ? 3 : i == 1 ? -3 : 0), z = wz + (i == 2 ? 3 : i == 3 ? -3 : 0);
+            if (!level.hasChunkAt(pos.set(x, 0, z))) continue;
+            int g = ground(level, x, z);
+            if (level.getBlockState(pos.set(x, g + 1, z)).is(Blocks.SNOW) || level.getBlockState(pos.set(x, g, z)).is(Blocks.SNOW_BLOCK)) return true;
+        }
+        return false;
     }
 
     private final StringBuilder drainLog = new StringBuilder();
@@ -207,10 +231,10 @@ public final class Stamp {
                 if (top.getFluidState().isSource() && drainSeen++ < 6) drainLog.append(' ').append(wx).append(',').append(g).append(',').append(wz);
                 for (int y = g - 1; y > g - 12; y--) {
                     if (level.getBlockState(pos.set(wx, y, wz)).getFluidState().isEmpty()) break;
-                    level.setBlock(pos, under, 2);
+                    level.setBlock(pos, under, 34);
                 }
                 boolean way = kind == CityPlan.ROAD || kind == CityPlan.PATH || kind == CityPlan.GATE;
-                level.setBlock(pos.set(wx, g, wz), way ? pave(wx, wz).defaultBlockState() : topSoil(), 2);
+                level.setBlock(pos.set(wx, g, wz), way ? pave(wx, wz).defaultBlockState() : topSoil(), 34);
                 n++;
             }
         }
@@ -260,6 +284,30 @@ public final class Stamp {
         };
     }
 
+    // герб державы (ответ 149): узор и второй цвет свои у каждой державы, знамёна её поселений одинаковые
+    private void crest(int x, int y, int z) {
+        set(x, y, z, banner());
+        if (!Cfg.REALM_CREST.get()) return;
+        try {
+            if (!(level.getBlockEntity(pos.set(x, y, z)) instanceof net.minecraft.world.level.block.entity.BannerBlockEntity be)) return;
+            long seed = dev.cld.kingdoms.world.Realm.get(level.getServer()).kingdom(plan.site.kingdom).seed;
+            var reg = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BANNER_PATTERN);
+            java.util.List<net.minecraft.core.Holder.Reference<net.minecraft.world.level.block.entity.BannerPattern>> all = reg.listElements().sorted(java.util.Comparator.comparing(h -> h.key().location().toString())).toList();
+            if (all.isEmpty()) return;
+            net.minecraft.world.item.DyeColor[] dyes = net.minecraft.world.item.DyeColor.values();
+            java.util.Random r = new java.util.Random(seed * 7919L + 13);
+            var layers = new net.minecraft.world.level.block.entity.BannerPatternLayers.Builder()
+                    .add(all.get(r.nextInt(all.size())), dyes[r.nextInt(dyes.length)])
+                    .add(all.get(r.nextInt(all.size())), dyes[r.nextInt(dyes.length)]).build();
+            net.minecraft.world.item.ItemStack st = new net.minecraft.world.item.ItemStack(banner());
+            st.set(net.minecraft.core.component.DataComponents.BANNER_PATTERNS, layers);
+            be.applyComponentsFromItemStack(st);
+            be.setChanged();
+        } catch (RuntimeException e) {
+            dev.cld.kingdoms.KingdomsMod.LOG.debug("crest failed", e);
+        }
+    }
+
     private Block banner() {
         return switch (nation) {
             case NORTH -> Blocks.LIGHT_BLUE_BANNER;
@@ -285,7 +333,7 @@ public final class Stamp {
                     || st.is(BlockTags.WART_BLOCKS) || st.is(Blocks.COCOA) || st.is(Blocks.BEE_NEST)
                     // снег с кроны, иначе он висит в воздухе
                     || (y > g + 1 && st.is(Blocks.SNOW))) {
-                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 34);
             }
         }
     }
@@ -337,7 +385,7 @@ public final class Stamp {
         // внутри: остатки пола, обломки, паутина
         if (h < 6) set(wx, y, wz, h < 4 ? nation.plank : Blocks.COARSE_DIRT);
         if (u == w / 2 && v == d / 2 && hash(cx + 303, cz + 303, 3) == 0) {
-            level.setBlock(pos.set(wx, y + 1, wz), Blocks.CHEST.defaultBlockState(), 2);
+            level.setBlock(pos.set(wx, y + 1, wz), Blocks.CHEST.defaultBlockState(), 34);
             if (level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity chest) {
                 boolean rich = plan.site.type == SiteType.RUIN && hash(cx, cz, 4) == 0;
                 chest.setLootTable(rich ? net.minecraft.world.level.storage.loot.BuiltInLootTables.SIMPLE_DUNGEON
@@ -450,7 +498,7 @@ public final class Stamp {
         set(wx, y, wz, plaza && ((lx + lz) & 1) == 0 ? nation.cap : pave(wx, wz));
         if (plaza && Math.abs(lx) <= 1 && Math.abs(lz) <= 1) wellColumn(wx, y, wz, lx, lz);
         if (plaza && plan.plaza >= 9) stall(wx, y, wz, lx, lz);
-        if (plaza && plan.plaza >= 12 && plan.site.type == dev.cld.kingdoms.world.SiteType.CAPITAL && Cfg.THRONE.get()) {
+        if (plaza && plan.plaza >= 12 && plan.site.type == dev.cld.kingdoms.world.SiteType.CAPITAL && Cfg.THRONE.get() && plan.castle == null) {
             if (Cfg.PALACE.get()) hall(wx, y, wz, lx, lz);
             else throne(wx, y, wz, lx, lz);
         }
@@ -580,7 +628,7 @@ public final class Stamp {
         for (int y = from, i = 0; y > min && i < limit; y--, i++) {
             BlockState st = level.getBlockState(pos.set(wx, y, wz));
             if (soil(st) && st.getFluidState().isEmpty()) break;
-            level.setBlock(pos, nation.base.defaultBlockState(), 2);
+            level.setBlock(pos, nation.base.defaultBlockState(), 34);
         }
     }
 
@@ -647,7 +695,7 @@ public final class Stamp {
         if (Math.round(t[0]) == lx && Math.round(t[1]) == lz) {
             set(wx, top + 1, wz, nation.fence);
             set(wx, top + 2, wz, nation.fence);
-            if (Cfg.BANNERS.get()) set(wx, top + 3, wz, banner());
+            if (Cfg.BANNERS.get()) crest(wx, top + 3, wz);
             else set(wx, top + 3, wz, Blocks.LANTERN);
         }
     }
@@ -693,7 +741,7 @@ public final class Stamp {
         if (edge && ((across + along) & 1) == 0) set(wx, top + 1, wz, nation.brick);
         if (Cfg.BANNERS.get() && Math.abs(across) == 4 && along == 0) {
             set(wx, top + 1, wz, nation.fence);
-            set(wx, top + 2, wz, banner());
+            crest(wx, top + 2, wz);
         }
     }
 
@@ -849,7 +897,7 @@ public final class Stamp {
         long key = ((long) cx << 32) | (cz & 0xffffffffL);
         Integer k = gardens.get(key);
         if (k != null) return k;
-        int kind = mix(cx * 7919 + plan.site.id * 31, cz * 104729) % 6;
+        int kind = mix(cx * 7919 + plan.site.id * 31, cz * 104729) % 8;
         if (zone(cx * CELL + 3 - ox, cz * CELL + 3 - oz) != YARDS) kind = -1;
         for (int x = cx * CELL - ox; kind >= 0 && x < cx * CELL - ox + CELL; x++) {
             for (int z = cz * CELL - oz; z < cz * CELL - oz + CELL; z++) {
@@ -971,6 +1019,29 @@ public final class Stamp {
                             dx < 0 ? net.minecraft.core.Direction.WEST : net.minecraft.core.Direction.EAST));
                 } else if (ax == 2 && az == 2) set(wx, y + 1, wz, leaves());
                 else if (d == 2 && mix(wx, wz) % 2 == 0) plant(wx, y, wz, flower(wx, wz));
+            }
+            case 6 -> {
+                // часовня (ответ 159): мощёный пол, четыре столба, кровля, алтарь с огнём
+                if (d <= 2) set(wx, y, wz, nation.brick);
+                if (d <= 2) set(wx, y + 4, wz, nation.cap);
+                if (ax == 2 && az == 2) for (int i = 1; i <= 3; i++) set(wx, y + i, wz, nation.fence);
+                if (d == 0) {
+                    set(wx, y + 1, wz, nation.cap);
+                    set(wx, y + 2, wz, Blocks.LANTERN);
+                } else if (dx == 0 && dz == 1) set(wx, y + 1, wz, Blocks.RED_CARPET);
+            }
+            case 7 -> {
+                // учебный круг стражи (ответ 163): песок за оградой, чучело из сена
+                if (d == 2) {
+                    if (!(dx == 0 && dz == 2)) set(wx, y + 1, wz, nation.fence);
+                } else {
+                    set(wx, y, wz, nation == Nation.DESERT ? Blocks.SMOOTH_SANDSTONE : Blocks.COARSE_DIRT);
+                    if (d == 0) {
+                        set(wx, y + 1, wz, nation.fence);
+                        set(wx, y + 2, wz, Blocks.HAY_BLOCK);
+                        set(wx, y + 3, wz, Blocks.CARVED_PUMPKIN);
+                    }
+                }
             }
             default -> {
                 // поленница и котёл
