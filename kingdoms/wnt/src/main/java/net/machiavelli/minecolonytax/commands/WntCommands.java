@@ -194,11 +194,11 @@ public class WntCommands {
                         .executes(WntCommands::permCheckCommand)
                 )
 
-                .then(Commands.literal("joinwar")
+                .then(Commands.literal("joinwar").requires(src -> dev.cld.kingdoms.Cfg.wntChat(src))
                         .executes(WntCommands::joinWarCommand)
                 )
                 
-                .then(Commands.literal("leavewar")
+                .then(Commands.literal("leavewar").requires(src -> dev.cld.kingdoms.Cfg.wntChat(src))
                         .executes(WntCommands::leaveWarCommand)
                 )
                 
@@ -210,7 +210,7 @@ public class WntCommands {
                         )
                 )
                 
-                .then(Commands.literal("war")
+                .then(Commands.literal("war").requires(src -> dev.cld.kingdoms.Cfg.wntChat(src))
                         .then(Commands.literal("accept")
                                 .then(Commands.argument("colonyId", IntegerArgumentType.integer())
                                         .suggests((context, builder) -> {
@@ -252,7 +252,7 @@ public class WntCommands {
                         )
                 )
 
-                .then(Commands.literal("peace")
+                .then(Commands.literal("peace").requires(src -> dev.cld.kingdoms.Cfg.wntChat(src))
                         .then(Commands.literal("whitepeace")
                                 .executes(WntCommands::suePeaceWhiteCommand)
                         )
@@ -272,7 +272,7 @@ public class WntCommands {
                         )
                 )
                 
-                .then(Commands.literal("warinfo")
+                .then(Commands.literal("warinfo").requires(src -> dev.cld.kingdoms.Cfg.wntChat(src))
                         .executes(WntCommands::warInfoCommand)
                 )
                 
@@ -406,7 +406,7 @@ public class WntCommands {
                         .then(Commands.argument("player", StringArgumentType.word())
                                 .executes(ctx -> handleVassalRevoke(ctx, StringArgumentType.getString(ctx, "player"))))
                 )
-                .then(Commands.literal("vassals")
+                .then(Commands.literal("vassals").requires(src -> dev.cld.kingdoms.Cfg.wntChat(src))
                         .executes(WntCommands::handleVassalList)
                 )
                 // --- Deprecated misspelled aliases (kept working, hidden from help) ---
@@ -426,7 +426,7 @@ public class WntCommands {
                         .then(Commands.argument("colonyId", IntegerArgumentType.integer())
                                 .executes(ctx -> handleVassalDecline(ctx, IntegerArgumentType.getInteger(ctx, "colonyId"))))
                 )
-                .then(Commands.literal("vasals")
+                .then(Commands.literal("vasals").requires(src -> dev.cld.kingdoms.Cfg.wntChat(src))
                         .executes(WntCommands::handleVassalList)
                 )
                 
