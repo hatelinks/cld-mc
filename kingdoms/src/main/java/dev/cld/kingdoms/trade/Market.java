@@ -87,6 +87,11 @@ public final class Market {
         int lvl = Math.max(0, Quests.level(realm.rep(p.getUUID(), site.id)));
         // чем лучше отношение, тем больше отвешивают за тот же изумруд (ответ 68)
         double bonus = 1 + 0.08 * lvl;
+        if (dev.cld.kingdoms.Cfg.REP_EFFECTS.get()) {
+            // кого не любят, тому отвешивают меньше (ответ 36), а честь правит цену в обе стороны (ответ 37)
+            if (realm.rep(p.getUUID(), site.id) < 0) bonus = 0.75;
+            bonus += Math.max(-20, Math.min(20, realm.honor(p.getUUID()))) * 0.005;
+        }
         MerchantOffers offers = new MerchantOffers();
         Random rnd = new Random(site.seed * 7 + p.serverLevel().getDayTime() / 24000L);
         // своё продают дёшево
@@ -134,6 +139,13 @@ public final class Market {
         Shop shop = new Shop(offers, realm, k);
         shop.setTradingPlayer(p);
         shop.openTradingScreen(p, Component.translatable(caravan ? "cld_kingdoms.market.caravan" : "cld_kingdoms.market.title", site.name), 1);
+    }
+
+    // окно торговли без сущности для других продавцов мода
+    public static void shop(ServerPlayer p, Realm realm, Kingdom k, MerchantOffers offers, Component title) {
+        Shop shop = new Shop(offers, realm, k);
+        shop.setTradingPlayer(p);
+        shop.openTradingScreen(p, title, 1);
     }
 
     private static MerchantOffer sell(Item item, int count, int price) {

@@ -220,6 +220,16 @@ public final class CityLife {
             if (plan == null || stamp == null || plan.gates.isEmpty()) continue;
             boolean close = night;
             if (!close) {
+                // у ворот только те, кого в город не пускают: решётка опущена (ответ 36)
+                int unwelcome = 0, welcome = 0;
+                for (ServerPlayer p : level.players()) {
+                    if (p.isSpectator() || site.dist(p.getX(), p.getZ()) > CityBuilder.reach(site) + 40) continue;
+                    if (dev.cld.kingdoms.talk.Favor.banned(realm, p, site)) unwelcome++;
+                    else welcome++;
+                }
+                close = unwelcome > 0 && welcome == 0;
+            }
+            if (!close) {
                 IColony colony = Colonies.byId(level, site.colonyId);
                 close = colony != null && colony.getRaiderManager().isRaided();
             }
@@ -254,6 +264,10 @@ public final class CityLife {
         if (best == null) return;
         if (realm.debt(p.getUUID(), site.kingdom) >= Cfg.WANTED_DEBT.get()) {
             p.sendSystemMessage(net.minecraft.network.chat.Component.translatable("cld_kingdoms.watch.wicket_no").withStyle(net.minecraft.ChatFormatting.RED));
+            return;
+        }
+        if (dev.cld.kingdoms.talk.Favor.banned(realm, p, site)) {
+            p.sendSystemMessage(net.minecraft.network.chat.Component.translatable("cld_kingdoms.watch.wicket_banned").withStyle(net.minecraft.ChatFormatting.RED));
             return;
         }
         IColony colony = Colonies.byId(level, site.colonyId);

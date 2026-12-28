@@ -245,6 +245,7 @@ public final class Talk {
                 dev.cld.kingdoms.quest.Quest d = dev.cld.kingdoms.quest.Quests.duelOf(realm, p.getUUID(), site);
                 text = d == null ? Component.translatable("cld_kingdoms.talk.duel.none") : dev.cld.kingdoms.quest.Quests.duelStart(level, realm, p, d, c, data.getName());
             }
+            case "rest", "gift", "fence", "fence_goods" -> text = Favor.ask(topic, level, realm, p, site, k, colony, data, role);
             case "rank" -> text = dev.cld.kingdoms.quest.Quests.rankTalk(level, realm, p, k, site, data.getName());
             case "dilemma", "dilemma_poor_a", "dilemma_poor_b", "dilemma_run_a", "dilemma_run_b" ->
                 text = dev.cld.kingdoms.quest.Dilemma.ask(level, realm, p, site, data.getId(), dilemma, topic);
@@ -302,9 +303,11 @@ public final class Talk {
         // к правителю столицы пускают не каждого (ответ 71): чужака выслушает только про долг
         boolean gate = Cfg.PALACE_GATE.get() && Cfg.QUESTS.get() && Residents.RULER.equals(role) && site.type == SiteType.CAPITAL
                 && realm.rep(p.getUUID(), site.id) < dev.cld.kingdoms.quest.Quests.LEVELS[1] && realm.rank(p.getUUID(), k.id)[0] < 1;
-        if (gate) {
+        boolean shun = !gate && Favor.shun(realm, p, site, data, role);
+        if (gate || shun) {
             int owe = realm.debt(p.getUUID(), k.id);
-            if (!topic.equals("pay")) text = Component.translatable("cld_kingdoms.talk.gate", dev.cld.kingdoms.quest.Quests.LEVELS[1]);
+            if (shun) text = Component.translatable("cld_kingdoms.talk.shun");
+            else if (!topic.equals("pay")) text = Component.translatable("cld_kingdoms.talk.gate", dev.cld.kingdoms.quest.Quests.LEVELS[1]);
             if (owe > 0) topics.add("pay");
             Component title = data.getJob() == null ? Component.translatable("cld_kingdoms.talk.no_job") : Component.translatable(data.getJob().getJobRegistryEntry().getTranslationKey());
             LAST = text;
@@ -352,6 +355,11 @@ public final class Talk {
         dev.cld.kingdoms.war.Oath.topics(topics, realm, p, site, k, role, topic);
         dev.cld.kingdoms.trade.Estate.topics(topics, realm, p, site, k, role, topic);
         if (!data.isChild()) dev.cld.kingdoms.trade.Sea.topics(topics, realm, site, topic);
+        Favor.topics(topics, level, realm, p, site, data, role, topic);
+        if (topic.equals("hello")) {
+            MutableComponent present = Favor.present(level, realm, p, site, k, data, role);
+            if (present != null) text.append(" ").append(present);
+        }
         topics.add("place");
         topics.add("few");
         topics.add("needs");

@@ -46,8 +46,8 @@ public final class Cfg {
 
     // законы
     public static final ModConfigSpec.BooleanValue FREE_BLOCKS, CRIME, JAIL, ARREST, JAIL_STASH, JAILER, STOLEN_MARK, WICKET, GUARD_RANKS, GUARD_HELP, QUEST_OUTLAWS, QUEST_REWARD_CHOICE, QUEST_ESSENCE, QUEST_BOSS, QUEST_TAX, QUEST_PARCEL;
-    public static final ModConfigSpec.IntValue QUEST_RELIC_RANGE, ESCORT_AMBUSH, ESCORT_FAIL_REP, ARREST_SECONDS, JAIL_CAUGHT, JAILER_ROUND, ESCAPE_DAYS, WICKET_SECONDS, GUARD_HELP_MAX, QUEST_BOSS_CHANCE, QUEST_TAX_RANK, QUEST_CHAIN_CHANCE, DILEMMA_CHANCE, DILEMMA_COIN, QUEST_ENVOY_RANK, QUEST_SPY_SEEN;
-    public static final ModConfigSpec.BooleanValue QUEST_CHAINS, QUEST_BOARD, DILEMMAS, QUEST_ENVOY, QUEST_RELIC, QUEST_ESCORT;
+    public static final ModConfigSpec.IntValue REP_SHUN, REP_BAN, REP_REST_LEVEL, REP_GIFT_LEVEL, REP_GIFT_CHANCE, FENCE_RATE, FENCE_HONOR, QUEST_RELIC_RANGE, ESCORT_AMBUSH, ESCORT_FAIL_REP, ARREST_SECONDS, JAIL_CAUGHT, JAILER_ROUND, ESCAPE_DAYS, WICKET_SECONDS, GUARD_HELP_MAX, QUEST_BOSS_CHANCE, QUEST_TAX_RANK, QUEST_CHAIN_CHANCE, DILEMMA_CHANCE, DILEMMA_COIN, QUEST_ENVOY_RANK, QUEST_SPY_SEEN;
+    public static final ModConfigSpec.BooleanValue QUEST_CHAINS, QUEST_BOARD, DILEMMAS, QUEST_ENVOY, QUEST_RELIC, QUEST_ESCORT, REP_EFFECTS, FENCE;
     public static final ModConfigSpec.IntValue FINE_THEFT, FINE_THEFT_MAX, FINE_DOOR, WITNESS_DARK, REPORT_MIN, REPORT_MAX, WANTED_DAYS, BRIBE_MIN, SCARE_RANK, SCARE_REP, BOUNTY_DEBT, WORK_OFF, PARDON_REP, FINE_BRAWL, FINE_KILL, WANTED_DEBT, WITNESS_RADIUS, JAIL_SECONDS_PER_EMERALD, JAIL_MAX_SECONDS, MOVE_FEE;
     public static final ModConfigSpec.ConfigValue<String> LOCKPICK;
     public static final ModConfigSpec.DoubleValue LOCKPICK_CHANCE;
@@ -225,6 +225,15 @@ public final class Cfg {
         QUEST_SPY_SEEN = b.comment("Шанс, что разведчика приметят в чужой столице, процентов").defineInRange("quest_spy_seen", 25, 0, 100);
         QUEST_RELIC = b.comment("Задания вернуть реликвию державы, которую стережёт нежить").define("quest_relics", true);
         QUEST_RELIC_RANGE = b.comment("Как далеко от поселения искать памятник для задания с реликвией, блоки").defineInRange("quest_relic_range", 1500, 0, 10000);
+        REP_EFFECTS = b.comment("Отношение и честь меняют цены, разговоры, ночлег, подарки и вход в город").define("rep_effects", true);
+        REP_SHUN = b.comment("При таком отношении и ниже простые жители не разговаривают").defineInRange("rep_shun", -50, -1000, 0);
+        REP_BAN = b.comment("При таком отношении и ниже в город не пускают: ворота и калитка закрыты").defineInRange("rep_ban", -150, -1000, 0);
+        REP_REST_LEVEL = b.comment("С какого уровня отношения жители дают ночлег").defineInRange("rep_rest_level", 2, 0, 5);
+        REP_GIFT_LEVEL = b.comment("С какого уровня отношения жители дарят гостинцы").defineInRange("rep_gift_level", 3, 0, 5);
+        REP_GIFT_CHANCE = b.comment("Шанс гостинца при разговоре раз в день, проценты").defineInRange("rep_gift_chance", 25, 0, 100);
+        FENCE = b.comment("Скупщик краденого и запретные товары ночью в городах").define("fence", true);
+        FENCE_RATE = b.comment("Сколько процентов цены даёт скупщик за краденое").defineInRange("fence_rate", 50, 1, 100);
+        FENCE_HONOR = b.comment("Сколько чести стоит сделка со скупщиком").defineInRange("fence_honor", 1, 0, 100);
         QUEST_ESCORT = b.comment("Задания проводить караван по дороге до другого поселения").define("quest_escort", true);
         ESCORT_AMBUSH = b.comment("Шанс засады на караван с провожатым за проверку раз в 10 секунд, проценты").defineInRange("escort_ambush", 20, 0, 100);
         ESCORT_FAIL_REP = b.comment("Сколько отношения теряется, если караванщик погиб в дороге").defineInRange("escort_fail_rep", 10, 0, 100);
