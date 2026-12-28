@@ -205,6 +205,20 @@ public final class Commands {
                         .then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(Commands::light)))
                 // формы всех поселений мира и число повторов: /kingdoms shapes
                 .then(literal("shapes").requires(s -> s.hasPermission(2)).executes(Commands::shapes))
+                // честь игрока на столько-то, для проверок
+                .then(literal("honor").requires(s -> s.hasPermission(2)).then(argument("delta", com.mojang.brigadier.arguments.IntegerArgumentType.integer(-1000, 1000)).executes(c -> {
+                    var pl = c.getSource().getPlayerOrException();
+                    var realm = dev.cld.kingdoms.world.Realm.get(c.getSource().getServer());
+                    realm.addHonor(pl.getUUID(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "delta"));
+                    realm.setDirty();
+                    c.getSource().sendSuccess(() -> Component.literal("honor " + realm.honor(pl.getUUID())), false);
+                    return 1;
+                })))
+                // лагеря разбойников: места и состояние, для проверок
+                .then(literal("camps").requires(s -> s.hasPermission(2)).executes(c -> {
+                    c.getSource().sendSuccess(() -> dev.cld.kingdoms.quest.Camps.list(dev.cld.kingdoms.world.Realm.get(c.getSource().getServer())), false);
+                    return 1;
+                }))
                 // форма ещё не начатого поселения: /kingdoms shape <форма> <поселение>
                 .then(literal("shape").requires(s -> s.hasPermission(2))
                         .then(argument("shape", StringArgumentType.word())

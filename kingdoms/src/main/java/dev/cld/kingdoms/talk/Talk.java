@@ -258,7 +258,11 @@ public final class Talk {
                 int known = dev.cld.kingdoms.quest.Quests.known(realm, p.getUUID(), site, data.getId());
                 if (known > 0) text.append(" ").append(Component.translatable("cld_kingdoms.talk.friend", known));
             }
-            case "news" -> text = dev.cld.kingdoms.war.Sim.newsTalk(realm);
+            case "news" -> {
+                text = dev.cld.kingdoms.war.Sim.newsTalk(realm);
+                MutableComponent rumor = dev.cld.kingdoms.quest.Camps.rumor(realm, site);
+                if (rumor != null) text.append(" ").append(rumor);
+            }
             case "story_crown" -> text = dev.cld.kingdoms.story.Story.after(realm, p, k, storyTopics, true);
             case "merc" -> text = dev.cld.kingdoms.squad.Squad.mercenary(level, realm, p, k, false);
             case "merc_yes" -> text = dev.cld.kingdoms.squad.Squad.mercenary(level, realm, p, k, true);

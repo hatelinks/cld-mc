@@ -39,6 +39,7 @@ public final class Landmark {
             case "chapel" -> new int[]{9, 13, 18};
             case "arena" -> new int[]{29, 27, 14};
             case "harbor" -> new int[]{13, 11, 14};
+            case "camp" -> new int[]{21, 21, 14};
             default -> new int[]{9, 11, 16};
         };
     }

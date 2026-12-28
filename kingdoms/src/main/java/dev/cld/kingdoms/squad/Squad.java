@@ -44,7 +44,7 @@ public final class Squad {
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(SOLDIER.get(), Soldier.attrs().build()));
     }
 
-    private static String key(UUID p) { return p + "|squad"; }
+    public static String key(UUID p) { return p + "|squad"; }
 
     public static int count(Realm realm, UUID p) { return realm.flags.getOrDefault(key(p), 0); }
 

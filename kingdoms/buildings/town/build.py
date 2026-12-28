@@ -1,5 +1,6 @@
 # Городские здания cld_kingdoms: храм, часовня, арена и дом игрока для трёх народов.
-# Запуск: build.py <temple|chapel|arena|house|harbor> <mid|north|desert> [--mod]
+# Запуск: build.py <temple|chapel|arena|house|harbor|camp> <mid|north|desert> [--mod]
+# Лагерь разбойников: частокол кругом, шатёр вожака, палатки, костёр, вышка, клетка для пленных.
 # Образцы. Храм срединных земель: приходская церковь XII-XIV веков (башня над входом, неф, апсида, контрфорсы).
 # Храм севера: ставкирка (Боргунн, Урнес): ярусы крутых крыш, столбы-ставы, головы драконов на коньках.
 # Храм пустыни: купольная мечеть с порталом-айваном и минаретом (Каир, Магриб).
@@ -13,7 +14,7 @@ from mcb import Build
 import furniture as F
 import monument as M
 
-KIND = next((a for a in sys.argv[1:] if a in ('temple', 'chapel', 'arena', 'house', 'harbor')), 'temple')
+KIND = next((a for a in sys.argv[1:] if a in ('temple', 'chapel', 'arena', 'house', 'harbor', 'camp')), 'temple')
 NAT = next((a for a in sys.argv[1:] if a in ('mid', 'north', 'desert')), 'mid')
 NAME = '%s_%s' % (KIND, NAT)
 b = Build(NAME, mode='vanilla')
@@ -93,6 +94,154 @@ def hang(x, y, z, n=1):
 
 def lamp(x, z, y=1):
     b.set(x, y, z, P['wfence']); b.set(x, y + 1, z, P['wfence']); b.set(x, y + 2, z, 'lantern')
+
+
+# ================= лагерь разбойников =================
+def tent(x1, z1, x2, z2, wool, wool2, door_z):
+    # двускатный шатёр вдоль z: скаты из шерсти, торцы закрыты, вход с торца door_z
+    w = x2 - x1 + 1
+    h = (w + 1) // 2
+    for i in range(h):
+        y = 1 + i
+        for z in range(z1, z2 + 1):
+            b.set(x1 + i, y, z, wool if (z + i) % 3 else wool2)
+            b.set(x2 - i, y, z, wool if (z + i) % 3 else wool2)
+        for x in range(x1 + i + 1, x2 - i):
+            for z in (z1, z2):
+                b.set(x, y, z, wool2 if i == h - 2 else wool)
+    mx = (x1 + x2) // 2
+    # вход: проём в торце и откинутый полог
+    b.set(mx, 1, door_z, 'air'); b.set(mx, 2, door_z, 'air')
+    # конёк из жердей с выносом
+    for z in range(z1 - 1, z2 + 2):
+        b.set(mx, h + 1, z, P['wfence'])
+    return mx, h
+
+
+def camp():
+    W, D = 21, 21
+    lot(W, D)
+    CX, CZ, R = 10, 10, 9
+    # утоптанная земля внутри
+    inner = [c for c in b.cells(1, 0, 1, W - 2, 0, D - 2) if (c[0] - CX) ** 2 + (c[2] - CZ) ** 2 <= (R - 1) ** 2]
+    b.scatter(inner, [('coarse_dirt', 5), ('dirt_path' if NAT != 'desert' else 'sand', 2), (TOP, 2), ('gravel', 1)], seed=41)
+    # частокол: кольцо брёвен разной высоты, ворота с севера
+    ring = set()
+    for a in range(720):
+        x = CX + int(round(math.cos(a * math.pi / 360) * R)); z = CZ + int(round(math.sin(a * math.pi / 360) * R))
+        ring.add((x, z))
+    for (x, z) in sorted(ring):
+        if z <= CZ - R + 1 and abs(x - CX) <= 1:
+            continue
+        k = (x * 7 + z * 13) % 5
+        top = 3 + k % 2
+        b.fill(x, -1, z, x, 0, z, P['log'], axis='y')
+        # брёвна вперемешку: кора, тёсаные, тёмные снизу от сырости
+        b.pillar(x, z, 1, top, P['strip'] if k == 2 else P['log'], axis='y')
+        if k == 4:
+            b.set(x, 1, z, 'mossy_cobblestone' if NAT != 'desert' else 'cut_sandstone')
+        # заострённый верх: кол, плита или ступень наружу
+        dx, dz = x - CX, z - CZ
+        out = ('east' if dx > 0 else 'west') if abs(dx) >= abs(dz) else ('south' if dz > 0 else 'north')
+        inn = {'east': 'west', 'west': 'east', 'south': 'north', 'north': 'south'}[out]
+        if k in (0, 3):
+            b.set(x, top + 1, z, P['wfence'])
+        elif k == 1:
+            b.stairs(x, top + 1, z, P['pstair'], inn)
+        else:
+            b.set(x, top + 1, z, P['pslab'])
+        # снаружи подпорки и щиты из люков
+        ox, oz = x + (1 if out == 'east' else -1 if out == 'west' else 0), z + (1 if out == 'south' else -1 if out == 'north' else 0)
+        if (ox, oz) not in ring and 0 <= ox < W and 0 <= oz < D:
+            if k == 0:
+                b.stairs(ox, 1, oz, P['pstair'], inn)
+            elif k == 3:
+                b.set(ox, 2, oz, P['trap'], facing=out, half='bottom', open='true')
+            elif k == 1 and (x + z) % 2 == 0:
+                b.set(ox, 1, oz, P['wfence'])
+    # ворота: два высоких столба, перекладина, фонарь и череп на колу
+    GZ = CZ - R
+    for gx in (CX - 2, CX + 2):
+        b.fill(gx, -1, GZ, gx, 0, GZ, P['log'], axis='y')
+        b.pillar(gx, GZ, 1, 5, P['strip'], axis='y')
+    for x in range(CX - 2, CX + 3):
+        b.set(x, 6, GZ, P['log'], axis='x')
+    b.set(CX, 5, GZ, 'lantern', hanging='true')
+    b.set(CX - 2, 7, GZ, 'skeleton_skull', rotation='8'); b.set(CX + 2, 7, GZ, 'skeleton_skull', rotation='8')
+    for x in range(CX - 1, CX + 2):
+        b.set(x, 0, GZ, 'coarse_dirt'); b.set(x, 0, GZ + 1, 'coarse_dirt')
+    # шатёр вожака у южной стены, вход на север к костру
+    wool = {'mid': 'red_wool', 'north': 'gray_wool', 'desert': 'brown_wool'}[NAT]
+    wool2 = {'mid': 'black_wool', 'north': 'black_wool', 'desert': 'orange_wool'}[NAT]
+    mx, h = tent(7, 12, 13, 17, wool, wool2, 12)
+    b.fill(8, 0, 13, 12, 0, 16, P['plank'])
+    b.set(8, 1, 14, P['carpet'].replace('carpet', 'carpet')); b.set(9, 1, 14, P['carpet']); b.set(10, 1, 14, 'black_carpet'); b.set(11, 1, 14, P['carpet'])
+    b.set(10, 1, 13, P['carpet'])
+    b.bed(11, 1, 16, 'red_bed', 'east')
+    b.set(8, 1, 16, 'chest', facing='north')
+    b.set(9, 1, 16, 'barrel', facing='up')
+    b.set(8, 1, 15, 'crafting_table')
+    b.set(10, 3, 15, 'lantern', hanging='true')
+    b.set(12, 1, 13, 'barrel', facing='up')
+    # палатки шайки по бокам
+    for (x1, z1, face) in ((2, 8, 'east'), (16, 8, 'west')):
+        tent(x1, z1, x1 + 2, z1 + 3, 'white_wool' if NAT != 'north' else 'light_gray_wool', wool2, z1)
+        b.bed(x1 + 1, 1, z1 + 2, 'brown_bed' if NAT != 'north' else 'gray_bed', 'north')
+        b.set(x1 + 1, 0, z1 + 1, P['plank']); b.set(x1 + 1, 0, z1 + 2, P['plank']); b.set(x1 + 1, 0, z1 + 3, P['plank'])
+    # костёр в середине: камни, котёл, брёвна вместо лавок
+    b.set(CX, 0, CZ - 1, 'cobblestone')
+    b.set(CX, 1, CZ - 1, 'campfire', lit='true')
+    for (dx, dz) in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+        b.set(CX + dx, 0, CZ - 1 + dz, 'cobblestone' if (dx + dz) else 'mossy_cobblestone')
+    b.set(CX - 2, 1, CZ - 1, P['log'], axis='z'); b.set(CX - 2, 1, CZ - 2, P['log'], axis='z')
+    b.set(CX + 2, 1, CZ - 1, P['log'], axis='z'); b.set(CX + 2, 1, CZ, P['log'], axis='z')
+    b.set(CX - 1, 1, CZ - 3, P['pslab']); b.set(CX, 1, CZ - 3, P['pslab'])
+    b.set(CX + 1, 1, CZ + 1, 'cauldron')
+    # вышка у ворот: помост на четырёх столбах с лестницей
+    TX, TZ = 14, 3
+    for (x, z) in ((TX, TZ), (TX + 2, TZ), (TX, TZ + 2), (TX + 2, TZ + 2)):
+        b.fill(x, -1, z, x, 0, z, P['log'], axis='y')
+        b.pillar(x, z, 1, 5, P['log'], axis='y')
+        b.set(x, 6, z, P['wfence']); b.set(x, 7, z, P['wfence'])
+    b.fill(TX, 5, TZ, TX + 2, 5, TZ + 2, P['plank'])
+    for (x, z) in ((TX, TZ), (TX + 2, TZ), (TX, TZ + 2), (TX + 2, TZ + 2)):
+        b.set(x, 5, z, P['log'], axis='y')
+    for x in range(TX, TX + 3):
+        if free(x, 6, TZ): b.set(x, 6, TZ, P['wfence'])
+        if free(x, 6, TZ + 2): b.set(x, 6, TZ + 2, P['wfence'])
+    b.set(TX + 2, 6, TZ + 1, P['wfence'])
+    b.fill(TX, 8, TZ, TX + 2, 8, TZ + 2, P['pslab'])
+    b.set(TX + 1, 7, TZ + 1, 'lantern', hanging='true')
+    # лестница с запада: к столбу помоста, проём в настиле
+    b.set(TX - 1, 5, TZ + 1, P['plank'])
+    for y in range(1, 6):
+        b.set(TX - 1, y, TZ + 2, 'ladder', facing='west')
+    b.set(TX - 1, 5, TZ + 1, 'air')
+    # клетка для пленных: решётки под дощатой крышей
+    KX, KZ = 4, 4
+    for y in range(1, 4):
+        for c in b.cells(KX, y, KZ, KX + 2, y, KZ + 2):
+            if c[0] in (KX, KX + 2) or c[2] in (KZ, KZ + 2):
+                b.set(*c, 'iron_bars')
+    b.fill(KX, 4, KZ, KX + 2, 4, KZ + 2, P['pslab'])
+    b.fill(KX, 0, KZ, KX + 2, 0, KZ + 2, 'cobblestone')
+    b.set(KX + 1, 1, KZ + 1, 'hay_block', axis='y')
+    b.set(KX + 2, 1, KZ + 1, 'iron_door', facing='west', half='lower', hinge='left', open='false', powered='false')
+    b.set(KX + 2, 2, KZ + 1, 'iron_door', facing='west', half='upper', hinge='left', open='false', powered='false')
+    # добыча и хозяйство: бочки, сундук, тюки, точило, мишень
+    b.set(15, 1, 14, 'barrel', facing='up'); b.set(16, 1, 14, 'barrel', facing='up'); b.set(15, 2, 14, 'barrel', facing='east')
+    b.set(16, 1, 13, 'chest', facing='west')
+    b.set(15, 1, 15, 'hay_block', axis='x'); b.set(14, 1, 15, 'hay_block', axis='z')
+    b.set(4, 1, 13, 'grindstone', face='floor', facing='east')
+    b.set(3, 1, 14, 'smithing_table'); b.set(4, 1, 15, 'anvil', facing='north')
+    b.set(5, 1, 14, 'target'); b.set(5, 2, 14, 'hay_block', axis='y'); b.set(5, 3, 14, 'carved_pumpkin', facing='east')
+    # фонари на кольях
+    for (x, z) in ((6, 6), (14, 7), (6, 11), (14, 12), (10, 5)):
+        lamp(x, z)
+    # знамя шайки у шатра
+    b.pillar(6, 12, 1, 4, P['wfence'])
+    b.set(6, 5, 12, 'black_banner', rotation='0')
+    return W, D
 
 
 # ================= храм =================
@@ -966,7 +1115,7 @@ def harbor():
     return W, D
 
 
-W, D = {'temple': temple, 'chapel': chapel, 'arena': arena, 'house': house, 'harbor': harbor}[KIND]()
+W, D = {'temple': temple, 'chapel': chapel, 'arena': arena, 'house': house, 'harbor': harbor, 'camp': camp}[KIND]()
 
 
 # Шаблон для мода: открытый грунт участка заменён пустотой, мод оставляет на его месте землю города.

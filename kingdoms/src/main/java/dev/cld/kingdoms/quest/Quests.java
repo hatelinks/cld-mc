@@ -200,6 +200,7 @@ public final class Quests {
         NeoForge.EVENT_BUS.addListener(Quests::onTick);
         NeoForge.EVENT_BUS.addListener(Quests::onDuelDamage);
         NeoForge.EVENT_BUS.addListener(Defence::onDeath);
+        NeoForge.EVENT_BUS.addListener((LivingDeathEvent e) -> Camps.onDeath(e));
         NeoForge.EVENT_BUS.addListener(dev.cld.kingdoms.war.Players::onDamage);
         NeoForge.EVENT_BUS.addListener((LivingDeathEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p && e.getSource().getEntity() instanceof dev.cld.kingdoms.squad.Soldier s) dev.cld.kingdoms.war.Sim.onPlayerDeath(p, s);
@@ -903,6 +904,7 @@ public final class Quests {
         Defence.tick(server, realm);
         dev.cld.kingdoms.war.Culture.tick(server, realm);
         Ranks.tick(server, realm);
+        Camps.tick(server, realm);
         for (Quest q : realm.quests) {
             if (q.kind != Quest.LAIR || q.spawned) continue;
             ServerPlayer p = server.getPlayerList().getPlayer(q.player);
