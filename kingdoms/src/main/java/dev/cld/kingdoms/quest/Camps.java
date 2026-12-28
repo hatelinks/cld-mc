@@ -104,26 +104,34 @@ public final class Camps {
         }
     }
 
-    // годится ли площадка: чанки загружены, сухо, перепад углов и середины небольшой
-    private static int fit(ServerLevel level, int cx, int cz) {
-        int x0 = cx - W / 2, z0 = cz - D / 2;
-        for (int x = x0 >> 4; x <= (x0 + W) >> 4; x++) for (int z = z0 >> 4; z <= (z0 + D) >> 4; z++) if (!level.hasChunk(x, z)) return Integer.MIN_VALUE;
-        int gy = Stamp.ground(level, cx, cz), lo = gy, hi = gy;
-        for (int[] c : new int[][]{{cx, cz}, {x0, z0}, {x0 + W - 1, z0}, {x0, z0 + D - 1}, {x0 + W - 1, z0 + D - 1}, {cx, z0}, {cx, z0 + D - 1}, {x0, cz}, {x0 + W - 1, cz}}) {
-            int y = Stamp.ground(level, c[0], c[1]);
-            lo = Math.min(lo, y);
-            hi = Math.max(hi, y);
-            if (!level.getFluidState(new BlockPos(c[0], y, c[1])).isEmpty() || !level.getFluidState(new BlockPos(c[0], y - 1, c[1])).isEmpty()) return Integer.MIN_VALUE;
+    // годится ли площадка: чанки загружены, сухо с запасом вокруг, перепад земли не больше spread
+    private static int fit(ServerLevel level, int cx, int cz, int spread) {
+        int x0 = cx - W / 2, z0 = cz - D / 2, pad = 5;
+        for (int x = (x0 - pad) >> 4; x <= (x0 + W + pad) >> 4; x++) for (int z = (z0 - pad) >> 4; z <= (z0 + D + pad) >> 4; z++) if (!level.hasChunk(x, z)) return Integer.MIN_VALUE;
+        // быстрый отсев по углам, чтобы не мерить каждый склон целиком
+        int q = Stamp.ground(level, cx, cz);
+        for (int[] c : new int[][]{{x0, z0}, {x0 + W - 1, z0}, {x0, z0 + D - 1}, {x0 + W - 1, z0 + D - 1}}) if (Math.abs(Stamp.ground(level, c[0], c[1]) - q) > spread) return Integer.MIN_VALUE;
+        int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+        for (int x = x0 - pad; x < x0 + W + pad; x += 3) {
+            for (int z = z0 - pad; z < z0 + D + pad; z += 3) {
+                int y = Stamp.ground(level, x, z);
+                // ручей или берег рядом с частоколом тоже не годится
+                if (!level.getFluidState(new BlockPos(x, y, z)).isEmpty() || !level.getFluidState(new BlockPos(x, y + 1, z)).isEmpty() || !level.getFluidState(new BlockPos(x, y - 1, z)).isEmpty()) return Integer.MIN_VALUE;
+                if (x < x0 || z < z0 || x >= x0 + W || z >= z0 + D) continue;
+                lo = Math.min(lo, y);
+                hi = Math.max(hi, y);
+            }
         }
-        return hi - lo > 5 ? Integer.MIN_VALUE : (lo + hi + 1) / 2;
+        return hi - lo > spread ? Integer.MIN_VALUE : (lo + hi + 1) / 2;
     }
 
     private static int build(ServerLevel level, Realm realm, Kingdom k, int id, int[] at, ServerPlayer p) {
         // ищем ровное сухое место по кругам от расчётной точки
         int gy = Integer.MIN_VALUE, bx = at[0], bz = at[1];
         boolean loaded = true;
+        // сначала ищем совсем ровное место, потом согласны на пологий склон
         search:
-        for (int r = 0; r <= 64; r += 8) {
+        for (int spread = 2; spread <= 5; spread += 3) for (int r = 0; r <= 96; r += 8) {
             for (int dx = -r; dx <= r; dx += 8) {
                 for (int dz = -r; dz <= r; dz += 8) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
@@ -132,7 +140,7 @@ public final class Camps {
                         continue;
                     }
                     if (realm.at(at[0] + dx, at[1] + dz) != null) continue;
-                    gy = fit(level, at[0] + dx, at[1] + dz);
+                    gy = fit(level, at[0] + dx, at[1] + dz, spread);
                     if (gy != Integer.MIN_VALUE) {
                         bx = at[0] + dx;
                         bz = at[1] + dz;
@@ -160,6 +168,16 @@ public final class Camps {
                 for (int y = gy + 1; y < gy + 28; y++) {
                     BlockState s = level.getBlockState(m.set(x, y, z));
                     if (!s.isAir()) level.setBlock(m, Blocks.AIR.defaultBlockState(), 2 | 16);
+                }
+            }
+        }
+        // деревья вплотную к частоколу снаружи тоже сводим
+        for (int x = x0 - 4; x < x0 + W + 4; x++) {
+            for (int z = z0 - 4; z < z0 + D + 4; z++) {
+                if (x >= x0 && x < x0 + W && z >= z0 && z < z0 + D) continue;
+                for (int y = gy - 6; y < gy + 28; y++) {
+                    BlockState s = level.getBlockState(m.set(x, y, z));
+                    if (s.is(net.minecraft.tags.BlockTags.LOGS) || s.is(net.minecraft.tags.BlockTags.LEAVES)) level.setBlock(m, Blocks.AIR.defaultBlockState(), 2 | 16);
                 }
             }
         }
@@ -195,6 +213,8 @@ public final class Camps {
             if (mob instanceof net.minecraft.world.entity.raid.Raider r) r.setCanJoinRaid(false);
             mob.setPersistenceRequired();
             mob.getPersistentData().putInt(TAG, id + 1);
+            // шайка держится у костра, а не бродит по округе
+            mob.restrictTo(new BlockPos(at[0], gy + 1, at[1]), 8);
             if (i == 0) {
                 mob.getPersistentData().putBoolean(CHIEF, true);
                 mob.setCustomName(Component.translatable("cld_kingdoms.camp.chief"));
@@ -220,6 +240,8 @@ public final class Camps {
         if (realm.honor(p.getUUID()) <= Cfg.CAMP_LEAD_HONOR.get()) {
             realm.flags.put(key(id), LED);
             realm.flags.put(lead(p.getUUID(), id), 1);
+            // первая доля на другой день, а не в миг победы
+            realm.flags.put(lead(p.getUUID(), id) + "|day", day);
             // остальные признают нового атамана и расходятся по палаткам
             for (Mob m : level.getEntitiesOfClass(Mob.class, e.getEntity().getBoundingBox().inflate(48), o -> o.getPersistentData().getInt(TAG) == id + 1)) if (m != e.getEntity()) m.discard();
             p.sendSystemMessage(Component.translatable("cld_kingdoms.camp.led").withStyle(ChatFormatting.GOLD));
@@ -228,8 +250,9 @@ public final class Camps {
             int rep = Cfg.CAMP_REP.get();
             for (Site s : realm.sites) if (s.kingdom == k.id && s.dist(e.getEntity().getX(), e.getEntity().getZ()) < 2000) realm.addRep(p.getUUID(), s.id, rep);
             realm.addHonor(p.getUUID(), 3);
-            e.getEntity().spawnAtLocation(new ItemStack(Items.EMERALD, 12 + level.random.nextInt(13)));
-            e.getEntity().spawnAtLocation(new ItemStack(Items.IRON_INGOT, 4 + level.random.nextInt(6)));
+            // добыча сразу в руки: на земле ничего не оставляем
+            p.getInventory().placeItemBackInInventory(new ItemStack(Items.EMERALD, 12 + level.random.nextInt(13)));
+            p.getInventory().placeItemBackInInventory(new ItemStack(Items.IRON_INGOT, 4 + level.random.nextInt(6)));
             p.sendSystemMessage(Component.translatable("cld_kingdoms.camp.cleared", k.name, rep).withStyle(ChatFormatting.GREEN));
         }
         realm.setDirty();
