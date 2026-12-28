@@ -95,6 +95,29 @@ public final class Roads {
     }
 
     // ближайший отрезок дороги не дальше r блоков: x1, z1, x2, z2 и номер дороги
+    // отрезок рядом с точкой на той дороге, чей конец ближе всего к цели
+    public static int[] segToward(Realm realm, int x, int z, int r, Site goal) {
+        int[] best = null;
+        double bd = Double.MAX_VALUE;
+        for (int cx = (x - r) >> 4; cx <= (x + r) >> 4; cx++) {
+            for (int cz = (z - r) >> 4; cz <= (z + r) >> 4; cz++) {
+                List<int[]> segs = INDEX.get(ChunkPos.asLong(cx, cz));
+                if (segs == null) continue;
+                for (int[] s : segs) {
+                    if (dist(x, z, s) > r || s[4] >= realm.roads.size()) continue;
+                    int[] poly = realm.roads.get(s[4]);
+                    int last = poly.length - 2;
+                    double d = Math.min(goal.dist(poly[0], poly[1]), goal.dist(poly[last], poly[last + 1]));
+                    if (d < bd) {
+                        bd = d;
+                        best = s;
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
     public static int[] segNear(int x, int z, int r) {
         int[] best = null;
         double bd = r + 1;

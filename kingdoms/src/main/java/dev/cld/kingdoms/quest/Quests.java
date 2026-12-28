@@ -304,6 +304,30 @@ public final class Quests {
                 q.item = "outlaw";
                 q.emeralds = 10 + q.need * 3;
                 q.rep = 12 + q.need * 2;
+            } else if (Cfg.QUEST_RELIC.get() && pick % 7 == 3) {
+                // реликвию державы стережёт нежить в старом месте (ответ 33): отбить и принести
+                lair(site, rnd, q, 4 + rnd.nextInt(3));
+                q.item = "relic";
+                q.emeralds = 14 + q.need * 2;
+                q.rep = 18;
+                // если рядом есть памятник или его руины, реликвия лежит у его стен
+                dev.cld.kingdoms.world.Monument near = null;
+                double nd = Cfg.QUEST_RELIC_RANGE.get();
+                for (dev.cld.kingdoms.world.Monument m : realm.monuments) {
+                    double md = site.dist(m.x, m.z);
+                    if (md < nd) {
+                        nd = md;
+                        near = m;
+                    }
+                }
+                if (near != null) {
+                    double a = rnd.nextDouble() * Math.PI * 2;
+                    int r = 8;
+                    while (r < 160 && near.inside(near.x + (int) Math.round(Math.cos(a) * r), near.z + (int) Math.round(Math.sin(a) * r), 10)) r += 6;
+                    q.tx = near.x + (int) Math.round(Math.cos(a) * r);
+                    q.tz = near.z + (int) Math.round(Math.sin(a) * r);
+                    q.emeralds += (int) nd / 100;
+                }
             } else if (envoy(realm, site, q, rnd, pick, role, player)) {
                 // дело между державами (ответ 32): всё посчитано в envoy
             } else if (to != null) {
@@ -326,6 +350,11 @@ public final class Quests {
                     q.item = "parcel";
                     q.emeralds = q.emeralds * 2 + 2;
                     q.rep += 4;
+                } else if (Cfg.QUEST_ESCORT.get() && pick % 4 == 0 && dev.cld.kingdoms.trade.Caravans.linked(realm, site, to)) {
+                    // проводить караван по дороге до другого города (ответ 21)
+                    q.item = "escort";
+                    q.emeralds = 10 + dist / 60;
+                    q.rep += 8;
                 }
             } else if (pick % 3 == 0 && Cfg.QUEST_LAIRS.get()) {
                 // логово нечисти в стороне от поселения (ответ 101)
@@ -429,9 +458,9 @@ public final class Quests {
     private static final String PARCEL = "cld_parcel";
 
     private static ItemStack parcel(Realm realm, Quest q) {
-        ItemStack s = new ItemStack(q.item.equals("gift") ? Items.GOLDEN_APPLE : Items.CHEST);
-        Site to = realm.site(q.target);
-        s.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.translatable(q.item.equals("gift") ? "cld_kingdoms.quest.gift_item" : "cld_kingdoms.quest.parcel_item", to == null ? "?" : to.name).withStyle(st -> st.withItalic(false).withColor(ChatFormatting.GOLD)));
+        ItemStack s = new ItemStack(q.item.equals("gift") ? Items.GOLDEN_APPLE : q.item.equals("relic") ? Items.HEART_OF_THE_SEA : Items.CHEST);
+        Site to = realm.site(q.item.equals("relic") ? q.site : q.target);
+        s.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.translatable(q.item.equals("gift") ? "cld_kingdoms.quest.gift_item" : q.item.equals("relic") ? "cld_kingdoms.quest.relic_item" : "cld_kingdoms.quest.parcel_item", to == null ? "?" : to.name).withStyle(st -> st.withItalic(false).withColor(ChatFormatting.GOLD)));
         net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA, s, t -> t.putInt(PARCEL, q.id));
         return s;
     }
@@ -451,7 +480,7 @@ public final class Quests {
         Site s = realm.site(q.site);
         String where = s == null ? "?" : s.name;
         MutableComponent text = switch (q.kind) {
-            case Quest.LAIR -> Component.translatable(q.item.equals("outlaw") ? "cld_kingdoms.quest.outlaw" : q.item.equals("board") ? "cld_kingdoms.quest.board" : "cld_kingdoms.quest.lair", q.need, q.tx, q.tz, where);
+            case Quest.LAIR -> Component.translatable(q.item.equals("outlaw") ? "cld_kingdoms.quest.outlaw" : q.item.equals("board") ? "cld_kingdoms.quest.board" : q.item.equals("relic") ? "cld_kingdoms.quest.relic" : "cld_kingdoms.quest.lair", q.need, q.tx, q.tz, where);
             case Quest.DUEL -> Component.translatable("cld_kingdoms.quest.duel", where);
             case Quest.COUP -> Component.translatable("cld_kingdoms.quest.coup", where, q.need);
             case Quest.SIEGE -> {
@@ -471,6 +500,7 @@ public final class Quests {
                 Site to = realm.site(q.target);
                 if (q.item.equals("tax")) yield q.have == 0 ? Component.translatable("cld_kingdoms.quest.tax", dev.cld.kingdoms.Words.emeralds(q.need), to == null ? "?" : to.name, where) : Component.translatable("cld_kingdoms.quest.tax_back", dev.cld.kingdoms.Words.emeralds(q.need), where);
                 if (q.item.equals("spy")) yield q.have == 0 ? Component.translatable("cld_kingdoms.quest.spy", to == null ? "?" : to.name, where) : Component.translatable("cld_kingdoms.quest.spy_back", where);
+                if (q.item.equals("escort")) yield Component.translatable(q.have == 0 ? "cld_kingdoms.quest.escort" : "cld_kingdoms.quest.escort_pay", to == null ? "?" : to.name, where);
                 if (q.item.equals("envoy") || q.item.equals("gift")) yield Component.translatable("cld_kingdoms.quest." + q.item, to == null ? "?" : to.name, where);
                 yield Component.translatable(q.item.equals("parcel") ? "cld_kingdoms.quest.parcel" : "cld_kingdoms.quest.letter", to == null ? "?" : to.name, where);
             }
@@ -497,7 +527,7 @@ public final class Quests {
         List<Quest> out = new ArrayList<>();
         for (Quest q : of(realm, p.getUUID())) {
             if (q.kind == Quest.LETTER) {
-                if (q.target == here.id) out.add(q);
+                if (q.target == here.id && (!q.item.equals("escort") || q.have > 0)) out.add(q);
             } else if (q.site == here.id && progress(p, q) >= q.need) out.add(q);
         }
         return out;
@@ -550,11 +580,11 @@ public final class Quests {
             }
             return Component.translatable("cld_kingdoms.quest.spy_got", there == null ? "?" : there.name);
         }
-        if (q.kind == Quest.LETTER && (q.item.equals("parcel") || q.item.equals("gift"))) {
+        if ((q.kind == Quest.LETTER && (q.item.equals("parcel") || q.item.equals("gift"))) || (q.kind == Quest.LAIR && q.item.equals("relic"))) {
             var inv = p.getInventory();
             int slot = -1;
             for (int i = 0; i < inv.getContainerSize(); i++) if (isParcel(inv.getItem(i), q)) slot = i;
-            if (slot < 0) return Component.translatable("cld_kingdoms.quest.parcel_lost");
+            if (slot < 0) return Component.translatable(q.item.equals("relic") ? "cld_kingdoms.quest.relic_lost" : "cld_kingdoms.quest.parcel_lost");
             inv.setItem(slot, ItemStack.EMPTY);
         }
         if (q.kind == Quest.LETTER && (q.item.equals("envoy") || q.item.equals("gift"))) {
@@ -994,7 +1024,11 @@ public final class Quests {
             ServerPlayer p = level.getServer().getPlayerList().getPlayer(q.player);
             if (p != null) {
                 Site s = realm.site(q.site);
-                if (q.have >= q.need) p.sendSystemMessage(Component.translatable("cld_kingdoms.quest.hunt_ready", s == null ? "?" : s.name).withStyle(ChatFormatting.GREEN));
+                if (q.have >= q.need && q.item.equals("relic") && q.have - 1 < q.need) {
+                    // стража перебита: реликвия в руках
+                    p.getInventory().placeItemBackInInventory(parcel(realm, q));
+                    p.sendSystemMessage(Component.translatable("cld_kingdoms.quest.relic_found", s == null ? "?" : s.name).withStyle(ChatFormatting.GOLD));
+                } else if (q.have >= q.need) p.sendSystemMessage(Component.translatable("cld_kingdoms.quest.hunt_ready", s == null ? "?" : s.name).withStyle(ChatFormatting.GREEN));
                 sync(p);
             }
         }

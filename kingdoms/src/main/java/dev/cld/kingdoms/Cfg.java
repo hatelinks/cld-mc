@@ -46,8 +46,8 @@ public final class Cfg {
 
     // законы
     public static final ModConfigSpec.BooleanValue FREE_BLOCKS, CRIME, JAIL, ARREST, JAIL_STASH, JAILER, STOLEN_MARK, WICKET, GUARD_RANKS, GUARD_HELP, QUEST_OUTLAWS, QUEST_REWARD_CHOICE, QUEST_ESSENCE, QUEST_BOSS, QUEST_TAX, QUEST_PARCEL;
-    public static final ModConfigSpec.IntValue ARREST_SECONDS, JAIL_CAUGHT, JAILER_ROUND, ESCAPE_DAYS, WICKET_SECONDS, GUARD_HELP_MAX, QUEST_BOSS_CHANCE, QUEST_TAX_RANK, QUEST_CHAIN_CHANCE, DILEMMA_CHANCE, DILEMMA_COIN, QUEST_ENVOY_RANK, QUEST_SPY_SEEN;
-    public static final ModConfigSpec.BooleanValue QUEST_CHAINS, QUEST_BOARD, DILEMMAS, QUEST_ENVOY;
+    public static final ModConfigSpec.IntValue QUEST_RELIC_RANGE, ESCORT_AMBUSH, ESCORT_FAIL_REP, ARREST_SECONDS, JAIL_CAUGHT, JAILER_ROUND, ESCAPE_DAYS, WICKET_SECONDS, GUARD_HELP_MAX, QUEST_BOSS_CHANCE, QUEST_TAX_RANK, QUEST_CHAIN_CHANCE, DILEMMA_CHANCE, DILEMMA_COIN, QUEST_ENVOY_RANK, QUEST_SPY_SEEN;
+    public static final ModConfigSpec.BooleanValue QUEST_CHAINS, QUEST_BOARD, DILEMMAS, QUEST_ENVOY, QUEST_RELIC, QUEST_ESCORT;
     public static final ModConfigSpec.IntValue FINE_THEFT, FINE_THEFT_MAX, FINE_DOOR, WITNESS_DARK, REPORT_MIN, REPORT_MAX, WANTED_DAYS, BRIBE_MIN, SCARE_RANK, SCARE_REP, BOUNTY_DEBT, WORK_OFF, PARDON_REP, FINE_BRAWL, FINE_KILL, WANTED_DEBT, WITNESS_RADIUS, JAIL_SECONDS_PER_EMERALD, JAIL_MAX_SECONDS, MOVE_FEE;
     public static final ModConfigSpec.ConfigValue<String> LOCKPICK;
     public static final ModConfigSpec.DoubleValue LOCKPICK_CHANCE;
@@ -223,6 +223,11 @@ public final class Cfg {
         QUEST_ENVOY = b.comment("Посольские дела при дворе: письмо, подарок или разведка в столице другой державы").define("quest_envoy", true);
         QUEST_ENVOY_RANK = b.comment("С какого ранга в державе доверяют посольские дела").defineInRange("quest_envoy_rank", 2, 0, 7);
         QUEST_SPY_SEEN = b.comment("Шанс, что разведчика приметят в чужой столице, процентов").defineInRange("quest_spy_seen", 25, 0, 100);
+        QUEST_RELIC = b.comment("Задания вернуть реликвию державы, которую стережёт нежить").define("quest_relics", true);
+        QUEST_RELIC_RANGE = b.comment("Как далеко от поселения искать памятник для задания с реликвией, блоки").defineInRange("quest_relic_range", 1500, 0, 10000);
+        QUEST_ESCORT = b.comment("Задания проводить караван по дороге до другого поселения").define("quest_escort", true);
+        ESCORT_AMBUSH = b.comment("Шанс засады на караван с провожатым за проверку раз в 10 секунд, проценты").defineInRange("escort_ambush", 20, 0, 100);
+        ESCORT_FAIL_REP = b.comment("Сколько отношения теряется, если караванщик погиб в дороге").defineInRange("escort_fail_rep", 10, 0, 100);
         QUEST_CHAINS = b.comment("Цепочки заданий: после сданного задания житель может дать ещё 2-4 подряд, в конце премия").define("quest_chains", true);
         QUEST_CHAIN_CHANCE = b.comment("Шанс, что сданное задание начнёт цепочку, процентов").defineInRange("quest_chain_chance", 30, 0, 100);
         QUEST_BOSS_CHANCE = b.comment("Шанс чудовища у логова, процентов").defineInRange("quest_boss_chance", 15, 0, 100);
