@@ -45,7 +45,9 @@ public final class Cfg {
     public static final ModConfigSpec.IntValue START_LEVEL_DROP;
 
     // законы
-    public static final ModConfigSpec.BooleanValue FREE_BLOCKS, CRIME, JAIL;
+    public static final ModConfigSpec.BooleanValue FREE_BLOCKS, CRIME, JAIL, ARREST, JAIL_STASH, JAILER, STOLEN_MARK, WICKET, GUARD_RANKS, GUARD_HELP, QUEST_OUTLAWS, QUEST_REWARD_CHOICE, QUEST_ESSENCE, QUEST_BOSS, QUEST_TAX, QUEST_PARCEL;
+    public static final ModConfigSpec.IntValue ARREST_SECONDS, JAIL_CAUGHT, JAILER_ROUND, ESCAPE_DAYS, WICKET_SECONDS, GUARD_HELP_MAX, QUEST_BOSS_CHANCE, QUEST_TAX_RANK, QUEST_CHAIN_CHANCE;
+    public static final ModConfigSpec.BooleanValue QUEST_CHAINS;
     public static final ModConfigSpec.IntValue FINE_THEFT, FINE_THEFT_MAX, FINE_DOOR, WITNESS_DARK, REPORT_MIN, REPORT_MAX, WANTED_DAYS, BRIBE_MIN, SCARE_RANK, SCARE_REP, BOUNTY_DEBT, WORK_OFF, PARDON_REP, FINE_BRAWL, FINE_KILL, WANTED_DEBT, WITNESS_RADIUS, JAIL_SECONDS_PER_EMERALD, JAIL_MAX_SECONDS, MOVE_FEE;
     public static final ModConfigSpec.ConfigValue<String> LOCKPICK;
     public static final ModConfigSpec.DoubleValue LOCKPICK_CHANCE;
@@ -185,6 +187,20 @@ public final class Cfg {
         JAIL = b.comment("Тюрьма: кто погиб в розыске на земле королевства, просыпается в камере. Можно отсидеть, выкупиться или вскрыть дверь отмычкой").define("jail", true);
         JAIL_SECONDS_PER_EMERALD = b.comment("Секунд в камере за изумруд долга").defineInRange("jail_seconds_per_emerald", 10, 1, 600);
         JAIL_MAX_SECONDS = b.comment("Самый долгий срок").defineInRange("jail_max_seconds", 600, 10, 7200);
+        ARREST = b.comment("Стража сначала требует сдаться: заплатить, пойти в камеру или драться. Выключено: нападает сразу").define("arrest_demand", true);
+        ARREST_SECONDS = b.comment("Сколько секунд стража ждёт ответа").defineInRange("arrest_seconds", 20, 5, 120);
+        JAIL_STASH = b.comment("Вещи узника забирают в бочки стражи у камеры, краденое забирают совсем").define("jail_stash", true);
+        STOLEN_MARK = b.comment("Взятое из чужих сундуков помечается как краденое").define("stolen_mark", true);
+        JAILER = b.comment("У камеры ходит тюремщик: вскрывать дверь можно, пока он далеко").define("jailer", true);
+        JAILER_ROUND = b.comment("Сколько секунд тюремщик стоит у двери и столько же ходит к площади").defineInRange("jailer_round_seconds", 10, 4, 120);
+        JAIL_CAUGHT = b.comment("Секунд к сроку, если тюремщик застал с отмычкой").defineInRange("jail_caught_seconds", 30, 0, 600);
+        ESCAPE_DAYS = b.comment("Сколько игровых суток после побега держится удвоенный розыск и идут охотники").defineInRange("escape_days", 2, 1, 30);
+        WICKET = b.comment("Ночью ворота закрыты, стражник у ворот открывает калитку по правому клику (по нему или по решётке)").define("night_wicket", true);
+        WICKET_SECONDS = b.comment("Сколько секунд калитка открыта").defineInRange("night_wicket_seconds", 10, 3, 120);
+        GUARD_RANKS = b.comment("Сила стражи на стенах по рангу поселения: столица в железе, арбалеты на башнях столиц и замков").define("guard_ranks", true);
+        GUARD_HELP = b.comment("Стража выходит за стены на помощь игроку, на которого напала нечисть").define("guard_help", true);
+        GUARD_HELP_MAX = b.comment("Сколько стражников идёт на помощь").defineInRange("guard_help_max", 2, 1, 8);
+        QUEST_OUTLAWS = b.comment("Капитан стражи даёт задания на розыск беглых преступников").define("quest_outlaws", true);
         LOCKPICK = b.comment("Предмет, которым вскрывают дверь камеры (отмычка). Тратится при каждой попытке").define("lockpick_item", "minecraft:tripwire_hook");
         LOCKPICK_CHANCE = b.comment("Шанс вскрыть дверь одной отмычкой").defineInRange("lockpick_chance", 0.25, 0.0, 1.0);
         MOVE_IN = b.comment("Жителя города можно позвать в свою колонию через разговор").define("move_in", true);
@@ -196,7 +212,16 @@ public final class Cfg {
         QUEST_MAX = b.comment("Сколько заданий игрок может вести сразу").defineInRange("quest_max_active", 5, 1, 20);
         QUEST_REAL = b.comment("Как часто задание берётся из настоящих нужд города, в процентах; остальные по ремеслу жителя").defineInRange("quest_real_needs_percent", 60, 0, 100);
         QUEST_REWARD = b.comment("Множитель награды изумрудами").defineInRange("quest_reward_scale", 1.0, 0.1, 10.0);
-        QUEST_DROP_REP = b.comment("Сколько репутации снимает отказ от взятого задания").defineInRange("quest_drop_penalty", 3, 0, 100);
+        QUEST_DROP_REP = b.comment("Сколько отношения снимает отказ от взятого задания. По анкете механик отказ без штрафа").defineInRange("quest_drop_rep", 0, 0, 100);
+        QUEST_REWARD_CHOICE = b.comment("При сдаче задания игрок выбирает награду: изумруды, вещь или двойное отношение").define("quest_reward_choice", true);
+        QUEST_ESSENCE = b.comment("Жители просят эссенции Mystical Agriculture, чем лучше отношение, тем реже эссенция").define("quest_essence", true);
+        QUEST_BOSS = b.comment("У логова изредка сидит именное чудовище с особой добычей").define("quest_boss", true);
+        QUEST_CHAINS = b.comment("Цепочки заданий: после сданного задания житель может дать ещё 2-4 подряд, в конце премия").define("quest_chains", true);
+        QUEST_CHAIN_CHANCE = b.comment("Шанс, что сданное задание начнёт цепочку, процентов").defineInRange("quest_chain_chance", 30, 0, 100);
+        QUEST_BOSS_CHANCE = b.comment("Шанс чудовища у логова, процентов").defineInRange("quest_boss_chance", 15, 0, 100);
+        QUEST_PARCEL = b.comment("Ратуша даёт задания отвезти груз в другой город").define("quest_parcel", true);
+        QUEST_TAX = b.comment("Правитель и советник поручают игроку высокого ранга собрать налог с поселения").define("quest_tax", true);
+        QUEST_TAX_RANK = b.comment("С какого ранга в державе доверяют сбор налога").defineInRange("quest_tax_rank", 3, 0, 7);
         QUEST_HUNT_RANGE = b.comment("Как далеко от земли поселения засчитывается охота на монстров, в блоках").defineInRange("quest_hunt_range", 200, 32, 2000);
         QUEST_LAIRS = b.comment("Задания разорить логово нечисти рядом с поселением").define("quest_lairs", true);
         QUEST_TRIALS = b.comment("С третьего ранга повышение через испытание, а не сразу").define("quest_rank_trials", true);

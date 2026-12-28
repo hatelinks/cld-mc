@@ -39,8 +39,10 @@ public final class Watch {
 
     // зовётся раз в секунду
     public static void tick(MinecraftServer server, Realm realm) {
-        if (server.getTickCount() % 100 != 67) return;
         ServerLevel level = server.overworld();
+        if (server.getTickCount() % 20 == 7 && Cfg.GUARD_HELP.get()) help(level);
+        if (server.getTickCount() % 100 != 67) return;
+        lanterns(level);
         // пост без игрока рядом снимается
         for (var it = POSTS.entrySet().iterator(); it.hasNext(); ) {
             Soldier s = it.next().getValue();
@@ -78,8 +80,19 @@ public final class Watch {
             if (dead != null && now < dead) continue;
             if (p.distanceToSqr(sp[0] + 0.5, p.getY(), sp[1] + 0.5) > 144 * 144 || !level.hasChunk(sp[0] >> 4, sp[1] >> 4)) continue;
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, sp[0], sp[1]);
-            Soldier s = Squad.spawn(level, new BlockPos(sp[0], y, sp[1]), k, null, sp[2] == 0 ? 3 : 2);
+            // сила стражи по рангу поселения (ответ 18): столица в железе и с арбалетами на башнях
+            boolean strong = Cfg.GUARD_RANKS.get();
+            int lvl = !strong ? (sp[2] == 0 ? 3 : 2) : site.type == SiteType.CAPITAL ? 4 : site.type == SiteType.CITY ? 3 : 2;
+            Soldier s = Squad.spawn(level, new BlockPos(sp[0], y, sp[1]), k, null, lvl);
             if (s == null) continue;
+            if (strong && site.type == SiteType.CAPITAL) {
+                s.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_LEGGINGS));
+                s.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_BOOTS));
+            }
+            if (strong && sp[2] == 0 && site.type != SiteType.VILLAGE && (site.type == SiteType.CAPITAL || site.type == SiteType.CASTLE)) {
+                s.ranged = true;
+                s.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CROSSBOW));
+            }
             s.duty = sp[2] >= 2 ? Soldier.PATROL : Soldier.WATCH;
             s.ref = (int) (key & 0xFFFF);
             s.road = site.id;
@@ -90,6 +103,61 @@ public final class Watch {
             else s.follow = lead;
             POSTS.put(key, s);
         }
+    }
+
+    // ночью дозор и стража у ворот ходят с фонарями (ответ 17)
+    private static void lanterns(ServerLevel level) {
+        long t = level.getDayTime() % 24000L;
+        boolean night = t >= 13000 && t < 23000;
+        for (Soldier s : POSTS.values()) {
+            if (s.ranged) continue;
+            boolean has = s.getOffhandItem().is(net.minecraft.world.item.Items.LANTERN);
+            if (night && !has) s.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LANTERN));
+            else if (!night && has) s.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, net.minecraft.world.item.ItemStack.EMPTY);
+        }
+    }
+
+    // стража выходит на помощь игроку, на которого у стен напала нечисть (ответ 19)
+    private static final Map<java.util.UUID, Long> HELPED = new HashMap<>();
+
+    private static void help(ServerLevel level) {
+        if (POSTS.isEmpty()) return;
+        Realm realm = Realm.get(level.getServer());
+        for (ServerPlayer p : level.players()) {
+            if (p.isCreative() || p.isSpectator()) continue;
+            var foe = p.getLastHurtByMob();
+            if (!(foe instanceof net.minecraft.world.entity.monster.Enemy) || !foe.isAlive() || p.tickCount - p.getLastHurtByMobTimestamp() > 100) continue;
+            int sent = 0;
+            for (Soldier s : POSTS.values()) {
+                if (sent >= Cfg.GUARD_HELP_MAX.get()) break;
+                if (!s.isAlive() || s.getTarget() != null || s.distanceToSqr(p) > 64 * 64) continue;
+                // у державы, где игрок в розыске, помощи нет
+                if (realm.debt(p.getUUID(), s.kingdom()) >= Cfg.WANTED_DEBT.get()) continue;
+                s.setTarget(foe);
+                sent++;
+            }
+            Long last = HELPED.get(p.getUUID());
+            if (sent > 0 && (last == null || level.getGameTime() - last > 1200)) {
+                HELPED.put(p.getUUID(), level.getGameTime());
+                p.sendSystemMessage(Component.translatable("cld_kingdoms.watch.help").withStyle(net.minecraft.ChatFormatting.GREEN));
+            }
+        }
+    }
+
+    // калитка: ночью стражник у ворот пропускает того, кто не в розыске
+    public static void onInteract(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
+        if (!(e.getTarget() instanceof Soldier s) || s.duty != Soldier.WATCH || s.owner() != null) return;
+        Realm realm = Realm.get(p.server);
+        Site site = realm.site(s.road);
+        if (site == null) return;
+        dev.cld.kingdoms.city.CityLife.wicket(p.serverLevel(), realm, site, p, s.getX(), s.getZ());
+    }
+
+    // номер поселения часового рядом или -1
+    public static int sentryNear(ServerLevel level, double x, double y, double z) {
+        for (Soldier s : POSTS.values()) if (s.isAlive() && s.duty == Soldier.WATCH && s.distanceToSqr(x, y, z) < 24 * 24) return s.road;
+        return -1;
     }
 
     // посты: x, z и вид (0 башня, 1 ворота, 2 старший дозора, 3 дозорный)
