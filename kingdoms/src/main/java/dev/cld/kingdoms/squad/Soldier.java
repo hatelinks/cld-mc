@@ -53,6 +53,8 @@ public class Soldier extends PathfinderMob {
     public int duty;
     // поселение каравана, дорога, точка на ней и куда идём
     public int ref = -1, road = -1, vert, dir = 1;
+    // часовой на башне бьёт из арбалета
+    public boolean ranged;
     // с кем бьётся боец арены
     public UUID foe;
     // сторонник игрока в перевороте: в дружину не входит, после боя уходит
@@ -210,6 +212,7 @@ public class Soldier extends PathfinderMob {
         // отряд распущен, а этот боец был далеко: уходит сам
         if (tickCount % 100 == 0 && owner() != null && !rebel && level() instanceof ServerLevel sl && Squad.count(Realm.get(sl.getServer()), owner()) == 0) discard();
         if (tickCount % 40 == 9 && duty == PATROL && level() instanceof ServerLevel sl) Watch.step(sl, this);
+        if (ranged && tickCount % 40 == 5) shoot();
         if (tickCount % 40 == 9 && duty == JAILER && level() instanceof ServerLevel sl) dev.cld.kingdoms.law.Arrest.jailerStep(sl, this);
         if (duty == SAILOR && level() instanceof ServerLevel sl) dev.cld.kingdoms.trade.Ships.step(sl, this);
         if (tickCount % 20 == 3 && (duty == CARAVAN || duty == CARAVAN_GUARD) && level() instanceof ServerLevel sl) dev.cld.kingdoms.trade.Caravans.step(sl, this);
@@ -229,6 +232,17 @@ public class Soldier extends PathfinderMob {
     public boolean removeWhenFarAway(double d) { return false; }
 
     // часовые и дозор в мир не пишутся: их ставит Watch, пока игрок рядом
+    private void shoot() {
+        var t = getTarget();
+        if (t == null || !t.isAlive() || distanceToSqr(t) > 28 * 28 || distanceToSqr(t) < 9 || !hasLineOfSight(t)) return;
+        var a = new net.minecraft.world.entity.projectile.Arrow(level(), this, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), getMainHandItem());
+        double dx = t.getX() - getX(), dz = t.getZ() - getZ(), dy = t.getY(0.4) - a.getY();
+        a.shoot(dx, dy + Math.sqrt(dx * dx + dz * dz) * 0.2, dz, 1.6f, 6f);
+        a.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.DISALLOWED;
+        level().addFreshEntity(a);
+        playSound(net.minecraft.sounds.SoundEvents.CROSSBOW_SHOOT, 1f, 1f);
+    }
+
     @Override
     public boolean shouldBeSaved() { return duty != WATCH && duty != PATROL && duty != MONUMENT && duty != JAILER && !rebel && super.shouldBeSaved(); }
 

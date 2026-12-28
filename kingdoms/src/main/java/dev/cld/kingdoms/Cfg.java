@@ -45,8 +45,8 @@ public final class Cfg {
     public static final ModConfigSpec.IntValue START_LEVEL_DROP;
 
     // законы
-    public static final ModConfigSpec.BooleanValue FREE_BLOCKS, CRIME, JAIL, ARREST, JAIL_STASH, JAILER, STOLEN_MARK;
-    public static final ModConfigSpec.IntValue ARREST_SECONDS, JAIL_CAUGHT, JAILER_ROUND, ESCAPE_DAYS;
+    public static final ModConfigSpec.BooleanValue FREE_BLOCKS, CRIME, JAIL, ARREST, JAIL_STASH, JAILER, STOLEN_MARK, WICKET, GUARD_RANKS, GUARD_HELP, QUEST_OUTLAWS;
+    public static final ModConfigSpec.IntValue ARREST_SECONDS, JAIL_CAUGHT, JAILER_ROUND, ESCAPE_DAYS, WICKET_SECONDS, GUARD_HELP_MAX;
     public static final ModConfigSpec.IntValue FINE_THEFT, FINE_THEFT_MAX, FINE_DOOR, WITNESS_DARK, REPORT_MIN, REPORT_MAX, WANTED_DAYS, BRIBE_MIN, SCARE_RANK, SCARE_REP, BOUNTY_DEBT, WORK_OFF, PARDON_REP, FINE_BRAWL, FINE_KILL, WANTED_DEBT, WITNESS_RADIUS, JAIL_SECONDS_PER_EMERALD, JAIL_MAX_SECONDS, MOVE_FEE;
     public static final ModConfigSpec.ConfigValue<String> LOCKPICK;
     public static final ModConfigSpec.DoubleValue LOCKPICK_CHANCE;
@@ -194,6 +194,12 @@ public final class Cfg {
         JAILER_ROUND = b.comment("Сколько секунд тюремщик стоит у двери и столько же ходит к площади").defineInRange("jailer_round_seconds", 10, 4, 120);
         JAIL_CAUGHT = b.comment("Секунд к сроку, если тюремщик застал с отмычкой").defineInRange("jail_caught_seconds", 30, 0, 600);
         ESCAPE_DAYS = b.comment("Сколько игровых суток после побега держится удвоенный розыск и идут охотники").defineInRange("escape_days", 2, 1, 30);
+        WICKET = b.comment("Ночью ворота закрыты, стражник у ворот открывает калитку по правому клику (по нему или по решётке)").define("night_wicket", true);
+        WICKET_SECONDS = b.comment("Сколько секунд калитка открыта").defineInRange("night_wicket_seconds", 10, 3, 120);
+        GUARD_RANKS = b.comment("Сила стражи на стенах по рангу поселения: столица в железе, арбалеты на башнях столиц и замков").define("guard_ranks", true);
+        GUARD_HELP = b.comment("Стража выходит за стены на помощь игроку, на которого напала нечисть").define("guard_help", true);
+        GUARD_HELP_MAX = b.comment("Сколько стражников идёт на помощь").defineInRange("guard_help_max", 2, 1, 8);
+        QUEST_OUTLAWS = b.comment("Капитан стражи даёт задания на розыск беглых преступников").define("quest_outlaws", true);
         LOCKPICK = b.comment("Предмет, которым вскрывают дверь камеры (отмычка). Тратится при каждой попытке").define("lockpick_item", "minecraft:tripwire_hook");
         LOCKPICK_CHANCE = b.comment("Шанс вскрыть дверь одной отмычкой").defineInRange("lockpick_chance", 0.25, 0.0, 1.0);
         MOVE_IN = b.comment("Жителя города можно позвать в свою колонию через разговор").define("move_in", true);

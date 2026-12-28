@@ -279,7 +279,13 @@ public final class Quests {
             Site to = role != null && pick < 45 ? letterTarget(realm, site, rnd) : null;
             // то же письмо второй раз не даём
             if (to != null) for (Quest o : of(realm, player)) if (o.kind == Quest.LETTER && o.site == site.id && o.target == to.id) to = null;
-            if (to != null) {
+            if (dev.cld.kingdoms.city.Residents.CAPTAIN.equals(role) && pick >= 40 && Cfg.QUEST_OUTLAWS.get()) {
+                // капитан стражи: розыск беглого преступника с подручными (ответ 20 анкеты механик)
+                lair(site, rnd, q, 2 + rnd.nextInt(3));
+                q.item = "outlaw";
+                q.emeralds = 10 + q.need * 3;
+                q.rep = 12 + q.need * 2;
+            } else if (to != null) {
                 q.kind = Quest.LETTER;
                 q.target = to.id;
                 q.need = 1;
@@ -383,7 +389,7 @@ public final class Quests {
         Site s = realm.site(q.site);
         String where = s == null ? "?" : s.name;
         MutableComponent text = switch (q.kind) {
-            case Quest.LAIR -> Component.translatable("cld_kingdoms.quest.lair", q.need, q.tx, q.tz, where);
+            case Quest.LAIR -> Component.translatable(q.item.equals("outlaw") ? "cld_kingdoms.quest.outlaw" : "cld_kingdoms.quest.lair", q.need, q.tx, q.tz, where);
             case Quest.DUEL -> Component.translatable("cld_kingdoms.quest.duel", where);
             case Quest.COUP -> Component.translatable("cld_kingdoms.quest.coup", where, q.need);
             case Quest.SIEGE -> {
@@ -664,7 +670,10 @@ public final class Quests {
                 continue;
             }
             Random rnd = new Random(q.id * 31L + q.tx);
-            for (int i = 0; i < q.need; i++) spawn(level, q, rnd);
+            for (int i = 0; i < q.need; i++) {
+                if (q.item.equals("outlaw")) outlaw(level, q, rnd, i == 0);
+                else spawn(level, q, rnd);
+            }
             p.sendSystemMessage(Component.translatable("cld_kingdoms.quest.lair_found").withStyle(ChatFormatting.RED));
         }
     }
@@ -688,6 +697,22 @@ public final class Quests {
             mob.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
             mob.setDropChance(net.minecraft.world.entity.EquipmentSlot.HEAD, 0);
         }
+        mob.setPersistenceRequired();
+        mob.getPersistentData().putInt(TAG, q.id);
+        level.addFreshEntity(mob);
+    }
+
+    // беглый преступник и его подручные: ждут у точки, в набеги не ходят
+    private static void outlaw(ServerLevel level, Quest q, Random rnd, boolean chief) {
+        int x = q.tx + rnd.nextInt(9) - 4, z = q.tz + rnd.nextInt(9) - 4;
+        int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(x, y, z);
+        net.minecraft.world.entity.Mob mob = (chief ? net.minecraft.world.entity.EntityType.VINDICATOR : net.minecraft.world.entity.EntityType.PILLAGER).create(level);
+        if (mob == null) return;
+        mob.moveTo(x + 0.5, y, z + 0.5, rnd.nextFloat() * 360, 0);
+        mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), net.minecraft.world.entity.MobSpawnType.EVENT, null);
+        if (mob instanceof net.minecraft.world.entity.raid.Raider r) r.setCanJoinRaid(false);
+        mob.setCustomName(Component.translatable(chief ? "cld_kingdoms.quest.outlaw_chief" : "cld_kingdoms.quest.outlaw_man"));
         mob.setPersistenceRequired();
         mob.getPersistentData().putInt(TAG, q.id);
         level.addFreshEntity(mob);

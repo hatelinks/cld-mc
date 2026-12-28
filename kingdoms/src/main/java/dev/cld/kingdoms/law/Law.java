@@ -347,6 +347,8 @@ public final class Law {
         NeoForge.EVENT_BUS.addListener(Law::onOpen);
         NeoForge.EVENT_BUS.addListener(Law::onClose);
         NeoForge.EVENT_BUS.addListener(Law::onDamage);
+        NeoForge.EVENT_BUS.addListener(dev.cld.kingdoms.squad.Watch::onInteract);
+        NeoForge.EVENT_BUS.addListener(dev.cld.kingdoms.city.CityLife::onBars);
         NeoForge.EVENT_BUS.addListener(Law::onAttack);
         // MineColonies может отменить смерть жителя или оживить его с тем же UUID: слушаем и отменённое событие
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, Law::onDeath);
