@@ -184,9 +184,10 @@ public final class Estate {
                 int floor = dev.cld.kingdoms.city.House.fit(level, plan, hx, hz);
                 int why = dev.cld.kingdoms.city.House.why;
                 // место под ногами не годится: строители сами ищут пустырь рядом
-                for (int r = 4; r <= 48 && floor == Integer.MIN_VALUE; r += 4) {
-                    for (int i = 0; i < 16 && floor == Integer.MIN_VALUE; i++) {
-                        int x = p.getBlockX() + (int) Math.round(Math.cos(i * Math.PI / 8) * r), z = p.getBlockZ() + (int) Math.round(Math.sin(i * Math.PI / 8) * r);
+                for (int r = 4; r <= 160 && floor == Integer.MIN_VALUE; r += 4) {
+                    int n = Math.max(16, r / 2);
+                    for (int i = 0; i < n && floor == Integer.MIN_VALUE; i++) {
+                        int x = p.getBlockX() + (int) Math.round(Math.cos(i * Math.PI * 2 / n) * r), z = p.getBlockZ() + (int) Math.round(Math.sin(i * Math.PI * 2 / n) * r);
                         if (realm.at(x, z) != site || !level.hasChunk(x >> 4, z >> 4)) continue;
                         floor = dev.cld.kingdoms.city.House.fit(level, plan, x, z);
                         if (floor != Integer.MIN_VALUE) {
