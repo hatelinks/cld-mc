@@ -491,6 +491,7 @@ T = {
     'talk.topic.guild_job': ('Какой сегодня заказ?', 'What is the order today?'),
     'talk.topic.guild_done': ('Сдать заказ', 'Hand in the order'),
     'talk.topic.guild_repair': ('Починить вещь в руке', 'Mend the thing I hold'),
+    'map.goods': ('Товары: %s, %s, %s', 'Goods: %s, %s, %s'),
     'talk.bank.no': ('Вклады берут купцы и советники в городах.', 'Deposits are taken by merchants and advisors in towns.'),
     'talk.bank.info': ('На вашем счету %s. Прирост %s%% в день, пока на счету меньше %s. Счёт один на все города.', 'Your account holds %s. It grows %s%% a day while below %s. One account for all towns.'),
     'talk.bank.poor': ('Вам нечего положить.', 'You have nothing to deposit.'),

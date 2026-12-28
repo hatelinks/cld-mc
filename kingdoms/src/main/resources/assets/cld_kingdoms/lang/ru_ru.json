@@ -432,6 +432,7 @@
   "cld_kingdoms.law.witnesses": "Вас видели (%s), свидетелей: %s. Один бежит к страже, донесёт через %s с. До этого свидетелей можно убить, подкупить (присев, изумруд в руке) или запугать (присев, оружие в руке)",
   "cld_kingdoms.law.worked": "За службу списано %s изумрудов долга, осталось %s",
   "cld_kingdoms.loan.overdue": "%s: заём просрочен, %s изумрудов теперь долг перед законом.",
+  "cld_kingdoms.map.goods": "Товары: %s, %s, %s",
   "cld_kingdoms.map.group": "Королевства",
   "cld_kingdoms.map.monument": "Памятник %s (%s)",
   "cld_kingdoms.map.monument_cave": "Пещера: %s (%s)",
