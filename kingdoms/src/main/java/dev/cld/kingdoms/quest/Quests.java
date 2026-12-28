@@ -1096,7 +1096,12 @@ public final class Quests {
     // цена для игрока с учётом отношения: друзьям города дешевле (ответ 71)
     public static int price(Realm realm, UUID player, Site site, int base) {
         int lvl = Math.max(0, level(realm.rep(player, site.id)));
-        return Math.max(1, (int) Math.round(base * (1 - 0.08 * lvl)));
+        double k = 1 - 0.08 * lvl;
+        if (Cfg.REP_EFFECTS.get()) {
+            if (realm.rep(player, site.id) < 0) k = 1.3;
+            k -= Math.max(-20, Math.min(20, realm.honor(player))) * 0.005;
+        }
+        return Math.max(1, (int) Math.round(base * k));
     }
 
     public static int emeralds(ServerPlayer p) { return Law.emeralds(p); }
