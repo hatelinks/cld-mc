@@ -72,7 +72,6 @@ public final class Stamp {
                 count.merge(top.getBlock(), 1, Integer::sum);
             }
         }
-        if (all < 8) return;
         net.minecraft.world.level.block.Block best = Blocks.GRASS_BLOCK;
         int max = 0;
         for (var e : count.entrySet()) {
@@ -82,8 +81,9 @@ public final class Stamp {
             }
         }
         // смешанная земля вокруг: своей не навязываем
-        boolean paint = max * 2 > all;
-        boolean snow = snowy * 2 > all;
+        boolean paint = all >= 8 && max * 2 > all;
+        boolean snow = all >= 8 && snowy * 2 > all;
+        BlockState grass = Blocks.GRASS_BLOCK.defaultBlockState();
         BlockState want = best.defaultBlockState(), layer = Blocks.SNOW.defaultBlockState();
         for (int x = x0 - pad; x <= x1 + pad; x++) {
             for (int z = z0 - pad; z <= z1 + pad; z++) {
@@ -96,8 +96,13 @@ public final class Stamp {
                 if (paint && swap && !top.is(best)) {
                     level.setBlock(p, want, 2 | 16);
                     top = want;
+                } else if (!paint && top.is(Blocks.DIRT)) {
+                    // вокруг нет ясной земли (город): голая земля хотя бы зарастает
+                    level.setBlock(p, grass, 2 | 16);
+                    top = grass;
                 }
-                if (!snow || !level.getBlockState(p.set(x, y, z)).isAir()) continue;
+                // снег по большинству вокруг или по биому самого столбца: край снега идёт как в природе, а не по границе участка
+                if (!level.getBlockState(p.set(x, y, z)).isAir() || !(snow || level.getBiome(p).value().coldEnoughToSnow(p))) continue;
                 level.setBlock(p, layer, 2 | 16);
                 if (top.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.SNOWY))
                     level.setBlock(p.set(x, y - 1, z), top.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.SNOWY, true), 2 | 16);
