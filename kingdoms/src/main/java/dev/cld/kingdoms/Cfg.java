@@ -257,6 +257,7 @@ public final class Cfg {
         SQUAD_LIFE = b.comment("Жизнь дружины: люди с ранга ополченца, рода войск, имена, жалованье раз в неделю, раненые лечатся в лазарете").define("squad_life", true);
         SQUAD_WAGE = b.comment("Жалованье бойцу за неделю, изумрудов").defineInRange("squad_wage", 2, 0, 64);
         SQUAD_HEAL_DAYS = b.comment("Сколько дней раненый боец лежит в лазарете").defineInRange("squad_heal_days", 3, 0, 30);
+        CONQUEST = b.comment("Захваченное поселение меняет знамёна и стражу").define("conquest", true);
         SIEGE_CAMPS = b.comment("Осадный лагерь у стен поселения, которое хотят отнять в войне").define("siege_camps", true);
         SIEGE_MEN = b.comment("Бойцов в осадном лагере").defineInRange("siege_men", 6, 0, 20);
         HONOR_DUEL = b.comment("Поединок чести на арене столицы: без брони, оружие на выбор, ставка").define("honor_duel", true);
@@ -404,7 +405,7 @@ public final class Cfg {
     private Cfg() {}
 
     public static ModConfigSpec.IntValue STALL_PRICE, STALL_DEMAND, STALL_MARGIN, STALL_STOCK, GUILD_FEE, SQUAD_WAGE, SQUAD_HEAL_DAYS, DUEL_STAKE, SIEGE_MEN;
-    public static ModConfigSpec.BooleanValue SQUAD_LIFE, HONOR_DUEL, SIEGE_CAMPS;
+    public static ModConfigSpec.BooleanValue SQUAD_LIFE, HONOR_DUEL, SIEGE_CAMPS, CONQUEST;
 
     // команды чата War n Taxes про подать: игрокам только если разрешено в настройках, операторам всегда
     public static boolean wntChat(net.minecraft.commands.CommandSourceStack src) {

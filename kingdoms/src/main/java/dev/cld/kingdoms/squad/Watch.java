@@ -37,6 +37,16 @@ public final class Watch {
 
     private static long key(int site, int post) { return ((long) site << 16) | post; }
 
+    // поселение сменило хозяина: старая стража уходит, новая придёт под знаменем новой державы
+    public static void reset(int site) {
+        for (var it = POSTS.entrySet().iterator(); it.hasNext(); ) {
+            var e = it.next();
+            if ((int) (e.getKey() >> 16) != site) continue;
+            if (e.getValue() != null) e.getValue().discard();
+            it.remove();
+        }
+    }
+
     // зовётся раз в секунду
     public static void tick(MinecraftServer server, Realm realm) {
         ServerLevel level = server.overworld();

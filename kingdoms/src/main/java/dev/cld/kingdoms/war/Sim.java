@@ -167,6 +167,18 @@ public final class Sim {
         return true;
     }
 
+    // для проверок: поселение сразу переходит другой державе
+    public static boolean debugTake(MinecraftServer server, Realm realm, Site target) {
+        Kingdom foe = null;
+        for (Kingdom o : realm.kingdoms) if (o.id != target.kingdom) { foe = o; break; }
+        if (foe == null) return false;
+        target.kingdom = foe.id;
+        target.parent = foe.capital;
+        Conquest.taken(server, realm, target, foe);
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) Net.sync(p);
+        return true;
+    }
+
     public static boolean debugSiege(MinecraftServer server, Realm realm, Site target) {
         if (realm.simDay < 0) start(realm, server.overworld().getDayTime() / 24000L);
         if (warOf(realm, target.kingdom) != null) return false;
@@ -313,6 +325,7 @@ public final class Sim {
             target.kingdom = a.id;
             target.parent = a.capital;
             target.unrest = 40;
+            Conquest.taken(server, realm, target, a);
             news(server, realm, day, "peace_capture", win.name, lose.name, target.name);
             if (target.id == b.capital) Crown.onRiot(server, realm, b, target);
             for (ServerPlayer p : server.getPlayerList().getPlayers()) Net.sync(p);

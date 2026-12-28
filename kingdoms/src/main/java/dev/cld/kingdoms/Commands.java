@@ -197,6 +197,14 @@ public final class Commands {
                             c.getSource().sendSuccess(() -> Component.literal("war " + ok), false);
                             return ok ? 1 : 0;
                         }))))
+                // для проверок: поселение переходит другой державе, знамёна и стража меняются
+                .then(literal("take").requires(s -> s.hasPermission(2)).then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
+                    Site s = site(c);
+                    if (s == null) return 0;
+                    boolean ok = dev.cld.kingdoms.war.Sim.debugTake(c.getSource().getServer(), Realm.get(c.getSource().getServer()), s);
+                    c.getSource().sendSuccess(() -> Component.literal("take " + ok), false);
+                    return ok ? 1 : 0;
+                })))
                 // для проверок: соседняя держава идёт войной за это поселение, у стен встанет осадный лагерь
                 .then(literal("siege").requires(s -> s.hasPermission(2)).then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
                     Site s = site(c);
