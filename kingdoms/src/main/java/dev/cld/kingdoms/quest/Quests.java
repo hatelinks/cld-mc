@@ -187,6 +187,13 @@ public final class Quests {
         sync(p);
     }
 
+    // обычные задания игрока: испытания ранга и главы сюжета в предел не идут
+    public static int load(Realm realm, UUID player) {
+        int n = 0;
+        for (Quest q : of(realm, player)) if (q.trial == 0 && q.story == 0) n++;
+        return n;
+    }
+
     // сколько заданий игрок может вести: ранг даёт ещё по одному за каждые две ступени лучшего ранга
     public static int maxActive(Realm realm, UUID player) {
         int best = 0;
@@ -440,7 +447,7 @@ public final class Quests {
         if (realm.debt(p.getUUID(), site.kingdom) >= Cfg.WANTED_DEBT.get()) return "wanted";
         if (realm.rep(p.getUUID(), site.id) < 0) return "hated";
         if (takenToday(level, realm, p.getUUID(), site, citizen)) return "today";
-        if (of(realm, p.getUUID()).size() >= maxActive(realm, p.getUUID())) return "many";
+        if (load(realm, p.getUUID()) >= maxActive(realm, p.getUUID())) return "many";
         return null;
     }
 
@@ -1095,7 +1102,7 @@ public final class Quests {
             Site cap = realm.site(k.capital);
             ranks.add(new Net.JournalRank(p.getUUID().equals(k.player) ? k.name + " \u265B" : k.name, cap == null ? "" : cap.name, p.getUUID().equals(k.player) ? 8 : r[0], rep, RANK_REP[next], r[1], RANK_DONE[next], r[0] + 1 >= RANK_REP.length));
         }
-        Net.send(p, new Net.Journal(realm.honor(p.getUUID()), maxActive(realm, p.getUUID()), qs, reps, ranks, dev.cld.kingdoms.story.Story.chronicle(realm, p)));
+        Net.send(p, new Net.Journal(realm.honor(p.getUUID()), maxActive(realm, p.getUUID()) + of(realm, p.getUUID()).size() - load(realm, p.getUUID()), qs, reps, ranks, dev.cld.kingdoms.story.Story.chronicle(realm, p)));
     }
 
     // цена для игрока с учётом отношения: друзьям города дешевле (ответ 71)

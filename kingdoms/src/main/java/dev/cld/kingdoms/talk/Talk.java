@@ -82,6 +82,13 @@ public final class Talk {
         return lang == null || !lang.toLowerCase(java.util.Locale.ROOT).startsWith("ru");
     }
 
+    // после заката день в приветствии не поминают
+    private static String evening(ServerLevel level, String s) {
+        long t = level.getDayTime() % 24000L;
+        if (t < 12000) return s;
+        return s.replace("Добрый день", "Добрый вечер").replace("Good day", "Good evening");
+    }
+
     // ответ на выбранную тему. Вызывается и при первом клике (тема hello)
     public static void ask(ServerPlayer p, int entityId, String topic) {
         if (topic.startsWith("arrest_")) {
@@ -245,7 +252,11 @@ public final class Talk {
                 dev.cld.kingdoms.quest.Quest d = dev.cld.kingdoms.quest.Quests.duelOf(realm, p.getUUID(), site);
                 text = d == null ? Component.translatable("cld_kingdoms.talk.duel.none") : dev.cld.kingdoms.quest.Quests.duelStart(level, realm, p, d, c, data.getName());
             }
-            case "rest", "gift", "fence", "fence_goods" -> text = Favor.ask(topic, level, realm, p, site, k, colony, data, role);
+            case "rest", "gift", "fence", "fence_goods" -> {
+                text = Favor.ask(topic, level, realm, p, site, k, colony, data, role);
+                // окно товара уже открыто: окно разговора поверх него не слать
+                if (topic.equals("fence_goods") && p.containerMenu instanceof net.minecraft.world.inventory.MerchantMenu) return;
+            }
             case "rank" -> text = dev.cld.kingdoms.quest.Ranks.needRuler(realm, p, k, role) ? Component.translatable("cld_kingdoms.talk.rank.go_ruler")
                     : dev.cld.kingdoms.quest.Quests.rankTalk(level, realm, p, k, site, data.getName());
             case "bank", "bank_in", "bank_in_all", "bank_out", "bank_out_all" -> text = dev.cld.kingdoms.trade.Bank.ask(topic, level, realm, p, site, role);
@@ -303,7 +314,7 @@ public final class Talk {
                 if (own != null && topic.equals("market")) return;
                 // короля в своей державе чужаком не зовут
                 if (own == null && role != null && dev.cld.kingdoms.war.Crown.king(k, p.getUUID())) own = Component.translatable("cld_kingdoms.talk.greet_king");
-                text = own != null ? own : Component.literal(Lore.greet(k.nation, site.type, role, data.getJob() == null ? null : "job", en));
+                text = own != null ? own : Component.literal(evening(level, Lore.greet(k.nation, site.type, role, data.getJob() == null ? null : "job", en)));
             }
         }
         List<String> topics = new ArrayList<>();

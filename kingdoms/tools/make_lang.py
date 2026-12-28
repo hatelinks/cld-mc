@@ -431,7 +431,7 @@ T = {
     'camp.chief': ('Атаман', 'Robber chief'),
     'camp.man': ('Разбойник', 'Robber'),
     'camp.cleared': ('Атаман убит, лагерь выбит. %s благодарит: отношение +%s.', 'The chief is dead and the camp is broken. %s is grateful: standing +%s.'),
-    'camp.led': ('Атаман убит. Шайка смотрит на вас: теперь вы здесь главный. Приходите за долей.', 'The chief is dead. The gang looks to you: you lead here now. Come back for your share.'),
+    'camp.led': ('Атаман убит. Шайка смотрит на вас: теперь вы здесь главный. Приходите завтра за долей.', 'The chief is dead. The gang looks to you: you lead here now. Come back tomorrow for your share.'),
     'camp.share': ('Ваша доля с дороги: %s. Честь -1.', 'Your share from the road: %s. Honour -1.'),
     'camp.men': ('С вами идут люди шайки: %s.', 'Men of the gang follow you: %s.'),
     'camp.rumor': ('А ещё говорят, у %s %s встали лагерем разбойники.', 'They also say robbers have camped near %s %s.'),
