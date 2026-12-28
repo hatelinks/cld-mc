@@ -200,6 +200,8 @@ public final class Estate {
                 Law.take(p, price);
                 k.treasury += price / 2;
                 BlockPos at = dev.cld.kingdoms.city.House.build(level, k.nation, hx, floor, hz);
+                // снег и трава у дома под цвет земли вокруг
+                dev.cld.kingdoms.city.Stamp.blend(level, hx - dev.cld.kingdoms.city.House.RX, hz - dev.cld.kingdoms.city.House.RZ, hx + dev.cld.kingdoms.city.House.RX, hz + dev.cld.kingdoms.city.House.RZ, 4, false);
                 realm.flags.put(key(id, "homex", site.id), at.getX());
                 realm.flags.put(key(id, "homey", site.id), at.getY());
                 realm.flags.put(key(id, "homez", site.id), at.getZ());
@@ -208,6 +210,8 @@ public final class Estate {
                 realm.setDirty();
                 p.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, p.getYRot(), 0f);
                 p.setRespawnPosition(level.dimension(), at, p.getYRot(), true, false);
+                // окно разговора закрывается при переносе, ответ дублируем в чат
+                p.sendSystemMessage(tr("home.built", price));
                 return tr("home.built", price);
             }
             case "faith" -> {
