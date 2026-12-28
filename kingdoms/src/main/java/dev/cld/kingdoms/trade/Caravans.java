@@ -1,6 +1,7 @@
 package dev.cld.kingdoms.trade;
 
 import dev.cld.kingdoms.Cfg;
+import dev.cld.kingdoms.quest.Quest;
 import dev.cld.kingdoms.law.Law;
 import dev.cld.kingdoms.squad.Soldier;
 import dev.cld.kingdoms.squad.Squad;
@@ -47,6 +48,7 @@ public final class Caravans {
     private static final String TAG = "cld_kcar";
     private static final Map<UUID, Long> NEXT = new HashMap<>();
     private static final Random RND = new Random();
+    private static final String ESCORT = "cld_escort";
 
     // лошадь с повозкой и части повозки: их каждый тик поворачиваем за лошадью
     private static final Map<Horse, List<Display>> CARTS = new HashMap<>();
@@ -148,6 +150,7 @@ public final class Caravans {
         if (server.getTickCount() % 200 != 47) return;
         ServerLevel level = server.overworld();
         for (ServerPlayer p : level.players()) sweep(level, p);
+        if (Cfg.QUEST_ESCORT.get()) escorts(level, realm);
         if (!Cfg.CARAVANS.get()) return;
         long now = level.getGameTime();
         if (level.isNight()) return;
@@ -161,15 +164,70 @@ public final class Caravans {
     }
 
     // для проверок и для tick: караван на ближайшей дороге
-    public static boolean spawn(ServerLevel level, Realm realm, ServerPlayer p) {
-        int[] seg = Roads.segNear(p.getBlockX(), p.getBlockZ(), 48);
+    public static boolean spawn(ServerLevel level, Realm realm, ServerPlayer p) { return spawn(level, realm, p, null); }
+
+    // есть ли дорога державы, которая идёт от одного поселения к другому
+    public static boolean linked(Realm realm, Site a, Site b) {
+        for (int[] poly : realm.roads) {
+            boolean na = false, nb = false;
+            for (int i = 0; i + 1 < poly.length; i += 2) {
+                if (a.dist(poly[i], poly[i + 1]) < a.radius + 160) na = true;
+                if (b.dist(poly[i], poly[i + 1]) < b.radius + 160) nb = true;
+            }
+            if (na && nb) return true;
+        }
+        return false;
+    }
+
+    private static Soldier escortOf(ServerLevel level, ServerPlayer p, int quest) {
+        for (Soldier s : level.getEntitiesOfClass(Soldier.class, p.getBoundingBox().inflate(128), s -> s.duty == Soldier.CARAVAN)) {
+            if (s.getPersistentData().contains(ESCORT) && s.getPersistentData().getInt(ESCORT) == quest) return s;
+        }
+        return null;
+    }
+
+    // караваны по заданиям сопровождения (ответ 21): выходят на дорогу рядом с игроком и идут к цели
+    private static void escorts(ServerLevel level, Realm realm) {
+        for (Quest q : realm.quests) {
+            if (q.kind != Quest.LETTER || !q.item.equals("escort") || q.have > 0) continue;
+            ServerPlayer p = level.getServer().getPlayerList().getPlayer(q.player);
+            if (p == null || p.serverLevel() != level || p.isSpectator()) continue;
+            Site from = realm.site(q.site), to = realm.site(q.target);
+            if (from == null || to == null) continue;
+            Soldier m = escortOf(level, p, q.id);
+            if (m == null) {
+                // в первый раз караван ждёт у своего города, а не у цели
+                if (!q.spawned && from.dist(p.getX(), p.getZ()) > to.dist(p.getX(), p.getZ())) continue;
+                if (spawn(level, realm, p, q) && !q.spawned) {
+                    q.spawned = true;
+                    realm.setDirty();
+                    p.sendSystemMessage(Component.translatable("cld_kingdoms.quest.escort_go", to.name).withStyle(ChatFormatting.GOLD));
+                }
+            } else if (q.tx == 0 && from.dist(m.getX(), m.getZ()) > from.radius + 120 && RND.nextInt(100) < Cfg.ESCORT_AMBUSH.get()) {
+                // на полпути засада: один раз за дорогу
+                q.tx = 1;
+                realm.setDirty();
+                dev.cld.kingdoms.quest.Bandits.debug(level, p);
+            }
+        }
+    }
+
+    public static boolean spawn(ServerLevel level, Realm realm, ServerPlayer p, Quest q) {
+        Site aim = q == null ? null : realm.site(q.target);
+        int[] seg = aim == null ? Roads.segNear(p.getBlockX(), p.getBlockZ(), 48) : Roads.segToward(realm, p.getBlockX(), p.getBlockZ(), 48, aim);
         if (seg == null || seg[4] >= realm.roads.size()) return false;
-        if (!level.getEntitiesOfClass(Soldier.class, p.getBoundingBox().inflate(128), s -> s.duty == Soldier.CARAVAN).isEmpty()) return false;
+        if (q == null && !level.getEntitiesOfClass(Soldier.class, p.getBoundingBox().inflate(128), s -> s.duty == Soldier.CARAVAN).isEmpty()) return false;
         int[] poly = realm.roads.get(seg[4]);
         Kingdom k = realm.kingdom(realm.roadKingdom.get(seg[4]));
         if (k == null) return false;
         // откуда караван: поселение державы у конца дороги
         int dir = RND.nextBoolean() ? 1 : -1;
+        Site goal = q == null ? null : realm.site(q.target);
+        if (goal != null) {
+            // караван по заданию идёт в ту сторону дороги, чей конец ближе к цели
+            int last = poly.length / 2 - 1;
+            dir = goal.dist(poly[last * 2], poly[last * 2 + 1]) < goal.dist(poly[0], poly[1]) ? 1 : -1;
+        }
         int from = dir > 0 ? 0 : poly.length / 2 - 1;
         Site origin = null;
         double od = Double.MAX_VALUE;
@@ -181,6 +239,7 @@ public final class Caravans {
                 origin = s;
             }
         }
+        if (q != null && realm.site(q.site) != null) origin = realm.site(q.site);
         if (origin == null) return false;
         // точка на отрезке в 30-40 блоках от игрока, со стороны начала пути
         double dx = seg[2] - seg[0], dz = seg[3] - seg[1];
@@ -209,6 +268,10 @@ public final class Caravans {
         master.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
         master.setCustomName(Component.translatable("cld_kingdoms.caravan.master", origin.name));
         master.getPersistentData().putInt(TAG, master.getId());
+        if (q != null && goal != null) {
+            master.getPersistentData().putInt(ESCORT, q.id);
+            master.setCustomName(Component.translatable("cld_kingdoms.caravan.escort", goal.name));
+        }
         // вместо одной ламы лошадь с повозкой
         boolean carted = false;
         Horse horse = Cfg.CARAVAN_CART.get() ? EntityType.HORSE.create(level) : null;
@@ -258,6 +321,26 @@ public final class Caravans {
             return;
         }
         Realm realm = Realm.get(level.getServer());
+        int escort = s.getPersistentData().contains(ESCORT) ? s.getPersistentData().getInt(ESCORT) : -1;
+        if (escort >= 0) {
+            for (Quest q : realm.quests) {
+                if (q.id != escort || q.have > 0) continue;
+                Site goal = realm.site(q.target);
+                if (goal == null) continue;
+                // караван у земли цели или в конце дороги к ней: дело сделано, если игрок рядом
+                boolean end = s.road >= 0 && s.road < realm.roads.size() && (s.vert < 0 || s.vert * 2 + 1 >= realm.roads.get(s.road).length);
+                double gd = goal.dist(s.getX(), s.getZ());
+                if (gd > goal.land() + 24 && !(end && gd < goal.radius + 200)) continue;
+                ServerPlayer p = level.getServer().getPlayerList().getPlayer(q.player);
+                if (p == null || p.distanceToSqr(s) > 48 * 48) continue;
+                q.have = 1;
+                realm.setDirty();
+                p.sendSystemMessage(Component.translatable("cld_kingdoms.quest.escort_done", goal.name).withStyle(ChatFormatting.GREEN));
+                dev.cld.kingdoms.quest.Quests.sync(p);
+                leave(level, s);
+                return;
+            }
+        }
         if (s.road < 0 || s.road >= realm.roads.size() || level.getNearestPlayer(s, 96) == null) {
             leave(level, s);
             return;
@@ -276,15 +359,38 @@ public final class Caravans {
             s.vert += s.dir;
             return;
         }
-        if (here != null && s.tickCount > 200) {
+        if (here != null && s.tickCount > 200 && escort < 0) {
             leave(level, s);
             return;
         }
         double step = Math.min(14, d);
         int px = (int) Math.floor(s.getX() + dx / d * step), pz = (int) Math.floor(s.getZ() + dz / d * step);
         if (!level.hasChunk(px >> 4, pz >> 4)) return;
-        int py = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, px, pz);
-        s.getNavigation().moveTo(px + 0.5, py, pz + 0.5, 0.75);
+        // караван встал (дерево на пути, яма): через 6 секунд переносим его к следующей точке дороги
+        var data = s.getPersistentData();
+        long cell = BlockPos.asLong(s.getBlockX() >> 1, 0, s.getBlockZ() >> 1);
+        int stuck = data.getLong("cld_kpos") == cell ? data.getInt("cld_kstuck") + 1 : 0;
+        data.putLong("cld_kpos", cell);
+        data.putInt("cld_kstuck", stuck);
+        if (stuck >= 6) {
+            int gx = (int) Math.floor(tx), gz = (int) Math.floor(tz);
+            if (!level.hasChunk(gx >> 4, gz >> 4)) return;
+            data.putInt("cld_kstuck", 0);
+            int id = data.getInt(TAG);
+            int gy = ground(level, gx, gz);
+            for (Entity e : level.getEntities(s, s.getBoundingBox().inflate(32), o -> !(o instanceof Display) && o.getPersistentData().contains(TAG) && o.getPersistentData().getInt(TAG) == id)) e.teleportTo(gx + 0.5, gy, gz + 0.5);
+            s.teleportTo(gx + 0.5, gy, gz + 0.5);
+            return;
+        }
+        s.getNavigation().moveTo(px + 0.5, ground(level, px, pz), pz + 0.5, 0.75);
+    }
+
+    // земля в столбце: верх без листвы и без стволов деревьев
+    private static int ground(ServerLevel level, int x, int z) {
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(x, y - 1, z);
+        while (m.getY() > level.getMinBuildHeight() && level.getBlockState(m).is(net.minecraft.tags.BlockTags.LOGS)) m.move(0, -1, 0);
+        return m.getY() + 1;
     }
 
     // караван ушёл: вместе с ламами и охраной
@@ -308,8 +414,25 @@ public final class Caravans {
     }
 
     public static void onDeath(ServerLevel level, Soldier master, Entity killer) {
-        if (!(killer instanceof ServerPlayer p)) return;
         Realm realm = Realm.get(level.getServer());
+        int escort = master.getPersistentData().contains(ESCORT) ? master.getPersistentData().getInt(ESCORT) : -1;
+        if (escort >= 0) {
+            // караванщик погиб в дороге: задание сорвано
+            for (java.util.Iterator<Quest> it = realm.quests.iterator(); it.hasNext();) {
+                Quest q = it.next();
+                if (q.id != escort) continue;
+                it.remove();
+                realm.addRep(q.player, q.site, -Cfg.ESCORT_FAIL_REP.get());
+                realm.setDirty();
+                ServerPlayer owner = level.getServer().getPlayerList().getPlayer(q.player);
+                if (owner != null) {
+                    owner.sendSystemMessage(Component.translatable("cld_kingdoms.quest.escort_lost", Cfg.ESCORT_FAIL_REP.get()).withStyle(ChatFormatting.RED));
+                    dev.cld.kingdoms.quest.Quests.sync(owner);
+                }
+                break;
+            }
+        }
+        if (!(killer instanceof ServerPlayer p)) return;
         Site site = realm.site(master.ref);
         if (site == null) return;
         Kingdom k = realm.kingdomOf(site);
