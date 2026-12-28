@@ -1,0 +1,151 @@
+package dev.cld.kingdoms.war;
+
+import dev.cld.kingdoms.Cfg;
+import dev.cld.kingdoms.KingdomsMod;
+import dev.cld.kingdoms.quest.Camps;
+import dev.cld.kingdoms.squad.Soldier;
+import dev.cld.kingdoms.squad.Squad;
+import dev.cld.kingdoms.world.Kingdom;
+import dev.cld.kingdoms.world.Realm;
+import dev.cld.kingdoms.world.Site;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+
+// Осадный лагерь (ответ 54 анкеты механик): у стен поселения, которое хотят отнять, стоит лагерь врага.
+// Шаблон siege_<народ> скилла, ставится при подходе игрока. После мира лагерь брошен: людей нет, костры погашены.
+public final class Siege {
+    private static final int W = 27, D = 23;
+    // состояния по ключу siege|<поселение>: нет записи лагеря нет, 1 стоит и занят, 2 брошен, 3 места нет
+    private static final int LIVE = 1, LEFT = 2, BAD = 3;
+    private static final String TAG = "cld_ksiege";
+
+    private Siege() {}
+
+    private static String key(int site) { return "siege|" + site; }
+
+    private static War warFor(Realm realm, int site) {
+        for (War w : realm.wars) if (w.goal == War.CAPTURE && w.target == site) return w;
+        return null;
+    }
+
+    public static void tick(MinecraftServer server, Realm realm) {
+        if (!Cfg.SIEGE_CAMPS.get() || server.getTickCount() % 100 != 47) return;
+        ServerLevel level = server.overworld();
+        // новые лагеря у целей идущих войн
+        for (War w : realm.wars) {
+            if (w.goal != War.CAPTURE) continue;
+            Site t = realm.site(w.target);
+            Kingdom a = realm.kingdom(w.a);
+            if (t == null || a == null || t.state == Site.PLAN) continue;
+            int st = realm.flags.getOrDefault(key(t.id), 0);
+            if (st == BAD) continue;
+            for (ServerPlayer p : level.players()) {
+                if (p.isSpectator() || t.dist(p.getX(), p.getZ()) > t.land() + 120) continue;
+                if (st == 0) st = build(level, realm, t, a, p);
+                if (st == LEFT) st = back(level, realm, t);
+                if (st == LIVE) men(level, realm, t, a);
+                break;
+            }
+        }
+        // война кончилась: лагерь пустеет
+        for (Site t : realm.sites) {
+            if (realm.flags.getOrDefault(key(t.id), 0) != LIVE || warFor(realm, t.id) != null) continue;
+            int x = realm.flags.getOrDefault(key(t.id) + "|x", 0), z = realm.flags.getOrDefault(key(t.id) + "|z", 0);
+            if (!level.hasChunk(x >> 4, z >> 4)) continue;
+            leave(level, realm, t, x, realm.flags.getOrDefault(key(t.id) + "|y", 64), z);
+        }
+    }
+
+    private static int build(ServerLevel level, Realm realm, Site t, Kingdom a, ServerPlayer p) {
+        // рогатки шаблона смотрят на север, поэтому лагерь встаёт к югу от стен
+        int ax = t.x, az = t.z + t.land() + 36;
+        int[] at = Camps.place(level, realm, ax, az, "siege", a.nation, W, D);
+        if (at != null && at.length == 0) return 0;
+        if (at == null) {
+            realm.flags.put(key(t.id), BAD);
+            realm.setDirty();
+            return BAD;
+        }
+        realm.flags.put(key(t.id), LIVE);
+        realm.flags.put(key(t.id) + "|x", at[0]);
+        realm.flags.put(key(t.id) + "|y", at[1]);
+        realm.flags.put(key(t.id) + "|z", at[2]);
+        realm.setDirty();
+        KingdomsMod.LOG.info("Осадный лагерь у {} поставлен: {} {} {}", t.name, at[0], at[1], at[2]);
+        p.sendSystemMessage(Component.translatable("cld_kingdoms.siege.camp", a.name, t.name).withStyle(ChatFormatting.RED));
+        return LIVE;
+    }
+
+    // тот же лагерь занят снова: костры горят
+    private static int back(ServerLevel level, Realm realm, Site t) {
+        int x = realm.flags.getOrDefault(key(t.id) + "|x", 0), z = realm.flags.getOrDefault(key(t.id) + "|z", 0);
+        if (!level.hasChunk(x >> 4, z >> 4)) return LEFT;
+        fires(level, x, realm.flags.getOrDefault(key(t.id) + "|y", 64), z, true);
+        realm.flags.put(key(t.id), LIVE);
+        realm.flags.remove(key(t.id) + "|dead");
+        realm.setDirty();
+        return LIVE;
+    }
+
+    private static void men(ServerLevel level, Realm realm, Site t, Kingdom a) {
+        int x = realm.flags.getOrDefault(key(t.id) + "|x", 0), y = realm.flags.getOrDefault(key(t.id) + "|y", 64), z = realm.flags.getOrDefault(key(t.id) + "|z", 0);
+        if (!level.hasChunk(x >> 4, z >> 4)) return;
+        int dead = realm.flags.getOrDefault(key(t.id) + "|dead", 0);
+        int want = Cfg.SIEGE_MEN.get() - dead;
+        int have = level.getEntitiesOfClass(Soldier.class, new AABB(x - 48, y - 30, z - 48, x + 48, y + 40, z + 48), s -> s.getPersistentData().getInt(TAG) == t.id + 1).size();
+        for (int i = have; i < want; i++) {
+            BlockPos pos = Squad.free(level, new BlockPos(x - 8 + (i * 5) % 17, y + 1, z - 4 + (i * 3) % 7));
+            Soldier s = Squad.spawn(level, pos, a, null, 2 + (i == 0 ? 1 : 0));
+            if (s == null) continue;
+            s.duty = Soldier.SIEGE;
+            s.setKind(i == 0 ? Soldier.SWORD : i % 3 == 1 ? Soldier.ARCHER : i % 3 == 2 ? Soldier.SPEAR : Soldier.SWORD);
+            s.setCustomName(Component.translatable(i == 0 ? "cld_kingdoms.siege.chief" : "cld_kingdoms.siege.man", a.name));
+            s.getPersistentData().putInt(TAG, t.id + 1);
+            s.setOrder(Soldier.GUARD);
+            s.setPersistenceRequired();
+        }
+    }
+
+    private static void leave(ServerLevel level, Realm realm, Site t, int x, int y, int z) {
+        for (Soldier s : level.getEntitiesOfClass(Soldier.class, new AABB(x - 64, y - 40, z - 64, x + 64, y + 60, z + 64), s -> s.getPersistentData().getInt(TAG) == t.id + 1)) s.discard();
+        fires(level, x, y, z, false);
+        realm.flags.put(key(t.id), LEFT);
+        realm.setDirty();
+    }
+
+    private static void fires(ServerLevel level, int x, int y, int z, boolean lit) {
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int dx = -W / 2; dx <= W / 2; dx++) for (int dz = -D / 2; dz <= D / 2; dz++) for (int dy = 0; dy <= 3; dy++) {
+            BlockState s = level.getBlockState(m.set(x + dx, y + dy, z + dz));
+            if (s.getBlock() instanceof CampfireBlock && s.getValue(CampfireBlock.LIT) != lit) level.setBlock(m, s.setValue(CampfireBlock.LIT, lit), 3);
+        }
+    }
+
+    // павший осаждающий не возвращается до конца войны, а убивший его игрок помогает обороне
+    public static void onDeath(ServerLevel level, Soldier s, Entity killer) {
+        int site = s.getPersistentData().getInt(TAG) - 1;
+        if (site < 0) return;
+        Realm realm = Realm.get(level.getServer());
+        realm.flags.merge(key(site) + "|dead", 1, Integer::sum);
+        Site t = realm.site(site);
+        if (t != null && killer instanceof ServerPlayer p) {
+            Sim.boost(realm, t.kingdom, 2);
+            realm.addRep(p.getUUID(), t.id, 4);
+            // лагерь выбит целиком: осада снята на этот раз
+            if (realm.flags.getOrDefault(key(site) + "|dead", 0) >= Cfg.SIEGE_MEN.get()) {
+                Sim.boost(realm, t.kingdom, 6);
+                realm.addHonor(p.getUUID(), 3);
+                p.sendSystemMessage(Component.translatable("cld_kingdoms.siege.broken", t.name).withStyle(ChatFormatting.GREEN));
+            }
+        }
+        realm.setDirty();
+    }
+}

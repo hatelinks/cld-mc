@@ -167,6 +167,24 @@ public final class Sim {
         return true;
     }
 
+    public static boolean debugSiege(MinecraftServer server, Realm realm, Site target) {
+        if (realm.simDay < 0) start(realm, server.overworld().getDayTime() / 24000L);
+        if (warOf(realm, target.kingdom) != null) return false;
+        Kingdom foe = null;
+        for (Kingdom o : realm.kingdoms) if (o.id != target.kingdom && warOf(realm, o.id) == null) { foe = o; break; }
+        if (foe == null) return false;
+        War w = new War();
+        w.a = foe.id;
+        w.b = target.kingdom;
+        w.start = realm.simDay;
+        w.end = realm.simDay + 10;
+        w.goal = War.CAPTURE;
+        w.target = target.id;
+        realm.wars.add(w);
+        realm.setDirty();
+        return true;
+    }
+
     private static void start(Realm realm, long day) {
         realm.simDay = day;
         for (Kingdom k : realm.kingdoms) {

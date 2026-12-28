@@ -1,5 +1,6 @@
 # Городские здания cld_kingdoms: храм, часовня, арена и дом игрока для трёх народов.
-# Запуск: build.py <temple|chapel|arena|house|harbor|camp> <mid|north|desert> [--mod]
+# Запуск: build.py <temple|chapel|arena|house|harbor|camp|siege> <mid|north|desert> [--mod]
+# Осадный лагерь: шатёр воеводы, палатки, костры, требушет, таран под навесом, рогатки в сторону города.
 # Лагерь разбойников: частокол кругом, шатёр вожака, палатки, костёр, вышка, клетка для пленных.
 # Образцы. Храм срединных земель: приходская церковь XII-XIV веков (башня над входом, неф, апсида, контрфорсы).
 # Храм севера: ставкирка (Боргунн, Урнес): ярусы крутых крыш, столбы-ставы, головы драконов на коньках.
@@ -14,7 +15,7 @@ from mcb import Build
 import furniture as F
 import monument as M
 
-KIND = next((a for a in sys.argv[1:] if a in ('temple', 'chapel', 'arena', 'house', 'harbor', 'camp')), 'temple')
+KIND = next((a for a in sys.argv[1:] if a in ('temple', 'chapel', 'arena', 'house', 'harbor', 'camp', 'siege')), 'temple')
 NAT = next((a for a in sys.argv[1:] if a in ('mid', 'north', 'desert')), 'mid')
 NAME = '%s_%s' % (KIND, NAT)
 b = Build(NAME, mode='vanilla')
@@ -241,6 +242,109 @@ def camp():
     # знамя шайки у шатра
     b.pillar(6, 12, 1, 4, P['wfence'])
     b.set(6, 5, 12, 'black_banner', rotation='0')
+    return W, D
+
+
+# ================= осадный лагерь =================
+def siege():
+    W, D = 27, 23
+    lot(W, D)
+    wool = {'mid': 'red_wool', 'north': 'light_blue_wool', 'desert': 'yellow_wool'}[NAT]
+    wool2 = {'mid': 'white_wool', 'north': 'white_wool', 'desert': 'orange_wool'}[NAT]
+    plain = 'white_wool' if NAT != 'north' else 'light_gray_wool'
+    # утоптанная земля с тропами между шатрами
+    b.scatter(list(b.cells(2, 0, 4, W - 3, 0, D - 3)), [('coarse_dirt', 4), (TOP, 4), ('dirt_path' if NAT != 'desert' else 'sand', 2), ('gravel', 1)], seed=57)
+    # рогатки в сторону города (север): наклонные колья через один
+    for x in range(1, W - 1):
+        if x in (12, 13, 14):
+            continue
+        k = (x * 5) % 4
+        if k == 0:
+            b.set(x, 1, 1, P['log'], axis='x')
+        elif k == 1:
+            b.set(x, 1, 1, P['wfence']); b.set(x, 2, 1, P['wfence'])
+        elif k == 2:
+            b.stairs(x, 1, 1, P['pstair'], 'south'); b.set(x, 1, 0, P['wfence'])
+        else:
+            b.set(x, 1, 1, P['strip'], axis='x'); b.set(x, 2, 1, P['wfence'])
+    # щиты для стрелков перед рогатками
+    for x in (4, 9, 17, 22):
+        b.set(x, 1, 3, P['wfence']); b.set(x, 2, 3, P['trap'], facing='north', half='bottom', open='true')
+        b.set(x + 1, 1, 3, P['wfence']); b.set(x + 1, 2, 3, P['trap'], facing='north', half='bottom', open='true')
+    # шатёр воеводы в середине у южного края, вход на север
+    mx, h = tent(10, 14, 16, 20, wool, wool2, 14)
+    b.fill(11, 0, 15, 15, 0, 19, P['plank'])
+    for x in range(11, 16):
+        b.set(x, 1, 16, P['carpet'] if x != 13 else P['carpet2'])
+    # стол с картой, сундук казны похода, постель, стойка
+    b.set(13, 1, 18, P['wfence']); b.set(13, 2, 18, 'brown_carpet')
+    b.set(12, 1, 18, P['pstair'], facing='east', half='bottom', shape='straight')
+    b.set(14, 1, 18, P['pstair'], facing='west', half='bottom', shape='straight')
+    b.set(11, 1, 19, 'chest', facing='north'); b.set(15, 1, 19, 'barrel', facing='up')
+    b.bed(15, 1, 17, P['color'] + '_bed', 'south')
+    b.set(11, 1, 17, 'cartography_table')
+    b.set(13, 3, 17, 'lantern', hanging='true')
+    b.set(13, 3, 19, 'lantern', hanging='true')
+    # знамёна державы у входа
+    for x in (11, 15):
+        b.pillar(x, 13, 1, 3, P['wfence'])
+        b.set(x, 4, 13, P['banner'] + '_banner', rotation='8')
+    # палатки бойцов по бокам, входы к середине
+    for (x1, z1) in ((2, 6), (2, 12), (22, 6), (22, 12)):
+        tent(x1, z1, x1 + 2, z1 + 3, plain, wool, z1)
+        b.bed(x1 + 1, 1, z1 + 2, 'white_bed' if NAT != 'north' else 'gray_bed', 'north')
+        for z in range(z1 + 1, z1 + 4):
+            b.set(x1 + 1, 0, z, P['plank'])
+    # два костра с брёвнами и котлом
+    for (cx, cz) in ((7, 9), (19, 9)):
+        b.set(cx, 0, cz, 'cobblestone')
+        b.set(cx, 1, cz, 'campfire', lit='true')
+        for (dx, dz) in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+            b.set(cx + dx, 0, cz + dz, 'cobblestone' if (dx + dz) else 'gravel')
+        b.set(cx - 2, 1, cz, P['log'], axis='z'); b.set(cx + 2, 1, cz, P['log'], axis='z')
+        b.set(cx, 1, cz + 2, P['pslab'])
+    b.set(8, 1, 11, 'cauldron'); b.set(18, 1, 11, 'barrel', facing='up')
+    # требушет слева от прохода: рама из брёвен, ось, длинный рычаг с противовесом, праща
+    TX, TZ = 9, 5
+    for dx in (0, 2):
+        b.set(TX + dx, 1, TZ - 1, P['log'], axis='z'); b.set(TX + dx, 1, TZ, P['log'], axis='z'); b.set(TX + dx, 1, TZ + 1, P['log'], axis='z')
+        b.pillar(TX + dx, TZ, 2, 4, P['strip'], axis='y')
+        b.stairs(TX + dx, 2, TZ - 1, P['pstair'], 'south'); b.stairs(TX + dx, 2, TZ + 1, P['pstair'], 'north')
+    b.set(TX + 1, 4, TZ, P['log'], axis='x')
+    # рычаг: короткое плечо с грузом на север, длинное на юг и вверх
+    b.set(TX + 1, 4, TZ - 1, P['strip'], axis='z')
+    b.set(TX + 1, 3, TZ - 1, 'chain', axis='y'); b.set(TX + 1, 2, TZ - 1, 'cobbled_deepslate' if NAT != 'desert' else 'cut_sandstone')
+    b.set(TX + 1, 5, TZ + 1, P['strip'], axis='z'); b.set(TX + 1, 5, TZ, P['pslab'])
+    b.set(TX + 1, 6, TZ + 2, P['strip'], axis='z'); b.set(TX + 1, 6, TZ + 1, P['pslab'])
+    b.set(TX + 1, 7, TZ + 3, P['wfence']); b.set(TX + 1, 6, TZ + 3, 'chain', axis='y')
+    # ядра кучей рядом
+    b.set(TX - 2, 1, TZ, 'cobblestone'); b.set(TX - 2, 1, TZ + 1, 'mossy_cobblestone' if NAT != 'desert' else 'cut_sandstone'); b.set(TX - 2, 2, TZ, 'stone_button', face='floor', facing='north')
+    # таран справа от прохода: навес на столбах, бревно на цепях, колёса
+    RX, RZ = 16, 4
+    for (x, z) in ((RX, RZ), (RX + 2, RZ), (RX, RZ + 3), (RX + 2, RZ + 3)):
+        b.pillar(x, z, 1, 3, P['wfence'])
+    for z in range(RZ - 1, RZ + 5):
+        b.stairs(RX, 4, z, P['pstair'], 'east'); b.stairs(RX + 2, 4, z, P['pstair'], 'west'); b.set(RX + 1, 5, z, P['pslab'])
+        if RZ <= z <= RZ + 3:
+            b.set(RX + 1, 4, z, 'chain' if z in (RZ, RZ + 3) else 'air', axis='y') if z in (RZ, RZ + 3) else None
+    for z in range(RZ - 1, RZ + 5):
+        b.set(RX + 1, 3, z, P['log'], axis='z')
+    b.set(RX + 1, 3, RZ - 2, 'iron_block' if NAT != 'desert' else 'cut_copper')
+    for z in (RZ, RZ + 3):
+        b.set(RX - 1, 1, z, P['trap'], facing='west', half='bottom', open='true'); b.set(RX + 3, 1, z, P['trap'], facing='east', half='bottom', open='true')
+    # обоз: телега с тюками, бочки, сено
+    b.fill(20, 1, 17, 23, 1, 18, P['pslab'], type='top')
+    b.set(20, 1, 16, P['trap'], facing='north', half='bottom', open='true'); b.set(23, 1, 19, P['trap'], facing='south', half='bottom', open='true')
+    b.set(21, 2, 17, 'hay_block', axis='x'); b.set(22, 2, 17, 'barrel', facing='up'); b.set(22, 2, 18, 'hay_block', axis='z'); b.set(21, 2, 18, wool2)
+    b.set(19, 1, 17, P['wfence']); b.set(18, 1, 17, P['wfence'])
+    b.set(24, 1, 16, 'barrel', facing='up'); b.set(24, 1, 17, 'barrel', facing='up'); b.set(24, 2, 16, 'barrel', facing='west')
+    # оружейная стойка и точило у шатра
+    b.set(5, 1, 17, 'grindstone', face='floor', facing='east'); b.set(4, 1, 18, 'smithing_table'); b.set(6, 1, 19, 'anvil', facing='north')
+    b.set(4, 1, 16, P['wfence']); b.set(5, 1, 16, P['wfence']); b.set(6, 1, 16, P['wfence'])
+    b.set(7, 1, 18, 'target'); b.set(7, 2, 18, 'hay_block', axis='y')
+    # фонари на кольях вдоль прохода и по углам
+    for (x, z) in ((12, 3), (14, 3), (12, 11), (14, 11), (3, 4), (23, 4), (3, 20), (23, 21), (8, 14), (18, 14)):
+        lamp(x, z)
     return W, D
 
 
@@ -1115,7 +1219,7 @@ def harbor():
     return W, D
 
 
-W, D = {'temple': temple, 'chapel': chapel, 'arena': arena, 'house': house, 'harbor': harbor, 'camp': camp}[KIND]()
+W, D = {'temple': temple, 'chapel': chapel, 'arena': arena, 'house': house, 'harbor': harbor, 'camp': camp, 'siege': siege}[KIND]()
 
 
 # Шаблон для мода: открытый грунт участка заменён пустотой, мод оставляет на его месте землю города.

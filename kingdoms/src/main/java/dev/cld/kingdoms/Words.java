@@ -18,4 +18,10 @@ public final class Words {
     public static MutableComponent emeralds(int n) {
         return Component.translatable("cld_kingdoms.n.emerald." + form(n), n);
     }
+
+    // число без лишней дробной части: 30 вместо 30.0, 7.5 как есть
+    public static String num(double v) {
+        double r = Math.round(v * 10) / 10.0;
+        return r == Math.rint(r) ? String.valueOf((long) r) : String.valueOf(r);
+    }
 }
