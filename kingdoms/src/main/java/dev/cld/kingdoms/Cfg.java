@@ -46,7 +46,8 @@ public final class Cfg {
 
     // законы
     public static final ModConfigSpec.BooleanValue FREE_BLOCKS, CRIME, JAIL, ARREST, JAIL_STASH, JAILER, STOLEN_MARK, WICKET, GUARD_RANKS, GUARD_HELP, QUEST_OUTLAWS, QUEST_REWARD_CHOICE, QUEST_ESSENCE, QUEST_BOSS, QUEST_TAX, QUEST_PARCEL;
-    public static final ModConfigSpec.IntValue ARREST_SECONDS, JAIL_CAUGHT, JAILER_ROUND, ESCAPE_DAYS, WICKET_SECONDS, GUARD_HELP_MAX, QUEST_BOSS_CHANCE, QUEST_TAX_RANK;
+    public static final ModConfigSpec.IntValue ARREST_SECONDS, JAIL_CAUGHT, JAILER_ROUND, ESCAPE_DAYS, WICKET_SECONDS, GUARD_HELP_MAX, QUEST_BOSS_CHANCE, QUEST_TAX_RANK, QUEST_CHAIN_CHANCE;
+    public static final ModConfigSpec.BooleanValue QUEST_CHAINS;
     public static final ModConfigSpec.IntValue FINE_THEFT, FINE_THEFT_MAX, FINE_DOOR, WITNESS_DARK, REPORT_MIN, REPORT_MAX, WANTED_DAYS, BRIBE_MIN, SCARE_RANK, SCARE_REP, BOUNTY_DEBT, WORK_OFF, PARDON_REP, FINE_BRAWL, FINE_KILL, WANTED_DEBT, WITNESS_RADIUS, JAIL_SECONDS_PER_EMERALD, JAIL_MAX_SECONDS, MOVE_FEE;
     public static final ModConfigSpec.ConfigValue<String> LOCKPICK;
     public static final ModConfigSpec.DoubleValue LOCKPICK_CHANCE;
@@ -215,6 +216,8 @@ public final class Cfg {
         QUEST_REWARD_CHOICE = b.comment("При сдаче задания игрок выбирает награду: изумруды, вещь или двойное отношение").define("quest_reward_choice", true);
         QUEST_ESSENCE = b.comment("Жители просят эссенции Mystical Agriculture, чем лучше отношение, тем реже эссенция").define("quest_essence", true);
         QUEST_BOSS = b.comment("У логова изредка сидит именное чудовище с особой добычей").define("quest_boss", true);
+        QUEST_CHAINS = b.comment("Цепочки заданий: после сданного задания житель может дать ещё 2-4 подряд, в конце премия").define("quest_chains", true);
+        QUEST_CHAIN_CHANCE = b.comment("Шанс, что сданное задание начнёт цепочку, процентов").defineInRange("quest_chain_chance", 30, 0, 100);
         QUEST_BOSS_CHANCE = b.comment("Шанс чудовища у логова, процентов").defineInRange("quest_boss_chance", 15, 0, 100);
         QUEST_PARCEL = b.comment("Ратуша даёт задания отвезти груз в другой город").define("quest_parcel", true);
         QUEST_TAX = b.comment("Правитель и советник поручают игроку высокого ранга собрать налог с поселения").define("quest_tax", true);

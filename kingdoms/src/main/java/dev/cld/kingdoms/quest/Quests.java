@@ -273,7 +273,9 @@ public final class Quests {
     public static Quest offer(ServerLevel level, Realm realm, Site site, IColony colony, ICitizenData data, String role, UUID player) {
         if (!Cfg.QUESTS.get() || data.isChild()) return null;
         long day = day(level);
-        Random rnd = new Random(site.seed * 31 + data.getId() * 7919L + day * 104729L);
+        // звено цепочки: другое задание в тот же день
+        int link = chainStep(realm, player, site.id, data.getId());
+        Random rnd = new Random(site.seed * 31 + data.getId() * 7919L + day * 104729L + link * 999983L);
         Quest q = new Quest();
         q.player = player;
         q.site = site.id;
@@ -355,7 +357,7 @@ public final class Quests {
         int lvl = Math.max(0, level(realm.rep(player, site.id)));
         int rank = realm.rank(player, site.kingdom)[0];
         int known = Math.min(4, realm.friends.getOrDefault(giverKey(player, site, data.getId()), 0));
-        q.emeralds = (int) Math.round(q.emeralds * (1 + 0.15 * lvl + 0.1 * rank + 0.05 * known) * Cfg.QUEST_REWARD.get());
+        q.emeralds = (int) Math.round(q.emeralds * (1 + 0.15 * lvl + 0.1 * rank + 0.05 * known + 0.25 * link) * Cfg.QUEST_REWARD.get());
         return q;
     }
 
@@ -585,15 +587,58 @@ public final class Quests {
         if (after > before && s != null) {
             p.sendSystemMessage(Component.translatable("cld_kingdoms.rep.up", s.name, Component.translatable("cld_kingdoms.rep.level." + after)).withStyle(ChatFormatting.GREEN));
         }
+        MutableComponent tail = chain(level, realm, p, q);
         sync(p);
+        MutableComponent out;
         if (mode == 1) {
             MutableComponent name = gift.getHoverName().copy();
             int n = gift.getCount();
             p.getInventory().placeItemBackInInventory(gift);
-            return Component.translatable("cld_kingdoms.quest.done_item", n, name, q.rep);
+            out = Component.translatable("cld_kingdoms.quest.done_item", n, name, q.rep);
+        } else if (mode == 2) out = Component.translatable("cld_kingdoms.quest.done_rep", q.rep);
+        else out = Component.translatable("cld_kingdoms.quest.done", dev.cld.kingdoms.Words.emeralds(each), q.rep);
+        return tail == null ? out : out.append(" ").append(tail);
+    }
+
+    private static String chainKey(UUID player, int site, int citizen) { return player + ":" + site + ":" + citizen + "|chain"; }
+
+    // сколько звеньев цепочки у этого жителя уже сделано, 0 если цепочки нет
+    private static int chainStep(Realm realm, UUID player, int site, int citizen) {
+        return realm.flags.getOrDefault(chainKey(player, site, citizen), 0) / 10;
+    }
+
+    // цепочка из 3-5 заданий одного жителя (ответ 22): следующее звено сразу, плата растёт, в конце премия
+    private static MutableComponent chain(ServerLevel level, Realm realm, ServerPlayer p, Quest q) {
+        Site home = realm.site(q.site);
+        if (!Cfg.QUEST_CHAINS.get() || home == null || q.giverId < 0 || q.trial > 0 || q.story > 0 || q.faith) return null;
+        if (q.kind != Quest.DELIVER && q.kind != Quest.HUNT && q.kind != Quest.LETTER && q.kind != Quest.LAIR) return null;
+        String key = chainKey(p.getUUID(), q.site, q.giverId);
+        int c = realm.flags.getOrDefault(key, 0);
+        String day = giverKey(p.getUUID(), home, q.giverId);
+        if (c == 0) {
+            Random rnd = new Random(home.seed * 17 + q.giverId * 7919L + q.id * 104729L);
+            if (rnd.nextInt(100) >= Cfg.QUEST_CHAIN_CHANCE.get()) return null;
+            int len = 3 + rnd.nextInt(3);
+            realm.flags.put(key, 10 + len);
+            realm.offered.remove(day);
+            realm.setDirty();
+            return Component.translatable("cld_kingdoms.quest.chain_start", len - 1);
         }
-        if (mode == 2) return Component.translatable("cld_kingdoms.quest.done_rep", q.rep);
-        return Component.translatable("cld_kingdoms.quest.done", dev.cld.kingdoms.Words.emeralds(each), q.rep);
+        int step = c / 10 + 1, len = c % 10;
+        if (step < len) {
+            realm.flags.put(key, step * 10 + len);
+            realm.offered.remove(day);
+            realm.setDirty();
+            return Component.translatable("cld_kingdoms.quest.chain_next", len - step);
+        }
+        realm.flags.remove(key);
+        int bonus = Math.max(4, q.emeralds);
+        p.getInventory().placeItemBackInInventory(new ItemStack(Items.EMERALD, Math.min(64, bonus)));
+        p.inventoryMenu.broadcastChanges();
+        realm.addRep(p.getUUID(), q.site, 10);
+        realm.addHonor(p.getUUID(), 2);
+        realm.setDirty();
+        return Component.translatable("cld_kingdoms.quest.chain_end", dev.cld.kingdoms.Words.emeralds(Math.min(64, bonus)));
     }
 
     // отказ от задания: небольшой минус к отношению (ответ 67)
