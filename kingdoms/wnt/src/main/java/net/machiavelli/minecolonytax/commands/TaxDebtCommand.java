@@ -33,7 +33,7 @@ public class TaxDebtCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(
                 Commands.literal("taxdebt")
-                        .requires(source -> source.hasPermission(0))
+                        .requires(source -> dev.cld.kingdoms.Cfg.wntChat(source))
                         .then(Commands.literal("pay")
                                 .then(Commands.argument("amount", IntegerArgumentType.integer(1))
                                         .then(Commands.argument("colony", StringArgumentType.string())

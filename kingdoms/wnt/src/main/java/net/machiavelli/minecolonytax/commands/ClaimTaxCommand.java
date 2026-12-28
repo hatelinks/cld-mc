@@ -61,7 +61,7 @@ public class ClaimTaxCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(
                 Commands.literal("claimtax")
-                        .requires(source -> source.hasPermission(0))
+                        .requires(source -> dev.cld.kingdoms.Cfg.wntChat(source))
                         .then(Commands.argument("colony", StringArgumentType.string())
                                 .suggests(COLONY_SUGGESTIONS)
                                 .then(Commands.argument("amount", IntegerArgumentType.integer(1))
