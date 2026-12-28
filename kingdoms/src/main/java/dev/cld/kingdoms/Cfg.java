@@ -46,8 +46,8 @@ public final class Cfg {
 
     // законы
     public static final ModConfigSpec.BooleanValue FREE_BLOCKS, CRIME, JAIL, ARREST, JAIL_STASH, JAILER, STOLEN_MARK, WICKET, GUARD_RANKS, GUARD_HELP, QUEST_OUTLAWS, QUEST_REWARD_CHOICE, QUEST_ESSENCE, QUEST_BOSS, QUEST_TAX, QUEST_PARCEL;
-    public static final ModConfigSpec.IntValue REP_SHUN, REP_BAN, REP_REST_LEVEL, REP_GIFT_LEVEL, REP_GIFT_CHANCE, FENCE_RATE, FENCE_HONOR, QUEST_RELIC_RANGE, ESCORT_AMBUSH, ESCORT_FAIL_REP, ARREST_SECONDS, JAIL_CAUGHT, JAILER_ROUND, ESCAPE_DAYS, WICKET_SECONDS, GUARD_HELP_MAX, QUEST_BOSS_CHANCE, QUEST_TAX_RANK, QUEST_CHAIN_CHANCE, DILEMMA_CHANCE, DILEMMA_COIN, QUEST_ENVOY_RANK, QUEST_SPY_SEEN;
-    public static final ModConfigSpec.BooleanValue QUEST_CHAINS, QUEST_BOARD, DILEMMAS, QUEST_ENVOY, QUEST_RELIC, QUEST_ESCORT, REP_EFFECTS, FENCE;
+    public static final ModConfigSpec.IntValue RANK_ABSENCE, FIEF_INCOME, REP_SHUN, REP_BAN, REP_REST_LEVEL, REP_GIFT_LEVEL, REP_GIFT_CHANCE, FENCE_RATE, FENCE_HONOR, QUEST_RELIC_RANGE, ESCORT_AMBUSH, ESCORT_FAIL_REP, ARREST_SECONDS, JAIL_CAUGHT, JAILER_ROUND, ESCAPE_DAYS, WICKET_SECONDS, GUARD_HELP_MAX, QUEST_BOSS_CHANCE, QUEST_TAX_RANK, QUEST_CHAIN_CHANCE, DILEMMA_CHANCE, DILEMMA_COIN, QUEST_ENVOY_RANK, QUEST_SPY_SEEN;
+    public static final ModConfigSpec.BooleanValue QUEST_CHAINS, QUEST_BOARD, DILEMMAS, QUEST_ENVOY, QUEST_RELIC, QUEST_ESCORT, REP_EFFECTS, FENCE, RANK_PERKS, RANK_LOSS;
     public static final ModConfigSpec.IntValue FINE_THEFT, FINE_THEFT_MAX, FINE_DOOR, WITNESS_DARK, REPORT_MIN, REPORT_MAX, WANTED_DAYS, BRIBE_MIN, SCARE_RANK, SCARE_REP, BOUNTY_DEBT, WORK_OFF, PARDON_REP, FINE_BRAWL, FINE_KILL, WANTED_DEBT, WITNESS_RADIUS, JAIL_SECONDS_PER_EMERALD, JAIL_MAX_SECONDS, MOVE_FEE;
     public static final ModConfigSpec.ConfigValue<String> LOCKPICK;
     public static final ModConfigSpec.DoubleValue LOCKPICK_CHANCE;
@@ -234,6 +234,10 @@ public final class Cfg {
         FENCE = b.comment("Скупщик краденого и запретные товары ночью в городах").define("fence", true);
         FENCE_RATE = b.comment("Сколько процентов цены даёт скупщик за краденое").defineInRange("fence_rate", 50, 1, 100);
         FENCE_HONOR = b.comment("Сколько чести стоит сделка со скупщиком").defineInRange("fence_honor", 1, 0, 100);
+        RANK_PERKS = b.comment("Подарки и привилегии рангов, церемония у правителя, деревня в лен рыцарю").define("rank_perks", true);
+        RANK_LOSS = b.comment("Ранг падает у разыскиваемых (раз в день) и у тех, кого давно не видели в державе").define("rank_loss", true);
+        RANK_ABSENCE = b.comment("Через сколько игровых дней без визита в державу ранг от ополченца и выше падает на один").defineInRange("rank_absence_days", 30, 1, 1000);
+        FIEF_INCOME = b.comment("Подать с лена за игровой день, изумруды").defineInRange("fief_income", 2, 0, 64);
         QUEST_ESCORT = b.comment("Задания проводить караван по дороге до другого поселения").define("quest_escort", true);
         ESCORT_AMBUSH = b.comment("Шанс засады на караван с провожатым за проверку раз в 10 секунд, проценты").defineInRange("escort_ambush", 20, 0, 100);
         ESCORT_FAIL_REP = b.comment("Сколько отношения теряется, если караванщик погиб в дороге").defineInRange("escort_fail_rep", 10, 0, 100);
