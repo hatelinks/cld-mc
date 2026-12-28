@@ -368,6 +368,10 @@ public final class Quests {
             if (from.dist(s.x, s.z) > Cfg.QUEST_LETTER_DIST.get()) continue;
             all.add(s);
         }
+        // сначала туда, где уже есть жители: в непостроенном поселении сдать некому
+        List<Site> built = new ArrayList<>();
+        for (Site s : all) if (s.state == Site.BUILT && s.colonyId >= 0) built.add(s);
+        if (!built.isEmpty()) all = built;
         return all.isEmpty() ? null : all.get(rnd.nextInt(all.size()));
     }
 
@@ -456,7 +460,7 @@ public final class Quests {
                 if (q.item.equals("tax")) yield q.have == 0 ? Component.translatable("cld_kingdoms.quest.tax", dev.cld.kingdoms.Words.emeralds(q.need), to == null ? "?" : to.name, where) : Component.translatable("cld_kingdoms.quest.tax_back", dev.cld.kingdoms.Words.emeralds(q.need), where);
                 yield Component.translatable(q.item.equals("parcel") ? "cld_kingdoms.quest.parcel" : "cld_kingdoms.quest.letter", to == null ? "?" : to.name, where);
             }
-            default -> Component.translatable("cld_kingdoms.quest.deliver", itemName(q).withStyle(ChatFormatting.YELLOW), q.need, where);
+            default -> Component.translatable("cld_kingdoms.quest.deliver", itemName(q).withStyle(ChatFormatting.DARK_GREEN), q.need, where);
         };
         if (q.story > 0) return Component.translatable("cld_kingdoms.story.quest", text);
         return q.trial > 0 ? Component.translatable("cld_kingdoms.quest.trial", text) : text;

@@ -315,7 +315,7 @@ public final class Talk {
         if (Residents.CAPTAIN.equals(role) && dev.cld.kingdoms.quest.Quests.duelOf(realm, p.getUUID(), site) != null && !topic.equals("duel")) topics.add("duel");
         if (Cfg.QUESTS.get()) {
             if (offerWork) topics.add("work_yes");
-            if (!dev.cld.kingdoms.quest.Quests.ready(realm, p, site).isEmpty() && !topic.startsWith("work_done")) {
+            if (!dev.cld.kingdoms.quest.Quests.ready(realm, p, site).isEmpty()) {
                 topics.add("work_done");
                 if (Cfg.QUEST_REWARD_CHOICE.get()) {
                     topics.add("work_done_item");
