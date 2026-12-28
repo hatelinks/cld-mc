@@ -107,6 +107,8 @@ public final class Talk {
         IColony colony = c.getCitizenColonyHandler().getColony();
         boolean en = en(p);
         String role = Residents.roleOf(site, data.getId());
+        // случай с выбором считаем до ответа: после ответа его уже нет
+        String dilemma = role == null ? dev.cld.kingdoms.quest.Dilemma.kind(level, realm, p, site, data.getId(), data.isChild()) : null;
         MutableComponent text;
         boolean offerMove = false, offerWork = false, offerWar = false;
         List<String> storyTopics = new ArrayList<>();
@@ -236,6 +238,8 @@ public final class Talk {
                 text = d == null ? Component.translatable("cld_kingdoms.talk.duel.none") : dev.cld.kingdoms.quest.Quests.duelStart(level, realm, p, d, c, data.getName());
             }
             case "rank" -> text = dev.cld.kingdoms.quest.Quests.rankTalk(level, realm, p, k, site, data.getName());
+            case "dilemma", "dilemma_poor_a", "dilemma_poor_b", "dilemma_run_a", "dilemma_run_b" ->
+                text = dev.cld.kingdoms.quest.Dilemma.ask(level, realm, p, site, data.getId(), dilemma, topic);
             case "standing" -> {
                 int rep = realm.rep(p.getUUID(), site.id);
                 int lvl = dev.cld.kingdoms.quest.Quests.level(rep);
@@ -322,6 +326,10 @@ public final class Talk {
                     topics.add("work_done_rep");
                 }
             }
+            if (dilemma != null && topic.equals("dilemma")) {
+                topics.add("dilemma_" + dilemma + "_a");
+                topics.add("dilemma_" + dilemma + "_b");
+            } else if (dilemma != null && !topic.startsWith("dilemma")) topics.add("dilemma");
             if (!offerWork && !data.isChild()) topics.add("work");
             topics.add("standing");
             if (role != null) topics.add("rank");

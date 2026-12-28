@@ -292,7 +292,13 @@ public final class Quests {
                 int id = to.id;
                 for (Quest o : of(realm, player)) if (o.kind == Quest.LETTER && o.site == site.id && o.target == id) to = null;
             }
-            if (dev.cld.kingdoms.city.Residents.CAPTAIN.equals(role) && pick >= 40 && Cfg.QUEST_OUTLAWS.get()) {
+            if (role != null && Cfg.QUEST_BOARD.get() && realm.flags.getOrDefault(boardKey(player, site.id), -1) != (int) (day / 7)) {
+                // раз в неделю у ратуши крупное дело (ответ 28): большое логово с вожаком, плата втрое
+                lair(site, rnd, q, 12 + rnd.nextInt(5));
+                q.item = "board";
+                q.emeralds = 36 + q.need * 2;
+                q.rep = 40;
+            } else if (dev.cld.kingdoms.city.Residents.CAPTAIN.equals(role) && pick >= 40 && Cfg.QUEST_OUTLAWS.get()) {
                 // капитан стражи: розыск беглого преступника с подручными (ответ 20 анкеты механик)
                 lair(site, rnd, q, 2 + rnd.nextInt(3));
                 q.item = "outlaw";
@@ -410,6 +416,7 @@ public final class Quests {
         realm.quests.add(q);
         realm.offered.put(giverKey(p.getUUID(), site, q.giverId), day(level));
         if (q.kind == Quest.LETTER && q.item.equals("parcel")) p.getInventory().placeItemBackInInventory(parcel(realm, q));
+        if (q.item.equals("board")) realm.flags.put(boardKey(p.getUUID(), site.id), (int) (day(level) / 7));
         // старые отметки не копим
         long today = day(level);
         realm.offered.values().removeIf(d -> d < today);
@@ -442,7 +449,7 @@ public final class Quests {
         Site s = realm.site(q.site);
         String where = s == null ? "?" : s.name;
         MutableComponent text = switch (q.kind) {
-            case Quest.LAIR -> Component.translatable(q.item.equals("outlaw") ? "cld_kingdoms.quest.outlaw" : "cld_kingdoms.quest.lair", q.need, q.tx, q.tz, where);
+            case Quest.LAIR -> Component.translatable(q.item.equals("outlaw") ? "cld_kingdoms.quest.outlaw" : q.item.equals("board") ? "cld_kingdoms.quest.board" : "cld_kingdoms.quest.lair", q.need, q.tx, q.tz, where);
             case Quest.DUEL -> Component.translatable("cld_kingdoms.quest.duel", where);
             case Quest.COUP -> Component.translatable("cld_kingdoms.quest.coup", where, q.need);
             case Quest.SIEGE -> {
@@ -606,6 +613,8 @@ public final class Quests {
         else out = Component.translatable("cld_kingdoms.quest.done", dev.cld.kingdoms.Words.emeralds(each), q.rep);
         return tail == null ? out : out.append(" ").append(tail);
     }
+
+    private static String boardKey(UUID player, int site) { return player + ":" + site + "|board"; }
 
     private static String chainKey(UUID player, int site, int citizen) { return player + ":" + site + ":" + citizen + "|chain"; }
 
@@ -823,7 +832,7 @@ public final class Quests {
                 if (q.item.equals("outlaw")) outlaw(level, q, rnd, i == 0);
                 else spawn(level, q, rnd);
             }
-            if (!q.item.equals("outlaw") && Cfg.QUEST_BOSS.get() && rnd.nextInt(100) < Cfg.QUEST_BOSS_CHANCE.get()) boss(level, q, rnd, p);
+            if (!q.item.equals("outlaw") && Cfg.QUEST_BOSS.get() && (q.item.equals("board") || rnd.nextInt(100) < Cfg.QUEST_BOSS_CHANCE.get())) boss(level, q, rnd, p);
             p.sendSystemMessage(Component.translatable("cld_kingdoms.quest.lair_found").withStyle(ChatFormatting.RED));
         }
     }
