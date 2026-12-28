@@ -34,7 +34,7 @@ public final class Stall {
     // сколько изумрудов товара горожане берут за день: в столице больше, доброму знакомому охотнее
     private static int demand(Realm realm, UUID p, Site site) {
         double k = site.type == SiteType.CAPITAL ? 2 : site.type == SiteType.CITY ? 1.5 : 1;
-        return (int) Math.round(Cfg.STALL_DEMAND.get() * k * (1 + 0.1 * Math.max(0, Quests.level(realm.rep(p, site.id)))));
+        return (int) Math.round(Cfg.STALL_DEMAND.get() * k * (1 + 0.1 * Math.max(0, Quests.level(realm.rep(p, site.id))) + 0.15 * Math.max(0, dev.cld.kingdoms.quest.Guilds.rank(realm, dev.cld.kingdoms.quest.Guilds.MERCHANTS, p))));
     }
 
     // продажи за прошедшие дни: товар в сотых долях изумруда уходит, выручка с наценкой копится за вычетом налога
@@ -108,6 +108,7 @@ public final class Stall {
                 realm.flags.remove(key + "|cash");
                 realm.setDirty();
                 for (int left = cash; left > 0; left -= 64) p.getInventory().placeItemBackInInventory(new ItemStack(Items.EMERALD, Math.min(64, left)));
+                dev.cld.kingdoms.quest.Guilds.turnover(realm, p, cash);
                 Quests.sync(p);
                 return Component.translatable("cld_kingdoms.talk.stall.took", Words.emeralds(cash));
             }
