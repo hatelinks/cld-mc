@@ -48,6 +48,8 @@ public final class Talk {
     private static final Map<UUID, Integer> WHERE = new HashMap<>();
     // последняя реплика, нужна проверочному боту (kingdoms/test/bot)
     public static Component LAST;
+    // темы последнего ответа, для служебного бота
+    public static List<String> LAST_TOPICS = List.of();
 
     public static void init() {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Talk::onInteract);
@@ -119,6 +121,12 @@ public final class Talk {
                 Net.send(p, new Net.TalkOpen(entityId, Component.literal(data.getName()), Component.empty(), chosen, 0, List.of("standing", "place")));
                 return;
             }
+        }
+        // у закрытой двери правителя темы не работают, даже если клиент их прислал
+        if (!topic.equals("pay") && !topic.equals("hello") && Cfg.PALACE_GATE.get() && Cfg.QUESTS.get() && Residents.RULER.equals(role) && site.type == SiteType.CAPITAL
+                && k != null && realm.rep(p.getUUID(), site.id) < dev.cld.kingdoms.quest.Quests.LEVELS[1] && realm.rank(p.getUUID(), k.id)[0] < 1) {
+            ask(p, entityId, "hello");
+            return;
         }
         switch (topic) {
             case "place" -> {
@@ -300,6 +308,7 @@ public final class Talk {
             if (owe > 0) topics.add("pay");
             Component title = data.getJob() == null ? Component.translatable("cld_kingdoms.talk.no_job") : Component.translatable(data.getJob().getJobRegistryEntry().getTranslationKey());
             LAST = text;
+            LAST_TOPICS = List.copyOf(topics);
             Net.send(p, new Net.TalkOpen(entityId, Component.literal(data.getName()), title, text, owe, topics));
             return;
         }
@@ -357,6 +366,7 @@ public final class Talk {
         Component job = data.getJob() == null ? Component.translatable("cld_kingdoms.talk.no_job")
                 : Component.translatable(data.getJob().getJobRegistryEntry().getTranslationKey());
         LAST = text;
+        LAST_TOPICS = List.copyOf(topics);
         Net.send(p, new Net.TalkOpen(entityId, Component.literal(data.getName()), job, text, debt, topics));
     }
 

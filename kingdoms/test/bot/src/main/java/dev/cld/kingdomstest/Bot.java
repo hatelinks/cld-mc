@@ -69,6 +69,7 @@ public final class Bot {
                 .then(literal("kill").executes(Bot::kill))
                 .then(literal("steal").executes(Bot::steal))
                 .then(literal("give").then(argument("n", IntegerArgumentType.integer(1)).executes(Bot::give)))
+                .then(literal("ask").then(argument("who", StringArgumentType.word()).then(argument("topic", StringArgumentType.word()).executes(Bot::ask))))
                 .then(literal("talk").then(argument("topic", StringArgumentType.word()).executes(Bot::talk)))));
         // кто отменяет клик по блоку: смотрим отмену на каждом приоритете
         for (net.neoforged.bus.api.EventPriority pr : net.neoforged.bus.api.EventPriority.values()) {
@@ -226,6 +227,66 @@ public final class Bot {
         }
         bot.closeContainer();
         return say(c, "took " + taken + " from " + best);
+    }
+
+    // текст как на клиенте не собрать (языка на сервере нет): ключ и аргументы подряд
+    private static String flat(Component t) {
+        StringBuilder sb = new StringBuilder();
+        if (t.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc) {
+            sb.append(tc.getKey().replace("cld_kingdoms.", ""));
+            if (tc.getArgs().length > 0) {
+                sb.append('[');
+                for (int i = 0; i < tc.getArgs().length; i++) {
+                    Object a = tc.getArgs()[i];
+                    sb.append(i > 0 ? ", " : "").append(a instanceof Component ac ? flat(ac) : String.valueOf(a));
+                }
+                sb.append(']');
+            }
+        } else if (t.getContents() instanceof net.minecraft.network.chat.contents.PlainTextContents pc) sb.append(pc.text());
+        for (Component sib : t.getSiblings()) sb.append(flat(sib));
+        return sb.toString();
+    }
+
+    private static AbstractEntityCitizen last;
+
+    // who: роль (ruler, advisor, captain, priest), none (житель без роли), any, same (тот же, что в прошлый раз), n<число> (по порядку среди жителей без роли)
+    private static int ask(CommandContext<CommandSourceStack> c) {
+        if (bot == null) return say(c, "no bot");
+        String who = StringArgumentType.getString(c, "who");
+        Realm realm = Realm.get(bot.serverLevel());
+        Site site = realm.at(bot.getX(), bot.getZ());
+        if (site == null) return say(c, "no site here");
+        AbstractEntityCitizen pick = who.equals("same") ? last : null;
+        int skip = who.startsWith("n") && who.length() > 1 && Character.isDigit(who.charAt(1)) ? Integer.parseInt(who.substring(1)) : -1;
+        if (pick == null) {
+            List<AbstractEntityCitizen> list = bot.serverLevel().getEntitiesOfClass(AbstractEntityCitizen.class, new AABB(bot.blockPosition()).inflate(250));
+            list.sort(Comparator.comparingInt(Entity::getId));
+            for (AbstractEntityCitizen e : list) {
+                if (e.getCitizenData() == null || e.getCitizenData().isChild()) continue;
+                String role = dev.cld.kingdoms.city.Residents.roleOf(site, e.getCitizenData().getId());
+                boolean ok = who.equals("any") || (role == null ? who.equals("none") || skip >= 0 : role.startsWith(who));
+                if (!ok) continue;
+                if (skip > 0 && role == null) {
+                    skip--;
+                    continue;
+                }
+                pick = e;
+                break;
+            }
+        }
+        if (pick == null) return say(c, "nobody for " + who);
+        last = pick;
+        bot.absMoveTo(pick.getX(), pick.getY(), pick.getZ(), 0f, 0f);
+        Talk.LAST = null;
+        Talk.LAST_TOPICS = List.of();
+        try {
+            Talk.ask(bot, pick.getId(), StringArgumentType.getString(c, "topic"));
+        } catch (RuntimeException e) {
+            e.printStackTrace();
+            return say(c, "ask FAILED " + e);
+        }
+        return say(c, "ask " + pick.getName().getString() + " id " + pick.getCitizenData().getId() + " role " + dev.cld.kingdoms.city.Residents.roleOf(site, pick.getCitizenData().getId())
+                + ": " + (Talk.LAST == null ? "no answer" : flat(Talk.LAST)) + " TOPICS " + Talk.LAST_TOPICS);
     }
 
     private static int talk(CommandContext<CommandSourceStack> c) {
