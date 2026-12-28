@@ -141,7 +141,10 @@ public final class Favor {
                     inv.setItem(i, ItemStack.EMPTY);
                 }
                 if (stacks == 0) return Component.translatable("cld_kingdoms.talk.fence.empty");
-                int pay = Math.max(1, (int) Math.round(sum * Cfg.FENCE_RATE.get() / 100.0));
+                // вору гильдии скупщик даёт больше: 10% цены за ранг
+                int thief = Math.max(0, dev.cld.kingdoms.quest.Guilds.rank(realm, dev.cld.kingdoms.quest.Guilds.THIEVES, p.getUUID()));
+                int pay = Math.max(1, (int) Math.round(sum * Math.min(100, Cfg.FENCE_RATE.get() + 10 * thief) / 100.0));
+                dev.cld.kingdoms.quest.Guilds.merit(realm, p, dev.cld.kingdoms.quest.Guilds.THIEVES, 1);
                 for (int left = pay; left > 0; left -= 64) p.getInventory().placeItemBackInInventory(new ItemStack(Items.EMERALD, Math.min(64, left)));
                 realm.addHonor(p.getUUID(), -Cfg.FENCE_HONOR.get());
                 realm.setDirty();

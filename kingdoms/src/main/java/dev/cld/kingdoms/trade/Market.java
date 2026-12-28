@@ -114,6 +114,8 @@ public final class Market {
             if (realm.rep(p.getUUID(), site.id) < 0) bonus = 0.75;
             bonus += Math.max(-20, Math.min(20, realm.honor(p.getUUID()))) * 0.005;
         }
+        // купцу гильдии отвешивают щедрее: 3% за ранг
+        bonus += 0.03 * Math.max(0, dev.cld.kingdoms.quest.Guilds.rank(realm, dev.cld.kingdoms.quest.Guilds.MERCHANTS, p.getUUID()));
         MerchantOffers offers = new MerchantOffers();
         Random rnd = new Random(site.seed * 7 + p.serverLevel().getDayTime() / 24000L);
         int day = (int) (p.serverLevel().getDayTime() / 24000L);
@@ -213,6 +215,7 @@ public final class Market {
                 int kind = kindOf(sold ? offer.getBaseCostA() : offer.getResult());
                 if (kind >= 0) shift(realm, site, kind, sold ? 1 : -1);
             }
+            if (player instanceof ServerPlayer sp) dev.cld.kingdoms.quest.Guilds.turnover(realm, sp, sold ? offer.getResult().getCount() : offer.getBaseCostA().getCount());
             if (player instanceof ServerPlayer sp) Dues.trade(realm, sp, kingdom, sold ? offer.getResult().getCount() : offer.getBaseCostA().getCount());
             // рыночный сбор идёт в казну державы
             kingdom.treasury++;

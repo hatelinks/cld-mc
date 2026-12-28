@@ -260,6 +260,7 @@ public final class Talk {
             case "rank" -> text = dev.cld.kingdoms.quest.Ranks.needRuler(realm, p, k, role) ? Component.translatable("cld_kingdoms.talk.rank.go_ruler")
                     : dev.cld.kingdoms.quest.Quests.rankTalk(level, realm, p, k, site, data.getName());
             case "stall", "stall_open", "stall_put", "stall_take" -> text = dev.cld.kingdoms.trade.Stall.ask(topic, level, realm, p, site, k, role);
+            case "guild", "guild_join", "guild_job", "guild_done", "guild_repair" -> text = dev.cld.kingdoms.quest.Guilds.ask(topic, level, realm, p, site, data, role);
             case "col", "col_take", "col_pay" -> text = dev.cld.kingdoms.trade.Steward.ask(topic, level, realm, p, site, role);
             case "bank", "bank_in", "bank_in_all", "bank_out", "bank_out_all" -> text = dev.cld.kingdoms.trade.Bank.ask(topic, level, realm, p, site, role);
             case "fief", "fief_low", "fief_fair", "fief_high" -> text = dev.cld.kingdoms.quest.Ranks.ask(topic, level, realm, p, site);
@@ -377,6 +378,7 @@ public final class Talk {
         if (!data.isChild()) dev.cld.kingdoms.trade.Sea.topics(topics, realm, site, topic);
         Favor.topics(topics, level, realm, p, site, data, role, topic);
         dev.cld.kingdoms.trade.Bank.topics(topics, site, role, topic);
+        dev.cld.kingdoms.quest.Guilds.topics(topics, level, realm, p, site, data, role, topic);
         dev.cld.kingdoms.trade.Stall.topics(topics, realm, p, site, role, topic);
         dev.cld.kingdoms.trade.Steward.topics(topics, p, site, role, topic);
         dev.cld.kingdoms.quest.Ranks.topics(topics, realm, p, site, role, topic);
