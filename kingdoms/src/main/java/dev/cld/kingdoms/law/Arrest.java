@@ -163,7 +163,7 @@ public final class Arrest {
         Realm realm = Realm.get(level);
         switch (topic) {
             case "arrest_pay" -> {
-                int left = Law.pay(p, realm, d.kingdom);
+                int left = Law.emeralds(p) > 0 ? Law.pay(p, realm, d.kingdom) : realm.debt(p.getUUID(), d.kingdom);
                 if (left <= 0 || left < Cfg.WANTED_DEBT.get()) {
                     DEMANDS.remove(p.getUUID());
                     p.closeContainer();
@@ -294,6 +294,25 @@ public final class Arrest {
             }
             if (empty && !emeraldsOnly) level.setBlock(b, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         }
+    }
+
+    // клик по бочке стражи: хозяин сразу получает свои вещи. Права колонии тут не спрашиваем:
+    // беглец для неё враг, и MineColonies бочку ему не откроет
+    public static void onStash(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND || !Cfg.JAIL_STASH.get()) return;
+        ServerLevel level = p.serverLevel();
+        if (!level.getBlockState(e.getPos()).is(Blocks.BARREL)) return;
+        Realm realm = Realm.get(level);
+        Site site = realm.at(e.getPos().getX(), e.getPos().getZ());
+        if (site == null || site.cellY == Site.NO_CELL || realm.jailed.containsKey(p.getUUID())) return;
+        BlockPos c = Law.cell(level, realm, site);
+        boolean ours = false;
+        for (BlockPos b : stash(c)) ours |= b.equals(e.getPos());
+        if (!ours) return;
+        e.setCanceled(true);
+        e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+        giveBack(level, p, c, false);
+        p.sendSystemMessage(Law.tr("law.stash_back").withStyle(ChatFormatting.GREEN));
     }
 
     // тюремщик ходит от двери камеры к площади и обратно, пока в камере кто-то сидит

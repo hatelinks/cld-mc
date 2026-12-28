@@ -401,6 +401,7 @@
   "cld_kingdoms.law.scared": "The witness is scared and will keep quiet. Standing in the settlement dropped by %s",
   "cld_kingdoms.law.served": "Term served, debt cleared. %s lets you go.",
   "cld_kingdoms.law.stash": "Your things were put into the guard barrels by the cell. You get them back when you leave.",
+  "cld_kingdoms.law.stash_back": "You took your things from the guard barrels.",
   "cld_kingdoms.law.stolen_tag": "Stolen",
   "cld_kingdoms.law.surrender": "You surrendered to the guard.",
   "cld_kingdoms.law.unseen": "Nobody saw it (%s). No case",
