@@ -262,6 +262,14 @@ public final class Quests {
     }
 
     // Задание, которое этот житель предлагает сегодня. Одно и то же, пока день не сменится.
+    private static final String[] ESSENCE = {"inferium", "prudentium", "tertium", "imperium", "supremium"};
+
+    private static Item essence(Random rnd, int pick, int lvl) {
+        if (!Cfg.QUEST_ESSENCE.get() || pick % 5 != 2 || !net.neoforged.fml.ModList.get().isLoaded("mysticalagriculture")) return null;
+        Item item = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("mysticalagriculture", ESSENCE[Math.max(0, Math.min(4, lvl))] + "_essence"));
+        return item == Items.AIR ? null : item;
+    }
+
     public static Quest offer(ServerLevel level, Realm realm, Site site, IColony colony, ICitizenData data, String role, UUID player) {
         if (!Cfg.QUESTS.get() || data.isChild()) return null;
         long day = day(level);
@@ -292,6 +300,20 @@ public final class Quests {
                 int dist = (int) site.dist(to.x, to.z);
                 q.emeralds = 4 + dist / 250;
                 q.rep = 8 + dist / 500;
+                boolean high = realm.rank(player, site.kingdom)[0] >= Cfg.QUEST_TAX_RANK.get();
+                boolean court = dev.cld.kingdoms.city.Residents.RULER.equals(role) || (role != null && role.startsWith(dev.cld.kingdoms.city.Residents.ADVISOR));
+                if (Cfg.QUEST_TAX.get() && high && court && pick % 3 != 0) {
+                    // высокий ранг: собрать налог с поселения и привезти в казну (ответ 30)
+                    q.item = "tax";
+                    q.need = 16 + rnd.nextInt(5) * 4;
+                    q.emeralds = Math.max(4, q.need / 4) + dist / 250;
+                    q.rep += 6;
+                } else if (Cfg.QUEST_PARCEL.get() && pick % 2 == 1) {
+                    // груз в другой город: платят больше, чем за письмо (ответ 21)
+                    q.item = "parcel";
+                    q.emeralds = q.emeralds * 2 + 2;
+                    q.rep += 4;
+                }
             } else if (pick % 3 == 0 && Cfg.QUEST_LAIRS.get()) {
                 // логово нечисти в стороне от поселения (ответ 101)
                 lair(site, rnd, q, 5 + rnd.nextInt(4));
@@ -307,7 +329,13 @@ public final class Quests {
             q.kind = Quest.DELIVER;
             ItemStack real = colony != null && pick < Cfg.QUEST_REAL.get() ? need(colony, rnd) : ItemStack.EMPTY;
             int cents;
-            if (!real.isEmpty()) {
+            Item essence = essence(rnd, pick, level(realm.rep(player, site.id)));
+            if (essence != null) {
+                // городу нужны эссенции Mystical Agriculture, с отношением просят всё более редкие (ответ 26)
+                q.item = BuiltInRegistries.ITEM.getKey(essence).toString();
+                q.need = 8 + rnd.nextInt(3) * 4;
+                cents = 30 + 30 * Math.max(0, Math.min(4, level(realm.rep(player, site.id))));
+            } else if (!real.isEmpty()) {
                 q.item = BuiltInRegistries.ITEM.getKey(real.getItem()).toString();
                 q.need = Math.max(4, Math.min(32, real.getMaxStackSize() / 2));
                 cents = 20;
@@ -372,11 +400,27 @@ public final class Quests {
         q.id = realm.nextQuest++;
         realm.quests.add(q);
         realm.offered.put(giverKey(p.getUUID(), site, q.giverId), day(level));
+        if (q.kind == Quest.LETTER && q.item.equals("parcel")) p.getInventory().placeItemBackInInventory(parcel(realm, q));
         // старые отметки не копим
         long today = day(level);
         realm.offered.values().removeIf(d -> d < today);
         realm.setDirty();
         sync(p);
+    }
+
+    private static final String PARCEL = "cld_parcel";
+
+    private static ItemStack parcel(Realm realm, Quest q) {
+        ItemStack s = new ItemStack(Items.CHEST);
+        Site to = realm.site(q.target);
+        s.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.translatable("cld_kingdoms.quest.parcel_item", to == null ? "?" : to.name).withStyle(st -> st.withItalic(false).withColor(ChatFormatting.GOLD)));
+        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA, s, t -> t.putInt(PARCEL, q.id));
+        return s;
+    }
+
+    private static boolean isParcel(ItemStack s, Quest q) {
+        var cd = s.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        return cd != null && cd.contains(PARCEL) && cd.copyTag().getInt(PARCEL) == q.id;
     }
 
     public static MutableComponent itemName(Quest q) {
@@ -407,7 +451,8 @@ public final class Quests {
             case Quest.HUNT -> Component.translatable("cld_kingdoms.quest.hunt", q.need, where);
             case Quest.LETTER -> {
                 Site to = realm.site(q.target);
-                yield Component.translatable("cld_kingdoms.quest.letter", to == null ? "?" : to.name, where);
+                if (q.item.equals("tax")) yield q.have == 0 ? Component.translatable("cld_kingdoms.quest.tax", q.need, to == null ? "?" : to.name, where) : Component.translatable("cld_kingdoms.quest.tax_back", q.need, where);
+                yield Component.translatable(q.item.equals("parcel") ? "cld_kingdoms.quest.parcel" : "cld_kingdoms.quest.letter", to == null ? "?" : to.name, where);
             }
             default -> Component.translatable("cld_kingdoms.quest.deliver", itemName(q).withStyle(ChatFormatting.YELLOW), q.need, where);
         };
@@ -438,7 +483,48 @@ public final class Quests {
         return out;
     }
 
-    public static MutableComponent complete(ServerLevel level, Realm realm, ServerPlayer p, Quest q) {
+    public static MutableComponent complete(ServerLevel level, Realm realm, ServerPlayer p, Quest q) { return complete(level, realm, p, q, 0); }
+
+    // вещь вместо изумрудов: чуть дороже платы, чтобы выбор был настоящим
+    private static final Object[][] GIFTS = {{Items.IRON_INGOT, 1}, {Items.EXPERIENCE_BOTTLE, 2}, {Items.ENDER_PEARL, 4}, {Items.GOLDEN_APPLE, 8}, {Items.NAME_TAG, 8}, {Items.SADDLE, 10}, {Items.DIAMOND, 12}};
+
+    private static ItemStack gift(Quest q) {
+        Random rnd = new Random(q.id * 7919L + q.site);
+        List<Object[]> fit = new ArrayList<>();
+        for (Object[] g : GIFTS) if ((Integer) g[1] <= Math.max(1, q.emeralds)) fit.add(g);
+        Object[] g = fit.get(rnd.nextInt(fit.size()));
+        int n = Math.max(1, Math.min(64, Math.round(q.emeralds * 1.25f / (Integer) g[1])));
+        return new ItemStack((Item) g[0], n);
+    }
+
+    // mode: 0 изумруды, 1 вещь, 2 отношение вдвое (ответ 27 анкеты механик)
+    public static MutableComponent complete(ServerLevel level, Realm realm, ServerPlayer p, Quest q, int mode) {
+        if (q.kind == Quest.LETTER && q.item.equals("tax")) {
+            Site home = realm.site(q.site);
+            Kingdom tk = home == null ? null : realm.kingdomOf(home);
+            if (q.have == 0) {
+                // первая половина: налог на руках, теперь обратно в казну
+                q.have = 1;
+                q.target = q.site;
+                p.getInventory().placeItemBackInInventory(new ItemStack(Items.EMERALD, q.need));
+                realm.setDirty();
+                sync(p);
+                return Component.translatable("cld_kingdoms.quest.tax_got", q.need, home == null ? "?" : home.name);
+            }
+            if (Law.emeralds(p) < q.need) return Component.translatable("cld_kingdoms.quest.tax_short", q.need);
+            Law.take(p, q.need);
+            if (tk != null) tk.treasury += q.need;
+        }
+        if (q.kind == Quest.LETTER && q.item.equals("parcel")) {
+            var inv = p.getInventory();
+            int slot = -1;
+            for (int i = 0; i < inv.getContainerSize(); i++) if (isParcel(inv.getItem(i), q)) slot = i;
+            if (slot < 0) return Component.translatable("cld_kingdoms.quest.parcel_lost");
+            inv.setItem(slot, ItemStack.EMPTY);
+        }
+        if (!Cfg.QUEST_REWARD_CHOICE.get() || q.faith) mode = 0;
+        ItemStack gift = mode == 1 ? gift(q) : ItemStack.EMPTY;
+        if (mode == 2) q.rep *= 2;
         if (q.kind == Quest.DELIVER) {
             Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(q.item));
             p.getInventory().clearOrCountMatchingItems(s -> s.is(item), q.need, p.inventoryMenu.getCraftSlots());
@@ -454,7 +540,7 @@ public final class Quests {
         }
         int each = Math.max(1, q.emeralds / share.size());
         for (ServerPlayer o : share) {
-            int left = each;
+            int left = o == p && mode != 0 ? 0 : each;
             while (left > 0) {
                 int n = Math.min(64, left);
                 o.getInventory().placeItemBackInInventory(new ItemStack(Items.EMERALD, n));
@@ -500,6 +586,13 @@ public final class Quests {
             p.sendSystemMessage(Component.translatable("cld_kingdoms.rep.up", s.name, Component.translatable("cld_kingdoms.rep.level." + after)).withStyle(ChatFormatting.GREEN));
         }
         sync(p);
+        if (mode == 1) {
+            MutableComponent name = gift.getHoverName().copy();
+            int n = gift.getCount();
+            p.getInventory().placeItemBackInInventory(gift);
+            return Component.translatable("cld_kingdoms.quest.done_item", n, name, q.rep);
+        }
+        if (mode == 2) return Component.translatable("cld_kingdoms.quest.done_rep", q.rep);
         return Component.translatable("cld_kingdoms.quest.done", each, q.rep);
     }
 
@@ -508,9 +601,13 @@ public final class Quests {
         for (Quest q : of(realm, p.getUUID())) {
             if (q.id != id) continue;
             realm.quests.remove(q);
-            realm.addRep(p.getUUID(), q.site, -Cfg.QUEST_DROP_REP.get());
+            // бросил сбор с налогом на руках: это кража у казны
+            Site ts = realm.site(q.site);
+            if (q.kind == Quest.LETTER && q.item.equals("tax") && q.have == 1 && ts != null) Law.fine(p, realm, ts, q.need * 2, "tax");
+            int fee = Cfg.QUEST_DROP_REP.get();
+            if (fee > 0) realm.addRep(p.getUUID(), q.site, -fee);
             Site s = realm.site(q.site);
-            p.sendSystemMessage(Component.translatable("cld_kingdoms.quest.dropped", s == null ? "?" : s.name, Cfg.QUEST_DROP_REP.get()).withStyle(ChatFormatting.GRAY));
+            p.sendSystemMessage((fee > 0 ? Component.translatable("cld_kingdoms.quest.dropped", s == null ? "?" : s.name, fee) : Component.translatable("cld_kingdoms.quest.dropped_free")).withStyle(ChatFormatting.GRAY));
         }
         sync(p);
     }
@@ -674,6 +771,7 @@ public final class Quests {
                 if (q.item.equals("outlaw")) outlaw(level, q, rnd, i == 0);
                 else spawn(level, q, rnd);
             }
+            if (!q.item.equals("outlaw") && Cfg.QUEST_BOSS.get() && rnd.nextInt(100) < Cfg.QUEST_BOSS_CHANCE.get()) boss(level, q, rnd, p);
             p.sendSystemMessage(Component.translatable("cld_kingdoms.quest.lair_found").withStyle(ChatFormatting.RED));
         }
     }
@@ -718,8 +816,53 @@ public final class Quests {
         level.addFreshEntity(mob);
     }
 
+    private static final String BOSS_TAG = "cld_kboss";
+
+    // редкое именное чудовище у логова с особой добычей (ответ 31 анкеты механик)
+    private static void boss(ServerLevel level, Quest q, Random rnd, ServerPlayer p) {
+        int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, q.tx, q.tz);
+        net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(q.tx, y, q.tz);
+        net.minecraft.world.entity.Mob mob = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+        if (mob == null) return;
+        mob.moveTo(q.tx + 0.5, y, q.tz + 0.5, rnd.nextFloat() * 360, 0);
+        mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), net.minecraft.world.entity.MobSpawnType.EVENT, null);
+        if (mob instanceof net.minecraft.world.entity.monster.Zombie z) z.setBaby(false);
+        mob.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+        mob.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+        mob.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_AXE));
+        for (net.minecraft.world.entity.EquipmentSlot slot : net.minecraft.world.entity.EquipmentSlot.values()) mob.setDropChance(slot, 0);
+        var hp = mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        if (hp != null) hp.setBaseValue(80);
+        var scale = mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE);
+        if (scale != null) scale.setBaseValue(1.4);
+        mob.setHealth(mob.getMaxHealth());
+        Component name = Component.translatable("cld_kingdoms.quest.boss." + rnd.nextInt(6)).withStyle(ChatFormatting.DARK_RED);
+        mob.setCustomName(name);
+        mob.setCustomNameVisible(true);
+        mob.setPersistenceRequired();
+        mob.getPersistentData().putInt(BOSS_TAG, q.id);
+        level.addFreshEntity(mob);
+        p.sendSystemMessage(Component.translatable("cld_kingdoms.quest.boss_here", name).withStyle(ChatFormatting.RED));
+    }
+
+    private static boolean bossDeath(LivingDeathEvent e) {
+        if (!e.getEntity().getPersistentData().contains(BOSS_TAG) || !(e.getEntity().level() instanceof ServerLevel level)) return false;
+        var mob = e.getEntity();
+        mob.spawnAtLocation(new ItemStack(Items.DIAMOND, 2 + level.random.nextInt(3)));
+        mob.spawnAtLocation(new ItemStack(Items.GOLDEN_APPLE, 2));
+        mob.spawnAtLocation(new ItemStack(Items.EMERALD, 12 + level.random.nextInt(9)));
+        if (e.getSource().getEntity() instanceof ServerPlayer killer) {
+            Realm realm = Realm.get(level.getServer());
+            realm.addHonor(killer.getUUID(), 3);
+            killer.sendSystemMessage(Component.translatable("cld_kingdoms.quest.boss_dead", mob.getName()).withStyle(ChatFormatting.GOLD));
+            sync(killer);
+        }
+        return true;
+    }
+
     // гибель нечисти из логова засчитывается, кто бы её ни убил
     private static boolean lairDeath(LivingDeathEvent e) {
+        if (bossDeath(e)) return true;
         if (!e.getEntity().getPersistentData().contains(TAG) || !(e.getEntity().level() instanceof ServerLevel level)) return false;
         int id = e.getEntity().getPersistentData().getInt(TAG);
         Realm realm = Realm.get(level.getServer());

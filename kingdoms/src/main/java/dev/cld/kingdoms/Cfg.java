@@ -45,8 +45,8 @@ public final class Cfg {
     public static final ModConfigSpec.IntValue START_LEVEL_DROP;
 
     // законы
-    public static final ModConfigSpec.BooleanValue FREE_BLOCKS, CRIME, JAIL, ARREST, JAIL_STASH, JAILER, STOLEN_MARK, WICKET, GUARD_RANKS, GUARD_HELP, QUEST_OUTLAWS;
-    public static final ModConfigSpec.IntValue ARREST_SECONDS, JAIL_CAUGHT, JAILER_ROUND, ESCAPE_DAYS, WICKET_SECONDS, GUARD_HELP_MAX;
+    public static final ModConfigSpec.BooleanValue FREE_BLOCKS, CRIME, JAIL, ARREST, JAIL_STASH, JAILER, STOLEN_MARK, WICKET, GUARD_RANKS, GUARD_HELP, QUEST_OUTLAWS, QUEST_REWARD_CHOICE, QUEST_ESSENCE, QUEST_BOSS, QUEST_TAX, QUEST_PARCEL;
+    public static final ModConfigSpec.IntValue ARREST_SECONDS, JAIL_CAUGHT, JAILER_ROUND, ESCAPE_DAYS, WICKET_SECONDS, GUARD_HELP_MAX, QUEST_BOSS_CHANCE, QUEST_TAX_RANK;
     public static final ModConfigSpec.IntValue FINE_THEFT, FINE_THEFT_MAX, FINE_DOOR, WITNESS_DARK, REPORT_MIN, REPORT_MAX, WANTED_DAYS, BRIBE_MIN, SCARE_RANK, SCARE_REP, BOUNTY_DEBT, WORK_OFF, PARDON_REP, FINE_BRAWL, FINE_KILL, WANTED_DEBT, WITNESS_RADIUS, JAIL_SECONDS_PER_EMERALD, JAIL_MAX_SECONDS, MOVE_FEE;
     public static final ModConfigSpec.ConfigValue<String> LOCKPICK;
     public static final ModConfigSpec.DoubleValue LOCKPICK_CHANCE;
@@ -211,7 +211,14 @@ public final class Cfg {
         QUEST_MAX = b.comment("Сколько заданий игрок может вести сразу").defineInRange("quest_max_active", 5, 1, 20);
         QUEST_REAL = b.comment("Как часто задание берётся из настоящих нужд города, в процентах; остальные по ремеслу жителя").defineInRange("quest_real_needs_percent", 60, 0, 100);
         QUEST_REWARD = b.comment("Множитель награды изумрудами").defineInRange("quest_reward_scale", 1.0, 0.1, 10.0);
-        QUEST_DROP_REP = b.comment("Сколько репутации снимает отказ от взятого задания").defineInRange("quest_drop_penalty", 3, 0, 100);
+        QUEST_DROP_REP = b.comment("Сколько отношения снимает отказ от взятого задания. По анкете механик отказ без штрафа").defineInRange("quest_drop_rep", 0, 0, 100);
+        QUEST_REWARD_CHOICE = b.comment("При сдаче задания игрок выбирает награду: изумруды, вещь или двойное отношение").define("quest_reward_choice", true);
+        QUEST_ESSENCE = b.comment("Жители просят эссенции Mystical Agriculture, чем лучше отношение, тем реже эссенция").define("quest_essence", true);
+        QUEST_BOSS = b.comment("У логова изредка сидит именное чудовище с особой добычей").define("quest_boss", true);
+        QUEST_BOSS_CHANCE = b.comment("Шанс чудовища у логова, процентов").defineInRange("quest_boss_chance", 15, 0, 100);
+        QUEST_PARCEL = b.comment("Ратуша даёт задания отвезти груз в другой город").define("quest_parcel", true);
+        QUEST_TAX = b.comment("Правитель и советник поручают игроку высокого ранга собрать налог с поселения").define("quest_tax", true);
+        QUEST_TAX_RANK = b.comment("С какого ранга в державе доверяют сбор налога").defineInRange("quest_tax_rank", 3, 0, 7);
         QUEST_HUNT_RANGE = b.comment("Как далеко от земли поселения засчитывается охота на монстров, в блоках").defineInRange("quest_hunt_range", 200, 32, 2000);
         QUEST_LAIRS = b.comment("Задания разорить логово нечисти рядом с поселением").define("quest_lairs", true);
         QUEST_TRIALS = b.comment("С третьего ранга повышение через испытание, а не сразу").define("quest_rank_trials", true);

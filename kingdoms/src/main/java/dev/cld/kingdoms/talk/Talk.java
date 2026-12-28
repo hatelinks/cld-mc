@@ -180,7 +180,8 @@ public final class Talk {
                     text = Component.translatable("cld_kingdoms.talk.work.taken");
                 }
             }
-            case "work_done" -> {
+            case "work_done", "work_done_item", "work_done_rep" -> {
+                int mode = topic.equals("work_done_item") ? 1 : topic.equals("work_done_rep") ? 2 : 0;
                 List<dev.cld.kingdoms.quest.Quest> ready = dev.cld.kingdoms.quest.Quests.ready(realm, p, site);
                 if (ready.isEmpty()) {
                     text = Component.translatable("cld_kingdoms.talk.work.not_ready");
@@ -188,7 +189,7 @@ public final class Talk {
                     text = Component.empty();
                     for (dev.cld.kingdoms.quest.Quest q : ready) {
                         if (!text.getSiblings().isEmpty()) text.append(" ");
-                        text.append(dev.cld.kingdoms.quest.Quests.complete(level, realm, p, q));
+                        text.append(dev.cld.kingdoms.quest.Quests.complete(level, realm, p, q, mode));
                     }
                 }
             }
@@ -316,7 +317,13 @@ public final class Talk {
         if (Residents.CAPTAIN.equals(role) && dev.cld.kingdoms.quest.Quests.duelOf(realm, p.getUUID(), site) != null && !topic.equals("duel")) topics.add("duel");
         if (Cfg.QUESTS.get()) {
             if (offerWork) topics.add("work_yes");
-            if (!dev.cld.kingdoms.quest.Quests.ready(realm, p, site).isEmpty() && !topic.equals("work_done")) topics.add("work_done");
+            if (!dev.cld.kingdoms.quest.Quests.ready(realm, p, site).isEmpty() && !topic.startsWith("work_done")) {
+                topics.add("work_done");
+                if (Cfg.QUEST_REWARD_CHOICE.get()) {
+                    topics.add("work_done_item");
+                    topics.add("work_done_rep");
+                }
+            }
             if (!offerWork && !data.isChild()) topics.add("work");
             topics.add("standing");
             if (role != null) topics.add("rank");
