@@ -61,6 +61,41 @@ public class Soldier extends PathfinderMob {
     public boolean rebel;
     // наёмник: нанят за изумруды
     public boolean merc;
+    // род войск дружинника и его имя (ответы 79 и 84 анкеты механик)
+    public static final int SWORD = 0, ARCHER = 1, SPEAR = 2, HEALER = 3;
+    public int kind;
+    public String callName = "";
+    private static final String[][] NAMES = {
+            {"Бьорн", "Ульф", "Эйнар", "Торвальд", "Сигурд", "Хакон", "Рагнар", "Ивар", "Гуннар", "Лейф", "Астрид", "Хельга"},
+            {"Готфрид", "Бертран", "Конрад", "Роланд", "Освальд", "Гийом", "Эдмунд", "Лотар", "Тибо", "Арно", "Матильда", "Ода"},
+            {"Рашид", "Тарик", "Юсуф", "Карим", "Халид", "Назир", "Саид", "Фарух", "Джафар", "Омар", "Лейла", "Зара"}};
+
+    public void setKind(int k) {
+        kind = Math.max(0, Math.min(3, k));
+        ranged = kind == ARCHER;
+        if (kind == ARCHER) setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOW));
+        if (kind == SPEAR) setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TRIDENT));
+        if (kind == HEALER) setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK));
+        // копейщик бьёт сильнее и стоит крепче, знахарь слабее в бою
+        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(3 + soldierLevel() + (kind == SPEAR ? 2 : kind == HEALER ? -2 : 0));
+        getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(kind == SPEAR ? 0.6 : 0);
+        if (callName.isEmpty()) callName = NAMES[Math.floorMod(nation(), 3)][Math.floorMod(getUUID().hashCode(), 12)];
+        name();
+    }
+
+    // знахарь раз в пять секунд лечит раненого своего рядом: бойца или хозяина
+    private void heal() {
+        UUID own = owner();
+        if (own == null) return;
+        LivingEntity best = null;
+        for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(8), e -> e.isAlive() && e.getHealth() < e.getMaxHealth() - 1
+                && (e.getUUID().equals(own) || (e instanceof Soldier o && own.equals(o.owner()))))) {
+            if (best == null || e.getHealth() / e.getMaxHealth() < best.getHealth() / best.getMaxHealth()) best = e;
+        }
+        if (best == null) return;
+        best.heal(2 + soldierLevel());
+        if (level() instanceof ServerLevel sl) sl.sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, best.getX(), best.getY() + best.getBbHeight() + 0.3, best.getZ(), 2, 0.2, 0.1, 0.2, 0);
+    }
 
     public Soldier(EntityType<? extends Soldier> type, Level level) {
         super(type, level);
@@ -190,7 +225,9 @@ public class Soldier extends PathfinderMob {
     }
 
     public void name() {
-        if (owner() != null && !merc && !rebel) setCustomName(Component.translatable("cld_kingdoms.squad.name", soldierLevel()));
+        if (owner() == null || merc || rebel) return;
+        if (callName.isEmpty()) setCustomName(Component.translatable("cld_kingdoms.squad.name", soldierLevel()));
+        else setCustomName(Component.translatable("cld_kingdoms.squad.named", callName, Component.translatable("cld_kingdoms.squad.kind." + kind), soldierLevel()));
     }
 
     @Override
@@ -213,6 +250,7 @@ public class Soldier extends PathfinderMob {
         if (tickCount % 100 == 0 && owner() != null && !rebel && level() instanceof ServerLevel sl && Squad.count(Realm.get(sl.getServer()), owner()) == 0) discard();
         if (tickCount % 40 == 9 && duty == PATROL && level() instanceof ServerLevel sl) Watch.step(sl, this);
         if (ranged && tickCount % 40 == 5) shoot();
+        if (kind == HEALER && owner() != null && tickCount % 100 == 11) heal();
         if (tickCount % 40 == 9 && duty == JAILER && level() instanceof ServerLevel sl) dev.cld.kingdoms.law.Arrest.jailerStep(sl, this);
         if (duty == SAILOR && level() instanceof ServerLevel sl) dev.cld.kingdoms.trade.Ships.step(sl, this);
         if (tickCount % 20 == 3 && (duty == CARAVAN || duty == CARAVAN_GUARD) && level() instanceof ServerLevel sl) dev.cld.kingdoms.trade.Caravans.step(sl, this);
@@ -223,6 +261,12 @@ public class Soldier extends PathfinderMob {
     protected net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
         if (duty == CARAVAN && player instanceof ServerPlayer sp && hand == net.minecraft.world.InteractionHand.MAIN_HAND && getTarget() == null) {
             dev.cld.kingdoms.trade.Caravans.trade(sp, this);
+            return net.minecraft.world.InteractionResult.SUCCESS;
+        }
+        // свой боец отвечает хозяину по характеру (ответ 84)
+        if (player instanceof ServerPlayer sp && ownedBy(sp) && !callName.isEmpty() && hand == net.minecraft.world.InteractionHand.MAIN_HAND && getTarget() == null) {
+            int trait = Math.floorMod(getUUID().hashCode() / 12, 3), line = sp.getRandom().nextInt(3);
+            sp.sendSystemMessage(Component.translatable("cld_kingdoms.squad.say", callName, Component.translatable("cld_kingdoms.squad.line." + trait + "." + line)));
             return net.minecraft.world.InteractionResult.SUCCESS;
         }
         return super.mobInteract(player, hand);
@@ -264,6 +308,8 @@ public class Soldier extends PathfinderMob {
         if (owner() != null) t.putUUID("owner", owner());
         t.putInt("duty", duty);
         t.putBoolean("merc", merc);
+        t.putInt("kind", kind);
+        t.putString("call", callName);
         t.putInt("ref", ref);
         t.putInt("road", road);
         t.putInt("vert", vert);
@@ -283,6 +329,9 @@ public class Soldier extends PathfinderMob {
         if (t.hasUUID("owner")) setOwner(t.getUUID("owner"));
         duty = t.getInt("duty");
         merc = t.getBoolean("merc");
+        kind = t.getInt("kind");
+        callName = t.getString("call");
+        if (kind == ARCHER) ranged = true;
         ref = t.contains("ref") ? t.getInt("ref") : -1;
         road = t.contains("road") ? t.getInt("road") : -1;
         vert = t.getInt("vert");
