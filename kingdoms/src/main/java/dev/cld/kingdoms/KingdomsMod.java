@@ -49,6 +49,7 @@ public final class KingdomsMod {
             dev.cld.kingdoms.city.Litter.clear();
             Realms.onStop();
             dev.cld.kingdoms.trade.Caravans.clear();
+            dev.cld.kingdoms.quest.Camps.clear();
             dev.cld.kingdoms.city.Monuments.clear();
             dev.cld.kingdoms.city.Paste.clear();
             dev.cld.kingdoms.trade.Estate.clear();
