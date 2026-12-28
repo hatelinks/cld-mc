@@ -173,6 +173,7 @@ public final class Quests {
         sync(p);
         MutableComponent next = Component.translatable("cld_kingdoms.rank." + r[0]);
         p.sendSystemMessage(Component.translatable("cld_kingdoms.rank.up", k.name, next).withStyle(ChatFormatting.GOLD));
+        Ranks.risen(realm, p, k, r[0]);
         return Component.translatable("cld_kingdoms.talk.rank.up", next, k.name);
     }
 
@@ -901,6 +902,7 @@ public final class Quests {
         dev.cld.kingdoms.war.Oath.tick(server, realm);
         Defence.tick(server, realm);
         dev.cld.kingdoms.war.Culture.tick(server, realm);
+        Ranks.tick(server, realm);
         for (Quest q : realm.quests) {
             if (q.kind != Quest.LAIR || q.spawned) continue;
             ServerPlayer p = server.getPlayerList().getPlayer(q.player);
