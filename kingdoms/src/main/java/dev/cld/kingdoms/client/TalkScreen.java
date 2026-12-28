@@ -30,7 +30,7 @@ public final class TalkScreen extends Screen {
     public void update(Net.TalkOpen p) {
         this.data = p;
         this.scroll = 0;
-        this.first = 0;
+        // страница тем остаётся той же: лавка и гильдия лежат на второй
         rebuildWidgets();
     }
 

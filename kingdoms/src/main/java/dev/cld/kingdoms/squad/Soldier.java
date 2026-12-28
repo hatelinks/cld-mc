@@ -47,7 +47,7 @@ public class Soldier extends PathfinderMob {
     public int kills;
     private BlockPos post;
     // служба: 0 воин, караванщик, охрана каравана, боец арены
-    public static final int CARAVAN = 1, CARAVAN_GUARD = 2, ARENA = 3, WATCH = 4, PATROL = 5, SAILOR = 6, MONUMENT = 7, JAILER = 8;
+    public static final int CARAVAN = 1, CARAVAN_GUARD = 2, ARENA = 3, WATCH = 4, PATROL = 5, SAILOR = 6, MONUMENT = 7, JAILER = 8, SIEGE = 9;
     // за кем идёт дозорный
     Soldier follow;
     public int duty;
@@ -260,6 +260,7 @@ public class Soldier extends PathfinderMob {
         if (duty == ARENA) dev.cld.kingdoms.trade.Estate.arenaDeath(level, this);
         if (duty == WATCH || duty == PATROL) Watch.onDeath(level, this);
         if (duty == MONUMENT) dev.cld.kingdoms.city.Monuments.onDeath(level, this);
+        if (duty == SIEGE) dev.cld.kingdoms.war.Siege.onDeath(level, this, src.getEntity());
         UUID own = owner();
         if (own != null && !rebel) Squad.lost(level, own, this);
     }

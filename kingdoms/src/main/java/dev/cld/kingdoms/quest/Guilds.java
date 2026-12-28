@@ -148,7 +148,7 @@ public final class Guilds {
                     double sum = 0;
                     var inv = p.getInventory();
                     for (int i = 0; i < inv.getContainerSize(); i++) if (Arrest.stolen(inv.getItem(i))) sum += Favor.worth(inv.getItem(i));
-                    if (topic.equals("guild_job") || sum < need) return Component.translatable("cld_kingdoms.talk.guild.job.thieves", need, String.format("%.1f", sum));
+                    if (topic.equals("guild_job") || sum < need) return Component.translatable("cld_kingdoms.talk.guild.job.thieves", need, dev.cld.kingdoms.Words.num(sum));
                     for (int i = 0; i < inv.getContainerSize(); i++) if (Arrest.stolen(inv.getItem(i))) inv.setItem(i, ItemStack.EMPTY);
                     int pay = Math.max(1, (int) Math.round(sum * (Cfg.FENCE_RATE.get() + 10 + 10 * r) / 100.0));
                     return paid(realm, p, g, done, day, pay, 3);

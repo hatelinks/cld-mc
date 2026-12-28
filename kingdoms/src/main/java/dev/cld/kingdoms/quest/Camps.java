@@ -105,7 +105,9 @@ public final class Camps {
     }
 
     // годится ли площадка: чанки загружены, сухо с запасом вокруг, перепад земли не больше spread
-    private static int fit(ServerLevel level, int cx, int cz, int spread) {
+    private static int fit(ServerLevel level, int cx, int cz, int spread) { return fit(level, cx, cz, spread, W, D); }
+
+    private static int fit(ServerLevel level, int cx, int cz, int spread, int W, int D) {
         int x0 = cx - W / 2, z0 = cz - D / 2, pad = 5;
         for (int x = (x0 - pad) >> 4; x <= (x0 + W + pad) >> 4; x++) for (int z = (z0 - pad) >> 4; z <= (z0 + D + pad) >> 4; z++) if (!level.hasChunk(x, z)) return Integer.MIN_VALUE;
         // быстрый отсев по углам, чтобы не мерить каждый склон целиком
@@ -123,6 +125,46 @@ public final class Camps {
             }
         }
         return hi - lo > spread ? Integer.MIN_VALUE : (lo + hi + 1) / 2;
+    }
+
+    // Ровное сухое место у точки и шаблон на нём, для чужих лагерей (осадный). Ответ: x, y, z середины, пустой массив если чанки ещё не загружены, null если места нет.
+    public static int[] place(ServerLevel level, Realm realm, int ax, int az, String kind, dev.cld.kingdoms.world.Nation nation, int w, int d) {
+        int gy = Integer.MIN_VALUE, bx = ax, bz = az;
+        boolean loaded = true;
+        search:
+        for (int spread = 2; spread <= 5; spread += 3) for (int r = 0; r <= 64; r += 8) {
+            for (int dx = -r; dx <= r; dx += 8) {
+                for (int dz = -r; dz <= r; dz += 8) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                    if (!level.hasChunk((ax + dx) >> 4, (az + dz) >> 4)) {
+                        loaded = false;
+                        continue;
+                    }
+                    if (realm.at(ax + dx, az + dz) != null) continue;
+                    gy = fit(level, ax + dx, az + dz, spread, w, d);
+                    if (gy != Integer.MIN_VALUE) {
+                        bx = ax + dx;
+                        bz = az + dz;
+                        break search;
+                    }
+                }
+            }
+        }
+        if (gy == Integer.MIN_VALUE) return loaded ? null : new int[0];
+        int x0 = bx - w / 2, z0 = bz - d / 2;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int x = x0 - 3; x < x0 + w + 3; x++) {
+            for (int z = z0 - 3; z < z0 + d + 3; z++) {
+                boolean in = x >= x0 && x < x0 + w && z >= z0 && z < z0 + d;
+                for (int y = in ? gy + 1 : gy - 6; y < gy + 28; y++) {
+                    BlockState s = level.getBlockState(m.set(x, y, z));
+                    if (s.isAir()) continue;
+                    if (in || s.is(net.minecraft.tags.BlockTags.LOGS) || s.is(net.minecraft.tags.BlockTags.LEAVES)) level.setBlock(m, Blocks.AIR.defaultBlockState(), 2 | 16);
+                }
+            }
+        }
+        if (!Landmark.put(level, nation, kind, x0, gy, z0, w, d, 0, x0, x0 + w - 1)) return null;
+        return new int[]{bx, gy, bz};
     }
 
     private static int build(ServerLevel level, Realm realm, Kingdom k, int id, int[] at, ServerPlayer p) {

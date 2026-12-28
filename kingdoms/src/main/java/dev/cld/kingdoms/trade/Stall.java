@@ -101,7 +101,7 @@ public final class Stall {
                 p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                 realm.flags.put(key + "|stock", stock + worth);
                 realm.setDirty();
-                return Component.translatable("cld_kingdoms.talk.stall.put", name, n, String.format("%.1f", worth / 100.0), String.format("%.1f", (stock + worth) / 100.0));
+                return Component.translatable("cld_kingdoms.talk.stall.put", name, n, Words.num(worth / 100.0), Words.num((stock + worth) / 100.0));
             }
             case "stall_take" -> {
                 if (cash <= 0) return Component.translatable("cld_kingdoms.talk.stall.empty");
@@ -113,7 +113,7 @@ public final class Stall {
                 return Component.translatable("cld_kingdoms.talk.stall.took", Words.emeralds(cash));
             }
             default -> {
-                return Component.translatable("cld_kingdoms.talk.stall.info", String.format("%.1f", stock / 100.0), Words.emeralds(cash), demand(realm, id, site), Cfg.STALL_MARGIN.get() - 100);
+                return Component.translatable("cld_kingdoms.talk.stall.info", Words.num(stock / 100.0), Words.emeralds(cash), demand(realm, id, site), Cfg.STALL_MARGIN.get() - 100);
             }
         }
     }
