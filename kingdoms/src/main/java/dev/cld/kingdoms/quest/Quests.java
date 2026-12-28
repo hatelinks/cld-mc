@@ -288,7 +288,10 @@ public final class Quests {
             // ратуша и стража: охота на нечисть в округе или письмо в другое поселение державы
             Site to = role != null && pick < 45 ? letterTarget(realm, site, rnd) : null;
             // то же письмо второй раз не даём
-            if (to != null) for (Quest o : of(realm, player)) if (o.kind == Quest.LETTER && o.site == site.id && o.target == to.id) to = null;
+            if (to != null) {
+                int id = to.id;
+                for (Quest o : of(realm, player)) if (o.kind == Quest.LETTER && o.site == site.id && o.target == id) to = null;
+            }
             if (dev.cld.kingdoms.city.Residents.CAPTAIN.equals(role) && pick >= 40 && Cfg.QUEST_OUTLAWS.get()) {
                 // капитан стражи: розыск беглого преступника с подручными (ответ 20 анкеты механик)
                 lair(site, rnd, q, 2 + rnd.nextInt(3));

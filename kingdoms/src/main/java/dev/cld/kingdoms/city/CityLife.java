@@ -274,7 +274,7 @@ public final class CityLife {
             opened = true;
             n++;
         }
-        dev.cld.kingdoms.KingdomsMod.LOG.info("Калитка {}: ворота {} {} {}, подошва {}, открыто {}", site.name, gx, gz, best[2], base, n);
+        dev.cld.kingdoms.KingdomsMod.LOG.debug("Калитка {}: ворота {} {} {}, подошва {}, открыто {}", site.name, gx, gz, best[2], base, n);
         if (!opened) return;
         level.playSound(null, new BlockPos(gx, base + 1, gz), net.minecraft.sounds.SoundEvents.IRON_TRAPDOOR_OPEN, net.minecraft.sounds.SoundSource.BLOCKS, 1f, 0.8f);
         p.sendSystemMessage(net.minecraft.network.chat.Component.translatable("cld_kingdoms.watch.wicket", Cfg.WICKET_SECONDS.get()));
@@ -298,7 +298,6 @@ public final class CityLife {
         if (!(e.getEntity() instanceof ServerPlayer p) || e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
         ServerLevel level = p.serverLevel();
         if (!level.getBlockState(e.getPos()).is(Blocks.IRON_BARS)) return;
-        dev.cld.kingdoms.KingdomsMod.LOG.info("Клик по решётке {}, часовой рядом: поселение {}", e.getPos(), dev.cld.kingdoms.squad.Watch.sentryNear(level, e.getPos().getX(), e.getPos().getY(), e.getPos().getZ()));
         Realm realm = Realm.get(level);
         // поселение берём по часовому: стена может стоять на самом краю земли
         Site site = realm.site(dev.cld.kingdoms.squad.Watch.sentryNear(level, e.getPos().getX(), e.getPos().getY(), e.getPos().getZ()));
@@ -318,7 +317,7 @@ public final class CityLife {
                 p.set(x, y, z);
                 BlockState cur = level.getBlockState(p);
                 // открытую калитку не закрываем раньше срока
-                if (close && WICKETS.containsKey(p)) continue;
+                if (close && WICKETS.containsKey(p.immutable())) continue;
                 if (close && (cur.isAir() || cur.canBeReplaced())) level.setBlock(p, bars, 35);
                 else if (!close && cur.is(Blocks.IRON_BARS)) level.setBlock(p, Blocks.AIR.defaultBlockState(), 35);
             }
