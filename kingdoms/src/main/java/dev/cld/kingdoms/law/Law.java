@@ -131,7 +131,7 @@ public final class Law {
         realm.flags.put(dayKey(p.getUUID(), k.id), (int) (p.serverLevel().getDayTime() / 24000L));
         realm.setDirty();
         dev.cld.kingdoms.quest.Quests.onFine(realm, p, site, amount);
-        p.sendSystemMessage(tr("law.fined", tr("law.reason." + reason), amount, debt, k.name).withStyle(ChatFormatting.GOLD));
+        p.sendSystemMessage(tr("law.fined", tr("law.reason." + reason), dev.cld.kingdoms.Words.emeralds(amount), debt, k.name).withStyle(ChatFormatting.GOLD));
         int wanted = Cfg.WANTED_DEBT.get();
         if (debt >= wanted && before < wanted) {
             p.sendSystemMessage(tr("law.wanted", k.name).withStyle(ChatFormatting.RED));

@@ -453,7 +453,7 @@ public final class Quests {
             case Quest.HUNT -> Component.translatable("cld_kingdoms.quest.hunt", q.need, where);
             case Quest.LETTER -> {
                 Site to = realm.site(q.target);
-                if (q.item.equals("tax")) yield q.have == 0 ? Component.translatable("cld_kingdoms.quest.tax", q.need, to == null ? "?" : to.name, where) : Component.translatable("cld_kingdoms.quest.tax_back", q.need, where);
+                if (q.item.equals("tax")) yield q.have == 0 ? Component.translatable("cld_kingdoms.quest.tax", dev.cld.kingdoms.Words.emeralds(q.need), to == null ? "?" : to.name, where) : Component.translatable("cld_kingdoms.quest.tax_back", dev.cld.kingdoms.Words.emeralds(q.need), where);
                 yield Component.translatable(q.item.equals("parcel") ? "cld_kingdoms.quest.parcel" : "cld_kingdoms.quest.letter", to == null ? "?" : to.name, where);
             }
             default -> Component.translatable("cld_kingdoms.quest.deliver", itemName(q).withStyle(ChatFormatting.YELLOW), q.need, where);
@@ -511,9 +511,9 @@ public final class Quests {
                 p.getInventory().placeItemBackInInventory(new ItemStack(Items.EMERALD, q.need));
                 realm.setDirty();
                 sync(p);
-                return Component.translatable("cld_kingdoms.quest.tax_got", q.need, home == null ? "?" : home.name);
+                return Component.translatable("cld_kingdoms.quest.tax_got", dev.cld.kingdoms.Words.emeralds(q.need), home == null ? "?" : home.name);
             }
-            if (Law.emeralds(p) < q.need) return Component.translatable("cld_kingdoms.quest.tax_short", q.need);
+            if (Law.emeralds(p) < q.need) return Component.translatable("cld_kingdoms.quest.tax_short", dev.cld.kingdoms.Words.emeralds(q.need));
             Law.take(p, q.need);
             if (tk != null) tk.treasury += q.need;
         }
@@ -956,7 +956,7 @@ public final class Quests {
             Site to = q.kind == Quest.LETTER || (q.kind == Quest.VISIT && q.have < q.need) ? realm.site(q.target) : s;
             // логово, пока не разорено, ведёт к себе, потом обратно в поселение
             boolean atLair = (q.kind == Quest.LAIR || q.kind == Quest.BATTLE || q.kind == Quest.COUP || q.kind == Quest.SIEGE) && q.have < q.need;
-            qs.add(new Net.JournalQuest(q.id, describe(realm, q), q.kind == Quest.DELIVER ? -1 : q.have, q.need, q.kind == Quest.DELIVER ? q.item : "",
+            qs.add(new Net.JournalQuest(q.id, describe(realm, q), q.kind == Quest.DELIVER ? -1 : q.have, q.item.equals("tax") ? 2 : q.need, q.kind == Quest.DELIVER ? q.item : "",
                     q.emeralds, q.rep, q.giver, atLair ? q.tx : to == null ? 0 : to.x, atLair ? q.tz : to == null ? 0 : to.z));
         }
         List<Net.JournalRep> reps = new ArrayList<>();

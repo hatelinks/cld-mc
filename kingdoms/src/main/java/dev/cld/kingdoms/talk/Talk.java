@@ -186,11 +186,9 @@ public final class Talk {
                 if (ready.isEmpty()) {
                     text = Component.translatable("cld_kingdoms.talk.work.not_ready");
                 } else {
-                    text = Component.empty();
-                    for (dev.cld.kingdoms.quest.Quest q : ready) {
-                        if (!text.getSiblings().isEmpty()) text.append(" ");
-                        text.append(dev.cld.kingdoms.quest.Quests.complete(level, realm, p, q, mode));
-                    }
+                    // по одному заданию за раз: у каждого свой выбор награды
+                    text = dev.cld.kingdoms.quest.Quests.complete(level, realm, p, ready.get(0), mode);
+                    if (ready.size() > 1) text.append(" ").append(Component.translatable("cld_kingdoms.talk.work.more", ready.size() - 1));
                 }
             }
             case "prologue" -> text = dev.cld.kingdoms.story.Story.prologue(realm, p, site, k);

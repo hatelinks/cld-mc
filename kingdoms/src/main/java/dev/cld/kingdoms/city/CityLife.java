@@ -264,12 +264,15 @@ public final class CityLife {
         int gx = site.x + best[0], gz = site.z + best[1];
         int base = stamp.wallBase(gx, gz);
         boolean opened = false;
-        for (int y = base + 1; y <= base + 2; y++) {
+        // две нижние решётки в середине: земля в проёме бывает выше подошвы стены
+        int n = 0;
+        for (int y = base; y <= base + 5 && n < 2; y++) {
             BlockPos q = new BlockPos(gx, y, gz);
             if (!level.getBlockState(q).is(Blocks.IRON_BARS)) continue;
             level.setBlock(q, Blocks.AIR.defaultBlockState(), 35);
             WICKETS.put(q, new long[]{site.id, level.getGameTime() + Cfg.WICKET_SECONDS.get() * 20L});
             opened = true;
+            n++;
         }
         if (!opened) return;
         level.playSound(null, new BlockPos(gx, base + 1, gz), net.minecraft.sounds.SoundEvents.IRON_TRAPDOOR_OPEN, net.minecraft.sounds.SoundSource.BLOCKS, 1f, 0.8f);
@@ -295,9 +298,9 @@ public final class CityLife {
         ServerLevel level = p.serverLevel();
         if (!level.getBlockState(e.getPos()).is(Blocks.IRON_BARS)) return;
         Realm realm = Realm.get(level);
-        Site site = realm.at(e.getPos().getX(), e.getPos().getZ());
+        // поселение берём по часовому: стена может стоять на самом краю земли
+        Site site = realm.site(dev.cld.kingdoms.squad.Watch.sentryNear(level, e.getPos().getX(), e.getPos().getY(), e.getPos().getZ()));
         if (site == null || !Boolean.TRUE.equals(shut.get(site.id))) return;
-        if (!dev.cld.kingdoms.squad.Watch.sentryNear(level, e.getPos().getX(), e.getPos().getY(), e.getPos().getZ())) return;
         wicket(level, realm, site, p, e.getPos().getX(), e.getPos().getZ());
     }
 
@@ -312,6 +315,8 @@ public final class CityLife {
             for (int y = base + 1; y <= base + 5; y++) {
                 p.set(x, y, z);
                 BlockState cur = level.getBlockState(p);
+                // открытую калитку не закрываем раньше срока
+                if (close && WICKETS.containsKey(p)) continue;
                 if (close && (cur.isAir() || cur.canBeReplaced())) level.setBlock(p, bars, 35);
                 else if (!close && cur.is(Blocks.IRON_BARS)) level.setBlock(p, Blocks.AIR.defaultBlockState(), 35);
             }

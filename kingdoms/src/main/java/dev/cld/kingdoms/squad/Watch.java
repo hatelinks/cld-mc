@@ -154,9 +154,10 @@ public final class Watch {
         dev.cld.kingdoms.city.CityLife.wicket(p.serverLevel(), realm, site, p, s.getX(), s.getZ());
     }
 
-    public static boolean sentryNear(ServerLevel level, double x, double y, double z) {
-        for (Soldier s : POSTS.values()) if (s.isAlive() && s.duty == Soldier.WATCH && s.distanceToSqr(x, y, z) < 24 * 24) return true;
-        return false;
+    // номер поселения часового рядом или -1
+    public static int sentryNear(ServerLevel level, double x, double y, double z) {
+        for (Soldier s : POSTS.values()) if (s.isAlive() && s.duty == Soldier.WATCH && s.distanceToSqr(x, y, z) < 24 * 24) return s.road;
+        return -1;
     }
 
     // посты: x, z и вид (0 башня, 1 ворота, 2 старший дозора, 3 дозорный)
