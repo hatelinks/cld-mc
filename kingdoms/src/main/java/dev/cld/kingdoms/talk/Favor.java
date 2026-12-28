@@ -67,7 +67,7 @@ public final class Favor {
         return false;
     }
 
-    private static double worth(ItemStack s) {
+    public static double worth(ItemStack s) {
         Item it = s.getItem();
         double unit = it == Items.EMERALD || it == Items.GOLD_INGOT ? 1 : it == Items.DIAMOND ? 6 : it == Items.NETHERITE_INGOT ? 24 : it == Items.IRON_INGOT ? 0.4
                 : it == Items.EMERALD_BLOCK || it == Items.GOLD_BLOCK ? 9 : it == Items.DIAMOND_BLOCK ? 54

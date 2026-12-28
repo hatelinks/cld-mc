@@ -34,7 +34,7 @@ public class CheckTaxRevenueCommand {
     // Register the command
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         LiteralArgumentBuilder<CommandSourceStack> command = Commands.literal("checktax")
-                .requires(source -> source.hasPermission(0)) // Requires permission level 0 (Available to all players)
+                .requires(source -> dev.cld.kingdoms.Cfg.wntChat(source)) // Requires permission level 0 (Available to all players)
                 .then(Commands.argument("player", StringArgumentType.word())
                         .requires(source -> source.hasPermission(2)) // Requires permission level 2 (Server Ops) for checking other players
                         .executes(context -> checkTaxForPlayer(context, StringArgumentType.getString(context, "player"))))

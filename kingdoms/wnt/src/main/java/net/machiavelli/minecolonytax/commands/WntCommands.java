@@ -312,7 +312,7 @@ public class WntCommands {
                         }))
 
                 // Tax commands
-                .then(Commands.literal("claimtax")
+                .then(Commands.literal("claimtax").requires(src -> dev.cld.kingdoms.Cfg.wntChat(src))
                         .executes(context -> executeClaimTax(context, null, -1))
                         .then(Commands.argument("colony", StringArgumentType.string())
                                 .suggests(PLAYER_COLONY_SUGGESTIONS)
@@ -330,7 +330,7 @@ public class WntCommands {
                         )
                 )
                 
-                .then(Commands.literal("checktax")
+                .then(Commands.literal("checktax").requires(src -> dev.cld.kingdoms.Cfg.wntChat(src))
                         .executes(WntCommands::checkTaxForSelf)
                         .then(Commands.argument("player", StringArgumentType.word())
                                 .requires(src -> src.hasPermission(2))
@@ -340,7 +340,7 @@ public class WntCommands {
                         )
                 )
                 
-                .then(Commands.literal("taxdebt")
+                .then(Commands.literal("taxdebt").requires(src -> dev.cld.kingdoms.Cfg.wntChat(src))
                         .then(Commands.literal("pay")
                                 .then(Commands.argument("amount", IntegerArgumentType.integer(1))
                                         .then(Commands.argument("colony", StringArgumentType.string())

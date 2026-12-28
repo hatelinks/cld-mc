@@ -47,7 +47,7 @@ public final class Cfg {
     // законы
     public static final ModConfigSpec.BooleanValue FREE_BLOCKS, CRIME, JAIL, ARREST, JAIL_STASH, JAILER, STOLEN_MARK, WICKET, GUARD_RANKS, GUARD_HELP, QUEST_OUTLAWS, QUEST_REWARD_CHOICE, QUEST_ESSENCE, QUEST_BOSS, QUEST_TAX, QUEST_PARCEL;
     public static final ModConfigSpec.IntValue BANK_RATE, BANK_MAX, GATE_TOLL, CAMPS_PER_KINGDOM, CAMP_MIN, CAMP_MAX, CAMP_GANG, CAMP_RESPAWN, CAMP_REP, CAMP_LEAD_HONOR, CAMP_INCOME, RANK_ABSENCE, FIEF_INCOME, REP_SHUN, REP_BAN, REP_REST_LEVEL, REP_GIFT_LEVEL, REP_GIFT_CHANCE, FENCE_RATE, FENCE_HONOR, QUEST_RELIC_RANGE, ESCORT_AMBUSH, ESCORT_FAIL_REP, ARREST_SECONDS, JAIL_CAUGHT, JAILER_ROUND, ESCAPE_DAYS, WICKET_SECONDS, GUARD_HELP_MAX, QUEST_BOSS_CHANCE, QUEST_TAX_RANK, QUEST_CHAIN_CHANCE, DILEMMA_CHANCE, DILEMMA_COIN, QUEST_ENVOY_RANK, QUEST_SPY_SEEN;
-    public static final ModConfigSpec.BooleanValue QUEST_CHAINS, QUEST_BOARD, DILEMMAS, QUEST_ENVOY, QUEST_RELIC, QUEST_ESCORT, REP_EFFECTS, FENCE, RANK_PERKS, RANK_LOSS, CAMPS, BANK, STOCK_PRICES, TRADE_TAX, GATE_TOLL_ON;
+    public static final ModConfigSpec.BooleanValue QUEST_CHAINS, QUEST_BOARD, DILEMMAS, QUEST_ENVOY, QUEST_RELIC, QUEST_ESCORT, REP_EFFECTS, FENCE, RANK_PERKS, RANK_LOSS, CAMPS, BANK, STEWARD, WNT_CHAT, STALLS, STOCK_PRICES, TRADE_TAX, GATE_TOLL_ON;
     public static final ModConfigSpec.IntValue FINE_THEFT, FINE_THEFT_MAX, FINE_DOOR, WITNESS_DARK, REPORT_MIN, REPORT_MAX, WANTED_DAYS, BRIBE_MIN, SCARE_RANK, SCARE_REP, BOUNTY_DEBT, WORK_OFF, PARDON_REP, FINE_BRAWL, FINE_KILL, WANTED_DEBT, WITNESS_RADIUS, JAIL_SECONDS_PER_EMERALD, JAIL_MAX_SECONDS, MOVE_FEE;
     public static final ModConfigSpec.ConfigValue<String> LOCKPICK;
     public static final ModConfigSpec.DoubleValue LOCKPICK_CHANCE;
@@ -247,6 +247,13 @@ public final class Cfg {
         CAMP_REP = b.comment("Отношение в поселениях державы за выбитый лагерь").defineInRange("camp_rep", 15, 0, 200);
         CAMP_LEAD_HONOR = b.comment("При такой чести и ниже убивший атамана сам встаёт во главе шайки").defineInRange("camp_lead_honor", -10, -1000, 0);
         CAMP_INCOME = b.comment("Доля атамана с дороги за игровой день, изумруды").defineInRange("camp_income", 4, 0, 64);
+        STALLS = b.comment("Лавка игрока в городах, замках и столицах: товар сдаётся купцу или советнику, горожане раскупают по дням").define("stalls", true);
+        STALL_PRICE = b.comment("Цена места под лавку, изумрудов").defineInRange("stall_price", 24, 0, 1000);
+        STALL_DEMAND = b.comment("На сколько изумрудов товара горожане берут в лавке за день (город в 1.5 раза больше, столица вдвое)").defineInRange("stall_demand", 6, 1, 200);
+        STALL_MARGIN = b.comment("Выручка лавки в процентах от цены товара").defineInRange("stall_margin", 130, 50, 300);
+        STALL_STOCK = b.comment("Сколько товара лавка держит, в изумрудах").defineInRange("stall_stock", 200, 10, 5000);
+        STEWARD = b.comment("Подать своей колонии (War n Taxes) забирают и долг гасят у банкира, разговором").define("steward", true);
+        WNT_CHAT = b.comment("Оставить игрокам команды чата War n Taxes про подать (claimtax, checktax, taxdebt): по умолчанию только разговор с банкиром").define("wnt_chat_commands", false);
         BANK = b.comment("Банк у купца в городах, замках и столицах: вклад под процент, один счёт на все города").define("bank", true);
         BANK_RATE = b.comment("Процент по вкладу за игровой день, в десятых долях процента (5 это 0,5%)").defineInRange("bank_rate", 5, 0, 100);
         BANK_MAX = b.comment("Выше этой суммы вклад от процентов не растёт").defineInRange("bank_max", 2000, 0, 100000);
@@ -386,4 +393,16 @@ public final class Cfg {
     }
 
     private Cfg() {}
+
+    public static ModConfigSpec.IntValue STALL_PRICE, STALL_DEMAND, STALL_MARGIN, STALL_STOCK;
+
+    // команды чата War n Taxes про подать: игрокам только если разрешено в настройках, операторам всегда
+    public static boolean wntChat(net.minecraft.commands.CommandSourceStack src) {
+        if (src.hasPermission(2)) return true;
+        try {
+            return WNT_CHAT.get();
+        } catch (IllegalStateException e) {
+            return false;
+        }
+    }
 }
