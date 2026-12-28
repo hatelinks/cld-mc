@@ -593,7 +593,7 @@ public final class Quests {
             return Component.translatable("cld_kingdoms.quest.done_item", n, name, q.rep);
         }
         if (mode == 2) return Component.translatable("cld_kingdoms.quest.done_rep", q.rep);
-        return Component.translatable("cld_kingdoms.quest.done", each, q.rep);
+        return Component.translatable("cld_kingdoms.quest.done", dev.cld.kingdoms.Words.emeralds(each), q.rep);
     }
 
     // отказ от задания: небольшой минус к отношению (ответ 67)

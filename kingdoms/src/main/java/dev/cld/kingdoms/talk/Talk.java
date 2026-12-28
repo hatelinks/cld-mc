@@ -166,7 +166,7 @@ public final class Talk {
                 if (no != null) {
                     text = Component.translatable("cld_kingdoms.talk.work." + no, Cfg.QUEST_MAX.get());
                 } else {
-                    text = Component.translatable("cld_kingdoms.talk.work.offer", dev.cld.kingdoms.quest.Quests.describe(realm, q), q.emeralds);
+                    text = Component.translatable("cld_kingdoms.talk.work.offer", dev.cld.kingdoms.quest.Quests.describe(realm, q), dev.cld.kingdoms.Words.emeralds(q.emeralds));
                     offerWork = true;
                 }
             }

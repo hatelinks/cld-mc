@@ -155,7 +155,7 @@ public final class Watch {
     }
 
     public static boolean sentryNear(ServerLevel level, double x, double y, double z) {
-        for (Soldier s : POSTS.values()) if (s.isAlive() && s.duty == Soldier.WATCH && s.distanceToSqr(x, y, z) < 16 * 16) return true;
+        for (Soldier s : POSTS.values()) if (s.isAlive() && s.duty == Soldier.WATCH && s.distanceToSqr(x, y, z) < 24 * 24) return true;
         return false;
     }
 

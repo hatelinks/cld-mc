@@ -36,10 +36,13 @@ public final class CityLife {
 
     private static int timer;
     private static final Map<Integer, Boolean> gateClosed = new HashMap<>();
+    // пора ли воротам поселения быть закрытыми (ночь или набег)
+    private static final Map<Integer, Boolean> shut = new HashMap<>();
     public static int lastSupplied;
 
     public static void clear() {
         gateClosed.clear();
+        shut.clear();
         WICKETS.clear();
         timer = 0;
     }
@@ -220,6 +223,8 @@ public final class CityLife {
                 IColony colony = Colonies.byId(level, site.colonyId);
                 close = colony != null && colony.getRaiderManager().isRaided();
             }
+            // дальние ворота могут быть не загружены: пока не опущены все, повторяем, а калитке хватает знать, что пора закрытия
+            shut.put(site.id, close);
             Boolean was = gateClosed.get(site.id);
             if (was != null && was == close) continue;
             boolean all = true;
@@ -233,8 +238,8 @@ public final class CityLife {
 
     // стражник поднимает середину решётки на несколько секунд
     public static void wicket(ServerLevel level, Realm realm, Site site, ServerPlayer p, double x, double z) {
-        if (!Cfg.WICKET.get() || !Boolean.TRUE.equals(gateClosed.get(site.id))) return;
-        CityPlan plan = CityBuilder.planIfReady(site.id);
+        if (!Cfg.WICKET.get() || !Boolean.TRUE.equals(shut.get(site.id))) return;
+        CityPlan plan = CityBuilder.plan(level, realm, site);
         Stamp stamp = CityBuilder.stamp(site.id);
         if (plan == null || stamp == null) return;
         int[] best = null;
@@ -278,7 +283,7 @@ public final class CityLife {
             if (now < e.getValue()[1]) continue;
             it.remove();
             // утром решётку уже подняли
-            if (!Boolean.TRUE.equals(gateClosed.get((int) e.getValue()[0])) || !level.isLoaded(e.getKey())) continue;
+            if (!Boolean.TRUE.equals(shut.get((int) e.getValue()[0])) || !level.isLoaded(e.getKey())) continue;
             BlockState cur = level.getBlockState(e.getKey());
             if (cur.isAir() || cur.canBeReplaced()) level.setBlock(e.getKey(), Blocks.IRON_BARS.defaultBlockState(), 35);
         }
@@ -291,7 +296,7 @@ public final class CityLife {
         if (!level.getBlockState(e.getPos()).is(Blocks.IRON_BARS)) return;
         Realm realm = Realm.get(level);
         Site site = realm.at(e.getPos().getX(), e.getPos().getZ());
-        if (site == null || !Boolean.TRUE.equals(gateClosed.get(site.id))) return;
+        if (site == null || !Boolean.TRUE.equals(shut.get(site.id))) return;
         if (!dev.cld.kingdoms.squad.Watch.sentryNear(level, e.getPos().getX(), e.getPos().getY(), e.getPos().getZ())) return;
         wicket(level, realm, site, p, e.getPos().getX(), e.getPos().getZ());
     }
