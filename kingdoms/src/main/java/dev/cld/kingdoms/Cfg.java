@@ -257,6 +257,8 @@ public final class Cfg {
         SQUAD_LIFE = b.comment("Жизнь дружины: люди с ранга ополченца, рода войск, имена, жалованье раз в неделю, раненые лечатся в лазарете").define("squad_life", true);
         SQUAD_WAGE = b.comment("Жалованье бойцу за неделю, изумрудов").defineInRange("squad_wage", 2, 0, 64);
         SQUAD_HEAL_DAYS = b.comment("Сколько дней раненый боец лежит в лазарете").defineInRange("squad_heal_days", 3, 0, 30);
+        HONOR_DUEL = b.comment("Поединок чести на арене столицы: без брони, оружие на выбор, ставка").define("honor_duel", true);
+        DUEL_STAKE = b.comment("Ставка в поединке чести, изумрудов").defineInRange("duel_stake", 12, 0, 640);
         STEWARD = b.comment("Подать своей колонии (War n Taxes) забирают и долг гасят у банкира, разговором").define("steward", true);
         WNT_CHAT = b.comment("Оставить игрокам команды чата War n Taxes про подать (claimtax, checktax, taxdebt): по умолчанию только разговор с банкиром").define("wnt_chat_commands", false);
         BANK = b.comment("Банк у купца в городах, замках и столицах: вклад под процент, один счёт на все города").define("bank", true);
@@ -399,8 +401,8 @@ public final class Cfg {
 
     private Cfg() {}
 
-    public static ModConfigSpec.IntValue STALL_PRICE, STALL_DEMAND, STALL_MARGIN, STALL_STOCK, GUILD_FEE, SQUAD_WAGE, SQUAD_HEAL_DAYS;
-    public static ModConfigSpec.BooleanValue SQUAD_LIFE;
+    public static ModConfigSpec.IntValue STALL_PRICE, STALL_DEMAND, STALL_MARGIN, STALL_STOCK, GUILD_FEE, SQUAD_WAGE, SQUAD_HEAL_DAYS, DUEL_STAKE;
+    public static ModConfigSpec.BooleanValue SQUAD_LIFE, HONOR_DUEL;
 
     // команды чата War n Taxes про подать: игрокам только если разрешено в настройках, операторам всегда
     public static boolean wntChat(net.minecraft.commands.CommandSourceStack src) {

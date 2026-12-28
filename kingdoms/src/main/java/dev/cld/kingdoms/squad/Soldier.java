@@ -62,7 +62,7 @@ public class Soldier extends PathfinderMob {
     // наёмник: нанят за изумруды
     public boolean merc;
     // род войск дружинника и его имя (ответы 79 и 84 анкеты механик)
-    public static final int SWORD = 0, ARCHER = 1, SPEAR = 2, HEALER = 3;
+    public static final int SWORD = 0, ARCHER = 1, SPEAR = 2, HEALER = 3, RIDER = 4;
     public int kind;
     public String callName = "";
     private static final String[][] NAMES = {
@@ -71,7 +71,7 @@ public class Soldier extends PathfinderMob {
             {"Рашид", "Тарик", "Юсуф", "Карим", "Халид", "Назир", "Саид", "Фарух", "Джафар", "Омар", "Лейла", "Зара"}};
 
     public void setKind(int k) {
-        kind = Math.max(0, Math.min(3, k));
+        kind = Math.max(0, Math.min(4, k));
         ranged = kind == ARCHER;
         if (kind == ARCHER) setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOW));
         if (kind == SPEAR) setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TRIDENT));
@@ -81,6 +81,27 @@ public class Soldier extends PathfinderMob {
         getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(kind == SPEAR ? 0.6 : 0);
         if (callName.isEmpty()) callName = NAMES[Math.floorMod(nation(), 3)][Math.floorMod(getUUID().hashCode(), 12)];
         name();
+    }
+
+    // всадник знатного хозяина (ответ 80): своя лошадь под седлом, боец правит ею сам
+    public void mount(ServerLevel level) {
+        var horse = net.minecraft.world.entity.EntityType.HORSE.create(level);
+        if (horse == null) return;
+        horse.moveTo(getX(), getY(), getZ(), getYRot(), 0);
+        horse.setTamed(true);
+        horse.setAge(0);
+        horse.equipSaddle(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SADDLE), null);
+        horse.setPersistenceRequired();
+        horse.getPersistentData().putBoolean("cld_khorse", true);
+        level.addFreshEntity(horse);
+        startRiding(horse, true);
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        // боец ушёл или пал: его лошадь без хозяина не остаётся
+        if ((reason == RemovalReason.KILLED || reason == RemovalReason.DISCARDED) && getVehicle() != null && getVehicle().getPersistentData().getBoolean("cld_khorse")) getVehicle().discard();
+        super.remove(reason);
     }
 
     // знахарь раз в пять секунд лечит раненого своего рядом: бойца или хозяина
@@ -364,7 +385,9 @@ public class Soldier extends PathfinderMob {
             if (p == null || --wait > 0) return;
             wait = 10;
             if (distanceToSqr(p) > 28 * 28 && p.onGround()) {
-                teleportTo(p.getX() + random.nextInt(5) - 2, p.getY(), p.getZ() + random.nextInt(5) - 2);
+                // только в свободную клетку: иначе боец попадал в стену и задыхался
+                BlockPos to = level() instanceof ServerLevel sl ? Squad.free(sl, p.blockPosition()) : p.blockPosition();
+                teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
                 getNavigation().stop();
             } else {
                 getNavigation().moveTo(p, 1.2);

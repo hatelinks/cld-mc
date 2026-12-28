@@ -135,6 +135,11 @@ public final class Squad {
             Soldier s = spawn(level, pos, k, p.getUUID(), 1);
             // рода войск по очереди (ответ 79): мечник, лучник, копейщик, мечник, знахарь
             if (s != null && Cfg.SQUAD_LIFE.get()) s.setKind(new int[]{Soldier.SWORD, Soldier.ARCHER, Soldier.SPEAR, Soldier.SWORD, Soldier.HEALER}[(have + i) % 5]);
+            // знатному, с рыцаря, каждый пятый приходит конным
+            if (s != null && Cfg.SQUAD_LIFE.get() && limit >= Cfg.SQUAD_KNIGHT.get() && Cfg.SQUAD_KNIGHT.get() > 4 && (have + i) % 5 == 3) {
+                s.setKind(Soldier.RIDER);
+                s.mount(level);
+            }
             // первый в дружине несёт знамя игрока (ответ 151)
             ItemStack crest = have == 0 && i == 0 ? dev.cld.kingdoms.trade.Estate.crest(p) : ItemStack.EMPTY;
             if (s != null && !crest.isEmpty()) s.setItemSlot(EquipmentSlot.HEAD, crest);

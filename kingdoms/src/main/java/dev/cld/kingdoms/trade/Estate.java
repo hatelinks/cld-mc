@@ -93,6 +93,13 @@ public final class Estate {
         if (Cfg.ARENA.get() && Residents.CAPTAIN.equals(role) && site.type == SiteType.CAPITAL) {
             out.add(topic.equals("arena") ? "arena_yes" : "arena");
             if (topic.equals("arena") && Cfg.ARENA_BET.get() > 0) out.add("arena_bet");
+            // поединок чести (ответ 85 анкеты механик): без брони, оружие на выбор, ставка
+            if (Cfg.HONOR_DUEL.get() && topic.equals("arena")) out.add("hduel");
+            if (Cfg.HONOR_DUEL.get() && topic.startsWith("hduel")) {
+                out.add("hduel_sword");
+                out.add("hduel_axe");
+                out.add("hduel_spear");
+            }
         }
         if (Cfg.CRESTS.get() && Residents.CAPTAIN.equals(role)) out.add("crest");
     }
@@ -255,11 +262,30 @@ public final class Estate {
                 Law.take(p, Cfg.ARENA_FEE.get() + bet);
                 realm.flags.put(key(id, "arena", k.id), (int) (level.getDayTime() / 24000L) + 1);
                 realm.setDirty();
-                ARENA.put(id, new long[]{0, site.id, level.getGameTime() + 60, 0, tourney(level) ? 1 : 0, bet});
+                ARENA.put(id, new long[]{0, site.id, level.getGameTime() + 60, 0, tourney(level) ? 1 : 0, bet, 0});
                 // если в столице стоит арена, бой идёт на её поле
                 BlockPos pit = dev.cld.kingdoms.city.CityBuilder.arenaPit(level, site);
                 if (pit != null) p.teleportTo(level, pit.getX() + 0.5, pit.getY(), pit.getZ() + 0.5, p.getYRot(), 0f);
                 return tr(bet > 0 ? "arena.start_bet" : "arena.start", bet);
+            }
+            case "hduel" -> {
+                return tr("hduel.offer", Cfg.DUEL_STAKE.get());
+            }
+            case "hduel_sword", "hduel_axe", "hduel_spear" -> {
+                if (!Cfg.HONOR_DUEL.get() || site.type != SiteType.CAPITAL) return tr("arena.later");
+                if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return tr("arena.peaceful");
+                if (ARENA.containsKey(id)) return tr("arena.going");
+                if (armored(p)) return tr("hduel.armor");
+                int stake = Cfg.DUEL_STAKE.get();
+                if (Law.emeralds(p) < stake) return tr("arena.poor", stake);
+                Law.take(p, stake);
+                int weapon = topic.equals("hduel_sword") ? 1 : topic.equals("hduel_axe") ? 2 : 3;
+                // оружие обоим одинаковое, своё игрок убирает сам
+                p.getInventory().placeItemBackInInventory(new ItemStack(weaponOf(weapon)));
+                ARENA.put(id, new long[]{0, site.id, level.getGameTime() + 100, 0, 0, stake, weapon});
+                BlockPos pit = dev.cld.kingdoms.city.CityBuilder.arenaPit(level, site);
+                if (pit != null) p.teleportTo(level, pit.getX() + 0.5, pit.getY(), pit.getZ() + 0.5, p.getYRot(), 0f);
+                return tr("hduel.start", stake);
             }
             case "crest" -> {
                 ItemStack hand = p.getMainHandItem();
@@ -372,6 +398,14 @@ public final class Estate {
             ServerPlayer p = level.getServer().getPlayerList().getPlayer(e.getKey());
             Site site = realm.site((int) a[1]);
             boolean out = p == null || site == null || !p.isAlive() || p.serverLevel() != level || site.dist(p.getX(), p.getZ()) > site.land() + 32 || (a[3] > 0 && now > a[3]);
+            // надел броню посреди поединка чести: бой проигран, чести убыло
+            boolean shame = a[6] > 0 && !out && a[0] > 0 && armored(p);
+            if (shame) {
+                realm.addHonor(p.getUUID(), -3);
+                realm.setDirty();
+                p.sendSystemMessage(Component.translatable("cld_kingdoms.hduel.shame").withStyle(ChatFormatting.RED));
+                out = true;
+            }
             if (out) {
                 for (Soldier s : level.getEntitiesOfClass(Soldier.class, new net.minecraft.world.phys.AABB(site == null ? BlockPos.ZERO : site.center()).inflate(site == null ? 1 : site.land() + 64, 400, site == null ? 1 : site.land() + 64),
                         o -> o.duty == Soldier.ARENA && e.getKey().equals(o.foe))) s.discard();
@@ -394,9 +428,45 @@ public final class Estate {
                 s.foe = p.getUUID();
                 s.setCustomName(Component.translatable("cld_kingdoms.arena.fighter", a[0]));
                 s.setTarget(p);
+                if (a[6] > 0) {
+                    // соперник тоже без брони и с тем же оружием
+                    for (net.minecraft.world.entity.EquipmentSlot slot : new net.minecraft.world.entity.EquipmentSlot[]{net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET}) s.setItemSlot(slot, ItemStack.EMPTY);
+                    s.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(weaponOf((int) a[6])));
+                    s.setSoldierLevel(2);
+                    s.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR).setBaseValue(0);
+                    Component foe = knight(realm, site, e.getKey().hashCode() + now);
+                    s.setCustomName(foe);
+                    p.sendSystemMessage(Component.translatable("cld_kingdoms.hduel.go", foe).withStyle(ChatFormatting.GOLD));
+                    continue;
+                }
+                if (a[4] > 0) {
+                    // турнирная сетка (ответ 86): у каждого круга свой рыцарь и своё название
+                    Component foe = knight(realm, site, site.seed + level.getDayTime() / 24000L * 31 + a[0]);
+                    s.setCustomName(foe);
+                    p.sendSystemMessage(Component.translatable("cld_kingdoms.arena.bracket", Component.translatable("cld_kingdoms.arena.stage." + Math.min(5, a[0])), foe).withStyle(ChatFormatting.GOLD));
+                    continue;
+                }
                 p.sendSystemMessage(Component.translatable("cld_kingdoms.arena.round", a[0], rounds(a)).withStyle(ChatFormatting.GOLD));
             }
         }
+    }
+
+    private static boolean armored(ServerPlayer p) {
+        for (ItemStack st : p.getArmorSlots()) if (!st.isEmpty()) return true;
+        return false;
+    }
+
+    private static net.minecraft.world.item.Item weaponOf(int w) { return w == 1 ? Items.IRON_SWORD : w == 2 ? Items.IRON_AXE : Items.TRIDENT; }
+
+    // имена соперников турнира и поединка: рыцари других городов державы
+    private static final String[] KNIGHTS = {"Альрик", "Бруно", "Вальтер", "Гуго", "Дитрих", "Зигмар", "Ингвар", "Корвин", "Людвиг", "Маркус", "Норберт", "Отто", "Рихард", "Стефан", "Ульрих", "Эрик"};
+
+    private static Component knight(Realm realm, Site site, long seed) {
+        Random rnd = new Random(seed);
+        String name = KNIGHTS[rnd.nextInt(KNIGHTS.length)];
+        List<Site> homes = new ArrayList<>();
+        for (Site o : realm.sites) if (o.kingdom == site.kingdom && o.type != SiteType.RUIN) homes.add(o);
+        return Component.translatable("cld_kingdoms.arena.knight", name, homes.isEmpty() ? site.name : homes.get(rnd.nextInt(homes.size())).name);
     }
 
     private static final int ROUNDS = 3;
@@ -407,7 +477,7 @@ public final class Estate {
         return every > 0 && (level.getDayTime() / 24000L) % every == 0;
     }
 
-    private static int rounds(long[] a) { return a[4] > 0 ? 5 : ROUNDS; }
+    private static int rounds(long[] a) { return a[6] > 0 ? 1 : a[4] > 0 ? 5 : ROUNDS; }
 
     public static void arenaDeath(ServerLevel level, Soldier s) {
         if (s.foe == null) return;
@@ -422,6 +492,15 @@ public final class Estate {
         ARENA.remove(s.foe);
         if (p == null) return;
         Realm realm = Realm.get(level.getServer());
+        if (a[6] > 0) {
+            // поединок чести: ставка возвращается вдвое, чести прибыло
+            give(p, (int) a[5] * 2);
+            realm.addHonor(p.getUUID(), 4);
+            realm.setDirty();
+            Quests.sync(p);
+            p.sendSystemMessage(Component.translatable("cld_kingdoms.hduel.won", (int) a[5] * 2).withStyle(ChatFormatting.GREEN));
+            return;
+        }
         int prize = Cfg.ARENA_PRIZE.get() * (a[4] > 0 ? 3 : 1) + (int) a[5] * 2;
         give(p, prize);
         realm.addHonor(p.getUUID(), a[4] > 0 ? 6 : 3);
