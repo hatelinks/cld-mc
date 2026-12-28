@@ -96,6 +96,9 @@ public final class Sim {
         news(server, realm, server.overworld().getDayTime() / 24000L, key, args);
     }
 
+    // послы и подарки сдвигают отношения держав
+    public static void shiftRel(Kingdom a, Kingdom b, int delta) { setRel(a, b, rel(a, b) + delta); }
+
     private static void setRel(Kingdom a, Kingdom b, int v) {
         v = Math.max(-100, Math.min(100, v));
         a.relations.put(b.id, v);
