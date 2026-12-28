@@ -248,6 +248,7 @@ public final class Talk {
             case "rest", "gift", "fence", "fence_goods" -> text = Favor.ask(topic, level, realm, p, site, k, colony, data, role);
             case "rank" -> text = dev.cld.kingdoms.quest.Ranks.needRuler(realm, p, k, role) ? Component.translatable("cld_kingdoms.talk.rank.go_ruler")
                     : dev.cld.kingdoms.quest.Quests.rankTalk(level, realm, p, k, site, data.getName());
+            case "bank", "bank_in", "bank_in_all", "bank_out", "bank_out_all" -> text = dev.cld.kingdoms.trade.Bank.ask(topic, level, realm, p, site, role);
             case "fief", "fief_low", "fief_fair", "fief_high" -> text = dev.cld.kingdoms.quest.Ranks.ask(topic, level, realm, p, site);
             case "dilemma", "dilemma_poor_a", "dilemma_poor_b", "dilemma_run_a", "dilemma_run_b" ->
                 text = dev.cld.kingdoms.quest.Dilemma.ask(level, realm, p, site, data.getId(), dilemma, topic);
@@ -362,6 +363,7 @@ public final class Talk {
         dev.cld.kingdoms.trade.Estate.topics(topics, realm, p, site, k, role, topic);
         if (!data.isChild()) dev.cld.kingdoms.trade.Sea.topics(topics, realm, site, topic);
         Favor.topics(topics, level, realm, p, site, data, role, topic);
+        dev.cld.kingdoms.trade.Bank.topics(topics, site, role, topic);
         dev.cld.kingdoms.quest.Ranks.topics(topics, realm, p, site, role, topic);
         if (topic.equals("hello")) {
             MutableComponent present = Favor.present(level, realm, p, site, k, data, role);

@@ -905,6 +905,7 @@ public final class Quests {
         dev.cld.kingdoms.war.Culture.tick(server, realm);
         Ranks.tick(server, realm);
         Camps.tick(server, realm);
+        dev.cld.kingdoms.trade.Dues.tick(server, realm);
         for (Quest q : realm.quests) {
             if (q.kind != Quest.LAIR || q.spawned) continue;
             ServerPlayer p = server.getPlayerList().getPlayer(q.player);
