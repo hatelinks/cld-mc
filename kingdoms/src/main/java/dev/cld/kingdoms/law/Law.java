@@ -228,6 +228,16 @@ public final class Law {
     // раз в секунду: доносы, срок розыска, охотники
     private static void cases(ServerLevel level, Realm realm) {
         long now = level.getGameTime();
+        // свидетель, который в мире мёртв, выбывает, даже если событие смерти до нас не дошло
+        java.util.Set<UUID> gone = new java.util.HashSet<>();
+        for (Map<Integer, Case> m : CASES.values()) {
+            for (Case c : m.values()) {
+                for (UUID id : c.seen) {
+                    if (level.getEntity(id) instanceof net.minecraft.world.entity.LivingEntity le && le.isDeadOrDying()) gone.add(id);
+                }
+            }
+        }
+        for (UUID id : gone) witnessDied(level, id);
         for (var e : new HashMap<>(CASES).entrySet()) {
             ServerPlayer p = level.getServer().getPlayerList().getPlayer(e.getKey());
             if (p == null) continue;
@@ -337,7 +347,8 @@ public final class Law {
         NeoForge.EVENT_BUS.addListener(Law::onClose);
         NeoForge.EVENT_BUS.addListener(Law::onDamage);
         NeoForge.EVENT_BUS.addListener(Law::onAttack);
-        NeoForge.EVENT_BUS.addListener(Law::onDeath);
+        // MineColonies может отменить смерть жителя или оживить его с тем же UUID: слушаем и отменённое событие
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, Law::onDeath);
         NeoForge.EVENT_BUS.addListener(Law::onRespawn);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Law::onTalk);
         // свидетель может погибнуть и без события смерти (команда, чужой мод): ловим и уход из мира убитым. Ушедший со смены не считается
@@ -447,6 +458,7 @@ public final class Law {
 
     // стрела, зелье и прочий урон издалека
     private static void onDamage(LivingDamageEvent.Post e) {
+        if (!CASES.isEmpty() && e.getEntity().level() instanceof ServerLevel sl && e.getEntity().getHealth() <= 0) witnessDied(sl, e.getEntity().getUUID());
         if (!(e.getEntity() instanceof AbstractEntityCitizen c) || !on(c.level())) return;
         if (!(e.getSource().getEntity() instanceof ServerPlayer p) || e.getNewDamage() <= 0) return;
         brawl(p, c);

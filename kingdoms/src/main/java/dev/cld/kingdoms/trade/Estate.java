@@ -180,11 +180,25 @@ public final class Estate {
                 if (Law.emeralds(p) < price) return tr("home.poor", price);
                 if (realm.at(p.getX(), p.getZ()) != site) return tr("home.outside");
                 dev.cld.kingdoms.city.CityPlan plan = dev.cld.kingdoms.city.CityBuilder.planIfReady(site.id);
-                int floor = dev.cld.kingdoms.city.House.fit(level, plan, p.getBlockX(), p.getBlockZ());
-                if (floor == Integer.MIN_VALUE) return tr("home.nofit" + dev.cld.kingdoms.city.House.why);
+                int hx = p.getBlockX(), hz = p.getBlockZ();
+                int floor = dev.cld.kingdoms.city.House.fit(level, plan, hx, hz);
+                int why = dev.cld.kingdoms.city.House.why;
+                // место под ногами не годится: строители сами ищут пустырь рядом
+                for (int r = 4; r <= 48 && floor == Integer.MIN_VALUE; r += 4) {
+                    for (int i = 0; i < 16 && floor == Integer.MIN_VALUE; i++) {
+                        int x = p.getBlockX() + (int) Math.round(Math.cos(i * Math.PI / 8) * r), z = p.getBlockZ() + (int) Math.round(Math.sin(i * Math.PI / 8) * r);
+                        if (realm.at(x, z) != site || !level.hasChunk(x >> 4, z >> 4)) continue;
+                        floor = dev.cld.kingdoms.city.House.fit(level, plan, x, z);
+                        if (floor != Integer.MIN_VALUE) {
+                            hx = x;
+                            hz = z;
+                        }
+                    }
+                }
+                if (floor == Integer.MIN_VALUE) return tr("home.nofit" + why);
                 Law.take(p, price);
                 k.treasury += price / 2;
-                BlockPos at = dev.cld.kingdoms.city.House.build(level, k.nation, p.getBlockX(), floor, p.getBlockZ());
+                BlockPos at = dev.cld.kingdoms.city.House.build(level, k.nation, hx, floor, hz);
                 realm.flags.put(key(id, "homex", site.id), at.getX());
                 realm.flags.put(key(id, "homey", site.id), at.getY());
                 realm.flags.put(key(id, "homez", site.id), at.getZ());
