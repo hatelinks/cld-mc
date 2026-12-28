@@ -82,6 +82,10 @@ public final class Talk {
 
     // ответ на выбранную тему. Вызывается и при первом клике (тема hello)
     public static void ask(ServerPlayer p, int entityId, String topic) {
+        if (topic.startsWith("arrest_")) {
+            dev.cld.kingdoms.law.Arrest.answer(p, topic);
+            return;
+        }
         if (!Cfg.TALK.get()) return;
         Entity ent = p.serverLevel().getEntity(entityId);
         if (!(ent instanceof AbstractEntityCitizen c) || !c.isAlive()) return;

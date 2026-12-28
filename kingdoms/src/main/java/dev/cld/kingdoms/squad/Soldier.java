@@ -47,7 +47,7 @@ public class Soldier extends PathfinderMob {
     public int kills;
     private BlockPos post;
     // служба: 0 воин, караванщик, охрана каравана, боец арены
-    public static final int CARAVAN = 1, CARAVAN_GUARD = 2, ARENA = 3, WATCH = 4, PATROL = 5, SAILOR = 6, MONUMENT = 7;
+    public static final int CARAVAN = 1, CARAVAN_GUARD = 2, ARENA = 3, WATCH = 4, PATROL = 5, SAILOR = 6, MONUMENT = 7, JAILER = 8;
     // за кем идёт дозорный
     Soldier follow;
     public int duty;
@@ -155,8 +155,8 @@ public class Soldier extends PathfinderMob {
         if (duty == ARENA) return e instanceof Player pl && pl.getUUID().equals(foe);
         if (duty == CARAVAN || duty == SAILOR) return false;
         // стража памятника бьёт того, кто в розыске у её державы
-        if (duty == MONUMENT && e instanceof Player p && !p.isCreative() && !p.isSpectator() && level() instanceof ServerLevel sl
-                && Realm.get(sl.getServer()).debt(p.getUUID(), kingdom()) >= dev.cld.kingdoms.Cfg.WANTED_DEBT.get()) return true;
+        if ((duty == MONUMENT || duty == JAILER) && e instanceof Player p && !p.isCreative() && !p.isSpectator() && level() instanceof ServerLevel sl
+                && dev.cld.kingdoms.law.Arrest.fighting(Realm.get(sl.getServer()), p.getUUID(), kingdom())) return true;
         if (e instanceof Player p) return raid >= 0 && !p.isCreative() && !p.isSpectator();
         return raid < 0 && e instanceof Enemy && !(e instanceof Creeper);
     }
@@ -210,6 +210,7 @@ public class Soldier extends PathfinderMob {
         // отряд распущен, а этот боец был далеко: уходит сам
         if (tickCount % 100 == 0 && owner() != null && !rebel && level() instanceof ServerLevel sl && Squad.count(Realm.get(sl.getServer()), owner()) == 0) discard();
         if (tickCount % 40 == 9 && duty == PATROL && level() instanceof ServerLevel sl) Watch.step(sl, this);
+        if (tickCount % 40 == 9 && duty == JAILER && level() instanceof ServerLevel sl) dev.cld.kingdoms.law.Arrest.jailerStep(sl, this);
         if (duty == SAILOR && level() instanceof ServerLevel sl) dev.cld.kingdoms.trade.Ships.step(sl, this);
         if (tickCount % 20 == 3 && (duty == CARAVAN || duty == CARAVAN_GUARD) && level() instanceof ServerLevel sl) dev.cld.kingdoms.trade.Caravans.step(sl, this);
     }
@@ -229,7 +230,7 @@ public class Soldier extends PathfinderMob {
 
     // часовые и дозор в мир не пишутся: их ставит Watch, пока игрок рядом
     @Override
-    public boolean shouldBeSaved() { return duty != WATCH && duty != PATROL && duty != MONUMENT && !rebel && super.shouldBeSaved(); }
+    public boolean shouldBeSaved() { return duty != WATCH && duty != PATROL && duty != MONUMENT && duty != JAILER && !rebel && super.shouldBeSaved(); }
 
     @Override
     protected boolean shouldDespawnInPeaceful() { return false; }

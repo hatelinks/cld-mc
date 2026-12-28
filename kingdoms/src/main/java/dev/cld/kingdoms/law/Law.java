@@ -81,7 +81,7 @@ public final class Law {
 
     private static final Map<UUID, Map<Integer, Case>> CASES = new HashMap<>();
 
-    private static boolean guard(net.minecraft.world.entity.LivingEntity e) {
+    static boolean guard(net.minecraft.world.entity.LivingEntity e) {
         if (e instanceof dev.cld.kingdoms.squad.Soldier) return true;
         return e instanceof AbstractEntityCitizen c && c.getCitizenData() != null && c.getCitizenData().getJob() != null && c.getCitizenData().getJob().isGuard();
     }
@@ -337,6 +337,7 @@ public final class Law {
         OPENED.clear();
         BRAWL.clear();
         TO_CELL.clear();
+        Arrest.clear();
         JAIL_SOON.clear();
         HUNT.clear();
     }
@@ -370,7 +371,7 @@ public final class Law {
         });
     }
 
-    private static MutableComponent tr(String key, Object... args) { return Component.translatable("cld_kingdoms." + key, args); }
+    static MutableComponent tr(String key, Object... args) { return Component.translatable("cld_kingdoms." + key, args); }
 
     private static boolean on(Level level) {
         return !level.isClientSide && level.dimension() == Level.OVERWORLD && Cfg.SPEC.isLoaded() && Cfg.CRIME.get();
@@ -426,7 +427,10 @@ public final class Law {
             dev.cld.kingdoms.world.Monument m = realm.monumentAt(c.pos.getX(), c.pos.getZ(), 0);
             if (m == null || m.ruin || m.cave || m.state != dev.cld.kingdoms.world.Monument.BUILT) return;
             Kingdom k = realm.kingdom(m.kingdom);
-            if (k != null && realm.site(k.capital) != null) OPENED.put(p.getUUID(), new Opened(k.capital, count(e.getContainer())));
+            if (k != null && realm.site(k.capital) != null) {
+                OPENED.put(p.getUUID(), new Opened(k.capital, count(e.getContainer())));
+                Arrest.snapshot(p);
+            }
             return;
         }
         IColony colony = Colonies.byId(level, site.colonyId);
@@ -434,6 +438,7 @@ public final class Law {
         // у своего дома сундуки свои
         if (dev.cld.kingdoms.trade.Estate.atHome(Realm.get(level), p.getUUID(), site, c.pos)) return;
         OPENED.put(p.getUUID(), new Opened(site.id, count(e.getContainer())));
+        Arrest.snapshot(p);
     }
 
     private static void onClose(PlayerContainerEvent.Close e) {
@@ -442,10 +447,10 @@ public final class Law {
         if (o == null || !on(p.level())) return;
         // сколько предметов в сундуке стало меньше: положил и забрал своё не считается
         int stolen = o.count - count(e.getContainer());
-        if (stolen <= 0) return;
         Realm realm = Realm.get(p.serverLevel());
         Site site = realm.site(o.site);
-        if (site == null) return;
+        Arrest.markStolen(p, site == null ? -1 : site.kingdom, stolen > 0 && site != null);
+        if (stolen <= 0 || site == null) return;
         int fine = Math.min(Cfg.FINE_THEFT.get() * stolen, Cfg.FINE_THEFT_MAX.get());
         fine(p, realm, site, fine, "theft");
     }
@@ -478,7 +483,7 @@ public final class Law {
         fine(p, realm, site, Cfg.FINE_BRAWL.get(), "brawl");
     }
 
-    private static Site siteOf(AbstractEntityCitizen c) {
+    static Site siteOf(AbstractEntityCitizen c) {
         IColony colony = c.getCitizenColonyHandler().getColony();
         if (colony == null || !Realms.isNpcColony(colony.getID())) return null;
         return Realm.get((ServerLevel) c.level()).byColony(colony.getID());
@@ -575,7 +580,9 @@ public final class Law {
     // разыскиваемый получает враждебный ранг во всех колониях королевства: стража нападает сама
     public static void sync(ServerPlayer p, Realm realm, int kingdom) {
         ServerLevel level = p.server.overworld();
-        boolean wanted = realm.debt(p.getUUID(), kingdom) >= Cfg.WANTED_DEBT.get() && !realm.jailed.containsKey(p.getUUID());
+        Arrest.calm(realm, p.getUUID(), kingdom);
+        // врагом колоний игрок становится, когда отказался сдаться или сбежал
+        boolean wanted = Arrest.fighting(realm, p.getUUID(), kingdom) && !realm.jailed.containsKey(p.getUUID());
         for (Site s : realm.sites) {
             if (s.kingdom != kingdom || s.colonyId < 0) continue;
             IColony colony = Colonies.byId(level, s.colonyId);
@@ -619,6 +626,9 @@ public final class Law {
     public static int pay(ServerPlayer p, Realm realm, int kingdom) {
         int debt = kingdom < 0 ? 0 : realm.debt(p.getUUID(), kingdom);
         if (debt <= 0) return -1;
+        // изумруды узника лежат в бочках стражи: на выкуп их отдают
+        long[] held = realm.jailed.get(p.getUUID());
+        if (held != null && realm.site((int) held[0]) != null && realm.site((int) held[0]).cellY != Site.NO_CELL) Arrest.giveBack(p.server.overworld(), p, cell(p.server.overworld(), realm, realm.site((int) held[0])), true);
         int paid = Math.min(emeralds(p), debt);
         if (paid > 0) take(p, paid);
         int left = debt - paid;
@@ -639,7 +649,7 @@ public final class Law {
     }
 
     // камера стоит в углу площади, высота запоминается при первой посадке
-    private static BlockPos cell(ServerLevel level, Realm realm, Site site) {
+    static BlockPos cell(ServerLevel level, Realm realm, Site site) {
         CityPlan plan = CityBuilder.plan(level, realm, site);
         int off = (plan != null ? plan.plaza : 6) - 1;
         int x = site.x + off, z = site.z + off;
@@ -673,11 +683,12 @@ public final class Law {
         level.setBlock(door.above(), d.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_CLIENTS);
     }
 
-    private static void jail(ServerLevel level, Realm realm, ServerPlayer p, Site site) {
+    static void jail(ServerLevel level, Realm realm, ServerPlayer p, Site site) {
         int debt = realm.debt(p.getUUID(), site.kingdom);
         if (debt <= 0) return;
         BlockPos c = cell(level, realm, site);
         build(level, realm, site, c);
+        Arrest.takeThings(level, p, c);
         long ticks = Math.min((long) debt * Cfg.JAIL_SECONDS_PER_EMERALD.get(), Cfg.JAIL_MAX_SECONDS.get()) * 20L;
         realm.jailed.put(p.getUUID(), new long[]{site.id, ticks});
         realm.setDirty();
@@ -688,7 +699,7 @@ public final class Law {
         p.sendSystemMessage(tr("law.jail_pick", new ItemStack(lockpick()).getHoverName()));
     }
 
-    private static net.minecraft.world.item.Item lockpick() {
+    static net.minecraft.world.item.Item lockpick() {
         ResourceLocation id = ResourceLocation.tryParse(Cfg.LOCKPICK.get());
         var item = id == null ? Items.AIR : BuiltInRegistries.ITEM.get(id);
         return item == Items.AIR ? Items.TRIPWIRE_HOOK : item;
@@ -706,6 +717,13 @@ public final class Law {
             return true;
         }
         held.shrink(1);
+        if (Cfg.JAILER.get() && Arrest.jailerNear(site.id, door)) {
+            cell[1] += Cfg.JAIL_CAUGHT.get() * 20L;
+            realm.setDirty();
+            level.playSound(null, pos, SoundEvents.ITEM_BREAK, SoundSource.PLAYERS, 0.8f, 0.8f);
+            p.sendSystemMessage(tr("law.pick_caught", Cfg.JAIL_CAUGHT.get()).withStyle(ChatFormatting.GOLD));
+            return true;
+        }
         if (level.random.nextDouble() >= Cfg.LOCKPICK_CHANCE.get()) {
             level.playSound(null, pos, SoundEvents.ITEM_BREAK, SoundSource.PLAYERS, 0.8f, 1.2f);
             p.displayClientMessage(tr("law.pick_fail"), true);
@@ -714,8 +732,8 @@ public final class Law {
         openDoor(level, door);
         realm.jailed.remove(p.getUUID());
         realm.setDirty();
-        sync(p, realm, site.kingdom);
         p.sendSystemMessage(tr("law.pick_ok").withStyle(ChatFormatting.YELLOW));
+        Arrest.escaped(level, realm, p, site);
         return true;
     }
 
@@ -735,6 +753,7 @@ public final class Law {
         if (site.cellY != Site.NO_CELL && p.level() == level) {
             BlockPos c = cell(level, realm, site);
             openDoor(level, c.offset(0, 1, 2));
+            Arrest.giveBack(level, p, c, false);
             p.teleportTo(level, c.getX() + 0.5, c.getY() + 1, c.getZ() + 3.5, 0f, 0f);
         }
         sync(p, realm, site.kingdom);
@@ -756,7 +775,10 @@ public final class Law {
                 }
             }
         }
-        if (level.getGameTime() % 20 == 0) cases(level, realm);
+        if (level.getGameTime() % 20 == 0) {
+            cases(level, realm);
+            Arrest.tick(level, realm);
+        }
         if (realm.jailed.isEmpty() || level.getGameTime() % 20 != 0) return;
         for (var e : new HashMap<>(realm.jailed).entrySet()) {
             ServerPlayer p = level.getServer().getPlayerList().getPlayer(e.getKey());
@@ -773,8 +795,8 @@ public final class Law {
                 // выбрался сам (жемчуг, чужая помощь): считается побегом
                 realm.jailed.remove(e.getKey());
                 realm.setDirty();
-                sync(p, realm, site.kingdom);
                 p.sendSystemMessage(tr("law.pick_ok").withStyle(ChatFormatting.YELLOW));
+                Arrest.escaped(level, realm, p, site);
                 continue;
             }
             long left = e.getValue()[1] - 20;
