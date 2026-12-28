@@ -55,8 +55,10 @@ public final class Squad {
         var m = realm.ranks.get(p);
         if (m != null) for (int[] r : m.values()) best = Math.max(best, r[0]);
         if (dev.cld.kingdoms.war.Players.sovereign(realm, p)) return Cfg.SQUAD_KING.get();
-        for (Kingdom k : realm.kingdoms) if (p.equals(k.player)) return Cfg.SQUAD_KING.get() + dev.cld.kingdoms.war.Crown.extraSquad(realm, p);
-        return best >= 7 ? Cfg.SQUAD_COUNCIL.get() : best >= 6 ? Cfg.SQUAD_KNIGHT.get() : 0;
+        // у короля дружина растёт с казной: боец за каждые 300 изумрудов, не больше десяти сверху
+        for (Kingdom k : realm.kingdoms) if (p.equals(k.player)) return Cfg.SQUAD_KING.get() + dev.cld.kingdoms.war.Crown.extraSquad(realm, p) + (Cfg.SQUAD_LIFE.get() ? Math.max(0, Math.min(10, k.treasury / 300)) : 0);
+        // ополченцу двое, оруженосцу четверо (ответ 77 анкеты механик), дальше по настройкам
+        return best >= 7 ? Cfg.SQUAD_COUNCIL.get() : best >= 6 ? Cfg.SQUAD_KNIGHT.get() : !Cfg.SQUAD_LIFE.get() ? 0 : best >= 5 ? 4 : best >= 4 ? 2 : 0;
     }
 
     public static Soldier spawn(ServerLevel level, BlockPos pos, Kingdom k, UUID owner, int lvl) {
@@ -125,24 +127,36 @@ public final class Squad {
     // капитан стражи даёт людей по рангу, жалованье им платит держава (ответ 127)
     public static MutableComponent hire(ServerLevel level, Realm realm, ServerPlayer p, Kingdom k) {
         int limit = limit(realm, p.getUUID()), have = count(realm, p.getUUID());
-        if (limit == 0) return Component.translatable("cld_kingdoms.talk.squad.low", Component.translatable("cld_kingdoms.rank.6"));
+        if (limit == 0) return Component.translatable("cld_kingdoms.talk.squad.low", Component.translatable(Cfg.SQUAD_LIFE.get() ? "cld_kingdoms.rank.4" : "cld_kingdoms.rank.6"));
         if (have >= limit) return Component.translatable("cld_kingdoms.talk.squad.full", have, limit);
         int n = limit - have;
         for (int i = 0; i < n; i++) {
             BlockPos pos = free(level, p.blockPosition());
             Soldier s = spawn(level, pos, k, p.getUUID(), 1);
+            // рода войск по очереди (ответ 79): мечник, лучник, копейщик, мечник, знахарь
+            if (s != null && Cfg.SQUAD_LIFE.get()) s.setKind(new int[]{Soldier.SWORD, Soldier.ARCHER, Soldier.SPEAR, Soldier.SWORD, Soldier.HEALER}[(have + i) % 5]);
             // первый в дружине несёт знамя игрока (ответ 151)
             ItemStack crest = have == 0 && i == 0 ? dev.cld.kingdoms.trade.Estate.crest(p) : ItemStack.EMPTY;
             if (s != null && !crest.isEmpty()) s.setItemSlot(EquipmentSlot.HEAD, crest);
         }
         realm.flags.put(key(p.getUUID()), limit);
+        if (!realm.flags.containsKey(p.getUUID() + "|wageday")) realm.flags.put(p.getUUID() + "|wageday", (int) (level.getDayTime() / 24000L));
         realm.setDirty();
         Sim.info(p);
-        return Component.translatable("cld_kingdoms.talk.squad.given", n, limit);
+        return Component.translatable(Cfg.SQUAD_LIFE.get() ? "cld_kingdoms.talk.squad.given2" : "cld_kingdoms.talk.squad.given", n, limit, Cfg.SQUAD_WAGE.get());
     }
 
     static void lost(ServerLevel level, UUID owner, Soldier s) {
         Realm realm = Realm.get(level.getServer());
+        // свой боец не гибнет, а ранен: место за ним остаётся, из лазарета вернётся через несколько дней (ответ 83)
+        if (Cfg.SQUAD_LIFE.get() && !s.merc && count(realm, owner) > 0) {
+            realm.flags.merge(owner + "|hurt", 1, Integer::sum);
+            realm.flags.put(owner + "|hurtday", (int) (level.getDayTime() / 24000L));
+            realm.setDirty();
+            ServerPlayer p = level.getServer().getPlayerList().getPlayer(owner);
+            if (p != null) p.sendSystemMessage(Component.translatable("cld_kingdoms.squad.hurt", s.callName.isEmpty() ? Component.translatable("cld_kingdoms.squad.kind." + s.kind) : Component.literal(s.callName), Cfg.SQUAD_HEAL_DAYS.get()).withStyle(ChatFormatting.GRAY));
+            return;
+        }
         realm.flags.put(key(owner), Math.max(0, count(realm, owner) - 1));
         if (s.merc) realm.flags.put(mercKey(owner), Math.max(0, realm.flags.getOrDefault(mercKey(owner), 0) - 1));
         realm.setDirty();
@@ -150,6 +164,65 @@ public final class Squad {
         if (p != null) {
             p.sendSystemMessage(Component.translatable("cld_kingdoms.squad.lost", count(realm, owner)).withStyle(ChatFormatting.GRAY));
             Sim.info(p);
+        }
+    }
+
+    // раз в десять секунд: жалованье раз в неделю и возвращение раненых из лазарета
+    public static void tick(net.minecraft.server.MinecraftServer server, Realm realm) {
+        if (!Cfg.SQUADS.get() || !Cfg.SQUAD_LIFE.get() || server.getTickCount() % 200 != 7) return;
+        ServerLevel level = server.overworld();
+        int day = (int) (level.getDayTime() / 24000L);
+        for (ServerPlayer p : level.players()) {
+            UUID id = p.getUUID();
+            int have = count(realm, id);
+            if (have <= 0) continue;
+            int hurt = realm.flags.getOrDefault(id + "|hurt", 0);
+            dev.cld.kingdoms.world.Site site = realm.at(p.getX(), p.getZ());
+            if (hurt > 0 && site != null && day - realm.flags.getOrDefault(id + "|hurtday", day) >= Cfg.SQUAD_HEAL_DAYS.get()) {
+                Kingdom k = realm.kingdomOf(site);
+                for (int i = 0; i < hurt; i++) {
+                    Soldier s = spawn(level, free(level, p.blockPosition()), k, id, 2);
+                    if (s != null) s.setKind(i % 3);
+                }
+                realm.flags.remove(id + "|hurt");
+                realm.setDirty();
+                p.sendSystemMessage(Component.translatable("cld_kingdoms.squad.healed", hurt).withStyle(ChatFormatting.GREEN));
+            }
+            String wd = id + "|wageday";
+            if (!realm.flags.containsKey(wd)) realm.flags.put(wd, day);
+            if (day - realm.flags.get(wd) < 7 || p.isCreative()) continue;
+            realm.flags.put(wd, day);
+            // платим из кошеля, потом со счёта в банке; кому не хватило, те уходят
+            int wage = Cfg.SQUAD_WAGE.get(), paid = 0, spent = 0;
+            for (int i = 0; i < have && wage > 0; i++) {
+                if (dev.cld.kingdoms.law.Law.emeralds(p) >= wage) dev.cld.kingdoms.law.Law.take(p, wage);
+                else {
+                    int acc = Cfg.BANK.get() ? dev.cld.kingdoms.trade.Bank.balance(realm, id, day) : 0;
+                    if (acc < wage) break;
+                    realm.flags.put(id + "|bank", acc - wage);
+                }
+                paid++;
+                spent += wage;
+            }
+            if (wage == 0) paid = have;
+            int gone = have - paid;
+            if (gone > 0) {
+                int left = gone;
+                for (Soldier s : level.getEntitiesOfClass(Soldier.class, p.getBoundingBox().inflate(96))) {
+                    if (left <= 0 || !s.ownedBy(p) || s.rebel) continue;
+                    s.discard();
+                    left--;
+                }
+                // остальные неоплаченные были ранены или далеко: место просто освобождается
+                int hurtNow = realm.flags.getOrDefault(id + "|hurt", 0);
+                if (left > 0 && hurtNow > 0) realm.flags.put(id + "|hurt", Math.max(0, hurtNow - left));
+                realm.flags.put(key(id), paid);
+                realm.flags.put(mercKey(id), Math.min(realm.flags.getOrDefault(mercKey(id), 0), paid));
+            }
+            realm.setDirty();
+            p.sendSystemMessage(Component.translatable(gone > 0 ? "cld_kingdoms.squad.wage_short" : "cld_kingdoms.squad.wage", dev.cld.kingdoms.Words.emeralds(spent), gone).withStyle(gone > 0 ? ChatFormatting.RED : ChatFormatting.GRAY));
+            Sim.info(p);
+            Quests.sync(p);
         }
     }
 
@@ -168,6 +241,7 @@ public final class Squad {
             // распущены все, и те, кто остался далеко: место в отряде свободно
             realm.flags.put(key(p.getUUID()), 0);
             realm.flags.remove(mercKey(p.getUUID()));
+            realm.flags.remove(p.getUUID() + "|hurt");
             realm.setDirty();
         }
         p.displayClientMessage(Component.translatable("cld_kingdoms.squad.order." + order, n), true);
