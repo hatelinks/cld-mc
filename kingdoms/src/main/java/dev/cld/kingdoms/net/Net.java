@@ -60,7 +60,7 @@ public final class Net {
     }
 
     // поселение для карты: вид и нация номерами, центр, радиус земли, названия
-    public record MapSite(int id, int type, int nation, int x, int z, int radius, String name, String kingdom, int[] outline) {
+    public record MapSite(int id, int type, int nation, int x, int z, int radius, String name, String kingdom, int[] outline, int goods) {
         public static final StreamCodec<RegistryFriendlyByteBuf, MapSite> CODEC = StreamCodec.of((b, m) -> {
             b.writeVarInt(m.id);
             b.writeByte(m.type);
@@ -71,7 +71,8 @@ public final class Net {
             b.writeUtf(m.name);
             b.writeUtf(m.kingdom);
             b.writeVarIntArray(m.outline);
-        }, b -> new MapSite(b.readVarInt(), b.readByte(), b.readByte(), b.readInt(), b.readInt(), b.readVarInt(), b.readUtf(), b.readUtf(), b.readVarIntArray(256)));
+            b.writeVarInt(m.goods);
+        }, b -> new MapSite(b.readVarInt(), b.readByte(), b.readByte(), b.readInt(), b.readInt(), b.readVarInt(), b.readUtf(), b.readUtf(), b.readVarIntArray(256), b.readVarInt()));
     }
 
     // всё, что клиент рисует на карте JourneyMap
@@ -189,6 +190,13 @@ public final class Net {
         return new NpcColonies(ids);
     }
 
+    // три своих товара поселения одним числом: вид плюс один в каждых 4 битах, 0 значит товаров нет
+    private static int goods(dev.cld.kingdoms.world.Site s, dev.cld.kingdoms.world.Kingdom k) {
+        if (!Cfg.MARKET.get() || s.type == dev.cld.kingdoms.world.SiteType.RUIN) return 0;
+        int[] loc = dev.cld.kingdoms.trade.Market.local(s, k.nation);
+        return (loc[0] + 1) | (loc[1] + 1) << 4 | (loc[2] + 1) << 8;
+    }
+
     private static MapSites map(MinecraftServer server) {
         List<MapSite> out = new ArrayList<>();
         Cfg.Marks marks = Cfg.MAP_MARKS.get();
@@ -198,7 +206,7 @@ public final class Net {
                 if (marks == Cfg.Marks.DISCOVERED && !s.discovered) continue;
                 var k = realm.kingdomOf(s);
                 int[] outline = dev.cld.kingdoms.city.CityBuilder.outline(s.id);
-                out.add(new MapSite(s.id, s.type.ordinal(), k.nation.ordinal(), s.x, s.z, s.land(), s.name, k.name, outline == null ? new int[0] : outline));
+                out.add(new MapSite(s.id, s.type.ordinal(), k.nation.ordinal(), s.x, s.z, s.land(), s.name, k.name, outline == null ? new int[0] : outline, goods(s, k)));
             }
         }
         // найденные памятники: тип 16 целый, 17 руины, в имени ключ вида
@@ -207,7 +215,7 @@ public final class Net {
                 if (m.found.isEmpty() && marks == Cfg.Marks.DISCOVERED) continue;
                 var k = realm.kingdom(m.kingdom);
                 if (k == null) continue;
-                out.add(new MapSite(1000 + m.id, m.cave ? 18 : m.ruin ? 17 : 16, k.nation.ordinal(), m.x, m.z, 0, m.kind, k.name, new int[0]));
+                out.add(new MapSite(1000 + m.id, m.cave ? 18 : m.ruin ? 17 : 16, k.nation.ordinal(), m.x, m.z, 0, m.kind, k.name, new int[0], 0));
             }
         }
         return new MapSites(Cfg.MAP_BORDERS.get(), out);

@@ -83,6 +83,8 @@ public final class JmPlugin implements IClientPlugin {
                 int color = COLORS[nation.ordinal()];
                 String title = I18n.get("cld_kingdoms.map.title", I18n.get("cld_kingdoms.type." + type.key), s.name(), s.kingdom(),
                         I18n.get("cld_kingdoms.nation." + nation.key));
+                // что поселение производит, видно в подсказке значка (ответ 88 анкеты механик)
+                if (s.goods() != 0) title += "\n" + KingdomsClient.goods(s.goods());
                 if (map.borders() && type != SiteType.RUIN) {
                     ShapeProperties shape = new ShapeProperties().setStrokeColor(color).setStrokeWidth(2f).setStrokeOpacity(0.9f)
                             .setFillColor(color).setFillOpacity(0.07f);

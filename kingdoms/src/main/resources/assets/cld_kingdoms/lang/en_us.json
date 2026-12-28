@@ -432,6 +432,7 @@
   "cld_kingdoms.law.witnesses": "You were seen (%s), witnesses: %s. One runs to the guard and reports in %s s. Until then witnesses can be killed, bribed (sneak, emerald in hand) or scared (sneak, weapon in hand)",
   "cld_kingdoms.law.worked": "Your service took %s emeralds off the debt, %s left",
   "cld_kingdoms.loan.overdue": "%s: the loan is overdue, %s emeralds are now a debt to the law.",
+  "cld_kingdoms.map.goods": "Goods: %s, %s, %s",
   "cld_kingdoms.map.group": "Kingdoms",
   "cld_kingdoms.map.monument": "Monument %s (%s)",
   "cld_kingdoms.map.monument_cave": "Cavern: %s (%s)",

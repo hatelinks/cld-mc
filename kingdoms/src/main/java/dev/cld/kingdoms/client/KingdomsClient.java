@@ -75,6 +75,7 @@ public final class KingdomsClient {
                 zs[i] = s.z();
                 colors[i] = byNation[Math.max(0, Math.min(2, s.nation()))];
                 names[i] = s.name() + " (" + s.kingdom() + ")";
+                if (s.goods() != 0) names[i] += ". " + goods(s.goods());
                 if (s.type() >= 16) {
                     names[i] = net.minecraft.client.resources.language.I18n.get(s.type() == 18 ? "cld_kingdoms.map.monument_cave" : s.type() == 17 ? "cld_kingdoms.map.monument_ruin" : "cld_kingdoms.map.monument",
                             net.minecraft.client.resources.language.I18n.get("cld_kingdoms.monument." + s.name()), s.kingdom());
@@ -85,6 +86,13 @@ public final class KingdomsClient {
         } catch (ReflectiveOperationException | LinkageError e) {
             // tcw нет или он старый
         }
+    }
+
+    // строка о товарах поселения для подписи на карте
+    public static String goods(int packed) {
+        String[] k = new String[3];
+        for (int i = 0; i < 3; i++) k[i] = net.minecraft.client.resources.language.I18n.get("cld_kingdoms.market.kind." + (((packed >> (4 * i)) & 15) - 1));
+        return net.minecraft.client.resources.language.I18n.get("cld_kingdoms.map.goods", k[0], k[1], k[2]);
     }
 
     public static void onMap(Net.MapSites p) {
