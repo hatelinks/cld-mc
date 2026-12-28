@@ -82,6 +82,28 @@ public final class Market {
                 Component.translatable("cld_kingdoms.market.kind." + loc[1]), Component.translatable("cld_kingdoms.market.kind." + loc[2]));
     }
 
+    // избыток товара вида kind на рынке поселения: больше нуля товара много и он дешёв, меньше нуля его не хватает
+    public static int glut(Realm realm, Site site, int kind, int day) {
+        String key = "stock|" + site.id + "|" + kind;
+        int g = realm.flags.getOrDefault(key, 0), last = realm.flags.getOrDefault(key + "|d", day);
+        // рынок сам приходит в равновесие: на единицу в день
+        int back = Math.min(Math.abs(g), Math.max(0, day - last));
+        g -= Integer.signum(g) * back;
+        realm.flags.put(key, g);
+        realm.flags.put(key + "|d", day);
+        return dev.cld.kingdoms.Cfg.STOCK_PRICES.get() ? g : 0;
+    }
+
+    private static void shift(Realm realm, Site site, int kind, int delta) {
+        String key = "stock|" + site.id + "|" + kind;
+        realm.flags.put(key, Math.max(-12, Math.min(12, realm.flags.getOrDefault(key, 0) + delta)));
+    }
+
+    private static int kindOf(ItemStack s) {
+        for (Object[] g : GOODS) if (s.is((Item) g[0])) return (Integer) g[2];
+        return -1;
+    }
+
     public static void open(ServerPlayer p, Realm realm, Site site, Kingdom k, boolean caravan) {
         int[] loc = local(site, k.nation);
         int lvl = Math.max(0, Quests.level(realm.rep(p.getUUID(), site.id)));
@@ -94,10 +116,11 @@ public final class Market {
         }
         MerchantOffers offers = new MerchantOffers();
         Random rnd = new Random(site.seed * 7 + p.serverLevel().getDayTime() / 24000L);
+        int day = (int) (p.serverLevel().getDayTime() / 24000L);
         // своё продают дёшево
         for (Object[] g : GOODS) {
             if (!has(loc, (Integer) g[2])) continue;
-            int n = (int) Math.round((Integer) g[1] * (caravan ? 1.2 : 1.5) * bonus);
+            int n = (int) Math.round((Integer) g[1] * (caravan ? 1.2 : 1.5) * bonus * (1 + 0.05 * glut(realm, site, (Integer) g[2], day)));
             offers.add(sell((Item) g[0], Math.max(1, Math.min(64, n)), 1));
         }
         if (!caravan) {
@@ -113,7 +136,7 @@ public final class Market {
                 boolean bySea = false;
                 for (int[] set : sea) bySea |= has(set, (Integer) g[2]);
                 if (!bySea && rnd.nextInt(3) != 0) continue;
-                int n = (int) Math.round((Integer) g[1] * (bySea ? 1.25 : 1.0) * bonus);
+                int n = (int) Math.round((Integer) g[1] * (bySea ? 1.25 : 1.0) * bonus * (1 + 0.05 * glut(realm, site, (Integer) g[2], day)));
                 offers.add(sell((Item) g[0], Math.max(1, Math.min(64, n)), bySea ? 1 : 2));
             }
             for (Object[] o : OWN[k.nation.ordinal()]) offers.add(sell((Item) o[0], 1, Quests.price(realm, p.getUUID(), site, (Integer) o[1])));
@@ -133,10 +156,13 @@ public final class Market {
         for (Object[] g : GOODS) {
             boolean own = has(loc, (Integer) g[2]);
             int n = own ? (Integer) g[1] * 3 : (Integer) g[1];
+            // привёз много, цена упала: за изумруд просят больше товара (ответ 87)
+            n = (int) Math.round(n * Math.max(0.6, 1 + 0.08 * glut(realm, site, (Integer) g[2], day)));
             if (n > 64) continue;
             offers.add(new MerchantOffer(new ItemCost((Item) g[0], n), new ItemStack(Items.EMERALD), 16, 0, 0));
         }
         Shop shop = new Shop(offers, realm, k);
+        shop.site = site;
         shop.setTradingPlayer(p);
         shop.openTradingScreen(p, Component.translatable(caravan ? "cld_kingdoms.market.caravan" : "cld_kingdoms.market.title", site.name), 1);
     }
@@ -158,6 +184,7 @@ public final class Market {
         private final Realm realm;
         private final Kingdom kingdom;
         private Player player;
+        Site site;
 
         Shop(MerchantOffers offers, Realm realm, Kingdom kingdom) {
             this.offers = offers;
@@ -180,6 +207,13 @@ public final class Market {
         @Override
         public void notifyTrade(MerchantOffer offer) {
             offer.increaseUses();
+            boolean sold = offer.getResult().is(Items.EMERALD);
+            if (site != null) {
+                // продал игрок: товара на рынке больше; купил: меньше
+                int kind = kindOf(sold ? offer.getBaseCostA() : offer.getResult());
+                if (kind >= 0) shift(realm, site, kind, sold ? 1 : -1);
+            }
+            if (player instanceof ServerPlayer sp) Dues.trade(realm, sp, kingdom, sold ? offer.getResult().getCount() : offer.getBaseCostA().getCount());
             // рыночный сбор идёт в казну державы
             kingdom.treasury++;
             realm.setDirty();
