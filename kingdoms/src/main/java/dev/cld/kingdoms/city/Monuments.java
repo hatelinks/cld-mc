@@ -299,8 +299,16 @@ public final class Monuments {
         m.placed = i;
         if (t % 40 == 0) realm.setDirty();
         if (i < n) return;
-        if (m.cave) shaft(level, m, j.y0);
-        else {
+        if (m.cave) {
+            shaft(level, m, j.y0);
+            // ловушки пещер стоят на командных блоках: без этого их служебные строки видны оператору в чате
+            var rule = level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_COMMANDBLOCKOUTPUT);
+            if (rule.get() && Cfg.MONUMENT_QUIET.get()) {
+                rule.set(false, server);
+                KingdomsMod.LOG.info("Правило commandBlockOutput выключено: в пещерном памятнике есть ловушки на командных блоках");
+            }
+        }
+        if (!m.cave) {
             snow(level, m, j.y0);
             Stamp.blend(level, x0, z0, x0 + k.w() - 1, z0 + k.d() - 1, pad, true);
         }

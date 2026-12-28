@@ -455,6 +455,18 @@ final class Script {
                 }
                 return fail("нет клавиши " + a);
             }
+            case "hold" -> {
+                // клавиша зажата до шага hold <клавиша> off: приседание, бег, зажатая атака
+                String[] p = a.split("\\s+");
+                boolean down = p.length < 2 || !p[1].equals("off");
+                for (KeyMapping km : mc.options.keyMappings) {
+                    if (km.getName().equals(p[0]) || Component.translatable(km.getName()).getString().equalsIgnoreCase(p[0])) {
+                        km.setDown(down);
+                        return done(km.getName() + (down ? " зажата" : " отпущена"));
+                    }
+                }
+                return fail("нет клавиши " + p[0]);
+            }
             case "close" -> {
                 if (mc.screen != null) mc.screen.onClose();
                 return done(null);

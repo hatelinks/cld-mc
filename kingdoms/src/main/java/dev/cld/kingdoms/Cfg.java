@@ -13,7 +13,7 @@ public final class Cfg {
     public static final ModConfigSpec.BooleanValue NATION_NORTH, NATION_MIDLAND, NATION_DESERT;
     public static final ModConfigSpec.IntValue CITIES, CASTLES, VILLAGES_MIN, VILLAGES_MAX;
     public static final ModConfigSpec.DoubleValue RUIN_CHANCE, MONUMENT_RUINS, MONUMENT_CAVES;
-    public static final ModConfigSpec.BooleanValue MONUMENTS, MONUMENT_MAPS;
+    public static final ModConfigSpec.BooleanValue MONUMENTS, MONUMENT_MAPS, MONUMENT_QUIET;
     public static final ModConfigSpec.IntValue MONUMENT_NEAR, MONUMENT_MS, MONUMENT_GUARDS, MONUMENT_MAP_PRICE;
     public static final ModConfigSpec.IntValue CITY_DIST_MIN, CITY_DIST_MAX, SPAWN_DIST_MIN, SPAWN_DIST_MAX;
     public static final ModConfigSpec.IntValue VILLAGE_DIST_MIN, VILLAGE_DIST_MAX, CAPITAL_GAP, SEARCH_RADIUS;
@@ -91,6 +91,7 @@ public final class Cfg {
         MONUMENT_NEAR = b.comment("За сколько блоков до игрока памятник начинает ставиться").defineInRange("monument_near", 180, 64, 512);
         MONUMENT_MS = b.comment("Сколько миллисекунд за тик уходит на постановку памятника").defineInRange("monument_ms", 6, 1, 40);
         MONUMENT_GUARDS = b.comment("Стражников у целого памятника").defineInRange("monument_guards", 6, 0, 8);
+        MONUMENT_QUIET = b.comment("Выключать правило commandBlockOutput, когда ставится пещерный памятник: иначе оператор видит в чате строки командных блоков ловушек").define("monument_quiet_traps", true);
         MONUMENT_MAPS = b.comment("Карты памятников у картографов деревень и на рынках городов").define("monument_maps", true);
         MONUMENT_MAP_PRICE = b.comment("Цена карты памятника в изумрудах").defineInRange("monument_map_price", 32, 1, 64);
         CITY_DIST_MIN = b.comment("Расстояние между городами одного королевства, от").defineInRange("city_distance_min", 3000, 500, 20000);
