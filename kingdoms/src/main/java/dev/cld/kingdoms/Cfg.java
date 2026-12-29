@@ -286,6 +286,7 @@ public final class Cfg {
         PACT_ALLY = b.comment("Сколько казны стоит союз").defineInRange("pact_ally_cost", 120, 0, 5000);
         PACT_WED = b.comment("Сколько казны стоит брак династий").defineInRange("pact_wed_cost", 200, 0, 5000);
         PACT_INCOME = b.comment("Доход казны в день от одного торгового договора").defineInRange("pact_trade_income", 12, 0, 500);
+        AUDIENCE = b.comment("Сколько прошений в день разбирает король-игрок на приёме у советника (0 выключает)").defineInRange("audience_per_day", 2, 0, 10);
         TRUCE = b.comment("Шатёр перемирия у осаждённого поселения после нескольких дней осады: послы, гонец, мир через игрока").define("truce_tent", true);
         TRUCE_DAYS = b.comment("На какой день осады встаёт шатёр перемирия (при большом перевесе одной стороны раньше)").defineInRange("truce_after_days", 3, 0, 30);
         TRUCE_GIFT = b.comment("Сколько изумрудов просит каждый посол за согласие на мир").defineInRange("truce_gift", 16, 1, 64);
@@ -433,7 +434,7 @@ public final class Cfg {
 
     private Cfg() {}
 
-    public static ModConfigSpec.IntValue STALL_PRICE, STALL_DEMAND, STALL_MARGIN, STALL_STOCK, GUILD_FEE, SQUAD_WAGE, SQUAD_HEAL_DAYS, DUEL_STAKE, SIEGE_MEN, SIEGE_SHOT_S, SIEGE_MINE_S, SIEGE_DAMAGE_MAX, SIEGE_REPAIR, TREASURY_PILE, RIOT_AT, RIOT_END, RIOT_MEN, RIOT_BREAD, RIOT_GIFT, TRUCE_DAYS, TRUCE_GIFT, EXODUS, EXODUS_DAYS, SECEDE_AT, SECEDE_DAYS, REIGN_DAYS, PACT_TRADE, PACT_ALLY, PACT_WED, PACT_INCOME;
+    public static ModConfigSpec.IntValue STALL_PRICE, STALL_DEMAND, STALL_MARGIN, STALL_STOCK, GUILD_FEE, SQUAD_WAGE, SQUAD_HEAL_DAYS, DUEL_STAKE, SIEGE_MEN, SIEGE_SHOT_S, SIEGE_MINE_S, SIEGE_DAMAGE_MAX, SIEGE_REPAIR, TREASURY_PILE, RIOT_AT, RIOT_END, RIOT_MEN, RIOT_BREAD, RIOT_GIFT, TRUCE_DAYS, TRUCE_GIFT, EXODUS, EXODUS_DAYS, SECEDE_AT, SECEDE_DAYS, REIGN_DAYS, PACT_TRADE, PACT_ALLY, PACT_WED, PACT_INCOME, AUDIENCE;
     public static ModConfigSpec.BooleanValue SQUAD_LIFE, HONOR_DUEL, SIEGE_CAMPS, CONQUEST, ENVOY, SIEGE_DAMAGE, TREASURY, RIOTS, TRUCE, SECEDE, DYNASTY, PACTS;
 
     // команды чата War n Taxes про подать: игрокам только если разрешено в настройках, операторам всегда
