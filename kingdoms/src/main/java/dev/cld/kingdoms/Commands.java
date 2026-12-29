@@ -129,6 +129,42 @@ public final class Commands {
                             c.getSource().sendSuccess(() -> Component.literal("day " + realm.simDay + (dev.cld.kingdoms.war.Tension.winter(realm.simDay) ? ", winter" : "") + ", wars " + realm.wars.size()), false);
                             return 1;
                         }))
+                        .then(literal("leaves").then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
+                            // листва без ствола в 7 блоках: висящие куски крон после вырубки
+                            Site s = site(c);
+                            if (s == null) return 0;
+                            net.minecraft.server.level.ServerLevel level = c.getSource().getLevel();
+                            int r = (int) s.radius + 40, bad = 0, all = 0;
+                            java.util.Set<Long> logs = new java.util.HashSet<>(), leaves = new java.util.HashSet<>();
+                            net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
+                            for (int x = s.x - r; x <= s.x + r; x++) for (int z = s.z - r; z <= s.z + r; z++) {
+                                if (!level.hasChunk(x >> 4, z >> 4)) continue;
+                                int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z);
+                                for (int y = top; y > top - 110; y--) {
+                                    var st = level.getBlockState(p.set(x, y, z));
+                                    long key = ((long) x << 32) ^ (z & 0xFFFFFFFFL);
+                                    if (st.is(net.minecraft.tags.BlockTags.LOGS)) logs.add(key);
+                                    else if (st.is(net.minecraft.tags.BlockTags.LEAVES)) leaves.add(key);
+                                }
+                            }
+                            String first = "";
+                            int[] band = new int[3];
+                            for (long key : leaves) {
+                                int x = (int) (key >> 32), z = (int) key;
+                                all++;
+                                boolean near = false;
+                                for (int dx = -7; dx <= 7 && !near; dx++) for (int dz = -7; dz <= 7 && !near; dz++) near = logs.contains(((long) (x + dx) << 32) ^ ((z + dz) & 0xFFFFFFFFL));
+                                if (!near) {
+                                    bad++;
+                                    double far = s.dist(x, z);
+                                    band[far < s.radius * 0.5 ? 0 : far < s.radius ? 1 : 2]++;
+                                    if (first.isEmpty()) first = " first " + x + " " + z;
+                                }
+                            }
+                            String line = "leaves columns " + all + ", without trunk " + bad + " (inner " + band[0] + ", mid " + band[1] + ", outside " + band[2] + ")" + first;
+                            c.getSource().sendSuccess(() -> Component.literal(line), false);
+                            return 1;
+                        })))
                         .then(literal("clash").then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
                             Realm realm = Realm.get(c.getSource().getServer());
                             Site s = site(c);
