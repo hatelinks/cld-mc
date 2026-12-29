@@ -205,6 +205,18 @@ public final class Commands {
                     c.getSource().sendSuccess(() -> Component.literal("take " + ok), false);
                     return ok ? 1 : 0;
                 })))
+                // для проверок: правитель державы этого поселения умирает, трон берёт наследник
+                .then(literal("succession").requires(s -> s.hasPermission(2)).then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
+                    Site s = site(c);
+                    if (s == null) return 0;
+                    Realm realm = Realm.get(c.getSource().getServer());
+                    Kingdom k = realm.kingdom(s.kingdom);
+                    Site cap = k == null ? null : realm.site(k.capital);
+                    if (cap == null) return 0;
+                    dev.cld.kingdoms.war.Dynasty.succeed(c.getSource().getServer(), realm, k, cap, realm.simDay);
+                    c.getSource().sendSuccess(() -> Component.literal("succession " + k.name + ": " + dev.cld.kingdoms.war.Dynasty.ruler(k, cap, cap.reign)), false);
+                    return 1;
+                })))
                 // для проверок: поселение сразу отделяется в державу отступников
                 .then(literal("secede").requires(s -> s.hasPermission(2)).then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
                     Site s = site(c);

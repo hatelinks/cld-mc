@@ -279,6 +279,8 @@ public final class Cfg {
         SECEDE = b.comment("Город или замок с долгим большим недовольством отделяется в новую державу отступников").define("secession", true);
         SECEDE_AT = b.comment("Недовольство, с которого идёт счёт дней до отделения").defineInRange("secession_unrest", 90, 30, 100);
         SECEDE_DAYS = b.comment("Сколько дней подряд недовольство должно держаться").defineInRange("secession_days", 5, 1, 60);
+        DYNASTY = b.comment("Династии: у правителя дом, супруга и наследник, правители сменяются поколениями").define("dynasties", true);
+        REIGN_DAYS = b.comment("Сколько игровых дней длится правление (к этому прибавляется до половины)").defineInRange("reign_days", 60, 5, 2000);
         TRUCE = b.comment("Шатёр перемирия у осаждённого поселения после нескольких дней осады: послы, гонец, мир через игрока").define("truce_tent", true);
         TRUCE_DAYS = b.comment("На какой день осады встаёт шатёр перемирия (при большом перевесе одной стороны раньше)").defineInRange("truce_after_days", 3, 0, 30);
         TRUCE_GIFT = b.comment("Сколько изумрудов просит каждый посол за согласие на мир").defineInRange("truce_gift", 16, 1, 64);
@@ -426,8 +428,8 @@ public final class Cfg {
 
     private Cfg() {}
 
-    public static ModConfigSpec.IntValue STALL_PRICE, STALL_DEMAND, STALL_MARGIN, STALL_STOCK, GUILD_FEE, SQUAD_WAGE, SQUAD_HEAL_DAYS, DUEL_STAKE, SIEGE_MEN, SIEGE_SHOT_S, SIEGE_MINE_S, SIEGE_DAMAGE_MAX, SIEGE_REPAIR, TREASURY_PILE, RIOT_AT, RIOT_END, RIOT_MEN, RIOT_BREAD, RIOT_GIFT, TRUCE_DAYS, TRUCE_GIFT, EXODUS, EXODUS_DAYS, SECEDE_AT, SECEDE_DAYS;
-    public static ModConfigSpec.BooleanValue SQUAD_LIFE, HONOR_DUEL, SIEGE_CAMPS, CONQUEST, ENVOY, SIEGE_DAMAGE, TREASURY, RIOTS, TRUCE, SECEDE;
+    public static ModConfigSpec.IntValue STALL_PRICE, STALL_DEMAND, STALL_MARGIN, STALL_STOCK, GUILD_FEE, SQUAD_WAGE, SQUAD_HEAL_DAYS, DUEL_STAKE, SIEGE_MEN, SIEGE_SHOT_S, SIEGE_MINE_S, SIEGE_DAMAGE_MAX, SIEGE_REPAIR, TREASURY_PILE, RIOT_AT, RIOT_END, RIOT_MEN, RIOT_BREAD, RIOT_GIFT, TRUCE_DAYS, TRUCE_GIFT, EXODUS, EXODUS_DAYS, SECEDE_AT, SECEDE_DAYS, REIGN_DAYS;
+    public static ModConfigSpec.BooleanValue SQUAD_LIFE, HONOR_DUEL, SIEGE_CAMPS, CONQUEST, ENVOY, SIEGE_DAMAGE, TREASURY, RIOTS, TRUCE, SECEDE, DYNASTY;
 
     // команды чата War n Taxes про подать: игрокам только если разрешено в настройках, операторам всегда
     public static boolean wntChat(net.minecraft.commands.CommandSourceStack src) {

@@ -503,6 +503,7 @@
   "cld_kingdoms.news.secede": "%s has broken away from the %s: it is now the %s",
   "cld_kingdoms.news.secede_end": "the rebellion is crushed: the %s is no more, its lands are back with the %s",
   "cld_kingdoms.news.secede_war": "the %s marches on the rebels: the %s. Goal: to take back %s. Term: %s days",
+  "cld_kingdoms.news.succession": "%s, ruler of the %s, is dead. %s of house %s takes the throne",
   "cld_kingdoms.news.war_capture": "the %s declares war on the %s. Cause: %s. Goal: to take %s. Term: %s days",
   "cld_kingdoms.news.war_tribute": "the %s declares war on the %s. Cause: %s. Goal: tribute%s. Term: %s days",
   "cld_kingdoms.oath.due": "The %s awaits its tribute: %s emeralds. Hand it to an advisor or the ruler in the capital.",

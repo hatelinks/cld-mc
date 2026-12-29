@@ -503,6 +503,7 @@
   "cld_kingdoms.news.secede": "%s отложился от державы %s: теперь это %s",
   "cld_kingdoms.news.secede_end": "мятеж подавлен: %s больше нет, земли вернулись державе %s",
   "cld_kingdoms.news.secede_war": "%s идёт войной на отступников: %s. Цель: вернуть %s. Срок: %s дней",
+  "cld_kingdoms.news.succession": "умер %s, правитель державы %s. На троне %s из дома %s",
   "cld_kingdoms.news.war_capture": "%s объявляет войну: %s. Причина: %s. Цель: отнять %s. Срок: %s дней",
   "cld_kingdoms.news.war_tribute": "%s объявляет войну: %s. Причина: %s. Цель: дань%s. Срок: %s дней",
   "cld_kingdoms.oath.due": "Держава %s ждёт подать: %s изумрудов. Отдай советнику или правителю в столице.",

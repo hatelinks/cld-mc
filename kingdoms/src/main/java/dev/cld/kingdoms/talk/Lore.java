@@ -47,13 +47,15 @@ public final class Lore {
         if (role.equals("priest")) return en ? (female ? "Priestess" : "Priest") : (female ? "Жрица" : "Жрец");
         if (role.equals("guild_craft")) return en ? "Guildmaster" : "Мастер";
         if (role.equals("guild_trade")) return en ? "Steward" : "Староста гильдии";
+        if (role.equals("heir")) return en ? "Heir" : (female ? "Наследница" : "Наследник");
+        if (role.equals("spouse")) return en ? "Consort" : (female ? "Супруга" : "Супруг");
         return "";
     }
 
     public static List<String> allTitles() {
         return List.of("Староста гильдии", "Староста", "Elder", "Леди", "Лорд", "Lady", "Lord", "Тан", "Thane", "Эмир", "Emir", "Графиня", "Граф", "Countess", "Count",
                 "Ярл", "Jarl", "Султанша", "Султан", "Sultana", "Sultan", "Королева", "Король", "Queen", "King", "Советница", "Советник", "Advisor",
-                "Капитан", "Captain", "Жрица", "Жрец", "Priestess", "Priest", "Мастер", "Guildmaster", "Steward");
+                "Капитан", "Captain", "Жрица", "Жрец", "Priestess", "Priest", "Мастер", "Guildmaster", "Steward", "Наследница", "Наследник", "Heir", "Супруга", "Супруг", "Consort");
     }
 
     public static String nationName(Nation n, boolean en) {
@@ -110,6 +112,7 @@ public final class Lore {
             sb.append("Мы ").append(nationName(k.nation, false)).append(". ");
         }
         sb.append(culture(k.nation, en));
+        sb.append(dev.cld.kingdoms.war.Dynasty.line(realm, k, en));
         return sb.toString();
     }
 

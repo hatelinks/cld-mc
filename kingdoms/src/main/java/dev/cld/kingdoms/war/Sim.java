@@ -170,7 +170,7 @@ public final class Sim {
     // для проверок: поселение сразу переходит другой державе
     public static boolean debugTake(MinecraftServer server, Realm realm, Site target) {
         Kingdom foe = null;
-        for (Kingdom o : realm.kingdoms) if (o.id != target.kingdom) { foe = o; break; }
+        for (Kingdom o : realm.kingdoms) if (o.id != target.kingdom && !o.gone) { foe = o; break; }
         if (foe == null) return false;
         target.kingdom = foe.id;
         target.parent = foe.capital;
@@ -183,7 +183,7 @@ public final class Sim {
         if (realm.simDay < 0) start(realm, server.overworld().getDayTime() / 24000L);
         // для проверки идущие войны обеих сторон снимаются
         Kingdom foe = null;
-        for (Kingdom o : realm.kingdoms) if (o.id != target.kingdom) { foe = o; break; }
+        for (Kingdom o : realm.kingdoms) if (o.id != target.kingdom && !o.gone) { foe = o; break; }
         if (foe == null) return false;
         final int fid = foe.id;
         realm.wars.removeIf(x -> x.a == target.kingdom || x.b == target.kingdom || x.a == fid || x.b == fid);
@@ -276,6 +276,7 @@ public final class Sim {
         }
         for (War w : new ArrayList<>(realm.wars)) fight(server, realm, day, w);
         Secede.day(server, realm, day);
+        Dynasty.day(server, realm, day);
     }
 
     static void declare(MinecraftServer server, Realm realm, long day, Kingdom a, Kingdom b) {
