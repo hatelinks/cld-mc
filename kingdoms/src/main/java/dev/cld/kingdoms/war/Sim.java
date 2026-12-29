@@ -266,7 +266,7 @@ public final class Sim {
         }
         for (Kingdom a : realm.kingdoms) {
             for (Kingdom b : realm.kingdoms) {
-                if (b.id <= a.id || atWar(realm, a.id, b.id)) continue;
+                if (b.id <= a.id || a.gone || b.gone || atWar(realm, a.id, b.id)) continue;
                 setRel(a, b, rel(a, b) + RND.nextInt(9) - 4 + (a.nation == b.nation ? 1 : -1));
                 if (rel(a, b) < -50 && warOf(realm, a.id) == null && warOf(realm, b.id) == null && RND.nextInt(100) < Cfg.WAR_CHANCE.get()) {
                     Kingdom who = a.treasury >= b.treasury ? a : b, whom = who == a ? b : a;
@@ -275,6 +275,7 @@ public final class Sim {
             }
         }
         for (War w : new ArrayList<>(realm.wars)) fight(server, realm, day, w);
+        Secede.day(server, realm, day);
     }
 
     static void declare(MinecraftServer server, Realm realm, long day, Kingdom a, Kingdom b) {
@@ -344,7 +345,7 @@ public final class Sim {
         news(server, realm, server.overworld().getDayTime() / 24000L, key, args);
     }
 
-    private static void news(MinecraftServer server, Realm realm, long day, String key, Object... args) {
+    static void news(MinecraftServer server, Realm realm, long day, String key, Object... args) {
         CompoundTag t = new CompoundTag();
         t.putString("key", key);
         t.putLong("day", day);

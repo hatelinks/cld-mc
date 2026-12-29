@@ -17,6 +17,9 @@ public final class Kingdom {
     public java.util.UUID player;
     // законы короля битами, см. war/Crown
     public int laws;
+    // отделившаяся держава: вид отступников 1-4 и бывший сюзерен; gone значит мятеж подавлен и державы больше нет
+    public int rebel, from = -1;
+    public boolean gone;
 
     public CompoundTag save() {
         CompoundTag t = new CompoundTag();
@@ -29,6 +32,9 @@ public final class Kingdom {
         t.putInt("treasury", treasury);
         t.putInt("tax", tax);
         t.putInt("laws", laws);
+        t.putInt("rebel", rebel);
+        t.putInt("from", from);
+        t.putBoolean("gone", gone);
         CompoundTag rel = new CompoundTag();
         for (var e : relations.entrySet()) rel.putInt(String.valueOf(e.getKey()), e.getValue());
         t.put("relations", rel);
@@ -48,6 +54,9 @@ public final class Kingdom {
         k.treasury = t.getInt("treasury");
         k.tax = t.contains("tax") ? t.getInt("tax") : 10;
         k.laws = t.getInt("laws");
+        k.rebel = t.getInt("rebel");
+        k.from = t.contains("from") ? t.getInt("from") : -1;
+        k.gone = t.getBoolean("gone");
         CompoundTag rel = t.getCompound("relations");
         for (String key : rel.getAllKeys()) k.relations.put(Integer.parseInt(key), rel.getInt(key));
         if (t.hasUUID("player")) k.player = t.getUUID("player");
