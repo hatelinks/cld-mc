@@ -239,6 +239,16 @@ public final class Commands {
                     c.getSource().sendSuccess(() -> Component.literal("secede " + r), false);
                     return 1;
                 })))
+                // для проверок: построенное поселение прибавляет ступень роста
+                .then(literal("grow").requires(s -> s.hasPermission(2)).then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
+                    Site s = site(c);
+                    if (s == null) return 0;
+                    Realm realm = Realm.get(c.getSource().getServer());
+                    String r = dev.cld.kingdoms.city.CityBuilder.grow(realm, s);
+                    if (r.isEmpty()) dev.cld.kingdoms.city.CityBuilder.FORCED.add(s.id);
+                    c.getSource().sendSuccess(() -> Component.literal("grow " + (r.isEmpty() ? s.name + ": ступень " + s.grow + ", запас земли " + s.room : r)), false);
+                    return 1;
+                })))
                 // для проверок: соседняя держава идёт войной за это поселение, у стен встанет осадный лагерь
                 .then(literal("siege").requires(s -> s.hasPermission(2)).then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
                     Site s = site(c);

@@ -71,6 +71,38 @@ public final class Residents {
         KingdomsMod.LOG.info("{}: жителей {}, с работой {}, в мире сейчас {}", site.name, cm.getCitizens().size(), hired, spawned);
     }
 
+    // новые жители после роста поселения: добираем до want, работу и смену получают как все
+    public static void settle(ServerLevel level, Realm realm, Site site, IColony colony, int want) {
+        Kingdom k = realm.kingdomOf(site);
+        var cm = colony.getCitizenManager();
+        IBuilding hall = colony.getServerBuildingManager().getTownHall();
+        BlockPos at = hall != null ? hall.getPosition() : site.center();
+        int have = cm.getCitizens().size();
+        cm.setMaxCitizens(Math.max(cm.getMaxCitizens(), want));
+        Random rnd = new Random(site.seed ^ (0x7171L + site.grow));
+        List<ICitizenData> fresh = new ArrayList<>();
+        for (int i = have; i < want; i++) {
+            ICitizenData c = cm.createAndRegisterCivilianData();
+            boolean female = rnd.nextBoolean();
+            c.setGenderAndGenerateName(female);
+            c.setName(Names.person(k.nation, site.seed + i * 31L + site.grow * 977L, female) + " " + surname(k.nation, site.seed + i * 17L + site.grow * 131L));
+            fresh.add(c);
+        }
+        List<ICitizenData> free = new ArrayList<>();
+        for (ICitizenData c : cm.getCitizens()) if (c.getJob() == null && roleOf(site, c.getId()) == null) free.add(c);
+        int hired = Colonies.hire(colony, free);
+        long day = level.getDayTime() / 24000L;
+        boolean watches = Watches.enabled(colony);
+        for (ICitizenData c : fresh) {
+            if (watches && !Watches.onShift(site, c, day)) {
+                Watches.sendAway(colony, c, at);
+                continue;
+            }
+            cm.spawnOrCreateCivilian(c, level, List.of(at), true);
+        }
+        KingdomsMod.LOG.info("{}: рост, новых жителей {}, получили работу {}, всего {}", site.name, fresh.size(), hired, cm.getCitizens().size());
+    }
+
     public static String surname(Nation n, long seed) {
         return Names.place(n, seed).replaceAll("(гард|хейм|бург|форд|абад)$", "");
     }

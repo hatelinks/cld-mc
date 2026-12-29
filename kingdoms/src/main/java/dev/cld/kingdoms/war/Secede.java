@@ -58,6 +58,7 @@ public final class Secede {
             Sim.news(server, realm, day, "secede_end", k.name, lord == null ? "" : lord.name);
             for (ServerPlayer p : server.getPlayerList().getPlayers()) Net.sync(p);
         }
+        grow(server, realm, day);
         for (Site s : new java.util.ArrayList<>(realm.sites)) {
             if (s.type != SiteType.CITY && s.type != SiteType.CASTLE) continue;
             Kingdom k = realm.kingdom(s.kingdom);
@@ -72,6 +73,29 @@ public final class Secede {
             // не чаще одного отделения в 20 дней на весь мир и только от державы, где останется хотя бы два поселения
             if (day - realm.flags.getOrDefault("secede_last", -100) < 20) continue;
             now(server, realm, s, day);
+        }
+    }
+
+    // Новая столица не остаётся замком с парой дворов: раз в несколько дней она прибавляет ступень роста.
+    // Пока идёт война за саму столицу, не строят.
+    private static void grow(MinecraftServer server, Realm realm, long day) {
+        if (!Cfg.GROW.get()) return;
+        for (Kingdom k : realm.kingdoms) {
+            if (k.gone) continue;
+            Site s = realm.site(k.capital);
+            if (s == null || s.kingdom != k.id || s.type == SiteType.CAPITAL || s.state != Site.BUILT || s.grow >= Cfg.GROW_MAX.get()) continue;
+            String key = "grown|" + s.id;
+            if (!realm.flags.containsKey(key)) {
+                realm.flags.put(key, (int) day);
+                continue;
+            }
+            if (day - realm.flags.get(key) < Cfg.GROW_DAYS.get()) continue;
+            boolean siege = false;
+            for (War w : realm.wars) if (w.target == s.id) siege = true;
+            if (siege) continue;
+            if (!dev.cld.kingdoms.city.CityBuilder.grow(realm, s).isEmpty()) continue;
+            realm.flags.put(key, (int) day);
+            Sim.news(server, realm, day, "grow", s.name, k.name);
         }
     }
 

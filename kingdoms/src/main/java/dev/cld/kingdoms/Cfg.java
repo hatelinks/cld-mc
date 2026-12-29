@@ -266,6 +266,10 @@ public final class Cfg {
         GAMES_PRIZE = b.comment("Приз за победу в игре арены").defineInRange("games_prize", 20, 0, 6400);
         VASSAL_ASK = b.comment("Доля подати, которую просят у колонии при предложении вассалитета через капитана, процентов").defineInRange("vassal_ask", 20, 1, 100);
         CHEST_STEP = b.comment("Сколько изумрудов за раз кладут в казну войны колонии и берут из неё у капитана").defineInRange("war_chest_step", 16, 1, 6400);
+        GROW = b.comment("Новая столица (отделившийся город или замок) со временем растёт: новые дома и дворы за стеной, земля шире").define("capital_growth", true);
+        GROW_DAYS = b.comment("Через сколько дней новая столица прибавляет ступень роста").defineInRange("capital_growth_days", 5, 1, 120);
+        GROW_MAX = b.comment("Сколько ступеней роста у новой столицы").defineInRange("capital_growth_steps", 3, 0, 4);
+        GROW_ROOM = b.comment("Сколько блоков земли сверх своей можно занять за ступень роста, если рядом нет соседей").defineInRange("capital_growth_room", 50, 0, 120);
         CANNONS = b.comment("Пушки Create Big Cannons на стенах столиц и у осадного лагеря (только если мод стоит)").define("cannons", true);
         SIEGE_SHOT_S = b.comment("Секунд между выстрелами осадного лагеря по стенам").defineInRange("siege_shot_s", 40, 5, 3600);
         SIEGE_MINE_S = b.comment("Секунд между вылазками сапёров с зарядом, 0 выключает").defineInRange("siege_mine_s", 150, 0, 3600);
@@ -439,8 +443,8 @@ public final class Cfg {
 
     private Cfg() {}
 
-    public static ModConfigSpec.IntValue STALL_PRICE, STALL_DEMAND, STALL_MARGIN, STALL_STOCK, GUILD_FEE, SQUAD_WAGE, SQUAD_HEAL_DAYS, DUEL_STAKE, SIEGE_MEN, SIEGE_SHOT_S, SIEGE_MINE_S, SIEGE_DAMAGE_MAX, SIEGE_REPAIR, TREASURY_PILE, RIOT_AT, RIOT_END, RIOT_MEN, RIOT_BREAD, RIOT_GIFT, TRUCE_DAYS, TRUCE_GIFT, EXODUS, EXODUS_DAYS, SECEDE_AT, SECEDE_DAYS, REIGN_DAYS, PACT_TRADE, PACT_ALLY, PACT_WED, PACT_INCOME, AUDIENCE, GAMES_PRIZE, VASSAL_ASK, CHEST_STEP;
-    public static ModConfigSpec.BooleanValue SQUAD_LIFE, HONOR_DUEL, SIEGE_CAMPS, CONQUEST, ENVOY, SIEGE_DAMAGE, TREASURY, RIOTS, TRUCE, SECEDE, DYNASTY, PACTS, CANNONS, GAMES;
+    public static ModConfigSpec.IntValue STALL_PRICE, STALL_DEMAND, STALL_MARGIN, STALL_STOCK, GUILD_FEE, SQUAD_WAGE, SQUAD_HEAL_DAYS, DUEL_STAKE, SIEGE_MEN, SIEGE_SHOT_S, SIEGE_MINE_S, SIEGE_DAMAGE_MAX, SIEGE_REPAIR, TREASURY_PILE, RIOT_AT, RIOT_END, RIOT_MEN, RIOT_BREAD, RIOT_GIFT, TRUCE_DAYS, TRUCE_GIFT, EXODUS, EXODUS_DAYS, SECEDE_AT, SECEDE_DAYS, REIGN_DAYS, PACT_TRADE, PACT_ALLY, PACT_WED, PACT_INCOME, AUDIENCE, GAMES_PRIZE, VASSAL_ASK, CHEST_STEP, GROW_DAYS, GROW_MAX, GROW_ROOM;
+    public static ModConfigSpec.BooleanValue SQUAD_LIFE, HONOR_DUEL, SIEGE_CAMPS, CONQUEST, ENVOY, SIEGE_DAMAGE, TREASURY, RIOTS, TRUCE, SECEDE, DYNASTY, PACTS, CANNONS, GAMES, GROW;
 
     // команды чата War n Taxes про подать: игрокам только если разрешено в настройках, операторам всегда
     public static boolean wntChat(net.minecraft.commands.CommandSourceStack src) {
