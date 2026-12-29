@@ -278,6 +278,8 @@ public final class Talk {
                 text = dev.cld.kingdoms.war.Sim.newsTalk(realm);
                 MutableComponent rumor = dev.cld.kingdoms.quest.Camps.rumor(realm, site);
                 if (rumor != null) text.append(" ").append(rumor);
+                MutableComponent tense = dev.cld.kingdoms.war.Tension.rumor(realm, site, realm.simDay);
+                if (tense != null) text.append(" ").append(tense);
             }
             case "story_crown" -> text = dev.cld.kingdoms.story.Story.after(realm, p, k, storyTopics, true);
             case "merc" -> text = dev.cld.kingdoms.squad.Squad.mercenary(level, realm, p, k, false);

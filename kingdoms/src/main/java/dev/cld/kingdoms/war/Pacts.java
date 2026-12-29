@@ -51,7 +51,7 @@ public final class Pacts {
         if (!Cfg.PACTS.get()) return 0;
         int s = 0;
         for (Kingdom o : realm.kingdoms) {
-            if (o.id == a.id || o.id == b.id || o.gone || !peace(realm, a.id, o.id) || peace(realm, b.id, o.id)) continue;
+            if (o.id == a.id || o.id == b.id || o.gone || !peace(realm, a.id, o.id) || peace(realm, b.id, o.id) || Tension.refused(realm, o.id, a.id, realm.simDay)) continue;
             s += strength.applyAsInt(o) / 3;
         }
         return s;
@@ -99,6 +99,7 @@ public final class Pacts {
     static void onSuccession(MinecraftServer server, Realm realm, Kingdom k, long day) {
         for (Kingdom o : realm.kingdoms) {
             if (o.id == k.id || realm.flags.remove(key(k.id, o.id, WED)) == null) continue;
+            Tension.onDivorce(realm, k.id, o.id, day);
             Sim.news(server, realm, day, "pact_end_wed", k.name, o.name);
         }
     }

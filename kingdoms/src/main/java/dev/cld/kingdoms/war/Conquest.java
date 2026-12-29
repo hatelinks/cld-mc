@@ -62,6 +62,7 @@ public final class Conquest {
         if (!Cfg.CONQUEST.get() || server.getTickCount() % 100 != 67) return;
         ServerLevel level = server.overworld();
         for (Site site : realm.sites) exodus(level, realm, site);
+        if (Cfg.SKINS.get()) for (Site site : realm.sites) style(level, realm, site);
         for (Site site : realm.sites) {
             int flag = realm.flags.getOrDefault(key(site.id), 0);
             if (flag == 0 || site.state == Site.PLAN) continue;
@@ -140,6 +141,35 @@ public final class Conquest {
         KingdomsMod.LOG.info("{}: новых жителей после захвата {}", site.name, gone);
         for (ServerPlayer p : level.players()) {
             if (site.dist(p.getX(), p.getZ()) < site.land() + 96) p.sendSystemMessage(net.minecraft.network.chat.Component.translatable("cld_kingdoms.conquest.settlers", site.name, gone).withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
+    }
+
+    // Стиль текстур колонии включает наши скины жителей: народ первых хозяев, ранг поселения и цвета герба нынешней державы.
+    // После захвата жители остаются в одежде своего народа, а стража и знать носят цвета новой державы (ответ 31 анкеты скинов).
+    private static void style(ServerLevel level, Realm realm, Site site) {
+        if (site.colonyId < 0 || site.state == Site.PLAN) return;
+        Kingdom k = realm.kingdom(site.kingdom);
+        if (k == null || !level.hasChunk(site.x >> 4, site.z >> 4)) return;
+        com.minecolonies.api.colony.IColony colony = dev.cld.kingdoms.city.Colonies.byId(level, site.colonyId);
+        if (colony == null) return;
+        String nk = "skin_nation|" + site.id;
+        int nation = realm.flags.getOrDefault(nk, 0);
+        if (nation == 0) {
+            nation = k.nation.ordinal() + 1;
+            realm.flags.put(nk, nation);
+            realm.setDirty();
+        }
+        String[] names = {"north", "mid", "desert"};
+        dev.cld.kingdoms.world.Nation first = dev.cld.kingdoms.world.Nation.values()[Math.min(nation - 1, 2)];
+        int rank = switch (site.type) { case CAPITAL -> 3; case CITY -> 2; case CASTLE -> 1; default -> 0; };
+        DyeColor[] second = {DyeColor.WHITE, DyeColor.YELLOW, DyeColor.GRAY, DyeColor.BLACK, DyeColor.LIGHT_GRAY, DyeColor.BROWN};
+        String style = "cld_" + names[first == dev.cld.kingdoms.world.Nation.NORTH ? 0 : first == dev.cld.kingdoms.world.Nation.DESERT ? 2 : 1] + "_" + rank + "_" + color(k).getId() + "_" + second[Math.floorMod(k.id, second.length)].getId();
+        if (!style.equals(colony.getTextureStyleId())) colony.setTextureStyle(style);
+        // жители, что уже в мире, сами набор не подхватывают: MineColonies ставит его только при появлении
+        for (com.minecolonies.api.colony.ICitizenData d : colony.getCitizenManager().getCitizens()) {
+            d.getEntity().ifPresent(e -> {
+                if (!style.equals(e.getEntityData().get(com.minecolonies.api.entity.citizen.AbstractEntityCitizen.DATA_STYLE))) e.getEntityData().set(com.minecolonies.api.entity.citizen.AbstractEntityCitizen.DATA_STYLE, style);
+            });
         }
     }
 

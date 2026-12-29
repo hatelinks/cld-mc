@@ -115,6 +115,41 @@ public final class Commands {
                             c.getSource().sendSuccess(() -> Component.literal("wars " + realm.wars.size() + ", day " + realm.simDay), false);
                             return 1;
                         }))
+                        .then(literal("tension").executes(c -> {
+                            Realm realm = Realm.get(c.getSource().getServer());
+                            for (var a : realm.kingdoms) for (var b : realm.kingdoms) {
+                                if (a == b || a.gone || b.gone) continue;
+                                var parts = dev.cld.kingdoms.war.Tension.parts(realm, a, b, realm.simDay);
+                                if (parts.isEmpty()) continue;
+                                StringBuilder sb = new StringBuilder(a.name + " > " + b.name + ": " + dev.cld.kingdoms.war.Tension.chance(parts) + "%");
+                                for (var part : parts) sb.append(" ").append(part.key()).append(part.pct() > 0 ? "+" : "").append(part.pct());
+                                String line = sb.toString();
+                                c.getSource().sendSuccess(() -> Component.literal(line), false);
+                            }
+                            c.getSource().sendSuccess(() -> Component.literal("day " + realm.simDay + (dev.cld.kingdoms.war.Tension.winter(realm.simDay) ? ", winter" : "") + ", wars " + realm.wars.size()), false);
+                            return 1;
+                        }))
+                        .then(literal("clash").then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
+                            Realm realm = Realm.get(c.getSource().getServer());
+                            Site s = site(c);
+                            if (s == null) return 0;
+                            var whom = realm.kingdomOf(s);
+                            dev.cld.kingdoms.world.Kingdom who = null;
+                            int top = -1;
+                            for (var k : realm.kingdoms) {
+                                if (k == whom || k.gone) continue;
+                                int ch = dev.cld.kingdoms.war.Tension.chance(dev.cld.kingdoms.war.Tension.parts(realm, k, whom, realm.simDay));
+                                if (ch > top) {
+                                    top = ch;
+                                    who = k;
+                                }
+                            }
+                            if (who == null) return 0;
+                            dev.cld.kingdoms.war.Tension.start(c.getSource().getServer(), realm, realm.simDay, who, whom, dev.cld.kingdoms.war.Tension.LAND);
+                            String line = "clash " + who.name + " > " + whom.name;
+                            c.getSource().sendSuccess(() -> Component.literal(line), false);
+                            return 1;
+                        })))
                         .then(literal("crown").then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
                             Realm realm = Realm.get(c.getSource().getServer());
                             Site s = site(c);

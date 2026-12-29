@@ -24,6 +24,7 @@ public final class Cfg {
     public static final ModConfigSpec.IntValue R_CAPITAL, R_CITY, R_CASTLE, R_VILLAGE;
     public static final ModConfigSpec.DoubleValue SCALE;
     public static final ModConfigSpec.BooleanValue CLAIM_TERRITORY;
+    public static final ModConfigSpec.BooleanValue SKINS;
 
     // жители
     public static final ModConfigSpec.IntValue POP_CAPITAL_MIN, POP_CAPITAL_MAX, POP_CITY_MIN, POP_CITY_MAX;
@@ -58,7 +59,7 @@ public final class Cfg {
     public static final ModConfigSpec.BooleanValue QUESTS;
     public static final ModConfigSpec.IntValue QUEST_MAX, QUEST_REAL, QUEST_DROP_REP, QUEST_HUNT_RANGE, QUEST_LETTER_DIST;
     public static final ModConfigSpec.BooleanValue QUEST_LAIRS, QUEST_TRIALS, QUEST_ARROW, QUEST_TRACKER_RIGHT, QUEST_SHARED, PALACE_GATE, BANDITS, STORY, STORY_SCENE, WARS, WAR_NEWS, WAR_PRISON, SQUADS, MARKET, CARAVANS, LOANS, WORKSHOPS, HOMES, FAITH, ARENA, CRESTS, CITY_SOUNDS, WALL_GUARDS, THRONE, QUEST_BOOK, QUEST_HUD, COUNCIL, REALM_CREST, PVP_WAR, RAID_WAR, COLONY_ATTACKS, COURT, RAID_HELP, CULTURE, MERCS, HARDER, COUPS, OATHS, SEA_ROUTES, PALACE, ROYAL_CASTLE, UNIQUE_SHAPES, LANDMARKS, CARAVAN_CART, WITNESSES;
-    public static final ModConfigSpec.IntValue WAR_CHANCE, WAR_RANSOM, SQUAD_DRAFT, SQUAD_KNIGHT, SQUAD_COUNCIL, SQUAD_KING, CARAVAN_CHANCE, CARAVAN_PAUSE, CARAVAN_GUARDS, CARAVAN_HONOR, CARAVAN_REP, CARAVAN_FINE, LOAN, LOAN_RATE, LOAN_DAYS, WORKSHOP_PRICE, HOME_PRICE, HOME_RADIUS, ARENA_FEE, ARENA_PRIZE, WALL_GUARD_MAX, DONATE, DUEL_HEALTH, DUEL_DAMAGE, COUP_RANK, COUP_SUPPORT, COUP_BETRAY, COUP_FINE, COUP_GUARD, COUP_HONOR, COUP_UNREST, OATH_TAX, OATH_GUARDS, TOURNEY_DAYS, ARENA_BET, FAMINE, GRAIN_COST, RAID_NEWBIE, PROCLAIM_CITIZENS, PROCLAIM_HONOR, COLONY_ATTACK_CHANCE, COLONY_ATTACK_SIZE, CULTURE_RANK, MERC_PRICE, MERC_MAX, HELP_CALM, HELP_HAPPY, COURT_BUILD, RAID_REWARD, SEA_FARE, BANDIT_CHANCE, BANDIT_PAUSE, BANDIT_SAFE, BANDIT_REP;
+    public static final ModConfigSpec.IntValue WAR_RANDOM, WAR_BORDER, WAR_CHANCE, WAR_RANSOM, SQUAD_DRAFT, SQUAD_KNIGHT, SQUAD_COUNCIL, SQUAD_KING, CARAVAN_CHANCE, CARAVAN_PAUSE, CARAVAN_GUARDS, CARAVAN_HONOR, CARAVAN_REP, CARAVAN_FINE, LOAN, LOAN_RATE, LOAN_DAYS, WORKSHOP_PRICE, HOME_PRICE, HOME_RADIUS, ARENA_FEE, ARENA_PRIZE, WALL_GUARD_MAX, DONATE, DUEL_HEALTH, DUEL_DAMAGE, COUP_RANK, COUP_SUPPORT, COUP_BETRAY, COUP_FINE, COUP_GUARD, COUP_HONOR, COUP_UNREST, OATH_TAX, OATH_GUARDS, TOURNEY_DAYS, ARENA_BET, FAMINE, GRAIN_COST, RAID_NEWBIE, PROCLAIM_CITIZENS, PROCLAIM_HONOR, COLONY_ATTACK_CHANCE, COLONY_ATTACK_SIZE, CULTURE_RANK, MERC_PRICE, MERC_MAX, HELP_CALM, HELP_HAPPY, COURT_BUILD, RAID_REWARD, SEA_FARE, BANDIT_CHANCE, BANDIT_PAUSE, BANDIT_SAFE, BANDIT_REP;
     public static final ModConfigSpec.DoubleValue QUEST_REWARD;
     public static final ModConfigSpec.EnumValue<Marks> MAP_MARKS;
     public static final ModConfigSpec.BooleanValue MAP_BORDERS;
@@ -258,6 +259,7 @@ public final class Cfg {
         SQUAD_WAGE = b.comment("Жалованье бойцу за неделю, изумрудов").defineInRange("squad_wage", 2, 0, 64);
         SQUAD_HEAL_DAYS = b.comment("Сколько дней раненый боец лежит в лазарете").defineInRange("squad_heal_days", 3, 0, 30);
         ENVOY = b.comment("Дела войны своей колонии (ответ на вызов, мир, сдача, вассалы) через капитана, команды чата War n Taxes об этом только операторам").define("war_envoy", true);
+        SKINS = b.comment("Свои скины жителей держав: вид по народу, профессии, рангу поселения и месту (в обычных колониях MineColonies не включаются)").define("citizen_skins", true);
         CONQUEST = b.comment("Захваченное поселение меняет знамёна и стражу").define("conquest", true);
         SIEGE_CAMPS = b.comment("Осадный лагерь у стен поселения, которое хотят отнять в войне").define("siege_camps", true);
         SIEGE_MEN = b.comment("Бойцов в осадном лагере").defineInRange("siege_men", 6, 0, 20);
@@ -325,6 +327,8 @@ public final class Cfg {
         QUEST_TRACKER_RIGHT = b.comment("Трекер заданий у правого края экрана (там миникарта JourneyMap), иначе у левого").define("quest_tracker_right", false);
         WARS = b.comment("Жизнь держав: казна, налоги с поселений, недовольство, отношения, войны и мир. Считается раз в игровой день по плану мира").define("realm_life", true);
         WAR_CHANCE = b.comment("Шанс в процентах за день, что две враждующие державы начнут войну").defineInRange("war_chance", 20, 0, 100);
+        WAR_RANDOM = b.comment("Случайные войны: множитель шанса в процентах, 0 выключает. Шанс раз в неделю складывается из обстоятельств: граница, сила, голод, нрав правителя, обиды, зима").defineInRange("war_random", 100, 0, 500);
+        WAR_BORDER = b.comment("На каком расстоянии между ближайшими поселениями державы считаются соседями, блоков").defineInRange("war_border", 3000, 200, 100000);
         WAR_NEWS = b.comment("Новости держав в чат: войны, мир, бунты").define("realm_news_in_chat", true);
         WAR_PRISON = b.comment("Плен: игрок, павший от вражеского отряда, должен державе врага выкуп и приходит в себя в её камере").define("war_prison", true);
         WAR_RANSOM = b.comment("Выкуп из плена в изумрудах").defineInRange("war_ransom", 40, 1, 1000);

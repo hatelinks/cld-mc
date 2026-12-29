@@ -92,6 +92,7 @@ public final class Sim {
     static void endWar(MinecraftServer server, Realm realm, War w, String key, Object... args) {
         Kingdom a = realm.kingdom(w.a), b = realm.kingdom(w.b);
         realm.wars.remove(w);
+        Tension.onPeace(realm, w, server.overworld().getDayTime() / 24000L + realm.flags.getOrDefault("sim_off", 0));
         if (a != null && b != null) setRel(a, b, -15);
         news(server, realm, server.overworld().getDayTime() / 24000L, key, args);
     }
@@ -115,7 +116,7 @@ public final class Sim {
         return false;
     }
 
-    private static int strength(Realm realm, Kingdom k) {
+    static int strength(Realm realm, Kingdom k) {
         int s = 0;
         for (Site site : realm.sites) if (site.kingdom == k.id) s += base(site);
         return s / 4 + Math.max(0, k.treasury) / 60;
@@ -281,15 +282,21 @@ public final class Sim {
         Secede.day(server, realm, day);
         Dynasty.day(server, realm, day);
         Pacts.day(server, realm, day);
+        Tension.day(server, realm, day);
     }
 
     static void declare(MinecraftServer server, Realm realm, long day, Kingdom a, Kingdom b) {
+        declare(server, realm, day, a, b, RND.nextInt(4), -1, 8 + RND.nextInt(8));
+    }
+
+    // goal меньше нуля: цель по жребию; случайная война задаёт причину, цель и срок сама
+    static void declare(MinecraftServer server, Realm realm, long day, Kingdom a, Kingdom b, int cause, int goal, int days) {
         War w = new War();
         w.a = a.id;
         w.b = b.id;
-        w.cause = RND.nextInt(4);
+        w.cause = cause;
         w.start = day;
-        w.end = day + 8 + RND.nextInt(8);
+        w.end = day + days;
         // цель: ближайший к нашей столице чужой замок или деревня, иначе дань (ответ 122)
         Site cap = realm.site(a.capital);
         Site best = null;
@@ -297,7 +304,7 @@ public final class Sim {
             if (s.kingdom != b.id || (s.type != SiteType.CASTLE && s.type != SiteType.VILLAGE) || cap == null) continue;
             if (best == null || cap.dist(s.x, s.z) < cap.dist(best.x, best.z)) best = s;
         }
-        if (best != null && RND.nextBoolean()) {
+        if (best != null && (goal < 0 ? RND.nextBoolean() : goal == War.CAPTURE)) {
             w.goal = War.CAPTURE;
             w.target = best.id;
         }
@@ -305,6 +312,7 @@ public final class Sim {
         realm.wars.add(w);
         news(server, realm, day, w.goal == War.CAPTURE ? "war_capture" : "war_tribute", a.name, b.name,
                 Component.translatable("cld_kingdoms.war.cause." + w.cause), best != null && w.goal == War.CAPTURE ? best.name : "", w.end - day);
+        Tension.allies(server, realm, day, w);
     }
 
     private static void fight(MinecraftServer server, Realm realm, long day, War w) {
@@ -322,6 +330,7 @@ public final class Sim {
         if (day < w.end && Math.abs(w.score) < 12 && a.treasury > 0 && b.treasury > 0) return;
         // мир (ответ 123): дань, передача поселения, пленных меняют
         realm.wars.remove(w);
+        Tension.onPeace(realm, w, day);
         setRel(a, b, -15);
         if (Math.abs(w.score) < 3) {
             news(server, realm, day, "peace_white", a.name, b.name);
@@ -579,6 +588,11 @@ public final class Sim {
                     int r = rel(k, o);
                     if (r >= 40) friends.append(friends.length() > 0 ? ", " : "").append(o.name);
                     if (r <= -40) foes.append(foes.length() > 0 ? ", " : "").append(o.name);
+                }
+                for (Kingdom o : realm.kingdoms) {
+                    if (o == k || o.gone || k.gone) continue;
+                    int lv = Tension.level(realm, k, o, realm.simDay);
+                    if (lv >= 20 && lv < 100) out.add(Component.translatable(Tension.clash(realm, k.id, o.id) ? "cld_kingdoms.realm.clash" : "cld_kingdoms.realm.tension", o.name, Tension.bar(lv), lv).withStyle(lv >= 60 ? ChatFormatting.RED : ChatFormatting.YELLOW));
                 }
                 if (friends.length() > 0) out.add(Component.translatable("cld_kingdoms.realm.friends", friends.toString()).withStyle(ChatFormatting.GREEN));
                 if (foes.length() > 0) out.add(Component.translatable("cld_kingdoms.realm.foes", foes.toString()).withStyle(ChatFormatting.GRAY));
