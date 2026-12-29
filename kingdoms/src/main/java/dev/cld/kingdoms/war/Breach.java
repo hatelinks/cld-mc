@@ -141,12 +141,13 @@ public final class Breach {
     // Ответ: x, y верха, z и высота земли под ней, или null.
     // верх природной земли под столбцом: всё выше это кладка стены или дом (Stamp.ground считает землёй и кладку)
     // слой снега землёй не считаем: он лежит и на крышах, и на стенах
+    // песчаник тоже: из него стены пустынных городов, и осада считала стену землёй
     static int earth(ServerLevel level, int x, int y, int z) {
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(x, y, z);
         for (int i = 0; i < 40; i++) {
             BlockState st = level.getBlockState(m.setY(y - i));
             if (st.is(BlockTags.DIRT) || st.is(BlockTags.BASE_STONE_OVERWORLD) || st.is(BlockTags.SAND) || st.is(BlockTags.SNOW) && !st.is(Blocks.SNOW) || st.is(BlockTags.ICE) || st.is(BlockTags.TERRACOTTA)
-                    || st.is(Blocks.GRAVEL) || st.is(Blocks.DIRT_PATH) || st.is(Blocks.SANDSTONE) || st.is(Blocks.CLAY) || !st.getFluidState().isEmpty()) return y - i;
+                    || st.is(Blocks.GRAVEL) || st.is(Blocks.DIRT_PATH) || st.is(Blocks.CLAY) || !st.getFluidState().isEmpty()) return y - i;
         }
         return y - 40;
     }
