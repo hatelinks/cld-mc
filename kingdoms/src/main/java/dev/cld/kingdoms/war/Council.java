@@ -65,6 +65,7 @@ public final class Council {
                 return null;
             }
             if (foe == null || foe.id == k.id || Sim.warOf(realm, foe.id) != null) return tr("council.busy");
+            if (Pacts.peace(realm, k.id, foe.id)) return tr("pact.bound", foe.name);
             if (k.treasury < 120) return tr("council.no_money", k.treasury);
             // совет из пяти голосов: чем хуже отношения, тем больше за войну, раз в день по каждой державе
             Random rnd = new Random(k.seed * 31 + foe.id * 7 + day);

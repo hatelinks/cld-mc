@@ -252,6 +252,7 @@ public final class Sim {
             // вольная торговля прибавляет доход, праздники стоят казне
             if ((k.laws & Crown.TRADE) != 0) income += income * 15 / 100;
             if ((k.laws & Crown.FAITH) != 0) income -= 10;
+            income += Pacts.income(realm, k);
             k.treasury += income;
             // правитель сам двигает налог: пустая казна тянет его вверх, полная вниз, бунт пугает
             boolean riot = false;
@@ -268,7 +269,7 @@ public final class Sim {
             for (Kingdom b : realm.kingdoms) {
                 if (b.id <= a.id || a.gone || b.gone || atWar(realm, a.id, b.id)) continue;
                 setRel(a, b, rel(a, b) + RND.nextInt(9) - 4 + (a.nation == b.nation ? 1 : -1));
-                if (rel(a, b) < -50 && warOf(realm, a.id) == null && warOf(realm, b.id) == null && RND.nextInt(100) < Cfg.WAR_CHANCE.get()) {
+                if (rel(a, b) < -50 && !Pacts.peace(realm, a.id, b.id) && warOf(realm, a.id) == null && warOf(realm, b.id) == null && RND.nextInt(100) < Cfg.WAR_CHANCE.get()) {
                     Kingdom who = a.treasury >= b.treasury ? a : b, whom = who == a ? b : a;
                     if (who.treasury >= 120 && (who.player == null || !Cfg.COUNCIL.get())) declare(server, realm, day, who, whom);
                 }
@@ -277,6 +278,7 @@ public final class Sim {
         for (War w : new ArrayList<>(realm.wars)) fight(server, realm, day, w);
         Secede.day(server, realm, day);
         Dynasty.day(server, realm, day);
+        Pacts.day(server, realm, day);
     }
 
     static void declare(MinecraftServer server, Realm realm, long day, Kingdom a, Kingdom b) {
@@ -309,7 +311,7 @@ public final class Sim {
             realm.wars.remove(w);
             return;
         }
-        int sa = strength(realm, a) + RND.nextInt(7) + w.boostA, sb = strength(realm, b) + RND.nextInt(7) + w.boostB;
+        int sa = strength(realm, a) + RND.nextInt(7) + w.boostA + Pacts.support(realm, a, b, o -> strength(realm, o)), sb = strength(realm, b) + RND.nextInt(7) + w.boostB + Pacts.support(realm, b, a, o -> strength(realm, o));
         w.boostA = 0;
         w.boostB = 0;
         if (sa != sb) w.score += Math.max(-2, Math.min(2, sa > sb ? Math.max(1, (sa - sb) / 4) : Math.min(-1, (sa - sb) / 4)));

@@ -217,6 +217,19 @@ public final class Commands {
                     c.getSource().sendSuccess(() -> Component.literal("succession " + k.name + ": " + dev.cld.kingdoms.war.Dynasty.ruler(k, cap, cap.reign)), false);
                     return 1;
                 })))
+                // для проверок: действующие договоры держав
+                .then(literal("pacts").requires(s -> s.hasPermission(2)).executes(c -> {
+                    Realm realm = Realm.get(c.getSource().getServer());
+                    StringBuilder sb = new StringBuilder("pacts:");
+                    for (var e : realm.flags.entrySet()) {
+                        if (!e.getKey().startsWith("pact|")) continue;
+                        String[] p = e.getKey().split("\\|");
+                        Kingdom a = realm.kingdom(Integer.parseInt(p[1])), b = realm.kingdom(Integer.parseInt(p[2]));
+                        sb.append(" [").append(p[3]).append(' ').append(a == null ? "?" : a.name).append(" + ").append(b == null ? "?" : b.name).append(" до ").append(e.getValue()).append(']');
+                    }
+                    c.getSource().sendSuccess(() -> Component.literal(sb.toString()), false);
+                    return 1;
+                }))
                 // для проверок: поселение сразу отделяется в державу отступников
                 .then(literal("secede").requires(s -> s.hasPermission(2)).then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
                     Site s = site(c);
