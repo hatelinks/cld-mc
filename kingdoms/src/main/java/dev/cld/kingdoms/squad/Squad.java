@@ -134,6 +134,8 @@ public final class Squad {
             BlockPos pos = free(level, p.blockPosition());
             Soldier s = spawn(level, pos, k, p.getUUID(), 1);
             // рода войск по очереди (ответ 79): мечник, лучник, копейщик, мечник, знахарь
+            // имена в одной дружине не повторяются: по месту в строю
+            if (s != null && Cfg.SQUAD_LIFE.get()) s.callByIndex(have + i);
             if (s != null && Cfg.SQUAD_LIFE.get()) s.setKind(new int[]{Soldier.SWORD, Soldier.ARCHER, Soldier.SPEAR, Soldier.SWORD, Soldier.HEALER}[(have + i) % 5]);
             // знатному, с рыцаря, каждый пятый приходит конным
             if (s != null && Cfg.SQUAD_LIFE.get() && limit >= Cfg.SQUAD_KNIGHT.get() && Cfg.SQUAD_KNIGHT.get() > 4 && (have + i) % 5 == 3) {
