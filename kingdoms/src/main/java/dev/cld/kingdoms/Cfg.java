@@ -262,6 +262,7 @@ public final class Cfg {
         SIEGE_CAMPS = b.comment("Осадный лагерь у стен поселения, которое хотят отнять в войне").define("siege_camps", true);
         SIEGE_MEN = b.comment("Бойцов в осадном лагере").defineInRange("siege_men", 6, 0, 20);
         SIEGE_DAMAGE = b.comment("Разрушения при осаде: камни из лагеря и заряды сапёров ломают стены взрывами, после войны проломы заделывают").define("siege_damage", true);
+        CANNONS = b.comment("Пушки Create Big Cannons на стенах столиц и у осадного лагеря (только если мод стоит)").define("cannons", true);
         SIEGE_SHOT_S = b.comment("Секунд между выстрелами осадного лагеря по стенам").defineInRange("siege_shot_s", 40, 5, 3600);
         SIEGE_MINE_S = b.comment("Секунд между вылазками сапёров с зарядом, 0 выключает").defineInRange("siege_mine_s", 150, 0, 3600);
         SIEGE_DAMAGE_MAX = b.comment("Сколько блоков одного поселения осада может выбить, пока их не починят").defineInRange("siege_damage_max", 600, 0, 5000);
@@ -435,7 +436,7 @@ public final class Cfg {
     private Cfg() {}
 
     public static ModConfigSpec.IntValue STALL_PRICE, STALL_DEMAND, STALL_MARGIN, STALL_STOCK, GUILD_FEE, SQUAD_WAGE, SQUAD_HEAL_DAYS, DUEL_STAKE, SIEGE_MEN, SIEGE_SHOT_S, SIEGE_MINE_S, SIEGE_DAMAGE_MAX, SIEGE_REPAIR, TREASURY_PILE, RIOT_AT, RIOT_END, RIOT_MEN, RIOT_BREAD, RIOT_GIFT, TRUCE_DAYS, TRUCE_GIFT, EXODUS, EXODUS_DAYS, SECEDE_AT, SECEDE_DAYS, REIGN_DAYS, PACT_TRADE, PACT_ALLY, PACT_WED, PACT_INCOME, AUDIENCE;
-    public static ModConfigSpec.BooleanValue SQUAD_LIFE, HONOR_DUEL, SIEGE_CAMPS, CONQUEST, ENVOY, SIEGE_DAMAGE, TREASURY, RIOTS, TRUCE, SECEDE, DYNASTY, PACTS;
+    public static ModConfigSpec.BooleanValue SQUAD_LIFE, HONOR_DUEL, SIEGE_CAMPS, CONQUEST, ENVOY, SIEGE_DAMAGE, TREASURY, RIOTS, TRUCE, SECEDE, DYNASTY, PACTS, CANNONS;
 
     // команды чата War n Taxes про подать: игрокам только если разрешено в настройках, операторам всегда
     public static boolean wntChat(net.minecraft.commands.CommandSourceStack src) {
