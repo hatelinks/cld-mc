@@ -165,6 +165,12 @@ public final class Conquest {
         DyeColor[] second = {DyeColor.WHITE, DyeColor.YELLOW, DyeColor.GRAY, DyeColor.BLACK, DyeColor.LIGHT_GRAY, DyeColor.BROWN};
         String style = "cld_" + names[first == dev.cld.kingdoms.world.Nation.NORTH ? 0 : first == dev.cld.kingdoms.world.Nation.DESERT ? 2 : 1] + "_" + rank + "_" + color(k).getId() + "_" + second[Math.floorMod(k.id, second.length)].getId();
         if (!style.equals(colony.getTextureStyleId())) colony.setTextureStyle(style);
+        // жители, что уже в мире, сами набор не подхватывают: MineColonies ставит его только при появлении
+        for (com.minecolonies.api.colony.ICitizenData d : colony.getCitizenManager().getCitizens()) {
+            d.getEntity().ifPresent(e -> {
+                if (!style.equals(e.getEntityData().get(com.minecolonies.api.entity.citizen.AbstractEntityCitizen.DATA_STYLE))) e.getEntityData().set(com.minecolonies.api.entity.citizen.AbstractEntityCitizen.DATA_STYLE, style);
+            });
+        }
     }
 
     private static boolean ours(DyeColor c) {

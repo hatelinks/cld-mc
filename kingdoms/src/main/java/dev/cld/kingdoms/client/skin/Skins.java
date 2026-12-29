@@ -25,6 +25,8 @@ public final class Skins {
     private static boolean broken;
     private static Field cubesF, childrenF, polygonsF, verticesF, normalF, uF, vF;
 
+    private static final java.util.Set<String> SEEN = new java.util.HashSet<>();
+
     private Skins() { }
 
     public static void clear() { CACHE.clear(); }
@@ -33,11 +35,12 @@ public final class Skins {
     public static ResourceLocation texture(IModelType type, AbstractEntityCitizen e) {
         try {
             String style = e.getEntityData().get(AbstractEntityCitizen.DATA_STYLE);
+            if (Boolean.getBoolean("cld.skinlog") && SEEN.add(style + "|" + type.getName() + "|" + e.getTextureId())) KingdomsMod.LOG.info("Стиль жителя {} {} {} {}", e.getName().getString(), style, type.getName(), e.getTextureId());
             if (style == null || !style.startsWith(PREFIX) || broken || !RenderSystem.isOnRenderThread()) return type.getTexture(e);
             String[] p = style.split("_");
-            if (p.length < 5) return type.getTexture(e);
             int nation = switch (p[1]) { case "north" -> Look.NORTH; case "desert" -> Look.DESERT; default -> Look.MID; };
-            int rank = num(p[2]), a = num(p[3]), b = num(p[4]);
+            // набор из ратуши своей колонии без ранга и цветов: средний достаток, красное с белым
+            int rank = p.length > 2 ? num(p[2]) : 1, a = p.length > 3 ? num(p[3]) : 14, b = p.length > 4 ? num(p[4]) : 0;
             String job = type.getName().getPath();
             boolean female = e.isFemale();
             boolean cold = "_w".equals(e.getEntityData().get(AbstractEntityCitizen.DATA_TEXTURE_SUFFIX));
@@ -60,7 +63,7 @@ public final class Skins {
             ResourceLocation rl = ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, "skin/" + Integer.toHexString(key.hashCode()) + "_" + CACHE.size());
             Minecraft.getInstance().getTextureManager().register(rl, new DynamicTexture(img));
             CACHE.put(key, rl);
-            KingdomsMod.LOG.debug("Скин жителя {}", key);
+            if (Boolean.getBoolean("cld.skinlog")) KingdomsMod.LOG.info("Скин жителя {}", key);
             return rl;
         } catch (Throwable t) {
             // свои скины не должны ронять игру: при любой ошибке остаются скины MineColonies
