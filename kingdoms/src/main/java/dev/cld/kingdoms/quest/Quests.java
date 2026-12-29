@@ -918,6 +918,7 @@ public final class Quests {
         dev.cld.kingdoms.war.Treasury.tick(server, realm);
         dev.cld.kingdoms.war.Riot.tick(server, realm);
         dev.cld.kingdoms.war.Truce.tick(server, realm);
+        dev.cld.kingdoms.war.Secede.tick(server, realm);
         dev.cld.kingdoms.squad.Squad.tick(server, realm);
         dev.cld.kingdoms.trade.Dues.tick(server, realm);
         for (Quest q : realm.quests) {

@@ -205,6 +205,15 @@ public final class Commands {
                     c.getSource().sendSuccess(() -> Component.literal("take " + ok), false);
                     return ok ? 1 : 0;
                 })))
+                // для проверок: поселение сразу отделяется в державу отступников
+                .then(literal("secede").requires(s -> s.hasPermission(2)).then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
+                    Site s = site(c);
+                    if (s == null) return 0;
+                    Realm realm = Realm.get(c.getSource().getServer());
+                    String r = dev.cld.kingdoms.war.Secede.now(c.getSource().getServer(), realm, s, realm.simDay);
+                    c.getSource().sendSuccess(() -> Component.literal("secede " + r), false);
+                    return 1;
+                })))
                 // для проверок: соседняя держава идёт войной за это поселение, у стен встанет осадный лагерь
                 .then(literal("siege").requires(s -> s.hasPermission(2)).then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
                     Site s = site(c);
@@ -434,6 +443,7 @@ public final class Commands {
         }
         boolean admin = c.getSource().hasPermission(2);
         for (Kingdom k : realm.kingdoms) {
+            if (k.gone) continue;
             int towns = 0, castles = 0, villages = 0, ruins = 0;
             for (Site s : realm.sites) {
                 if (s.kingdom != k.id) continue;

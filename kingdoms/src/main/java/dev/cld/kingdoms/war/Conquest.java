@@ -143,9 +143,13 @@ public final class Conquest {
         }
     }
 
-    private static boolean ours(DyeColor c) { return c == DyeColor.RED || c == DyeColor.LIGHT_BLUE || c == DyeColor.ORANGE; }
+    private static boolean ours(DyeColor c) {
+        return c == DyeColor.RED || c == DyeColor.LIGHT_BLUE || c == DyeColor.ORANGE || c == DyeColor.YELLOW || c == DyeColor.BLACK || c == DyeColor.PURPLE || c == DyeColor.GREEN;
+    }
 
     private static DyeColor color(Kingdom k) {
+        // отступники ходят под своим цветом: лига, братство, владетель, община
+        if (k.rebel > 0) return new DyeColor[]{DyeColor.YELLOW, DyeColor.BLACK, DyeColor.PURPLE, DyeColor.GREEN}[(k.rebel - 1) & 3];
         return switch (k.nation) {
             case NORTH -> DyeColor.LIGHT_BLUE;
             case DESERT -> DyeColor.ORANGE;
@@ -153,7 +157,17 @@ public final class Conquest {
         };
     }
 
-    private static Block wall(DyeColor c) { return c == DyeColor.LIGHT_BLUE ? Blocks.LIGHT_BLUE_WALL_BANNER : c == DyeColor.ORANGE ? Blocks.ORANGE_WALL_BANNER : Blocks.RED_WALL_BANNER; }
+    private static Block wall(DyeColor c) {
+        return switch (c) {
+            case LIGHT_BLUE -> Blocks.LIGHT_BLUE_WALL_BANNER;
+            case ORANGE -> Blocks.ORANGE_WALL_BANNER;
+            case YELLOW -> Blocks.YELLOW_WALL_BANNER;
+            case BLACK -> Blocks.BLACK_WALL_BANNER;
+            case PURPLE -> Blocks.PURPLE_WALL_BANNER;
+            case GREEN -> Blocks.GREEN_WALL_BANNER;
+            default -> Blocks.RED_WALL_BANNER;
+        };
+    }
 
     private static int repaint(ServerLevel level, LevelChunk chunk, Site site, Kingdom k) {
         List<BlockPos> at = new ArrayList<>();

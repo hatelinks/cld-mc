@@ -30,7 +30,7 @@ public final class Council {
             return;
         }
         // имя державы едет в теме после двоеточия
-        for (Kingdom o : realm.kingdoms) if (o.id != k.id && Sim.warOf(realm, o.id) == null) out.add("council_war_" + o.id + ":" + o.name);
+        for (Kingdom o : realm.kingdoms) if (o.id != k.id && !o.gone && Sim.warOf(realm, o.id) == null) out.add("council_war_" + o.id + ":" + o.name);
     }
 
     // перевес с нашей стороны
