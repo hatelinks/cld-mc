@@ -280,7 +280,11 @@ public final class Estate {
                 if (!Cfg.HONOR_DUEL.get() || site.type != SiteType.CAPITAL) return tr("arena.later");
                 if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return tr("arena.peaceful");
                 if (ARENA.containsKey(id) || Games.playing(id)) return tr("arena.going");
-                if (armored(p)) return tr("hduel.armor");
+                if (armored(p)) {
+                    // окно разговора закрывается само, отказ дублируем в чат
+                    p.sendSystemMessage(tr("hduel.armor").withStyle(net.minecraft.ChatFormatting.YELLOW));
+                    return tr("hduel.armor");
+                }
                 int stake = Cfg.DUEL_STAKE.get();
                 if (Law.emeralds(p) < stake) return tr("arena.poor", stake);
                 Law.take(p, stake);

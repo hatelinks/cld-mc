@@ -125,7 +125,8 @@ public final class Sim {
     public static void tick(MinecraftServer server, Realm realm) {
         if (!Cfg.WARS.get() || realm.kingdoms.isEmpty()) return;
         ServerLevel level = server.overworld();
-        long day = level.getDayTime() / 24000L;
+        // дни, добавленные командой проверки, держим сдвигом: иначе следующий тик откатывал день к времени мира
+        long day = level.getDayTime() / 24000L + realm.flags.getOrDefault("sim_off", 0);
         if (realm.simDay < 0) {
             start(realm, day);
         } else if (day > realm.simDay) {
@@ -145,6 +146,7 @@ public final class Sim {
     public static void debugDay(MinecraftServer server, Realm realm) {
         if (realm.simDay < 0) start(realm, server.overworld().getDayTime() / 24000L);
         day(server, realm, ++realm.simDay);
+        realm.flags.merge("sim_off", 1, Integer::sum);
         realm.setDirty();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) info(p);
     }
