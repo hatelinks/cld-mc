@@ -61,7 +61,7 @@ public final class Estate {
 
     private static int flag(Realm realm, UUID p, String what, int id) { return realm.flags.getOrDefault(key(p, what, id), 0); }
 
-    private static void give(ServerPlayer p, int emeralds) {
+    static void give(ServerPlayer p, int emeralds) {
         while (emeralds > 0) {
             int n = Math.min(64, emeralds);
             p.getInventory().placeItemBackInInventory(new ItemStack(Items.EMERALD, n));
@@ -93,6 +93,7 @@ public final class Estate {
         if (Cfg.ARENA.get() && Residents.CAPTAIN.equals(role) && site.type == SiteType.CAPITAL) {
             out.add(topic.equals("arena") ? "arena_yes" : "arena");
             if (topic.equals("arena") && Cfg.ARENA_BET.get() > 0) out.add("arena_bet");
+            Games.topics(out, topic);
             // поединок чести (ответ 85 анкеты механик): без брони, оружие на выбор, ставка
             if (Cfg.HONOR_DUEL.get() && topic.equals("arena")) out.add("hduel");
             if (Cfg.HONOR_DUEL.get() && topic.startsWith("hduel")) {
@@ -246,6 +247,10 @@ public final class Estate {
                 Quests.accept(level, realm, p, site, q);
                 return tr("faith.task", q.need, Quests.itemName(q));
             }
+            case "games", "game_beast", "game_archery", "game_joust" -> {
+                if (!Cfg.GAMES.get() || site.type != SiteType.CAPITAL) return tr("arena.later");
+                return Games.talk(topic, level, realm, p, site, k);
+            }
             case "arena" -> {
                 if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return tr("arena.peaceful");
                 if (flag(realm, id, "arena", k.id) == (int) (level.getDayTime() / 24000L) + 1) return tr("arena.later");
@@ -253,7 +258,7 @@ public final class Estate {
             }
             case "arena_yes", "arena_bet" -> {
                 if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return tr("arena.peaceful");
-                if (ARENA.containsKey(id)) return tr("arena.going");
+                if (ARENA.containsKey(id) || Games.playing(id)) return tr("arena.going");
                 if (flag(realm, id, "arena", k.id) == (int) (level.getDayTime() / 24000L) + 1) return tr("arena.later");
                 if (Law.emeralds(p) < Cfg.ARENA_FEE.get()) return tr("arena.poor", Cfg.ARENA_FEE.get());
                 // ставка на себя (ответ 165): при победе возвращается вдвое
@@ -274,7 +279,7 @@ public final class Estate {
             case "hduel_sword", "hduel_axe", "hduel_spear" -> {
                 if (!Cfg.HONOR_DUEL.get() || site.type != SiteType.CAPITAL) return tr("arena.later");
                 if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return tr("arena.peaceful");
-                if (ARENA.containsKey(id)) return tr("arena.going");
+                if (ARENA.containsKey(id) || Games.playing(id)) return tr("arena.going");
                 if (armored(p)) return tr("hduel.armor");
                 int stake = Cfg.DUEL_STAKE.get();
                 if (Law.emeralds(p) < stake) return tr("arena.poor", stake);
@@ -390,10 +395,11 @@ public final class Estate {
     public static void tick(MinecraftServer server, Realm realm) {
         ServerLevel level = server.overworld();
         arenaTick(level, realm);
+        Games.tick(level, realm);
         if (Cfg.CITY_SOUNDS.get()) sounds(level, realm);
     }
 
-    public static boolean fighting(UUID id) { return id != null && ARENA.containsKey(id); }
+    public static boolean fighting(UUID id) { return id != null && (ARENA.containsKey(id) || Games.playing(id)); }
 
     private static void arenaTick(ServerLevel level, Realm realm) {
         if (ARENA.isEmpty()) return;
@@ -459,7 +465,7 @@ public final class Estate {
     }
 
     // оружие, выданное на поединок чести, после боя возвращается капитану
-    private static void takeLent(ServerPlayer p) {
+    static void takeLent(ServerPlayer p) {
         var inv = p.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) {
             var cd = inv.getItem(i).get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
@@ -477,7 +483,7 @@ public final class Estate {
     // имена соперников турнира и поединка: рыцари других городов державы
     private static final String[] KNIGHTS = {"Альрик", "Бруно", "Вальтер", "Гуго", "Дитрих", "Зигмар", "Ингвар", "Корвин", "Людвиг", "Маркус", "Норберт", "Отто", "Рихард", "Стефан", "Ульрих", "Эрик"};
 
-    private static Component knight(Realm realm, Site site, long seed) {
+    static Component knight(Realm realm, Site site, long seed) {
         Random rnd = new Random(seed);
         String name = KNIGHTS[rnd.nextInt(KNIGHTS.length)];
         List<Site> homes = new ArrayList<>();
