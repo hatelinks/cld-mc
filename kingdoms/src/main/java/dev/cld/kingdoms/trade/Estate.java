@@ -393,6 +393,8 @@ public final class Estate {
         if (Cfg.CITY_SOUNDS.get()) sounds(level, realm);
     }
 
+    public static boolean fighting(UUID id) { return id != null && ARENA.containsKey(id); }
+
     private static void arenaTick(ServerLevel level, Realm realm) {
         if (ARENA.isEmpty()) return;
         long now = level.getGameTime();

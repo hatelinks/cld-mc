@@ -641,6 +641,8 @@
   "cld_kingdoms.siege.chief": "Siege captain (%s)",
   "cld_kingdoms.siege.fight": "A troop of the %s is at your colony!",
   "cld_kingdoms.siege.man": "Besieger (%s)",
+  "cld_kingdoms.siege.mine": "Enemy sappers have set a charge at the wall of %s. Step back!",
+  "cld_kingdoms.siege.repaired": "The builders have closed the breaches in the walls of %s.",
   "cld_kingdoms.siege.start": "The %s sends a troop against your colony %s! Meet it at the walls.",
   "cld_kingdoms.siege.won": "The troop of the %s is broken, the colony has held.",
   "cld_kingdoms.squad.button.0": "Follow me",

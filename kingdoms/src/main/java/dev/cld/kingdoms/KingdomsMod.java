@@ -43,6 +43,7 @@ public final class KingdomsMod {
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> Realms.onStart(e.getServer()));
         NeoForge.EVENT_BUS.addListener(dev.cld.kingdoms.city.Litter::onJoin);
         NeoForge.EVENT_BUS.addListener(dev.cld.kingdoms.city.Monuments::onTrades);
+        NeoForge.EVENT_BUS.addListener(dev.cld.kingdoms.war.Breach::onDetonate);
         // расчёт плана в фоне не должен грузить процессор, пока мир сохраняется
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> dev.cld.kingdoms.world.Planner.cancel = true);
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
@@ -51,6 +52,7 @@ public final class KingdomsMod {
             dev.cld.kingdoms.trade.Caravans.clear();
             dev.cld.kingdoms.quest.Camps.clear();
             dev.cld.kingdoms.war.Conquest.clear();
+            dev.cld.kingdoms.war.Breach.clear();
             dev.cld.kingdoms.city.Monuments.clear();
             dev.cld.kingdoms.city.Paste.clear();
             dev.cld.kingdoms.trade.Estate.clear();

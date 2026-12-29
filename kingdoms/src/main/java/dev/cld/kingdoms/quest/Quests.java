@@ -914,6 +914,7 @@ public final class Quests {
         Camps.tick(server, realm);
         dev.cld.kingdoms.war.Siege.tick(server, realm);
         dev.cld.kingdoms.war.Conquest.tick(server, realm);
+        dev.cld.kingdoms.war.Breach.tick(server, realm);
         dev.cld.kingdoms.squad.Squad.tick(server, realm);
         dev.cld.kingdoms.trade.Dues.tick(server, realm);
         for (Quest q : realm.quests) {

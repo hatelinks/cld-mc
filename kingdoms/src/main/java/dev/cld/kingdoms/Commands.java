@@ -213,6 +213,18 @@ public final class Commands {
                     c.getSource().sendSuccess(() -> Component.literal("siege " + ok), false);
                     return ok ? 1 : 0;
                 })))
+                // для проверок: выстрел осадного лагеря по стене, вылазка сапёра, число выбитых блоков
+                .then(literal("breach").requires(s -> s.hasPermission(2)).then(argument("what", StringArgumentType.word()).then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
+                    Site s = site(c);
+                    if (s == null) return 0;
+                    var lv = c.getSource().getServer().overworld();
+                    Realm realm = Realm.get(c.getSource().getServer());
+                    String what = StringArgumentType.getString(c, "what");
+                    boolean ok = what.equals("shot") ? dev.cld.kingdoms.war.Breach.shot(lv, realm, s) : what.equals("mine") && dev.cld.kingdoms.war.Breach.sapper(lv, realm, s);
+                    int n = dev.cld.kingdoms.war.Breach.count(lv, s.id);
+                    c.getSource().sendSuccess(() -> Component.literal("breach " + what + " " + ok + ", holes " + n + ", live " + dev.cld.kingdoms.war.Siege.live(realm, s.id) + ", war " + dev.cld.kingdoms.war.Siege.atWar(realm, s.id)), false);
+                    return 1;
+                }))))
                 // для проверок: выдать нужное по взятым заданиям (предметы, счёт охоты)
                 .then(literal("questfill").requires(s -> s.hasPermission(2)).executes(Commands::questfill))
                 // биом в точке игрока: как его видит план мира и как он записан в мире
