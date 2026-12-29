@@ -5,7 +5,7 @@ set -e
 cd "$(dirname "$0")"
 LIBS=${LIBS:-../../libs}
 MODS=${MODS:-../../libs-mods}
-VERSION=0.38.2
+VERSION=0.39.0
 # neoforge-client первым: в нём пропатченные классы игры (ls сортирует по алфавиту, поэтому отдельными вызовами)
 CP=$(ls "$LIBS"/neoforge-*-client.jar; ls "$LIBS"/client-*-srg.jar; ls "$LIBS"/*.jar | grep -v -e '-client.jar$' -e '-srg.jar$'
   ls "$MODS"/minecolonies-*.jar "$MODS"/structurize-*.jar "$MODS"/blockui-*.jar "$MODS"/domum-ornamentum-*.jar "$MODS"/multipiston-*.jar

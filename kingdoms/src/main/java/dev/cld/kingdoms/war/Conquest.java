@@ -63,6 +63,7 @@ public final class Conquest {
         ServerLevel level = server.overworld();
         for (Site site : realm.sites) exodus(level, realm, site);
         if (Cfg.SKINS.get()) for (Site site : realm.sites) style(level, realm, site);
+        if (Cfg.SKINS.get()) dev.cld.kingdoms.net.Net.rolesTick(server);
         for (Site site : realm.sites) {
             int flag = realm.flags.getOrDefault(key(site.id), 0);
             if (flag == 0 || site.state == Site.PLAN) continue;
@@ -171,6 +172,12 @@ public final class Conquest {
                 if (!style.equals(e.getEntityData().get(com.minecolonies.api.entity.citizen.AbstractEntityCitizen.DATA_STYLE))) e.getEntityData().set(com.minecolonies.api.entity.citizen.AbstractEntityCitizen.DATA_STYLE, style);
             });
         }
+    }
+
+    // два цвета державы номерами красителей: для накидок на скинах воинов
+    public static int[] dyes(Kingdom k) {
+        DyeColor[] second = {DyeColor.WHITE, DyeColor.YELLOW, DyeColor.GRAY, DyeColor.BLACK, DyeColor.LIGHT_GRAY, DyeColor.BROWN};
+        return new int[]{color(k).getId(), second[Math.floorMod(k.id, second.length)].getId()};
     }
 
     private static boolean ours(DyeColor c) {

@@ -39,6 +39,8 @@ public class Soldier extends PathfinderMob {
     private static final EntityDataAccessor<Integer> KINGDOM = SynchedEntityData.defineId(Soldier.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> LEVEL = SynchedEntityData.defineId(Soldier.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> NATION = SynchedEntityData.defineId(Soldier.class, EntityDataSerializers.INT);
+    // вид для скина на клиенте: служба, род войск, наёмник, мятежник, цвета державы
+    private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(Soldier.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Byte> ORDER = SynchedEntityData.defineId(Soldier.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Optional<UUID>> OWNER = SynchedEntityData.defineId(Soldier.class, EntityDataSerializers.OPTIONAL_UUID);
 
@@ -141,6 +143,7 @@ public class Soldier extends PathfinderMob {
         b.define(KINGDOM, -1);
         b.define(LEVEL, 1);
         b.define(NATION, 1);
+        b.define(LOOK, 0);
         b.define(ORDER, FOLLOW);
         b.define(OWNER, Optional.empty());
     }
@@ -153,6 +156,8 @@ public class Soldier extends PathfinderMob {
     }
 
     public int nation() { return entityData.get(NATION); }
+
+    public int look() { return entityData.get(LOOK); }
 
     public int soldierLevel() { return entityData.get(LEVEL); }
 
@@ -286,6 +291,12 @@ public class Soldier extends PathfinderMob {
         if (tickCount % 100 == 0 && owner() != null && !rebel && level() instanceof ServerLevel sl && Squad.count(Realm.get(sl.getServer()), owner()) == 0) discard();
         // боец арены без боя остался после перезапуска сервера
         if (tickCount % 100 == 50 && duty == ARENA && !level().isClientSide && !dev.cld.kingdoms.trade.Estate.fighting(foe)) discard();
+        if (tickCount % 40 == 3 && level() instanceof ServerLevel sl) {
+            dev.cld.kingdoms.world.Kingdom k = Realm.get(sl.getServer()).kingdom(kingdom());
+            int[] d = k == null ? new int[]{7, 8} : dev.cld.kingdoms.war.Conquest.dyes(k);
+            int look = (duty & 31) | (kind & 7) << 5 | (merc ? 1 << 8 : 0) | (rebel ? 1 << 9 : 0) | (owner() != null ? 1 << 10 : 0) | d[0] << 12 | d[1] << 16 | 1 << 20;
+            if (look != entityData.get(LOOK)) entityData.set(LOOK, look);
+        }
         if (tickCount % 40 == 9 && duty == PATROL && level() instanceof ServerLevel sl) Watch.step(sl, this);
         if (ranged && tickCount % 40 == 5) shoot();
         if (kind == HEALER && owner() != null && tickCount % 100 == 11) heal();

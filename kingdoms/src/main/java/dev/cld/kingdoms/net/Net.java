@@ -25,10 +25,11 @@ public final class Net {
     private Net() {}
 
     // номера колоний NPC: клиент по ним понимает, что клик по жителю открывает разговор, а не окно MineColonies
-    public record NpcColonies(List<Integer> ids) implements CustomPacketPayload {
+    // roles: тройки колония, житель, должность (номера Net.roleCode) для скинов должностей
+    public record NpcColonies(List<Integer> ids, List<Integer> roles) implements CustomPacketPayload {
         public static final Type<NpcColonies> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, "npc_colonies"));
         public static final StreamCodec<RegistryFriendlyByteBuf, NpcColonies> CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), NpcColonies::ids, NpcColonies::new);
+                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), NpcColonies::ids, ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), NpcColonies::roles, NpcColonies::new);
 
         @Override
         public Type<NpcColonies> type() { return TYPE; }
@@ -186,8 +187,45 @@ public final class Net {
 
     private static NpcColonies colonies(MinecraftServer server) {
         List<Integer> ids = new ArrayList<>();
-        for (Site s : Realm.get(server).sites) if (s.colonyId >= 0) ids.add(s.colonyId);
-        return new NpcColonies(ids);
+        List<Integer> roles = new ArrayList<>();
+        for (Site s : Realm.get(server).sites) {
+            if (s.colonyId < 0) continue;
+            ids.add(s.colonyId);
+            for (var e : s.roles.entrySet()) {
+                int code = roleCode(e.getKey());
+                if (code == 0) continue;
+                roles.add(s.colonyId);
+                roles.add(e.getValue());
+                roles.add(code);
+            }
+        }
+        return new NpcColonies(ids, roles);
+    }
+
+    private static int roleCode(String role) {
+        if (role.startsWith("advisor")) return 5;
+        return switch (role) {
+            case "ruler" -> 1;
+            case "captain" -> 2;
+            case "guild_craft" -> 3;
+            case "guild_trade" -> 4;
+            case "priest" -> 6;
+            case "spouse" -> 7;
+            case "heir" -> 8;
+            default -> 0;
+        };
+    }
+
+    private static int lastRoles;
+
+    // должности меняются (стройка, смена правителя): клиенты узнают об этом раз в несколько секунд
+    public static void rolesTick(MinecraftServer server) {
+        if (server.getPlayerList().getPlayers().isEmpty()) return;
+        NpcColonies p = colonies(server);
+        int h = p.roles().hashCode() * 31 + p.ids().hashCode();
+        if (h == lastRoles) return;
+        lastRoles = h;
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) send(player, p);
     }
 
     // три своих товара поселения одним числом: вид плюс один в каждых 4 битах, 0 значит товаров нет

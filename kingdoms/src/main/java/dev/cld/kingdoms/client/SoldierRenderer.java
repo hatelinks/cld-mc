@@ -14,11 +14,15 @@ public final class SoldierRenderer extends HumanoidMobRenderer<Soldier, Humanoid
     private static final ResourceLocation SKIN = ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, "textures/entity/soldier.png");
 
     public SoldierRenderer(EntityRendererProvider.Context ctx) {
-        super(ctx, new HumanoidModel<>(ctx.bakeLayer(ModelLayers.PLAYER)), 0.5f);
+        // модель игрока: у неё есть второй слой одежды, на нём накидки и плащи
+        super(ctx, new net.minecraft.client.model.PlayerModel<>(ctx.bakeLayer(ModelLayers.PLAYER), false), 0.5f);
         addLayer(new HumanoidArmorLayer<>(this, new HumanoidModel<>(ctx.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
                 new HumanoidModel<>(ctx.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)), ctx.getModelManager()));
     }
 
     @Override
-    public ResourceLocation getTextureLocation(Soldier s) { return SKIN; }
+    public ResourceLocation getTextureLocation(Soldier s) {
+        ResourceLocation own = dev.cld.kingdoms.client.skin.Skins.soldier(s);
+        return own != null ? own : SKIN;
+    }
 }

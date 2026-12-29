@@ -46,10 +46,13 @@ public final class Skins {
             boolean cold = "_w".equals(e.getEntityData().get(AbstractEntityCitizen.DATA_TEXTURE_SUFFIX));
             // восемь лиц на профессию и пол
             int face = Math.floorMod(e.getTextureId(), 8);
-            String key = style + "|" + job + "|" + female + "|" + face + "|" + cold;
+            // должность в поселении державы: правитель, семья, советник, капитан, жрец, старосты гильдий
+            int role = dev.cld.kingdoms.client.KingdomsClient.role(e.getCitizenColonyHandler().getColonyId(), e.getCivilianID());
+            String key = style + "|" + job + "|" + female + "|" + face + "|" + cold + (role > 0 ? "|r" + role : "");
             ResourceLocation have = CACHE.get(key);
             if (have != null) return have;
-            Look k = Look.of(nation, job, female, rank, cold, face + nation * 100L, dye(a), dye(b));
+            Look k = Look.of(nation, Look.roleJob(role, job), female, role > 0 ? Math.max(rank, 2) : rank, cold, face + nation * 100L, dye(a), dye(b));
+            if (role > 0) Look.role(k, role, nation, cold, dye(a), dye(b), style.hashCode());
             Painter s = Painter.paint(k, key.hashCode());
             CitizenModel<AbstractEntityCitizen> model = female ? type.getFemaleModel() : type.getMaleModel();
             if (model != null) extras(s, k, model);
@@ -70,6 +73,54 @@ public final class Skins {
             broken = true;
             KingdomsMod.LOG.error("Скины жителей выключены до перезапуска", t);
             return type.getTexture(e);
+        }
+    }
+
+    // воин державы: служба и род войск дают одежду, цвета державы накидку, уровень достаток, лицо своё у каждого
+    public static ResourceLocation soldier(dev.cld.kingdoms.squad.Soldier s) {
+        try {
+            int look = s.look();
+            if (broken || (look & 1 << 20) == 0 || !dev.cld.kingdoms.Cfg.SKINS.get() || !RenderSystem.isOnRenderThread()) return null;
+            int duty = look & 31, kind = look >> 5 & 7, a = look >> 12 & 15, b = look >> 16 & 15;
+            boolean merc = (look & 1 << 8) != 0, rebel = (look & 1 << 9) != 0;
+            int nation = s.nation() == 0 ? Look.NORTH : s.nation() == 2 ? Look.DESERT : Look.MID;
+            int face = Math.floorMod(s.getUUID().hashCode(), 8);
+            int rank = Math.max(0, Math.min(3, (s.soldierLevel() - 1) / 2));
+            String job = switch (duty) {
+                case dev.cld.kingdoms.squad.Soldier.CARAVAN -> "courier";
+                case dev.cld.kingdoms.squad.Soldier.SAILOR -> "fisherman";
+                case dev.cld.kingdoms.squad.Soldier.RIOT -> "citizen";
+                case dev.cld.kingdoms.squad.Soldier.ENVOY -> "noble";
+                default -> kind == dev.cld.kingdoms.squad.Soldier.ARCHER ? "archer" : kind == dev.cld.kingdoms.squad.Soldier.HEALER ? "healer" : "knight";
+            };
+            if (duty == dev.cld.kingdoms.squad.Soldier.RIOT) rank = 0;
+            // наёмник и мятежник ходят без цветов державы
+            if (merc || rebel) {
+                a = 7;
+                b = 12;
+            }
+            String key = "soldier|" + nation + "|" + job + "|" + rank + "|" + face + "|" + a + "|" + b;
+            ResourceLocation have = CACHE.get(key);
+            if (have != null) return have;
+            Look k = Look.of(nation, job, false, rank, false, face + nation * 100L + 50, dye(a), dye(b));
+            Painter p = Painter.paint(k, key.hashCode());
+            // у фигуры игрока лист 64x64: берём левую половину листа жителя
+            NativeImage img = new NativeImage(64, 64, true);
+            for (int y = 0; y < 64; y++) {
+                for (int x = 0; x < 64; x++) {
+                    int c = p.px[y * Painter.W + x];
+                    img.setPixelRGBA(x, y, (c & 0xFF00FF00) | ((c >> 16) & 255) | ((c & 255) << 16));
+                }
+            }
+            ResourceLocation rl = ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, "skin/s" + Integer.toHexString(key.hashCode()) + "_" + CACHE.size());
+            Minecraft.getInstance().getTextureManager().register(rl, new DynamicTexture(img));
+            CACHE.put(key, rl);
+            if (Boolean.getBoolean("cld.skinlog")) KingdomsMod.LOG.info("Скин воина {}", key);
+            return rl;
+        } catch (Throwable t) {
+            broken = true;
+            KingdomsMod.LOG.error("Скины жителей выключены до перезапуска", t);
+            return null;
         }
     }
 

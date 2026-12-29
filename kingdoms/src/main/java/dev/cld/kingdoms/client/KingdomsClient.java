@@ -54,7 +54,15 @@ public final class KingdomsClient {
 
     public static void onColonies(Net.NpcColonies p) {
         npcColonies = new HashSet<>(p.ids());
+        java.util.Map<Long, Integer> m = new java.util.HashMap<>();
+        for (int i = 0; i + 2 < p.roles().size(); i += 3) m.put((long) p.roles().get(i) << 32 | p.roles().get(i + 1), p.roles().get(i + 2));
+        roles = m;
     }
+
+    private static java.util.Map<Long, Integer> roles = java.util.Map.of();
+
+    // должность жителя колонии державы, 0 если нет
+    public static int role(int colony, int citizen) { return roles.getOrDefault((long) colony << 32 | citizen, 0); }
 
     // последний список для карты и тот, кто его рисует (плагин JourneyMap, если мод стоит)
     public static Net.MapSites map = new Net.MapSites(false, java.util.List.of());
