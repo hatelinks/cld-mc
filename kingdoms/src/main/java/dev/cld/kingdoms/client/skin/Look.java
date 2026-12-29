@@ -131,6 +131,83 @@ public final class Look {
         return k;
     }
 
+    public static final int RULER = 1, CAPTAIN = 2, ELDER = 3, TRADE = 4, ADVISOR = 5, PRIEST = 6, SPOUSE = 7, HEIR = 8;
+
+    // профессия, под которую одевается должность
+    public static String roleJob(int role, String job) {
+        return switch (role) {
+            case RULER, SPOUSE, HEIR, ADVISOR -> "noble";
+            case CAPTAIN -> "knight";
+            case PRIEST -> "druid";
+            default -> job;
+        };
+    }
+
+    // должность поверх обычной одежды: корона, плащ в цвет герба, знаки чина (ответы 14, 15, 19, 20)
+    public static void role(Look k, int role, int nation, boolean cold, int crestA, int crestB, long seed) {
+        Random r = new Random(seed * 31 + role);
+        switch (role) {
+            case RULER -> {
+                k.cloth = pick(r, Painter.shade(crestA, 0.9), 0x6E285A, 0x7A1E1E, Painter.shade(crestB, 0.8));
+                k.cloak = crestA;
+                k.trim = Painter.GOLD;
+                k.belt = Painter.GOLD;
+                k.hem = Painter.GOLD;
+                k.fur = nation == DESERT ? 0 : 0xECE8E0;
+                hat(k, "crown", Painter.GOLD, crestB);
+            }
+            case SPOUSE, HEIR -> {
+                k.cloth = role == HEIR ? Painter.shade(crestA, 0.85) : crestA;
+                k.cloak = 0;
+                k.trim = Painter.GOLD;
+                hat(k, "circlet", Painter.GOLD, crestB);
+            }
+            case ADVISOR -> {
+                k.cloth = pick(r, 0x2E2A36, 0x3A2E2A, 0x2A3640);
+                k.legs = Painter.shade(k.cloth, 0.85);
+                k.cloak = Painter.shade(crestB, 0.6);
+                k.trim = Painter.GOLD;
+                k.belt = Painter.GOLD;
+                k.sleeve = 9;
+                if (nation == DESERT) hat(k, "turban", 0xECE6D6, Painter.GOLD);
+                else hat(k, "coif", 0x2A2A30, 0);
+            }
+            case CAPTAIN -> {
+                k.cloak = crestA;
+                k.trim = Painter.GOLD;
+                k.scar = true;
+                if (nation == DESERT) hat(k, "turban", crestA, Painter.GOLD);
+                else hat(k, "helmet", Painter.IRON, crestA);
+            }
+            case PRIEST -> {
+                k.cloth = nation == NORTH ? 0x3A4A5A : nation == DESERT ? 0xE8DCC0 : 0xE8E4D8;
+                k.legs = Painter.shade(k.cloth, 0.85);
+                k.trim = Painter.GOLD;
+                k.belt = crestA;
+                k.sleeve = 9;
+                k.apron = 0;
+                k.fur = cold ? Painter.FUR : 0;
+                hat(k, nation == DESERT ? "keffiyeh" : "hood", k.cloth, crestA);
+            }
+            case ELDER -> {
+                k.trim = Painter.GOLD;
+                k.belt = Painter.GOLD;
+                k.patches = false;
+            }
+            case TRADE -> {
+                k.cloth = pick(r, 0x34549A, 0x963030, 0x466E3E, 0x8A5A9A);
+                k.trim = Painter.GOLD;
+                k.belt = Painter.GOLD;
+                k.strap = true;
+                k.patches = false;
+                k.apron = 0;
+                if (nation == DESERT) hat(k, "turban", 0xE8B450, 0xAA3C28);
+                else hat(k, "fur_hat", nation == NORTH ? Painter.FUR : 0x6E285A, 0);
+            }
+            default -> { }
+        }
+    }
+
     private static void hat(Look k, String kind, int c, int c2) {
         k.hat = kind;
         k.hatC = c;
