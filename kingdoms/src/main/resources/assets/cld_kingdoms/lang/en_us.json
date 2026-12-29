@@ -350,7 +350,7 @@
   "cld_kingdoms.guild.thieves": "Thieves guild",
   "cld_kingdoms.hduel.go": "You face %s. No armour, to the end.",
   "cld_kingdoms.hduel.shame": "You put on armour in the middle of a duel of honour. The duel is lost, the stake is gone, honour -3.",
-  "cld_kingdoms.hduel.won": "The duel of honour is yours. Winnings: %s emeralds. Honour +4.",
+  "cld_kingdoms.hduel.won": "The duel of honour is yours. Winnings: %s. Honour +4.",
   "cld_kingdoms.help.band": "sworn brother: shared record of deeds",
   "cld_kingdoms.help.build": "build a settlement now",
   "cld_kingdoms.help.debt": "your debts to the realms",

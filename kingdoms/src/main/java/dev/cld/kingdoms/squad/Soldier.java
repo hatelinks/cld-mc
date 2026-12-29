@@ -83,6 +83,11 @@ public class Soldier extends PathfinderMob {
         name();
     }
 
+    public void callByIndex(int i) {
+        String[] row = NAMES[Math.floorMod(nation(), 3)];
+        callName = row[Math.floorMod(Math.floorMod(getUUID().hashCode(), 12) / 5 * 5 + i, row.length)];
+    }
+
     // всадник знатного хозяина (ответ 80): своя лошадь под седлом, боец правит ею сам
     public void mount(ServerLevel level) {
         var horse = net.minecraft.world.entity.EntityType.HORSE.create(level);

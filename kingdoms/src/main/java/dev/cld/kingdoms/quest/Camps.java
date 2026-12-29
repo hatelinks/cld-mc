@@ -153,10 +153,11 @@ public final class Camps {
         if (gy == Integer.MIN_VALUE) return loaded ? null : new int[0];
         int x0 = bx - w / 2, z0 = bz - d / 2;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        for (int x = x0 - 3; x < x0 + w + 3; x++) {
-            for (int z = z0 - 3; z < z0 + d + 3; z++) {
+        // деревья сводим на 9 блоков вокруг: ближе они упираются в шатры, а срезанная крона висит кусками
+        for (int x = x0 - 9; x < x0 + w + 9; x++) {
+            for (int z = z0 - 9; z < z0 + d + 9; z++) {
                 boolean in = x >= x0 && x < x0 + w && z >= z0 && z < z0 + d;
-                for (int y = in ? gy + 1 : gy - 6; y < gy + 28; y++) {
+                for (int y = in ? gy + 1 : gy - 6; y < gy + 36; y++) {
                     BlockState s = level.getBlockState(m.set(x, y, z));
                     if (s.isAir()) continue;
                     if (in || s.is(net.minecraft.tags.BlockTags.LOGS) || s.is(net.minecraft.tags.BlockTags.LEAVES)) level.setBlock(m, Blocks.AIR.defaultBlockState(), 2 | 16);

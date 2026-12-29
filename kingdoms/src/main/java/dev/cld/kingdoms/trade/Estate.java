@@ -281,7 +281,11 @@ public final class Estate {
                 Law.take(p, stake);
                 int weapon = topic.equals("hduel_sword") ? 1 : topic.equals("hduel_axe") ? 2 : 3;
                 // оружие обоим одинаковое, своё игрок убирает сам
-                p.getInventory().placeItemBackInInventory(new ItemStack(weaponOf(weapon)));
+                ItemStack lent = new ItemStack(weaponOf(weapon));
+                net.minecraft.nbt.CompoundTag mark = new net.minecraft.nbt.CompoundTag();
+                mark.putBoolean("cld_kduel", true);
+                lent.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(mark));
+                p.getInventory().placeItemBackInInventory(lent);
                 ARENA.put(id, new long[]{0, site.id, level.getGameTime() + 100, 0, 0, stake, weapon});
                 BlockPos pit = dev.cld.kingdoms.city.CityBuilder.arenaPit(level, site);
                 if (pit != null) p.teleportTo(level, pit.getX() + 0.5, pit.getY(), pit.getZ() + 0.5, p.getYRot(), 0f);
@@ -407,6 +411,7 @@ public final class Estate {
                 out = true;
             }
             if (out) {
+                if (a[6] > 0 && p != null) takeLent(p);
                 for (Soldier s : level.getEntitiesOfClass(Soldier.class, new net.minecraft.world.phys.AABB(site == null ? BlockPos.ZERO : site.center()).inflate(site == null ? 1 : site.land() + 64, 400, site == null ? 1 : site.land() + 64),
                         o -> o.duty == Soldier.ARENA && e.getKey().equals(o.foe))) s.discard();
                 if (p != null) p.sendSystemMessage(Component.translatable("cld_kingdoms.arena.out").withStyle(ChatFormatting.GRAY));
@@ -448,6 +453,15 @@ public final class Estate {
                 }
                 p.sendSystemMessage(Component.translatable("cld_kingdoms.arena.round", a[0], rounds(a)).withStyle(ChatFormatting.GOLD));
             }
+        }
+    }
+
+    // оружие, выданное на поединок чести, после боя возвращается капитану
+    private static void takeLent(ServerPlayer p) {
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            var cd = inv.getItem(i).get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+            if (cd != null && cd.contains("cld_kduel")) inv.setItem(i, ItemStack.EMPTY);
         }
     }
 
@@ -494,11 +508,12 @@ public final class Estate {
         Realm realm = Realm.get(level.getServer());
         if (a[6] > 0) {
             // поединок чести: ставка возвращается вдвое, чести прибыло
+            takeLent(p);
             give(p, (int) a[5] * 2);
             realm.addHonor(p.getUUID(), 4);
             realm.setDirty();
             Quests.sync(p);
-            p.sendSystemMessage(Component.translatable("cld_kingdoms.hduel.won", (int) a[5] * 2).withStyle(ChatFormatting.GREEN));
+            p.sendSystemMessage(Component.translatable("cld_kingdoms.hduel.won", dev.cld.kingdoms.Words.emeralds((int) a[5] * 2)).withStyle(ChatFormatting.GREEN));
             return;
         }
         int prize = Cfg.ARENA_PRIZE.get() * (a[4] > 0 ? 3 : 1) + (int) a[5] * 2;
