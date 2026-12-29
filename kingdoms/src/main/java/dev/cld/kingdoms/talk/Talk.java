@@ -293,6 +293,13 @@ public final class Talk {
                     text = dev.cld.kingdoms.war.Envoy.ask(topic, p, role);
                     break;
                 }
+                if (topic.startsWith("tens_")) {
+                    MutableComponent tens = dev.cld.kingdoms.war.Tension.talk(topic, level, realm, p, site, k);
+                    if (tens != null) {
+                        text = tens;
+                        break;
+                    }
+                }
                 if (topic.startsWith("pact")) {
                     MutableComponent pact = dev.cld.kingdoms.war.Pacts.talk(topic, level, realm, p, site, k);
                     if (pact != null) {
@@ -388,6 +395,7 @@ public final class Talk {
         dev.cld.kingdoms.war.Council.topics(topics, realm, p, site, k, role, topic);
         dev.cld.kingdoms.war.Pacts.topics(topics, realm, p, site, k, role, topic);
         dev.cld.kingdoms.war.Audience.topics(topics, realm, p, site, k, role, topic);
+        dev.cld.kingdoms.war.Tension.topics(topics, level, realm, p, site, k, role, data, topic);
         if (Cfg.MERCS.get() && (Residents.TRADE.equals(role) || (Residents.CAPTAIN.equals(role) && !site.roles.containsKey(Residents.TRADE)))) topics.add(topic.equals("merc") ? "merc_yes" : "merc");
         if (Cfg.WARS.get() && !data.isChild() && !topic.equals("news")) topics.add("news");
         dev.cld.kingdoms.war.Oath.topics(topics, realm, p, site, k, role, topic);

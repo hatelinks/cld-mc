@@ -271,6 +271,107 @@ public final class Tension {
         return Component.translatable(top >= 60 ? "cld_kingdoms.tension.rumor_high" : "cld_kingdoms.tension.rumor", worst.name, Component.translatable("cld_kingdoms.tension.part." + why));
     }
 
+    // самый неспокойный сосед державы
+    private static Kingdom tensest(Realm realm, Kingdom k, long day) {
+        Kingdom worst = null;
+        int top = -1;
+        for (Kingdom o : realm.kingdoms) {
+            if (o == k || o.gone || Sim.atWar(realm, k.id, o.id) || parts(realm, k, o, day).isEmpty()) continue;
+            int lv = level(realm, k, o, day);
+            if (lv > top) {
+                top = lv;
+                worst = o;
+            }
+        }
+        return worst;
+    }
+
+    // роль игрока (ответы 24-28): посредник у советника и капитана, наём у капитана воюющей державы, подмётное письмо у ночного скупщика
+    public static void topics(List<String> out, net.minecraft.server.level.ServerLevel level, Realm realm, ServerPlayer p, Site site, Kingdom k, String role, com.minecolonies.api.colony.ICitizenData data, String topic) {
+        if (Cfg.WAR_RANDOM.get() <= 0 || k == null || k.gone) return;
+        long day = realm.simDay;
+        boolean high = role != null && (role.startsWith(dev.cld.kingdoms.city.Residents.ADVISOR) || dev.cld.kingdoms.city.Residents.CAPTAIN.equals(role));
+        if (high) for (Kingdom o : realm.kingdoms) if (o != k && !o.gone && clash(realm, k.id, o.id)) out.add("tens_calm_" + o.id + ":" + o.name);
+        War w = Sim.warOf(realm, k.id);
+        if (dev.cld.kingdoms.city.Residents.CAPTAIN.equals(role) && w != null && !Crown.king(k, p.getUUID()) && !realm.flags.containsKey(hired(w, k, p))) out.add("tens_hire");
+        if (data != null && level.isNight() && dev.cld.kingdoms.talk.Favor.fence(site, data, level.getDayTime() / 24000L)) {
+            Kingdom o = tensest(realm, k, day);
+            if (o != null) out.add("tens_stir_" + o.id + ":" + o.name);
+        }
+    }
+
+    private static String hired(War w, Kingdom k, ServerPlayer p) { return "hired|" + w.start + "|" + k.id + "|" + p.getUUID().hashCode(); }
+
+    private static Kingdom other(Realm realm, String topic) {
+        int cut = topic.indexOf(':'), from = topic.lastIndexOf('_', cut < 0 ? topic.length() : cut);
+        try {
+            return realm.kingdom(Integer.parseInt(topic.substring(from + 1, cut < 0 ? topic.length() : cut)));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    public static MutableComponent talk(String topic, net.minecraft.server.level.ServerLevel level, Realm realm, ServerPlayer p, Site site, Kingdom k) {
+        long day = realm.simDay;
+        if (topic.equals("tens_hire")) {
+            War w = Sim.warOf(realm, k.id);
+            if (w == null) return tr("tens.hire_none");
+            if (realm.flags.containsKey(hired(w, k, p))) return tr("tens.hire_once");
+            Kingdom foe = realm.kingdom(w.a == k.id ? w.b : w.a);
+            realm.flags.put(hired(w, k, p), 1);
+            Sim.boost(realm, k.id, 6);
+            net.minecraft.world.item.ItemStack pay = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, Cfg.WAR_HIRE.get());
+            if (!p.getInventory().add(pay)) p.drop(pay, false);
+            // враг запомнит, под чьим знаменем шёл наёмник
+            if (foe != null) for (Site s : realm.sites) if (s.kingdom == foe.id && s.type != SiteType.RUIN) realm.addRep(p.getUUID(), s.id, -5);
+            realm.setDirty();
+            return tr("tens.hire_done", Cfg.WAR_HIRE.get(), foe == null ? "?" : foe.name);
+        }
+        Kingdom o = other(realm, topic);
+        if (o == null || o == k || o.gone) return null;
+        if (topic.startsWith("tens_calm_")) {
+            if (!clash(realm, k.id, o.id)) return tr("tens.calm_none", o.name);
+            // кого уважают обе стороны, того слушают даром (ответ 24), остальным нужен дар
+            boolean trusted = realm.kingdomRep(p.getUUID(), k.id) >= 30 && realm.kingdomRep(p.getUUID(), o.id) >= 30;
+            int cost = Cfg.WAR_CALM.get();
+            if (!trusted) {
+                if (dev.cld.kingdoms.law.Law.emeralds(p) < cost) return tr("tens.calm_poor", cost, o.name);
+                dev.cld.kingdoms.law.Law.take(p, cost);
+            }
+            settle(level.getServer(), realm, day, k, o);
+            realm.addHonor(p.getUUID(), 10);
+            return tr(trusted ? "tens.calm_trust" : "tens.calm_done", o.name, cost);
+        }
+        if (topic.startsWith("tens_stir_")) {
+            int cost = Cfg.WAR_STIR.get();
+            if (dev.cld.kingdoms.law.Law.emeralds(p) < cost) return tr("tens.stir_poor", cost);
+            dev.cld.kingdoms.law.Law.take(p, cost);
+            incident(realm, k.id, o.id, 20);
+            realm.addHonor(p.getUUID(), -10);
+            if (RND.nextInt(100) >= 30) return tr("tens.stir_done", o.name);
+            // поймали: обе державы в обиде, за голову награда (ответ 26)
+            for (Site s : realm.sites) if ((s.kingdom == k.id || s.kingdom == o.id) && s.type != SiteType.RUIN) realm.addRep(p.getUUID(), s.id, -15);
+            dev.cld.kingdoms.law.Law.fine(p, realm, site, 60, "incite");
+            realm.setDirty();
+            return tr("tens.stir_caught", o.name);
+        }
+        return null;
+    }
+
+    private static MutableComponent tr(String key, Object... args) { return Component.translatable("cld_kingdoms.talk." + key, args); }
+
+    // караван убит на чужой земле (ответ 17): держава каравана винит хозяев земли
+    public static void caravanKilled(Realm realm, Site home, double x, double z) {
+        if (Cfg.WAR_RANDOM.get() <= 0 || home == null) return;
+        Site near = null;
+        for (Site s : realm.sites) {
+            if (s.type == SiteType.RUIN || s.kingdom < 0) continue;
+            if (near == null || s.dist(x, z) < near.dist(x, z)) near = s;
+        }
+        if (near == null || near.kingdom == home.kingdom || near.dist(x, z) > 1500) return;
+        incident(realm, home.kingdom, near.kingdom, 15);
+    }
+
     // строка шкалы для экрана державы
     public static String bar(int level) {
         int n = Math.round(level / 10f);
