@@ -137,6 +137,17 @@ public final class Breach {
 
     // Первая постройка на пути от лагеря к середине поселения.
     // Ответ: x, y верха, z и высота земли под ней, или null.
+    // верх природной земли под столбцом: всё выше это кладка стены или дом (Stamp.ground считает землёй и кладку)
+    private static int earth(ServerLevel level, int x, int y, int z) {
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(x, y, z);
+        for (int i = 0; i < 40; i++) {
+            BlockState st = level.getBlockState(m.setY(y - i));
+            if (st.is(BlockTags.DIRT) || st.is(BlockTags.BASE_STONE_OVERWORLD) || st.is(BlockTags.SAND) || st.is(BlockTags.SNOW) || st.is(BlockTags.ICE) || st.is(BlockTags.TERRACOTTA)
+                    || st.is(Blocks.GRAVEL) || st.is(Blocks.DIRT_PATH) || st.is(Blocks.SANDSTONE) || st.is(Blocks.CLAY) || !st.getFluidState().isEmpty()) return y - i;
+        }
+        return y - 40;
+    }
+
     private static int[] wall(ServerLevel level, Realm realm, Site t, int shift) {
         int[] c = Siege.pos(realm, t.id);
         double dx = t.x - c[0], dz = t.z - c[2], len = Math.sqrt(dx * dx + dz * dz);
@@ -146,24 +157,37 @@ public final class Breach {
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         dev.cld.kingdoms.city.CityPlan plan = dev.cld.kingdoms.city.CityBuilder.plan(level, realm, t);
         boolean walled = plan != null && plan.wall > 0;
+        int seen = 0, in = 0, tall = 0;
+        double low = 999;
         for (int d = 14; d < len - 16; d++) {
             int x = (int) Math.floor(sx + ux * d), z = (int) Math.floor(sz + uz * d);
-            if (!level.hasChunk(x >> 4, z >> 4)) return null;
+            // лагерь может быть не загружен, когда игрок стоит у самой стены
+            if (!level.hasChunk(x >> 4, z >> 4)) continue;
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
             BlockState top = level.getBlockState(m.set(x, y, z));
             // деревья у стен не цель: бьём по стене, а без стены или за проломом по первому дому внутри
             double off = plan == null ? -1 : plan.wallOff(x - t.x, z - t.z);
             // где стена уже пробита, камень летит дальше, в дома за ней
             boolean here = walled ? off <= 2 : off < 0;
+            seen++;
+            low = Math.min(low, off);
+            if (here) {
+                in++;
+                tall = Math.max(tall, y - earth(level, x, y, z));
+            }
             if (here && !top.is(BlockTags.LOGS) && !top.is(BlockTags.LEAVES)) {
                 // постройка это столбец на 3 блока выше земли под ним: скат крыши вдоль луча ступеней не даёт
-                int g = dev.cld.kingdoms.city.Stamp.ground(level, x, z);
+                int g = earth(level, x, y, z);
                 if (y - g >= 3) return new int[]{x, y, z, g};
             }
-            if (off < -48) return null;
+            if (off < -90) break;
         }
+        why = "столбцов " + seen + ", за стеной " + in + ", ближе всего к стене " + (int) low + ", выше земли до " + tall;
         return null;
     }
+
+    // почему последний поиск цели ничего не дал, для команды проверки
+    public static String why = "";
 
     public static boolean shot(ServerLevel level, Realm realm, Site t) {
         if (Store.get(level).count(t.id) >= Cfg.SIEGE_DAMAGE_MAX.get()) return false;

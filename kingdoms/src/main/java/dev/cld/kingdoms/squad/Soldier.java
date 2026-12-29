@@ -49,7 +49,7 @@ public class Soldier extends PathfinderMob {
     // поручение: идёт к точке и на пост пока не возвращается
     public BlockPos errand;
     // служба: 0 воин, караванщик, охрана каравана, боец арены
-    public static final int CARAVAN = 1, CARAVAN_GUARD = 2, ARENA = 3, WATCH = 4, PATROL = 5, SAILOR = 6, MONUMENT = 7, JAILER = 8, SIEGE = 9, RIOT = 10;
+    public static final int CARAVAN = 1, CARAVAN_GUARD = 2, ARENA = 3, WATCH = 4, PATROL = 5, SAILOR = 6, MONUMENT = 7, JAILER = 8, SIEGE = 9, RIOT = 10, ENVOY = 11;
     // за кем идёт дозорный
     Soldier follow;
     public int duty;
@@ -211,6 +211,8 @@ public class Soldier extends PathfinderMob {
 
     private boolean enemy(LivingEntity e) {
         if (friend(e) || !e.isAlive()) return false;
+        // послы и гонец под белым знаменем: не бьются и их не трогают
+        if (duty == ENVOY || e instanceof Soldier v && v.duty == ENVOY) return false;
         // бунтовщик бьётся только со стражей своего города, игрока сам не трогает
         if (duty == RIOT) return e instanceof Soldier g && g.duty != RIOT && g.owner() == null && g.kingdom() == kingdom() && g.duty != CARAVAN && g.duty != SAILOR;
         if (e instanceof Soldier s) {
@@ -272,6 +274,7 @@ public class Soldier extends PathfinderMob {
         if (duty == MONUMENT) dev.cld.kingdoms.city.Monuments.onDeath(level, this);
         if (duty == SIEGE) dev.cld.kingdoms.war.Siege.onDeath(level, this, src.getEntity());
         if (duty == RIOT) dev.cld.kingdoms.war.Riot.onDeath(level, this, src.getEntity());
+        if (duty == ENVOY) dev.cld.kingdoms.war.Truce.onDeath(level, this, src.getEntity());
         UUID own = owner();
         if (own != null && !rebel) Squad.lost(level, own, this);
     }
@@ -298,6 +301,7 @@ public class Soldier extends PathfinderMob {
             dev.cld.kingdoms.trade.Caravans.trade(sp, this);
             return net.minecraft.world.InteractionResult.SUCCESS;
         }
+        if (duty == ENVOY && player instanceof ServerPlayer sp && hand == net.minecraft.world.InteractionHand.MAIN_HAND && dev.cld.kingdoms.war.Truce.talk(sp, this)) return net.minecraft.world.InteractionResult.SUCCESS;
         if (duty == RIOT && player instanceof ServerPlayer sp && hand == net.minecraft.world.InteractionHand.MAIN_HAND && dev.cld.kingdoms.war.Riot.talk(sp, this)) return net.minecraft.world.InteractionResult.SUCCESS;
         // свой боец отвечает хозяину по характеру (ответ 84)
         if (player instanceof ServerPlayer sp && ownedBy(sp) && !callName.isEmpty() && hand == net.minecraft.world.InteractionHand.MAIN_HAND && getTarget() == null) {

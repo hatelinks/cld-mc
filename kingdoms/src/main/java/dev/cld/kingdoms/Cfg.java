@@ -274,6 +274,9 @@ public final class Cfg {
         RIOT_MEN = b.comment("Сколько бунтовщиков выходит на площадь").defineInRange("riot_men", 8, 1, 30);
         RIOT_BREAD = b.comment("Сколько хлеба надо дать зачинщику, чтобы унять толпу").defineInRange("riot_bread", 16, 1, 64);
         RIOT_GIFT = b.comment("Сколько изумрудов надо дать зачинщику, чтобы унять толпу").defineInRange("riot_gift", 12, 1, 64);
+        TRUCE = b.comment("Шатёр перемирия у осаждённого поселения после нескольких дней осады: послы, гонец, мир через игрока").define("truce_tent", true);
+        TRUCE_DAYS = b.comment("На какой день осады встаёт шатёр перемирия (при большом перевесе одной стороны раньше)").defineInRange("truce_after_days", 3, 0, 30);
+        TRUCE_GIFT = b.comment("Сколько изумрудов просит каждый посол за согласие на мир").defineInRange("truce_gift", 16, 1, 64);
         HONOR_DUEL = b.comment("Поединок чести на арене столицы: без брони, оружие на выбор, ставка").define("honor_duel", true);
         DUEL_STAKE = b.comment("Ставка в поединке чести, изумрудов").defineInRange("duel_stake", 12, 0, 640);
         STEWARD = b.comment("Подать своей колонии (War n Taxes) забирают и долг гасят у банкира, разговором").define("steward", true);
@@ -418,8 +421,8 @@ public final class Cfg {
 
     private Cfg() {}
 
-    public static ModConfigSpec.IntValue STALL_PRICE, STALL_DEMAND, STALL_MARGIN, STALL_STOCK, GUILD_FEE, SQUAD_WAGE, SQUAD_HEAL_DAYS, DUEL_STAKE, SIEGE_MEN, SIEGE_SHOT_S, SIEGE_MINE_S, SIEGE_DAMAGE_MAX, SIEGE_REPAIR, TREASURY_PILE, RIOT_AT, RIOT_END, RIOT_MEN, RIOT_BREAD, RIOT_GIFT;
-    public static ModConfigSpec.BooleanValue SQUAD_LIFE, HONOR_DUEL, SIEGE_CAMPS, CONQUEST, ENVOY, SIEGE_DAMAGE, TREASURY, RIOTS;
+    public static ModConfigSpec.IntValue STALL_PRICE, STALL_DEMAND, STALL_MARGIN, STALL_STOCK, GUILD_FEE, SQUAD_WAGE, SQUAD_HEAL_DAYS, DUEL_STAKE, SIEGE_MEN, SIEGE_SHOT_S, SIEGE_MINE_S, SIEGE_DAMAGE_MAX, SIEGE_REPAIR, TREASURY_PILE, RIOT_AT, RIOT_END, RIOT_MEN, RIOT_BREAD, RIOT_GIFT, TRUCE_DAYS, TRUCE_GIFT;
+    public static ModConfigSpec.BooleanValue SQUAD_LIFE, HONOR_DUEL, SIEGE_CAMPS, CONQUEST, ENVOY, SIEGE_DAMAGE, TREASURY, RIOTS, TRUCE;
 
     // команды чата War n Taxes про подать: игрокам только если разрешено в настройках, операторам всегда
     public static boolean wntChat(net.minecraft.commands.CommandSourceStack src) {

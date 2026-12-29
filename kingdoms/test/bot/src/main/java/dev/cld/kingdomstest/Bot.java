@@ -68,6 +68,7 @@ public final class Bot {
                 .then(literal("hit").executes(Bot::hit))
                 .then(literal("kill").executes(Bot::kill))
                 .then(literal("steal").executes(Bot::steal))
+                .then(literal("use").then(argument("n", IntegerArgumentType.integer(0)).then(argument("role", IntegerArgumentType.integer(0)).executes(Bot::use))))
                 .then(literal("give").then(argument("n", IntegerArgumentType.integer(1)).executes(Bot::give)))
                 .then(literal("ask").then(argument("who", StringArgumentType.word()).then(argument("topic", StringArgumentType.word()).executes(Bot::ask))))
                 .then(literal("talk").then(argument("topic", StringArgumentType.word()).executes(Bot::talk)))));
@@ -185,6 +186,21 @@ public final class Bot {
         bot.connection.player = bot;
         Vec3 p = bot.position();
         return say(c, "respawned at " + (int) p.x + " " + (int) p.y + " " + (int) p.z);
+    }
+
+    // правый клик по ближайшему бойцу мода с n изумрудами в руке; role выбирает посла шатра, 0 любой
+    private static int use(CommandContext<CommandSourceStack> c) {
+        if (bot == null) return say(c, "no bot");
+        int n = IntegerArgumentType.getInteger(c, "n"), role = IntegerArgumentType.getInteger(c, "role");
+        dev.cld.kingdoms.squad.Soldier best = null;
+        for (dev.cld.kingdoms.squad.Soldier s : bot.serverLevel().getEntitiesOfClass(dev.cld.kingdoms.squad.Soldier.class, bot.getBoundingBox().inflate(24))) {
+            if (role > 0 && s.getPersistentData().getInt("cld_ktruce_role") != role) continue;
+            if (best == null || s.distanceToSqr(bot) < best.distanceToSqr(bot)) best = s;
+        }
+        if (best == null) return say(c, "no soldier near");
+        bot.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, n > 0 ? new ItemStack(Items.EMERALD, n) : ItemStack.EMPTY);
+        Object r = bot.interactOn(best, net.minecraft.world.InteractionHand.MAIN_HAND);
+        return say(c, "use " + best.getName().getString() + " " + r + " left " + bot.getMainHandItem().getCount());
     }
 
     private static int give(CommandContext<CommandSourceStack> c) {

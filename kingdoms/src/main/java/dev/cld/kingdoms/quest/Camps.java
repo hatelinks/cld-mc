@@ -129,6 +129,11 @@ public final class Camps {
 
     // Ровное сухое место у точки и шаблон на нём, для чужих лагерей (осадный). Ответ: x, y, z середины, пустой массив если чанки ещё не загружены, null если места нет.
     public static int[] place(ServerLevel level, Realm realm, int ax, int az, String kind, dev.cld.kingdoms.world.Nation nation, int w, int d) {
+        return place(level, realm, ax, az, kind, nation, w, d, null);
+    }
+
+    // avoid: x, z и радиус места, куда ставить нельзя (чужой лагерь рядом)
+    public static int[] place(ServerLevel level, Realm realm, int ax, int az, String kind, dev.cld.kingdoms.world.Nation nation, int w, int d, int[] avoid) {
         int gy = Integer.MIN_VALUE, bx = ax, bz = az;
         boolean loaded = true;
         search:
@@ -141,6 +146,7 @@ public final class Camps {
                         continue;
                     }
                     if (realm.at(ax + dx, az + dz) != null) continue;
+                    if (avoid != null && Math.max(Math.abs(ax + dx - avoid[0]), Math.abs(az + dz - avoid[1])) < avoid[2]) continue;
                     gy = fit(level, ax + dx, az + dz, spread, w, d);
                     if (gy != Integer.MIN_VALUE) {
                         bx = ax + dx;
@@ -164,6 +170,8 @@ public final class Camps {
                 }
             }
         }
+        // соседние кроны без ствола осыпаются ещё пару минут: саженцы и палки у лагеря не нужны
+        dev.cld.kingdoms.city.Litter.spot(level, bx, bz, Math.max(w, d) / 2 + 20, 3600);
         if (!Landmark.put(level, nation, kind, x0, gy, z0, w, d, 0, x0, x0 + w - 1)) return null;
         return new int[]{bx, gy, bz};
     }
@@ -224,6 +232,7 @@ public final class Camps {
                 }
             }
         }
+        dev.cld.kingdoms.city.Litter.spot(level, at[0], at[1], Math.max(W, D) / 2 + 16, 3600);
         if (!Landmark.put(level, k.nation, "camp", x0, gy, z0, W, D, 0, x0, x0 + W - 1)) {
             KingdomsMod.LOG.error("Лагерь разбойников: шаблон camp не найден");
             realm.flags.put(key(id), BAD);

@@ -230,7 +230,7 @@ public final class Commands {
                     String what = StringArgumentType.getString(c, "what");
                     boolean ok = what.equals("shot") ? dev.cld.kingdoms.war.Breach.shot(lv, realm, s) : what.equals("mine") && dev.cld.kingdoms.war.Breach.sapper(lv, realm, s);
                     int n = dev.cld.kingdoms.war.Breach.count(lv, s.id);
-                    c.getSource().sendSuccess(() -> Component.literal("breach " + what + " " + ok + ", holes " + n + ", live " + dev.cld.kingdoms.war.Siege.live(realm, s.id) + ", war " + dev.cld.kingdoms.war.Siege.atWar(realm, s.id)), false);
+                    c.getSource().sendSuccess(() -> Component.literal("breach " + what + " " + ok + ", holes " + n + ", live " + dev.cld.kingdoms.war.Siege.live(realm, s.id) + ", war " + dev.cld.kingdoms.war.Siege.atWar(realm, s.id) + (ok ? "" : ", " + dev.cld.kingdoms.war.Breach.why)), false);
                     return 1;
                 }))))
                 // для проверок: выдать нужное по взятым заданиям (предметы, счёт охоты)

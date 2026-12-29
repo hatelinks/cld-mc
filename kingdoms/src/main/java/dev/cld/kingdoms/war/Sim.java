@@ -181,10 +181,12 @@ public final class Sim {
 
     public static boolean debugSiege(MinecraftServer server, Realm realm, Site target) {
         if (realm.simDay < 0) start(realm, server.overworld().getDayTime() / 24000L);
-        if (warOf(realm, target.kingdom) != null) return false;
+        // для проверки идущие войны обеих сторон снимаются
         Kingdom foe = null;
-        for (Kingdom o : realm.kingdoms) if (o.id != target.kingdom && warOf(realm, o.id) == null) { foe = o; break; }
+        for (Kingdom o : realm.kingdoms) if (o.id != target.kingdom) { foe = o; break; }
         if (foe == null) return false;
+        final int fid = foe.id;
+        realm.wars.removeIf(x -> x.a == target.kingdom || x.b == target.kingdom || x.a == fid || x.b == fid);
         War w = new War();
         w.a = foe.id;
         w.b = target.kingdom;

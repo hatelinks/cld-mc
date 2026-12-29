@@ -20,7 +20,17 @@ public final class Litter {
     private static final Map<Integer, Long> QUIET = new HashMap<>();
     private static final int PAD = 24;
 
-    public static void clear() { QUIET.clear(); }
+    // места вне поселений (лагеря, шатры): x, z, радиус, до какого тика тихо
+    private static final java.util.List<long[]> SPOTS = new java.util.ArrayList<>();
+
+    public static void clear() {
+        QUIET.clear();
+        SPOTS.clear();
+    }
+
+    public static void spot(ServerLevel level, int x, int z, int r, int ticks) {
+        SPOTS.add(new long[]{x, z, r, level.getGameTime() + ticks});
+    }
 
     public static void quiet(ServerLevel level, Site site, int ticks) {
         QUIET.merge(site.id, level.getGameTime() + ticks, Math::max);
@@ -38,6 +48,16 @@ public final class Litter {
     public static void onJoin(EntityJoinLevelEvent e) {
         if (!(e.getEntity() instanceof ItemEntity it) || !(e.getLevel() instanceof ServerLevel level)) return;
         if (level.dimension() != Level.OVERWORLD || it.getOwner() != null || e.loadedFromDisk()) return;
+        if (!SPOTS.isEmpty()) {
+            long t = level.getGameTime();
+            SPOTS.removeIf(q -> t > q[3]);
+            for (long[] q : SPOTS) {
+                if (Math.abs(it.getX() - q[0]) <= q[2] && Math.abs(it.getZ() - q[1]) <= q[2]) {
+                    e.setCanceled(true);
+                    return;
+                }
+            }
+        }
         if (QUIET.isEmpty() && !CityBuilder.busy()) return;
         Realm realm = Realm.get(level.getServer());
         long now = level.getGameTime();
