@@ -84,7 +84,21 @@ public final class CityPlan {
 
     // radii: радиусы вершин для контура по рельефу или null
     public CityPlan(Site site, Kingdom kingdom, Packs.Index idx, double[] radii) {
+        this(site, kingdom, idx, radii, site.grow);
+    }
+
+    // сколько участков было до роста и сколько жителей он добавил
+    public int baseLots, extraPop;
+    // ступень роста, по которой посчитана раскладка
+    public int grow;
+    // до какого радиуса можно ставить посад: при росте шире
+    private int bound;
+
+    // grow: ступень роста (посад новой столицы), 0 обычное поселение. Участки роста идут в конец списка
+    public CityPlan(Site site, Kingdom kingdom, Packs.Index idx, double[] radii, int grow) {
+        this.grow = grow;
         this.site = site;
+        this.bound = site.radius;
         this.kingdom = kingdom;
         this.rnd = new Random(site.seed);
         double scale = Cfg.SCALE.get();
@@ -317,6 +331,30 @@ public final class CityPlan {
         List<Lot> filled = new ArrayList<>(lots.subList(filledFrom, filledFrom + filledCount));
         lots.removeAll(filled);
         lots.addAll(filled);
+        this.baseLots = lots.size();
+        // рост: новые дома, мастерские и дворы за прежним посадом, каждая ступень дальше от стен
+        if (grow > 0 && t != SiteType.RUIN && t != SiteType.CAPITAL) {
+            java.util.Set<String> have = new java.util.HashSet<>();
+            for (Want w : wants) have.add(w.hut);
+            bound = site.radius + site.room;
+            int n = 0;
+            for (int g = 1; g <= grow; g++) {
+                for (Want w : growth(t, g, have)) {
+                    n++;
+                    Packs.Bp bp = w.hut.startsWith(Landmark.PREFIX) ? Landmark.bp(w.hut) : idx.find(w.hut, w.level, variant + 300 + n);
+                    if (bp == null) continue;
+                    boolean placed = false;
+                    for (int tries = 0; tries < slots * 4 && !placed; tries++, slot++) {
+                        int lap = slot / slots;
+                        double a = a0 + (slot % slots) * 2 * Math.PI / slots + lap * 0.09;
+                        placed = placeOutside(bp, w, a, ring + lap * lapStep);
+                    }
+                    if (!placed) continue;
+                    if (w.hut.equals("blockhutcitizen")) extraPop += w.level;
+                    if (w.hut.equals("blockhuttavern")) extraPop += 4;
+                }
+            }
+        }
         int ext = Math.max((int) (reach * shape.max) + 40, Cfg.HIGHWAYS.get() ? site.estLand() + 6 : 0);
         for (Lot l : lots) {
             ext = Math.max(ext, Math.max(Math.abs(l.x0), Math.abs(l.x0 + l.w)) + 4);
@@ -326,7 +364,7 @@ public final class CityPlan {
             ext = Math.max(ext, Math.max(Math.abs(f.x0), Math.abs(f.x0 + f.w)) + 2);
             ext = Math.max(ext, Math.max(Math.abs(f.z0), Math.abs(f.z0 + f.d)) + 2);
         }
-        this.extent = Math.min(ext, site.radius - 2);
+        this.extent = Math.min(ext, site.radius + site.room - 2);
         double lg = reach + 12;
         for (Lot l : lots) for (int i = 0; i < 4; i++) lg = Math.max(lg, shape.gauge((i & 1) == 0 ? l.x0 : l.x0 + l.w, ((i & 2) == 0 ? l.z0 : l.z0 + l.d) - wcz));
         for (Field f : fields) for (int i = 0; i < 4; i++) lg = Math.max(lg, shape.gauge((i & 1) == 0 ? f.x0 : f.x0 + f.w, ((i & 2) == 0 ? f.z0 : f.z0 + f.d) - wcz));
@@ -334,7 +372,7 @@ public final class CityPlan {
         double far = reach * shape.max + Math.abs(wcz) + 12;
         for (Lot l : lots) far = Math.max(far, Math.hypot(Math.max(Math.abs(l.x0), Math.abs(l.x0 + l.w)), Math.max(Math.abs(l.z0), Math.abs(l.z0 + l.d))));
         for (Field f : fields) far = Math.max(far, Math.hypot(Math.max(Math.abs(f.x0), Math.abs(f.x0 + f.w)), Math.max(Math.abs(f.z0), Math.abs(f.z0 + f.d))));
-        this.land = Math.min(site.radius, (int) Math.ceil(far) + 16);
+        this.land = Math.min(site.radius + site.room, (int) Math.ceil(far) + 16);
         if (t != SiteType.RUIN) layPaths();
     }
 
@@ -544,7 +582,7 @@ public final class CityPlan {
         l.z0 = cz - l.d / 2;
         // не на дорогах от ворот
         if (overlap(l.x0, l.z0, l.w, l.d, -7, -10000, 14, 20000) || overlap(l.x0, l.z0, l.w, l.d, -10000, -7, 20000, 14)) return false;
-        if (Math.hypot(Math.abs(cx) + l.w / 2.0, Math.abs(cz) + l.d / 2.0) > site.radius - 8) return false;
+        if (Math.hypot(Math.abs(cx) + l.w / 2.0, Math.abs(cz) + l.d / 2.0) > bound - 8) return false;
         for (Lot o : lots) if (overlap(l.x0, l.z0, l.w, l.d, o.x0 - 3, o.z0 - 3, o.w + 6, o.d + 6)) return false;
         for (Field f : fields) if (overlap(l.x0, l.z0, l.w, l.d, f.x0 - 2, f.z0 - 2, f.w + 4, f.d + 4)) return false;
         Field field = null;
@@ -590,6 +628,28 @@ public final class CityPlan {
             if (b.alt() == castle) return b;
         }
         return first;
+    }
+
+    // что добавляет ступень роста: жильё всегда, остальное только то, чего в поселении ещё нет
+    private List<Want> growth(SiteType t, int g, java.util.Set<String> have) {
+        List<Want> l = new ArrayList<>();
+        String[][] once = {
+                {"tavern", "warehouse", "baker", "cook", "deliveryman"},
+                {"library", "school", "sawmill", "stonemason", "smeltery"},
+                {"hospital", "fletcher", "glassblower", "archery", "graveyard"}};
+        String[] herd = {"shepherd", "cowboy", "chickenherder"};
+        int at = Math.min(g, once.length) - 1;
+        add(l, "citizen", 3, Math.min(2 + g, 4), "out");
+        for (String h : once[at]) {
+            if (have.add("blockhut" + h)) add(l, h, 1, 2, "out");
+        }
+        // у замка и деревни был только малый храм: новой столице ставим большой
+        if (g == 2 && t != SiteType.CITY && site.rev >= 2 && Cfg.LANDMARKS.get()) l.add(new Want(Landmark.PREFIX + "temple", 1, "out"));
+        add(l, "guardtower", 1, 3, "out");
+        add(l, "citizen", 3, Math.min(1 + g, 3), "out");
+        add(l, "farmer", 1, 2, "out");
+        add(l, herd[(g - 1) % herd.length], 1, 2, "out");
+        return l;
     }
 
     private static void add(List<Want> l, String hut, int n, int level, String zone) {

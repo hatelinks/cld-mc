@@ -42,6 +42,11 @@ public final class Site {
     public int stamp, lot;
     // поколение раскладки: 0 старые поселения, 1 столица с замком короля. Начатое поселение своё поколение не меняет
     public int rev;
+    // ступень роста: посад новой столицы. growing: рост ещё строится, growStamp: сколько его чанков обработано
+    public int grow, growStamp;
+    // сколько блоков сверх radius можно занять ростом (соседей там нет)
+    public int room;
+    public boolean growing;
     // жители созданы
     public boolean populated;
     // жители с должностями: номер жителя в колонии по ключу должности
@@ -86,6 +91,10 @@ public final class Site {
         t.putInt("stamp", stamp);
         t.putInt("lot", lot);
         t.putInt("rev", rev);
+        t.putInt("grow", grow);
+        t.putInt("room", room);
+        t.putInt("grow_stamp", growStamp);
+        t.putBoolean("growing", growing);
         t.putBoolean("populated", populated);
         t.putInt("reign", reign);
         t.putInt("cell_y", cellY);
@@ -124,6 +133,10 @@ public final class Site {
         s.stamp = t.getInt("stamp");
         s.lot = t.getInt("lot");
         s.rev = t.getInt("rev");
+        s.grow = t.getInt("grow");
+        s.room = t.getInt("room");
+        s.growStamp = t.getInt("grow_stamp");
+        s.growing = t.getBoolean("growing");
         s.populated = t.getBoolean("populated");
         s.reign = t.getInt("reign");
         s.cellY = t.contains("cell_y") ? t.getInt("cell_y") : NO_CELL;
@@ -135,7 +148,7 @@ public final class Site {
     // радиус земли поселения: по ней идут закон, надписи входа, граница на карте и территория колонии.
     // radius остаётся запасом места при составлении плана мира
     public int land() {
-        if (land > 0) return Math.min(land, radius);
+        if (land > 0) return Math.min(land, radius + room);
         return estLand();
     }
 

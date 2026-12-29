@@ -43,6 +43,10 @@ public final class CityBuilder {
         int lightPass, lightChunk, lightWait, drained;
         // столбец в текущем чанке штампа
         int col;
+        // рост: раскладка до роста, по ней видно, какие столбцы новые
+        java.util.concurrent.CompletableFuture<CityPlan> oldJob;
+        CityPlan old;
+        boolean settled;
     }
 
     private static final Map<Integer, Work> WORK = new HashMap<>();
@@ -143,6 +147,30 @@ public final class CityBuilder {
     }
 
     public static CityPlan planIfReady(int siteId) { return PLANS.get(siteId); }
+
+    // Рост построенного поселения на одну ступень: новые участки за прежним посадом, земля шире.
+    // Строится тем же ходом, что и само поселение, когда игрок рядом. Пустая строка значит рост начат.
+    public static String grow(Realm realm, Site site) {
+        if (site.state != Site.BUILT || site.colonyId < 0) return "поселение ещё не построено";
+        if (site.type == SiteType.CAPITAL || site.type == SiteType.RUIN) return "столица державы и руины так не растут";
+        if (site.grow >= Cfg.GROW_MAX.get()) return "больше расти некуда";
+        // место сверх своего радиуса берём только там, где нет соседей
+        int free = 400;
+        for (Site o : realm.sites) {
+            if (o.id == site.id) continue;
+            free = Math.min(free, (int) site.dist(o.x, o.z) - o.radius - o.room - site.radius - 24);
+        }
+        site.room = Math.max(site.room, Math.max(0, Math.min(free, (site.grow + 1) * Cfg.GROW_ROOM.get())));
+        site.grow++;
+        site.growing = true;
+        site.growStamp = 0;
+        site.state = Site.FOUNDED;
+        forget(site.id);
+        PLANNING.remove(site.id);
+        realm.setDirty();
+        KingdomsMod.LOG.info("{}: рост, ступень {}, запас земли {}", site.name, site.grow, site.room);
+        return "";
+    }
 
     // раскладку надо посчитать заново (сменили форму)
     public static void forget(int siteId) {
@@ -414,6 +442,43 @@ public final class CityBuilder {
             return;
         }
 
+        // рост: нужна прежняя раскладка, чтобы не трогать уже построенное
+        if (site.growing && w.old == null) {
+            phase = "grow plan";
+            if (w.oldJob == null) {
+                Packs.Index idx = Packs.get(k.pack, level.registryAccess());
+                double[] radii = site.shape == Shape.TERRAIN ? terrainRadii(level, site) : null;
+                int before = site.grow - 1;
+                w.oldJob = java.util.concurrent.CompletableFuture.supplyAsync(() -> new CityPlan(site, k, idx, radii, before), dev.cld.kingdoms.world.Realms.WORK);
+                return;
+            }
+            if (!w.oldJob.isDone()) return;
+            w.old = w.oldJob.join();
+        }
+        if (site.growing && site.growStamp < w.chunks.size()) {
+            phase = "grow stamp";
+            for (int ahead = 0; ahead < 8 && site.growStamp + ahead < w.chunks.size(); ahead++) {
+                ChunkPos c = w.chunks.get(site.growStamp + ahead);
+                level.getChunkSource().addRegionTicket(TICKET, c, 1, c);
+            }
+            long stampStart = System.nanoTime();
+            while (site.growStamp < w.chunks.size() && System.nanoTime() - stampStart < Cfg.PLACE_MS.get() * 1_000_000L) {
+                ChunkPos c = w.chunks.get(site.growStamp);
+                if (!loaded(level, c.x, c.z) || !loaded(level, c.x + 1, c.z) || !loaded(level, c.x - 1, c.z) || !loaded(level, c.x, c.z + 1) || !loaded(level, c.x, c.z - 1)) break;
+                for (int col = 0; col < 256; col++) {
+                    int wx = c.getMinBlockX() + (col >> 4), wz = c.getMinBlockZ() + (col & 15);
+                    int lx = wx - site.x, lz = wz - site.z;
+                    if (Math.abs(lx) > plan.extent || Math.abs(lz) > plan.extent) continue;
+                    boolean fresh = Math.abs(lx) > w.old.extent || Math.abs(lz) > w.old.extent;
+                    // прежние столбцы трогаем, только если на них легло новое: дорожка, поле, участок
+                    if (fresh || w.old.kind(lx, lz) != plan.kind(lx, lz)) stamp.column(wx, wz);
+                }
+                site.growStamp++;
+            }
+            realm.setDirty();
+            return;
+        }
+
         // ратуша и колония
         if (site.type.colony() && site.colonyId < 0) {
             if (plan.lots.isEmpty() || !"palace".equals(plan.lots.get(0).zone)) {
@@ -439,7 +504,7 @@ public final class CityBuilder {
         }
 
         // стены, улицы, поля
-        if (site.stamp < w.chunks.size()) {
+        if (!site.growing && site.stamp < w.chunks.size()) {
             phase = "stamp";
             int budget = Cfg.COLUMNS_PER_TICK.get();
             for (int ahead = 0; ahead < 8 && site.stamp + ahead < w.chunks.size(); ahead++) {
@@ -504,6 +569,23 @@ public final class CityBuilder {
             }
             site.populated = true;
         }
+        // в новые дома роста въезжают новые жители
+        if (site.growing && !w.settled) {
+            if (Colonies.placing > 0 || w.settle++ < 40) return;
+            IColony colony = Colonies.byId(level, site.colonyId);
+            if (colony != null) {
+                if (!ensure(level, site.x - 24, site.z - 40, site.x + 24, site.z + 16)) return;
+                phase = "settle";
+                Residents.settle(level, realm, site, colony, plan.population + plan.extraPop);
+            }
+            // дворы новых домов под цвет земли и снега вокруг
+            for (int i = plan.baseLots; i < plan.lots.size(); i++) {
+                CityPlan.Lot l = plan.lots.get(i);
+                int x0 = site.x + l.x0, z0 = site.z + l.z0;
+                if (level.isLoaded(new BlockPos(x0 - 5, 64, z0 - 5)) && level.isLoaded(new BlockPos(x0 + l.w + 5, 64, z0 + l.d + 5))) Stamp.blend(level, x0, z0, x0 + l.w - 1, z0 + l.d - 1, 4, false);
+            }
+            w.settled = true;
+        }
         // досветка идёт последней, когда все блоки построек уже стоят
         if (Cfg.LIGHT_FILL.get() && (site.type != SiteType.RUIN || Cfg.LIGHT_RUINS.get()) && w.lightPass < 3) {
             if (Colonies.placing > 0) return;
@@ -535,6 +617,10 @@ public final class CityBuilder {
             w.lightWait = 60;
             w.lightPass = clean ? 3 : w.lightPass + 1;
             if (w.lightPass < 3) return;
+        }
+        if (site.growing) {
+            site.growing = false;
+            site.stamp = w.chunks.size();
         }
         site.state = Site.BUILT;
         long day = level.getDayTime() / 24000L;
