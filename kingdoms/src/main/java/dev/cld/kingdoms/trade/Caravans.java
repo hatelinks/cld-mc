@@ -432,6 +432,7 @@ public final class Caravans {
                 break;
             }
         }
+        dev.cld.kingdoms.war.Tension.caravanKilled(realm, realm.site(master.ref), master.getX(), master.getZ());
         if (!(killer instanceof ServerPlayer p)) return;
         Site site = realm.site(master.ref);
         if (site == null) return;
