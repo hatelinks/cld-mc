@@ -110,6 +110,8 @@ public final class Camps {
     private static int fit(ServerLevel level, int cx, int cz, int spread, int W, int D) {
         int x0 = cx - W / 2, z0 = cz - D / 2, pad = 5;
         for (int x = (x0 - pad) >> 4; x <= (x0 + W + pad) >> 4; x++) for (int z = (z0 - pad) >> 4; z <= (z0 + D + pad) >> 4; z++) if (!level.hasChunk(x, z)) return Integer.MIN_VALUE;
+        // на дороге державы не строим
+        if (dev.cld.kingdoms.world.Roads.near(cx, cz, Math.max(W, D) / 2 + 6)) return Integer.MIN_VALUE;
         // быстрый отсев по углам, чтобы не мерить каждый склон целиком
         int q = Stamp.ground(level, cx, cz);
         for (int[] c : new int[][]{{x0, z0}, {x0 + W - 1, z0}, {x0, z0 + D - 1}, {x0 + W - 1, z0 + D - 1}}) if (Math.abs(Stamp.ground(level, c[0], c[1]) - q) > spread) return Integer.MIN_VALUE;
@@ -124,7 +126,25 @@ public final class Camps {
                 hi = Math.max(hi, y);
             }
         }
-        return hi - lo > spread ? Integer.MIN_VALUE : (lo + hi + 1) / 2;
+        if (hi - lo > spread) return Integer.MIN_VALUE;
+        // чужая постройка, лагерь или дорога рядом: ищем другое место
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int x = x0 - 10; x < x0 + W + 10; x += 2) {
+            for (int z = z0 - 10; z < z0 + D + 10; z += 2) {
+                int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+                if (!wild(level.getBlockState(m.set(x, y, z)))) return Integer.MIN_VALUE;
+            }
+        }
+        return (lo + hi + 1) / 2;
+    }
+
+    // блок дикой земли или дерева, не кладка и не дорожка
+    private static boolean wild(BlockState s) {
+        return s.is(net.minecraft.tags.BlockTags.DIRT) || s.is(net.minecraft.tags.BlockTags.SAND) || s.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)
+            || s.is(net.minecraft.tags.BlockTags.LOGS) || s.is(net.minecraft.tags.BlockTags.SNOW) || s.is(net.minecraft.tags.BlockTags.ICE)
+            || s.is(net.minecraft.tags.BlockTags.TERRACOTTA) || s.is(Blocks.GRAVEL) || s.is(Blocks.CLAY) || s.is(Blocks.CALCITE) || s.is(Blocks.SANDSTONE)
+            || s.is(Blocks.RED_SANDSTONE) || s.is(Blocks.BASALT) || s.is(Blocks.SMOOTH_BASALT) || s.is(Blocks.BLACKSTONE) || s.is(Blocks.OBSIDIAN)
+            || s.is(Blocks.DRIPSTONE_BLOCK) || s.is(Blocks.MOSS_BLOCK) || s.is(Blocks.MAGMA_BLOCK);
     }
 
     // Ровное сухое место у точки и шаблон на нём, для чужих лагерей (осадный). Ответ: x, y, z середины, пустой массив если чанки ещё не загружены, null если места нет.
@@ -173,6 +193,8 @@ public final class Camps {
         // соседние кроны без ствола осыпаются ещё пару минут: саженцы и палки у лагеря не нужны
         dev.cld.kingdoms.city.Litter.spot(level, bx, bz, Math.max(w, d) / 2 + 20, 3600);
         if (!Landmark.put(level, nation, kind, x0, gy, z0, w, d, 0, x0, x0 + w - 1)) return null;
+        // в снегах пятно травы у шатров не оставляем
+        Stamp.blend(level, x0, z0, x0 + w - 1, z0 + d - 1, 4, true);
         return new int[]{bx, gy, bz};
     }
 

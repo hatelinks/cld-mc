@@ -810,6 +810,13 @@ final class Script {
             at.line("  confirm: " + cs.getTitle().getString());
             ((it.unimi.dsi.fastutil.booleans.BooleanConsumer) f.get(cs)).accept(true);
         }
+        // окно с тремя кнопками у мира с другого сервера: идём без копии
+        if (mc.screen instanceof net.minecraft.client.gui.screens.BackupConfirmScreen bs) {
+            Field f = net.minecraft.client.gui.screens.BackupConfirmScreen.class.getDeclaredField("onProceed");
+            f.setAccessible(true);
+            at.line("  confirm: " + bs.getTitle().getString());
+            ((net.minecraft.client.gui.screens.BackupConfirmScreen.Listener) f.get(bs)).proceed(false, false);
+        }
     }
 
     private Boolean worldLoaded(Minecraft mc, Step s) throws Exception {
