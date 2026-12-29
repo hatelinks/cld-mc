@@ -213,6 +213,14 @@ public final class Commands {
                     c.getSource().sendSuccess(() -> Component.literal("siege " + ok), false);
                     return ok ? 1 : 0;
                 })))
+                // для проверок: недовольство поселения до предела, на площадь выйдет бунт
+                .then(literal("riot").requires(s -> s.hasPermission(2)).then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
+                    Site s = site(c);
+                    if (s == null) return 0;
+                    dev.cld.kingdoms.war.Riot.debug(Realm.get(c.getSource().getServer()), s);
+                    c.getSource().sendSuccess(() -> Component.literal("riot " + s.name + " unrest " + s.unrest), false);
+                    return 1;
+                })))
                 // для проверок: выстрел осадного лагеря по стене, вылазка сапёра, число выбитых блоков
                 .then(literal("breach").requires(s -> s.hasPermission(2)).then(argument("what", StringArgumentType.word()).then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
                     Site s = site(c);

@@ -49,7 +49,7 @@ public class Soldier extends PathfinderMob {
     // поручение: идёт к точке и на пост пока не возвращается
     public BlockPos errand;
     // служба: 0 воин, караванщик, охрана каравана, боец арены
-    public static final int CARAVAN = 1, CARAVAN_GUARD = 2, ARENA = 3, WATCH = 4, PATROL = 5, SAILOR = 6, MONUMENT = 7, JAILER = 8, SIEGE = 9;
+    public static final int CARAVAN = 1, CARAVAN_GUARD = 2, ARENA = 3, WATCH = 4, PATROL = 5, SAILOR = 6, MONUMENT = 7, JAILER = 8, SIEGE = 9, RIOT = 10;
     // за кем идёт дозорный
     Soldier follow;
     public int duty;
@@ -211,7 +211,10 @@ public class Soldier extends PathfinderMob {
 
     private boolean enemy(LivingEntity e) {
         if (friend(e) || !e.isAlive()) return false;
+        // бунтовщик бьётся только со стражей своего города, игрока сам не трогает
+        if (duty == RIOT) return e instanceof Soldier g && g.duty != RIOT && g.owner() == null && g.kingdom() == kingdom() && g.duty != CARAVAN && g.duty != SAILOR;
         if (e instanceof Soldier s) {
+            if (s.duty == RIOT) return owner() == null && s.kingdom() == kingdom() && duty != CARAVAN && duty != SAILOR && duty != CARAVAN_GUARD;
             if (s.kingdom() == kingdom() && raid < 0 && s.raid < 0) return false;
             // отряд у ворот бьётся с дружиной игрока и наоборот
             if (raid >= 0 || s.raid >= 0) return raid != s.raid;
@@ -268,6 +271,7 @@ public class Soldier extends PathfinderMob {
         if (duty == WATCH || duty == PATROL) Watch.onDeath(level, this);
         if (duty == MONUMENT) dev.cld.kingdoms.city.Monuments.onDeath(level, this);
         if (duty == SIEGE) dev.cld.kingdoms.war.Siege.onDeath(level, this, src.getEntity());
+        if (duty == RIOT) dev.cld.kingdoms.war.Riot.onDeath(level, this, src.getEntity());
         UUID own = owner();
         if (own != null && !rebel) Squad.lost(level, own, this);
     }
@@ -294,6 +298,7 @@ public class Soldier extends PathfinderMob {
             dev.cld.kingdoms.trade.Caravans.trade(sp, this);
             return net.minecraft.world.InteractionResult.SUCCESS;
         }
+        if (duty == RIOT && player instanceof ServerPlayer sp && hand == net.minecraft.world.InteractionHand.MAIN_HAND && dev.cld.kingdoms.war.Riot.talk(sp, this)) return net.minecraft.world.InteractionResult.SUCCESS;
         // свой боец отвечает хозяину по характеру (ответ 84)
         if (player instanceof ServerPlayer sp && ownedBy(sp) && !callName.isEmpty() && hand == net.minecraft.world.InteractionHand.MAIN_HAND && getTarget() == null) {
             int trait = Math.floorMod(getUUID().hashCode() / 12, 3), line = sp.getRandom().nextInt(3);
@@ -319,7 +324,7 @@ public class Soldier extends PathfinderMob {
     }
 
     @Override
-    public boolean shouldBeSaved() { return duty != WATCH && duty != PATROL && duty != MONUMENT && duty != JAILER && !rebel && super.shouldBeSaved(); }
+    public boolean shouldBeSaved() { return duty != WATCH && duty != PATROL && duty != MONUMENT && duty != JAILER && duty != RIOT && !rebel && super.shouldBeSaved(); }
 
     @Override
     protected boolean shouldDespawnInPeaceful() { return false; }
