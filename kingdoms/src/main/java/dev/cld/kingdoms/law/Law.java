@@ -58,7 +58,7 @@ public final class Law {
 
     private record Click(BlockPos pos, long tick) {}
 
-    private record Opened(int site, int count) {}
+    private record Opened(int site, int count, boolean vault) {}
 
     private static final Map<UUID, Click> CLICKS = new HashMap<>();
     private static final Map<UUID, Opened> OPENED = new HashMap<>();
@@ -432,16 +432,18 @@ public final class Law {
             if (m == null || m.ruin || m.cave || m.state != dev.cld.kingdoms.world.Monument.BUILT) return;
             Kingdom k = realm.kingdom(m.kingdom);
             if (k != null && realm.site(k.capital) != null) {
-                OPENED.put(p.getUUID(), new Opened(k.capital, count(e.getContainer())));
+                OPENED.put(p.getUUID(), new Opened(k.capital, count(e.getContainer()), false));
                 Arrest.snapshot(p);
             }
             return;
         }
         IColony colony = Colonies.byId(level, site.colonyId);
-        if (colony == null || !cityContainer(colony, c.pos)) return;
+        // сундуки сокровищницы столицы принадлежат казне
+        boolean vault = dev.cld.kingdoms.war.Treasury.inside(site, c.pos);
+        if (colony == null || !vault && !cityContainer(colony, c.pos)) return;
         // у своего дома сундуки свои
         if (dev.cld.kingdoms.trade.Estate.atHome(Realm.get(level), p.getUUID(), site, c.pos)) return;
-        OPENED.put(p.getUUID(), new Opened(site.id, count(e.getContainer())));
+        OPENED.put(p.getUUID(), new Opened(site.id, count(e.getContainer()), vault));
         Arrest.snapshot(p);
     }
 
@@ -455,6 +457,7 @@ public final class Law {
         Site site = realm.site(o.site);
         Arrest.markStolen(p, site == null ? -1 : site.kingdom, stolen > 0 && site != null);
         if (stolen <= 0 || site == null) return;
+        if (o.vault) dev.cld.kingdoms.war.Treasury.robbed(realm, site, stolen);
         int fine = Math.min(Cfg.FINE_THEFT.get() * stolen, Cfg.FINE_THEFT_MAX.get());
         fine(p, realm, site, fine, "theft");
     }
@@ -533,6 +536,7 @@ public final class Law {
             e.setCanceled(true);
             return;
         }
+        if (on(p.level()) && dev.cld.kingdoms.war.Treasury.onBreak(p, realm, e.getPos(), e.getState())) return;
         // взлом дверей города тоже преступление (ответ 8)
         if (!(e.getState().getBlock() instanceof DoorBlock) || !on(p.level()) || p.isCreative()) return;
         Site site = cityAt(p.serverLevel(), e.getPos().getX(), e.getPos().getZ());
