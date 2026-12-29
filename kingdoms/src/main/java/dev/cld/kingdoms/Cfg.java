@@ -266,6 +266,8 @@ public final class Cfg {
         SIEGE_MINE_S = b.comment("Секунд между вылазками сапёров с зарядом, 0 выключает").defineInRange("siege_mine_s", 150, 0, 3600);
         SIEGE_DAMAGE_MAX = b.comment("Сколько блоков одного поселения осада может выбить, пока их не починят").defineInRange("siege_damage_max", 600, 0, 5000);
         SIEGE_REPAIR = b.comment("Сколько блоков пролома в секунду заделывают после войны").defineInRange("siege_repair", 2, 1, 50);
+        TREASURY = b.comment("Сокровищница в новых столицах: казна державы видна золотом и изумрудами, её можно ограбить").define("treasury_vault", true);
+        TREASURY_PILE = b.comment("Сколько изумрудов казны показывает один золотой блок в сокровищнице").defineInRange("treasury_pile", 100, 1, 100000);
         HONOR_DUEL = b.comment("Поединок чести на арене столицы: без брони, оружие на выбор, ставка").define("honor_duel", true);
         DUEL_STAKE = b.comment("Ставка в поединке чести, изумрудов").defineInRange("duel_stake", 12, 0, 640);
         STEWARD = b.comment("Подать своей колонии (War n Taxes) забирают и долг гасят у банкира, разговором").define("steward", true);
@@ -410,8 +412,8 @@ public final class Cfg {
 
     private Cfg() {}
 
-    public static ModConfigSpec.IntValue STALL_PRICE, STALL_DEMAND, STALL_MARGIN, STALL_STOCK, GUILD_FEE, SQUAD_WAGE, SQUAD_HEAL_DAYS, DUEL_STAKE, SIEGE_MEN, SIEGE_SHOT_S, SIEGE_MINE_S, SIEGE_DAMAGE_MAX, SIEGE_REPAIR;
-    public static ModConfigSpec.BooleanValue SQUAD_LIFE, HONOR_DUEL, SIEGE_CAMPS, CONQUEST, ENVOY, SIEGE_DAMAGE;
+    public static ModConfigSpec.IntValue STALL_PRICE, STALL_DEMAND, STALL_MARGIN, STALL_STOCK, GUILD_FEE, SQUAD_WAGE, SQUAD_HEAL_DAYS, DUEL_STAKE, SIEGE_MEN, SIEGE_SHOT_S, SIEGE_MINE_S, SIEGE_DAMAGE_MAX, SIEGE_REPAIR, TREASURY_PILE;
+    public static ModConfigSpec.BooleanValue SQUAD_LIFE, HONOR_DUEL, SIEGE_CAMPS, CONQUEST, ENVOY, SIEGE_DAMAGE, TREASURY;
 
     // команды чата War n Taxes про подать: игрокам только если разрешено в настройках, операторам всегда
     public static boolean wntChat(net.minecraft.commands.CommandSourceStack src) {

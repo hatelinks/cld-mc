@@ -543,6 +543,7 @@ T = {
     'talk.topic.cw_vassals': ('Мои вассалы', 'My vassals'),
     'siege.mine': ('Сапёры врага заложили заряд у стены: %s. Отойди!', 'Enemy sappers have set a charge at the wall of %s. Step back!'),
     'siege.repaired': ('Строители заделали проломы в стенах: %s.', 'The builders have closed the breaches in the walls of %s.'),
+    'vault.guard': ('Страж казны', 'Treasury guard'),
     'talk.bank.no': ('Вклады берут купцы и советники в городах.', 'Deposits are taken by merchants and advisors in towns.'),
     'talk.bank.info': ('На вашем счету %s. Прирост %s%% в день, пока на счету меньше %s. Счёт один на все города.', 'Your account holds %s. It grows %s%% a day while below %s. One account for all towns.'),
     'talk.bank.poor': ('Вам нечего положить.', 'You have nothing to deposit.'),

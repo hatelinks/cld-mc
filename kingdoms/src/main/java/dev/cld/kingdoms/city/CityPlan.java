@@ -234,6 +234,12 @@ public final class CityPlan {
                 while (at < sorted.size() && !sorted.get(at).zone.equals("guard")) at++;
                 sorted.add(at, new Want(Landmark.PREFIX + "arena", 1, "guard"));
             }
+            // сокровищница державы под охраной, рядом со стражей (ответ 61 анкеты механик)
+            if (t == SiteType.CAPITAL && site.rev >= 3 && Cfg.TREASURY.get()) {
+                int at = 0;
+                while (at < sorted.size() && !sorted.get(at).zone.equals("guard")) at++;
+                sorted.add(at, new Want(Landmark.PREFIX + "treasury", 1, "guard"));
+            }
         }
 
         int variant = rnd.nextInt(1000);

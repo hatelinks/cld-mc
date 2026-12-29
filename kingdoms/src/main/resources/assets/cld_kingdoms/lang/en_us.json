@@ -1147,6 +1147,7 @@
   "cld_kingdoms.type.city": "City",
   "cld_kingdoms.type.ruin": "Ruins",
   "cld_kingdoms.type.village": "Village",
+  "cld_kingdoms.vault.guard": "Treasury guard",
   "cld_kingdoms.war.battle_start": "A troop of the %s has come to the gate!",
   "cld_kingdoms.war.battle_won": "The troop is beaten. Tell any citizen of %s.",
   "cld_kingdoms.war.cause.0": "a border dispute",

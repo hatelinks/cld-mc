@@ -1147,6 +1147,7 @@
   "cld_kingdoms.type.city": "Город",
   "cld_kingdoms.type.ruin": "Руины",
   "cld_kingdoms.type.village": "Деревня",
+  "cld_kingdoms.vault.guard": "Страж казны",
   "cld_kingdoms.war.battle_start": "Отряд державы %s вышел к воротам!",
   "cld_kingdoms.war.battle_won": "Отряд разбит. Скажите об этом любому жителю поселения %s.",
   "cld_kingdoms.war.cause.0": "спор о границе",
