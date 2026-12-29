@@ -576,7 +576,9 @@ public final class CityBuilder {
             if (colony != null) {
                 if (!ensure(level, site.x - 24, site.z - 40, site.x + 24, site.z + 16)) return;
                 phase = "settle";
-                Residents.settle(level, realm, site, colony, plan.population + plan.extraPop);
+                int skipped = 0;
+                for (int i = plan.baseLots; i < plan.lots.size(); i++) skipped += realm.flags.getOrDefault("grow_skip|" + site.id + "|" + i, 0);
+                Residents.settle(level, realm, site, colony, plan.population + Math.max(0, plan.extraPop - 2 * skipped));
             }
             // дворы новых домов под цвет земли и снега вокруг
             for (int i = plan.baseLots; i < plan.lots.size(); i++) {
@@ -677,6 +679,13 @@ public final class CityBuilder {
         if (around.size() >= 6) {
             java.util.Collections.sort(around);
             gy = around.get(around.size() / 2);
+        }
+        // участок роста на крутом склоне или у оврага не застраиваем: дом вставал на тумбу в два-три блока
+        if (index >= plan.baseLots && around.size() >= 6 && around.get(around.size() - 1) - around.get(0) > 12 && !(LANDED.get(site.id) != null && LANDED.get(site.id) == index)) {
+            KingdomsMod.LOG.info("{}: участок роста {} на склоне (перепад {}), пропущен", site.name, index, around.get(around.size() - 1) - around.get(0));
+            // на столько домов меньше новых жителей
+            if (realm.flags.getOrDefault("grow_skip|" + site.id + "|" + index, 0) == 0) realm.flags.put("grow_skip|" + site.id + "|" + index, 1);
+            return true;
         }
         // внутри выровненной земли уровень дома задан общим профилем: земля вокруг уже подведена к нему
         Stamp graded = STAMPS.get(site.id);
