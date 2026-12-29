@@ -441,10 +441,57 @@ public final class Stamp {
         return (int) Math.round(plan.site.radius * plan.site.type.core * Cfg.SCALE.get()) + 6;
     }
 
+    // выше этого над землёй деревья не ищем: большие ели WWOO доходят до сотни блоков
+    private static final int TALL = 110;
+    private final java.util.Map<Long, Boolean> trunks = new java.util.HashMap<>();
+
+    // столбец, где лес сводится целиком
+    private boolean felled(int wx, int wz) {
+        int lx = plan.toLocalX(wx), lz = plan.toLocalZ(wz);
+        int kind = plan.kind(lx, lz);
+        return plan.rad(lx, lz) <= clearRadius() + 9 || kind == CityPlan.ROAD || kind == CityPlan.PLAZA || kind == CityPlan.LOT;
+    }
+
+    // стоит ли в столбце ствол, который останется после стройки
+    private boolean trunk(int wx, int wz) {
+        long key = ((long) wx << 32) ^ (wz & 0xFFFFFFFFL);
+        Boolean have = trunks.get(key);
+        if (have != null) return have;
+        boolean t;
+        // незагруженный чанк не трогаем и считаем, что дерево там есть
+        if (!level.hasChunk(wx >> 4, wz >> 4)) return true;
+        if (felled(wx, wz)) t = false;
+        else {
+            t = false;
+            BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+            int g = ground(level, wx, wz);
+            int top = Math.min(level.getMaxBuildHeight() - 1, g + TALL);
+            for (int y = g + 1; y <= top && !t; y++) t = level.getBlockState(p.set(wx, y, wz)).is(BlockTags.LOGS);
+        }
+        trunks.put(key, t);
+        return t;
+    }
+
+    // у края вырубки ствол сведён, а половина кроны осталась висеть: листву без ствола рядом убираем
+    private void trim(int wx, int wz) {
+        int g = ground(level, wx, wz);
+        int top = Math.min(level.getMaxBuildHeight() - 1, g + TALL);
+        boolean checked = false;
+        for (int y = g + 2; y <= top; y++) {
+            BlockState st = level.getBlockState(pos.set(wx, y, wz));
+            if (!st.is(BlockTags.LEAVES) && !(st.is(Blocks.SNOW) && y > g + 3)) continue;
+            if (!checked) {
+                for (int dx = -6; dx <= 6; dx++) for (int dz = -6; dz <= 6; dz++) if (trunk(wx + dx, wz + dz)) return;
+                checked = true;
+            }
+            level.setBlock(pos.set(wx, y, wz), Blocks.AIR.defaultBlockState(), 34);
+        }
+    }
+
     // убирает деревья, бамбук и грибы над землёй, остальное не трогает
     private void fell(int wx, int wz) {
         int g = ground(level, wx, wz);
-        int top = Math.min(level.getMaxBuildHeight() - 1, g + 72);
+        int top = Math.min(level.getMaxBuildHeight() - 1, g + TALL);
         for (int y = g + 1; y <= top; y++) {
             BlockState st = level.getBlockState(pos.set(wx, y, wz));
             if (st.isAir()) continue;
@@ -531,7 +578,9 @@ public final class Stamp {
         }
         // внутри стен и между домами деревни лес сводим целиком: кроны не должны закрывать дома и улицы
         // на участках тоже: у арены и храма середина участка открыта, старая ель оставалась посреди арены
-        if (!ruin && kind == CityPlan.LOT && plan.rad(lx, lz) <= clearRadius() + 9) fell(wx, wz);
+        // улицы и участки посада за стеной тоже: ели росли посреди новых улиц
+        if (!ruin && (kind == CityPlan.LOT || kind == CityPlan.ROAD || kind == CityPlan.PLAZA)) fell(wx, wz);
+        if (!ruin && !felled(wx, wz)) trim(wx, wz);
         if (!ruin && kind != CityPlan.LOT) {
             // лес сводим и за стеной на десяток блоков, чтобы кроны не лежали на стене
             if (plan.rad(lx, lz) <= clearRadius() + 9) fell(wx, wz);
