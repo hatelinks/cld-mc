@@ -115,6 +115,9 @@ public final class Residents {
             // правителя видно сразу: золотое имя с короной, у прочих должностных лиц жёлтое
             boolean ruler = e.getKey().equals(RULER);
             c.setName((ruler ? "\u00a76\u265b " : "\u00a7e") + name + "\u00a7r");
+            // житель уже в мире: имя над головой меняем сразу, само оно обновится только при новом появлении
+            final String shown = c.getName();
+            c.getEntity().ifPresent(en -> en.setCustomName(net.minecraft.network.chat.Component.literal(shown)));
         }
     }
 
@@ -130,7 +133,11 @@ public final class Residents {
             if (role.equals(RULER) || role.startsWith(ADVISOR)) {
                 // наследник: советник становится правителем, иначе любой взрослый без должности
                 ICitizenData heir = null;
-                if (role.equals(RULER)) {
+                if (role.equals(RULER) && site.roles.containsKey("heir")) {
+                    // правителя убили: трон берёт наследник дома
+                    heir = colony.getCitizenManager().getCivilian(site.roles.remove("heir"));
+                    site.reign++;
+                } else if (role.equals(RULER)) {
                     for (String r : new ArrayList<>(site.roles.keySet())) {
                         if (r.startsWith(ADVISOR)) {
                             heir = colony.getCitizenManager().getCivilian(site.roles.remove(r));

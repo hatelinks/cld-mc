@@ -573,6 +573,7 @@ T = {
     'secede.hold': ('У стен поселения %s отступники подняли свой оплот.', 'By the walls of %s the rebels have raised their stronghold.'),
     'secede.guard': ('Страж оплота', 'Stronghold guard'),
     'secede.head': ('Глава отступников', 'Head of the rebels'),
+    'news.succession': ('умер %s, правитель державы %s. На троне %s из дома %s', '%s, ruler of the %s, is dead. %s of house %s takes the throne'),
     'talk.bank.no': ('Вклады берут купцы и советники в городах.', 'Deposits are taken by merchants and advisors in towns.'),
     'talk.bank.info': ('На вашем счету %s. Прирост %s%% в день, пока на счету меньше %s. Счёт один на все города.', 'Your account holds %s. It grows %s%% a day while below %s. One account for all towns.'),
     'talk.bank.poor': ('Вам нечего положить.', 'You have nothing to deposit.'),

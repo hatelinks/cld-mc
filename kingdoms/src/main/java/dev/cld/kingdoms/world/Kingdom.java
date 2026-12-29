@@ -20,6 +20,9 @@ public final class Kingdom {
     // отделившаяся держава: вид отступников 1-4 и бывший сюзерен; gone значит мятеж подавлен и державы больше нет
     public int rebel, from = -1;
     public boolean gone;
+    // династия: день начала нынешнего правления и номер правителя в роду
+    public long crowned = Long.MIN_VALUE;
+    public int gen;
 
     public CompoundTag save() {
         CompoundTag t = new CompoundTag();
@@ -35,6 +38,8 @@ public final class Kingdom {
         t.putInt("rebel", rebel);
         t.putInt("from", from);
         t.putBoolean("gone", gone);
+        if (crowned != Long.MIN_VALUE) t.putLong("crowned", crowned);
+        t.putInt("gen", gen);
         CompoundTag rel = new CompoundTag();
         for (var e : relations.entrySet()) rel.putInt(String.valueOf(e.getKey()), e.getValue());
         t.put("relations", rel);
@@ -57,6 +62,8 @@ public final class Kingdom {
         k.rebel = t.getInt("rebel");
         k.from = t.contains("from") ? t.getInt("from") : -1;
         k.gone = t.getBoolean("gone");
+        if (t.contains("crowned")) k.crowned = t.getLong("crowned");
+        k.gen = t.getInt("gen");
         CompoundTag rel = t.getCompound("relations");
         for (String key : rel.getAllKeys()) k.relations.put(Integer.parseInt(key), rel.getInt(key));
         if (t.hasUUID("player")) k.player = t.getUUID("player");
