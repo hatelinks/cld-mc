@@ -564,6 +564,8 @@ T = {
     'truce.agreed': ('Посол: мы уже согласны на мир. Говори с послом державы %s.', 'Envoy: we have already agreed to peace. Speak to the envoy of the %s.'),
     'truce.done': ('Мир заключён: %s и %s расходятся без передачи земель. Честь +5.', 'Peace is made: the %s and the %s part with no land changing hands. Honor +5.'),
     'truce.broken': ('Посол убит, переговоры у поселения %s сорваны. Война затянется. Честь -10.', 'An envoy is slain, the talks at %s are broken. The war will drag on. Honor -10.'),
+    'conquest.exodus': ('%s сменил хозяина: %s жителей собрали пожитки и ушли.', '%s has a new master: %s residents packed up and left.'),
+    'conquest.settlers': ('В %s пришли новые жители: %s человек заняли пустые дома.', 'New residents came to %s: %s people took the empty houses.'),
     'talk.bank.no': ('Вклады берут купцы и советники в городах.', 'Deposits are taken by merchants and advisors in towns.'),
     'talk.bank.info': ('На вашем счету %s. Прирост %s%% в день, пока на счету меньше %s. Счёт один на все города.', 'Your account holds %s. It grows %s%% a day while below %s. One account for all towns.'),
     'talk.bank.poor': ('Вам нечего положить.', 'You have nothing to deposit.'),

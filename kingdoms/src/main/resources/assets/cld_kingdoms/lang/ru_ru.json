@@ -300,6 +300,8 @@
   "cld_kingdoms.configuration.workshop_price": "Цена доли в мастерской",
   "cld_kingdoms.configuration.workshops": "Мастерские",
   "cld_kingdoms.configuration.world": "Мир",
+  "cld_kingdoms.conquest.exodus": "%s сменил хозяина: %s жителей собрали пожитки и ушли.",
+  "cld_kingdoms.conquest.settlers": "В %s пришли новые жители: %s человек заняли пустые дома.",
   "cld_kingdoms.coup.fight": "Защитники дворца державы %s вышли на площадь!",
   "cld_kingdoms.coup.guard": "Защитник дворца",
   "cld_kingdoms.coup.lost": "Восстание разбито. Заговор раскрыт, сторонники разбежались.",

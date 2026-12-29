@@ -71,7 +71,7 @@ public final class Residents {
         KingdomsMod.LOG.info("{}: жителей {}, с работой {}, в мире сейчас {}", site.name, cm.getCitizens().size(), hired, spawned);
     }
 
-    private static String surname(Nation n, long seed) {
+    public static String surname(Nation n, long seed) {
         return Names.place(n, seed).replaceAll("(гард|хейм|бург|форд|абад)$", "");
     }
 
