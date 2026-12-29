@@ -641,6 +641,8 @@
   "cld_kingdoms.siege.chief": "Воевода осады (%s)",
   "cld_kingdoms.siege.fight": "Отряд державы %s у твоей колонии!",
   "cld_kingdoms.siege.man": "Осаждающий (%s)",
+  "cld_kingdoms.siege.mine": "Сапёры врага заложили заряд у стены: %s. Отойди!",
+  "cld_kingdoms.siege.repaired": "Строители заделали проломы в стенах: %s.",
   "cld_kingdoms.siege.start": "%s шлёт отряд на твою колонию %s! Встреть его у стен.",
   "cld_kingdoms.siege.won": "Отряд державы %s разбит, колония устояла.",
   "cld_kingdoms.squad.button.0": "За мной",

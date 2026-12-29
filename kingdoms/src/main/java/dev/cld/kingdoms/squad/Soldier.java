@@ -46,6 +46,8 @@ public class Soldier extends PathfinderMob {
     public int raid = -1;
     public int kills;
     private BlockPos post;
+    // поручение: идёт к точке и на пост пока не возвращается
+    public BlockPos errand;
     // служба: 0 воин, караванщик, охрана каравана, боец арены
     public static final int CARAVAN = 1, CARAVAN_GUARD = 2, ARENA = 3, WATCH = 4, PATROL = 5, SAILOR = 6, MONUMENT = 7, JAILER = 8, SIEGE = 9;
     // за кем идёт дозорный
@@ -275,6 +277,8 @@ public class Soldier extends PathfinderMob {
         super.customServerAiStep();
         // отряд распущен, а этот боец был далеко: уходит сам
         if (tickCount % 100 == 0 && owner() != null && !rebel && level() instanceof ServerLevel sl && Squad.count(Realm.get(sl.getServer()), owner()) == 0) discard();
+        // боец арены без боя остался после перезапуска сервера
+        if (tickCount % 100 == 50 && duty == ARENA && !level().isClientSide && !dev.cld.kingdoms.trade.Estate.fighting(foe)) discard();
         if (tickCount % 40 == 9 && duty == PATROL && level() instanceof ServerLevel sl) Watch.step(sl, this);
         if (ranged && tickCount % 40 == 5) shoot();
         if (kind == HEALER && owner() != null && tickCount % 100 == 11) heal();
@@ -410,7 +414,7 @@ public class Soldier extends PathfinderMob {
 
         @Override
         public boolean canUse() {
-            return order() != FOLLOW && post != null && getTarget() == null && post.distSqr(blockPosition()) > (order() == GUARD ? 144 : 4);
+            return order() != FOLLOW && post != null && errand == null && getTarget() == null && post.distSqr(blockPosition()) > (order() == GUARD ? 144 : 4);
         }
 
         @Override

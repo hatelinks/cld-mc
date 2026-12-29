@@ -31,7 +31,19 @@ public final class Siege {
 
     private static String key(int site) { return "siege|" + site; }
 
-    private static War warFor(Realm realm, int site) {
+    public static boolean live(Realm realm, int site) { return realm.flags.getOrDefault(key(site), 0) == LIVE; }
+
+    // середина лагеря: x, y, z
+    public static int[] pos(Realm realm, int site) {
+        return new int[]{realm.flags.getOrDefault(key(site) + "|x", 0), realm.flags.getOrDefault(key(site) + "|y", 64), realm.flags.getOrDefault(key(site) + "|z", 0)};
+    }
+
+    // при каком поселении стоит этот осаждающий, -1 если он не из лагеря
+    public static int of(Soldier s) { return s.getPersistentData().getInt(TAG) - 1; }
+
+    public static boolean atWar(Realm realm, int site) { return warFor(realm, site) != null; }
+
+    static War warFor(Realm realm, int site) {
         for (War w : realm.wars) if (w.goal == War.CAPTURE && w.target == site) return w;
         return null;
     }
