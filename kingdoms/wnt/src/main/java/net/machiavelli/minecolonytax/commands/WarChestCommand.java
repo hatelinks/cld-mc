@@ -50,7 +50,7 @@ public class WarChestCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         LiteralArgumentBuilder<CommandSourceStack> command = Commands.literal("wnt")
-                .then(Commands.literal("warchest")
+                .then(Commands.literal("warchest").requires(src -> dev.cld.kingdoms.Cfg.wntChat(src))
                         .then(Commands.literal("status")
                                 .executes(ctx -> executeStatus(ctx.getSource(), -1))
                                 .then(Commands.argument("colonyId", IntegerArgumentType.integer(1))

@@ -38,7 +38,7 @@ public class TaxPolicyCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(
                 Commands.literal("wnt")
-                        .then(Commands.literal("taxpolicy")
+                        .then(Commands.literal("taxpolicy").requires(src -> dev.cld.kingdoms.Cfg.wntChat(src))
                                 .executes(TaxPolicyCommand::viewPolicy)
                                 .then(Commands.literal("list")
                                         .executes(TaxPolicyCommand::listPolicies))

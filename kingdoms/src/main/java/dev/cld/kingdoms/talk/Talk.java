@@ -287,6 +287,10 @@ public final class Talk {
             case "plot", "coup", "coup_yes" -> text = dev.cld.kingdoms.war.Coup.talk(topic, level, realm, p, site, k, role, data.getId());
             case "oath", "oath_yes", "oath_pay", "oath_break" -> text = dev.cld.kingdoms.war.Oath.talk(topic, level, realm, p, site, k);
             default -> {
+                if (topic.startsWith("cw_")) {
+                    text = dev.cld.kingdoms.war.Envoy.ask(topic, p, role);
+                    break;
+                }
                 if (topic.startsWith("pact")) {
                     MutableComponent pact = dev.cld.kingdoms.war.Pacts.talk(topic, level, realm, p, site, k);
                     if (pact != null) {
