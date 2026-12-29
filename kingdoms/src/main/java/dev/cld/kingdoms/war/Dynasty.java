@@ -72,6 +72,7 @@ public final class Dynasty {
             o.relations.put(k.id, v);
         }
         realm.flags.put("crown|" + k.id, 1);
+        Pacts.onSuccession(server, realm, k, day);
         realm.setDirty();
         Sim.news(server, realm, day, "succession", old, k.name, next, house(k));
         KingdomsMod.LOG.info("{}: правитель {} умер, на троне {} из дома {}", k.name, old, next, house(k));

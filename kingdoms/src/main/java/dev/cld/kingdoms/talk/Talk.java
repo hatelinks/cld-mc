@@ -286,6 +286,13 @@ public final class Talk {
             case "plot", "coup", "coup_yes" -> text = dev.cld.kingdoms.war.Coup.talk(topic, level, realm, p, site, k, role, data.getId());
             case "oath", "oath_yes", "oath_pay", "oath_break" -> text = dev.cld.kingdoms.war.Oath.talk(topic, level, realm, p, site, k);
             default -> {
+                if (topic.startsWith("pact")) {
+                    MutableComponent pact = dev.cld.kingdoms.war.Pacts.talk(topic, level, realm, p, site, k);
+                    if (pact != null) {
+                        text = pact;
+                        break;
+                    }
+                }
                 if (topic.startsWith("council")) {
                     MutableComponent council = dev.cld.kingdoms.war.Council.talk(topic, level, realm, p, site, k);
                     if (council != null) {
@@ -372,6 +379,7 @@ public final class Talk {
         dev.cld.kingdoms.story.Rival.topics(topics, realm, p, k, role, topic);
         dev.cld.kingdoms.war.Court.topics(topics, realm, p, site, k, role, topic);
         dev.cld.kingdoms.war.Council.topics(topics, realm, p, site, k, role, topic);
+        dev.cld.kingdoms.war.Pacts.topics(topics, realm, p, site, k, role, topic);
         if (Cfg.MERCS.get() && (Residents.TRADE.equals(role) || (Residents.CAPTAIN.equals(role) && !site.roles.containsKey(Residents.TRADE)))) topics.add(topic.equals("merc") ? "merc_yes" : "merc");
         if (Cfg.WARS.get() && !data.isChild() && !topic.equals("news")) topics.add("news");
         dev.cld.kingdoms.war.Oath.topics(topics, realm, p, site, k, role, topic);
