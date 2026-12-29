@@ -15,7 +15,7 @@ from mcb import Build
 import furniture as F
 import monument as M
 
-KIND = next((a for a in sys.argv[1:] if a in ('temple', 'chapel', 'arena', 'house', 'harbor', 'camp', 'siege', 'treasury')), 'temple')
+KIND = next((a for a in sys.argv[1:] if a in ('temple', 'chapel', 'arena', 'house', 'harbor', 'camp', 'siege', 'treasury', 'truce')), 'temple')
 NAT = next((a for a in sys.argv[1:] if a in ('mid', 'north', 'desert')), 'mid')
 NAME = '%s_%s' % (KIND, NAT)
 b = Build(NAME, mode='vanilla')
@@ -775,6 +775,64 @@ def chapel():
     return W, D
 
 
+# ================= шатёр перемирия =================
+def truce():
+    W, D = 11, 11
+    lot(W, D)
+    MX, MZ = 5, 5
+    wool2 = {'mid': 'red_wool', 'north': 'light_blue_wool', 'desert': 'orange_wool'}[NAT]
+    # утоптанная площадка и дощатый помост под навесом
+    b.scatter(list(b.cells(1, 0, 1, W - 2, 0, D - 2)), [('coarse_dirt', 3), (TOP, 3), ('dirt_path' if NAT != 'desert' else 'sand', 2)], seed=83)
+    b.fill(3, 0, 3, 7, 0, 7, P['plank'])
+    for x in (2, 8):
+        for z in range(3, 8):
+            b.set(x, 0, z, P['strip'], axis='z')
+    for z in (2, 8):
+        for x in range(3, 8):
+            b.set(x, 0, z, P['strip'], axis='x')
+    # открытый шатёр: четыре столба, белый полог ступенями, конёк с вымпелом
+    for x, z in ((2, 2), (8, 2), (2, 8), (8, 8)):
+        b.pillar(x, z, 1, 3, P['wfence'])
+        b.set(x, 0, z, P['log'])
+    for i in range(4):
+        y = 4 + i
+        for x in range(2 + i, 9 - i):
+            for z in range(2 + i, 9 - i):
+                if x in (2 + i, 8 - i) or z in (2 + i, 8 - i) or i == 3:
+                    b.set(x, y, z, wool2 if i == 0 and (x + z) % 2 == 0 else 'white_wool')
+    b.set(MX, 8, MZ, P['wfence']); b.set(MX, 9, MZ, 'white_banner', rotation='8')
+    # подзор по краю полога
+    for x in range(3, 8):
+        b.set(x, 3, 2, 'white_carpet') if False else None
+    # стол переговоров с картой и свечами, по два места с каждой стороны
+    b.set(MX, 1, MZ, P['wfence']); b.set(MX, 2, MZ, 'white_carpet')
+    b.set(MX - 1, 1, MZ, P['pslab'], type='top'); b.set(MX + 1, 1, MZ, P['pslab'], type='top')
+    b.set(MX - 1, 2, MZ, 'candle', candles='2', lit='true'); b.set(MX + 1, 2, MZ, 'candle', candles='2', lit='true')
+    for x in (MX - 1, MX + 1):
+        b.stairs(x, 1, MZ - 2, P['pstair'], 'south'); b.stairs(x, 1, MZ + 2, P['pstair'], 'north')
+    for x in range(3, 8):
+        b.set(x, 1, 3, P['carpet']) if x not in (MX - 1, MX + 1) else None
+        b.set(x, 1, 7, P['carpet2']) if x not in (MX - 1, MX + 1) else None
+    # фонари под пологом и сундук с дарами
+    b.set(3, 4, 3, P['wfence']) if free(3, 4, 3) else None
+    for x, z in ((3, 3), (7, 7)):
+        b.set(x, 3, z, 'lantern', hanging='true')
+        if free(x, 4, z):
+            b.set(x, 4, z, 'chain', axis='y')
+    b.set(7, 1, 3, 'barrel', facing='up'); b.set(3, 1, 7, 'chest', facing='north')
+    # белые знамёна мира у входов с севера и юга
+    for x in (3, 7):
+        for z in (0, D - 1):
+            b.set(x, 0, z, P['log']); b.pillar(x, z, 1, 2, P['wfence']); b.set(x, 3, z, 'white_banner', rotation='8' if z == 0 else '0')
+    # коновязь и оружие, оставленное у входа
+    for x in (0, W - 1):
+        b.set(x, 1, MZ - 1, P['wfence']); b.set(x, 1, MZ + 1, P['wfence'])
+        b.set(x, 1, MZ, P['wfence']); b.set(x, 2, MZ, P['wfence']); b.set(x, 3, MZ, 'lantern')
+        b.set(x, 0, MZ, P['log'])
+    b.set(1, 1, 1, 'hay_block'); b.set(W - 2, 1, D - 2, 'hay_block')
+    return W, D
+
+
 # ================= сокровищница =================
 def treasury():
     W, D = 11, 13
@@ -1362,7 +1420,7 @@ def harbor():
     return W, D
 
 
-W, D = {'temple': temple, 'chapel': chapel, 'arena': arena, 'house': house, 'harbor': harbor, 'camp': camp, 'siege': siege, 'treasury': treasury}[KIND]()
+W, D = {'temple': temple, 'chapel': chapel, 'arena': arena, 'house': house, 'harbor': harbor, 'camp': camp, 'siege': siege, 'treasury': treasury, 'truce': truce}[KIND]()
 
 
 # Шаблон для мода: открытый грунт участка заменён пустотой, мод оставляет на его месте землю города.
