@@ -282,6 +282,7 @@ public final class Talk {
             case "story_crown" -> text = dev.cld.kingdoms.story.Story.after(realm, p, k, storyTopics, true);
             case "merc" -> text = dev.cld.kingdoms.squad.Squad.mercenary(level, realm, p, k, false);
             case "merc_yes" -> text = dev.cld.kingdoms.squad.Squad.mercenary(level, realm, p, k, true);
+            case "audience", "audience_yes", "audience_no" -> text = dev.cld.kingdoms.war.Audience.talk(topic, level, realm, p, site, k);
             case "court", "court_task", "court_build", "court_grain" -> text = dev.cld.kingdoms.war.Court.talk(topic, level, realm, p, site, k);
             case "plot", "coup", "coup_yes" -> text = dev.cld.kingdoms.war.Coup.talk(topic, level, realm, p, site, k, role, data.getId());
             case "oath", "oath_yes", "oath_pay", "oath_break" -> text = dev.cld.kingdoms.war.Oath.talk(topic, level, realm, p, site, k);
@@ -380,6 +381,7 @@ public final class Talk {
         dev.cld.kingdoms.war.Court.topics(topics, realm, p, site, k, role, topic);
         dev.cld.kingdoms.war.Council.topics(topics, realm, p, site, k, role, topic);
         dev.cld.kingdoms.war.Pacts.topics(topics, realm, p, site, k, role, topic);
+        dev.cld.kingdoms.war.Audience.topics(topics, realm, p, site, k, role, topic);
         if (Cfg.MERCS.get() && (Residents.TRADE.equals(role) || (Residents.CAPTAIN.equals(role) && !site.roles.containsKey(Residents.TRADE)))) topics.add(topic.equals("merc") ? "merc_yes" : "merc");
         if (Cfg.WARS.get() && !data.isChild() && !topic.equals("news")) topics.add("news");
         dev.cld.kingdoms.war.Oath.topics(topics, realm, p, site, k, role, topic);
