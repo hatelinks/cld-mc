@@ -105,6 +105,9 @@ public class VassalManager {
         }
     }
 
+    // cld_kingdoms: колонии, по которым игроку ждёт ответа предложение стать вассалом (для разговора с капитаном)
+    public static java.util.List<Integer> pendingColonies() { return new java.util.ArrayList<>(PENDING_PROPOSALS.keySet()); }
+
     public static int acceptProposal(ServerPlayer executor, int colonyId) {
         VassalProposal prop = PENDING_PROPOSALS.get(colonyId);
         if (prop == null) {

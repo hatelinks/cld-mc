@@ -130,7 +130,7 @@ public class WntCommands {
                 )
                 
                 // War commands
-                .then(Commands.literal("wagewar")
+                .then(Commands.literal("wagewar").requires(src -> dev.cld.kingdoms.Cfg.wntChat(src))
                         .then(Commands.argument("colony", StringArgumentType.string())
                                 .suggests(COLONY_SUGGESTIONS)
                                 .executes(WntCommands::handleWageWarCommand)
@@ -140,14 +140,14 @@ public class WntCommands {
                         )
                 )
                 
-                .then(Commands.literal("raid")
+                .then(Commands.literal("raid").requires(src -> dev.cld.kingdoms.Cfg.wntChat(src))
                         .then(Commands.argument("colony", StringArgumentType.string())
                                 .suggests(COLONY_SUGGESTIONS)
                                 .executes(WntCommands::handleRaidCommand)
                         )
                 )
 
-                .then(Commands.literal("besiege")
+                .then(Commands.literal("besiege").requires(src -> dev.cld.kingdoms.Cfg.wntChat(src))
                         .then(Commands.argument("colony", StringArgumentType.string())
                                 .suggests(COLONY_SUGGESTIONS)
                                 .executes(WntCommands::handleBesiegeCommand)
@@ -386,7 +386,7 @@ public class WntCommands {
                 )
                 
                 // Vassal commands (canonical spelling)
-                .then(Commands.literal("vassalize")
+                .then(Commands.literal("vassalize").requires(src -> dev.cld.kingdoms.Cfg.wntChat(src))
                         .then(Commands.argument("percent", IntegerArgumentType.integer(1, 100))
                                 .then(Commands.argument("colony", StringArgumentType.string())
                                         .suggests(COLONY_SUGGESTIONS)
@@ -394,11 +394,11 @@ public class WntCommands {
                                                 IntegerArgumentType.getInteger(ctx, "percent"),
                                                 extractColonyName(StringArgumentType.getString(ctx, "colony"))))))
                 )
-                .then(Commands.literal("vassalaccept")
+                .then(Commands.literal("vassalaccept").requires(src -> dev.cld.kingdoms.Cfg.wntChat(src))
                         .then(Commands.argument("colonyId", IntegerArgumentType.integer())
                                 .executes(ctx -> handleVassalAccept(ctx, IntegerArgumentType.getInteger(ctx, "colonyId"))))
                 )
-                .then(Commands.literal("vassaldecline")
+                .then(Commands.literal("vassaldecline").requires(src -> dev.cld.kingdoms.Cfg.wntChat(src))
                         .then(Commands.argument("colonyId", IntegerArgumentType.integer())
                                 .executes(ctx -> handleVassalDecline(ctx, IntegerArgumentType.getInteger(ctx, "colonyId"))))
                 )
@@ -410,7 +410,7 @@ public class WntCommands {
                         .executes(WntCommands::handleVassalList)
                 )
                 // --- Deprecated misspelled aliases (kept working, hidden from help) ---
-                .then(Commands.literal("vasalize")
+                .then(Commands.literal("vasalize").requires(src -> dev.cld.kingdoms.Cfg.wntChat(src))
                         .then(Commands.argument("percent", IntegerArgumentType.integer(1, 100))
                                 .then(Commands.argument("colony", StringArgumentType.string())
                                         .suggests(COLONY_SUGGESTIONS)
@@ -418,11 +418,11 @@ public class WntCommands {
                                                 IntegerArgumentType.getInteger(ctx, "percent"),
                                                 extractColonyName(StringArgumentType.getString(ctx, "colony"))))))
                 )
-                .then(Commands.literal("vasalaccept")
+                .then(Commands.literal("vasalaccept").requires(src -> dev.cld.kingdoms.Cfg.wntChat(src))
                         .then(Commands.argument("colonyId", IntegerArgumentType.integer())
                                 .executes(ctx -> handleVassalAccept(ctx, IntegerArgumentType.getInteger(ctx, "colonyId"))))
                 )
-                .then(Commands.literal("vasaldecline")
+                .then(Commands.literal("vasaldecline").requires(src -> dev.cld.kingdoms.Cfg.wntChat(src))
                         .then(Commands.argument("colonyId", IntegerArgumentType.integer())
                                 .executes(ctx -> handleVassalDecline(ctx, IntegerArgumentType.getInteger(ctx, "colonyId"))))
                 )
