@@ -118,10 +118,12 @@ public final class Breach {
             boolean near = false;
             for (ServerPlayer p : level.players()) if (!p.isSpectator() && t.dist(p.getX(), p.getZ()) < t.land() + 120) near = true;
             if (!near) continue;
+            Cannons.tick(level, realm, t);
             int left = SHOT_IN.getOrDefault(t.id, Cfg.SIEGE_SHOT_S.get()) - 1;
             if (left <= 0) {
                 left = Cfg.SIEGE_SHOT_S.get();
                 shot(level, realm, t);
+                Cannons.answer(level, realm, t);
             }
             SHOT_IN.put(t.id, left);
             if (Cfg.SIEGE_MINE_S.get() > 0) {
@@ -138,11 +140,12 @@ public final class Breach {
     // Первая постройка на пути от лагеря к середине поселения.
     // Ответ: x, y верха, z и высота земли под ней, или null.
     // верх природной земли под столбцом: всё выше это кладка стены или дом (Stamp.ground считает землёй и кладку)
-    private static int earth(ServerLevel level, int x, int y, int z) {
+    // слой снега землёй не считаем: он лежит и на крышах, и на стенах
+    static int earth(ServerLevel level, int x, int y, int z) {
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(x, y, z);
         for (int i = 0; i < 40; i++) {
             BlockState st = level.getBlockState(m.setY(y - i));
-            if (st.is(BlockTags.DIRT) || st.is(BlockTags.BASE_STONE_OVERWORLD) || st.is(BlockTags.SAND) || st.is(BlockTags.SNOW) || st.is(BlockTags.ICE) || st.is(BlockTags.TERRACOTTA)
+            if (st.is(BlockTags.DIRT) || st.is(BlockTags.BASE_STONE_OVERWORLD) || st.is(BlockTags.SAND) || st.is(BlockTags.SNOW) && !st.is(Blocks.SNOW) || st.is(BlockTags.ICE) || st.is(BlockTags.TERRACOTTA)
                     || st.is(Blocks.GRAVEL) || st.is(Blocks.DIRT_PATH) || st.is(Blocks.SANDSTONE) || st.is(Blocks.CLAY) || !st.getFluidState().isEmpty()) return y - i;
         }
         return y - 40;
@@ -159,7 +162,8 @@ public final class Breach {
         boolean walled = plan != null && plan.wall > 0;
         int seen = 0, in = 0, tall = 0;
         double low = 999;
-        for (int d = 14; d < len - 16; d++) {
+        // второй проход для стен с открытой стороной (подкова, полумесяц): там мерим просто расстоянием до середины
+        for (int pass = 0; pass < 2; pass++) for (int d = 14; d < len - 16; d++) {
             int x = (int) Math.floor(sx + ux * d), z = (int) Math.floor(sz + uz * d);
             // лагерь может быть не загружен, когда игрок стоит у самой стены
             if (!level.hasChunk(x >> 4, z >> 4)) continue;
@@ -168,7 +172,7 @@ public final class Breach {
             // деревья у стен не цель: бьём по стене, а без стены или за проломом по первому дому внутри
             double off = plan == null ? -1 : plan.wallOff(x - t.x, z - t.z);
             // где стена уже пробита, камень летит дальше, в дома за ней
-            boolean here = walled ? off <= 2 : off < 0;
+            boolean here = pass == 1 ? plan != null && Math.hypot(x - t.x, z - t.z) <= (walled ? plan.wall : t.land() - 8) : walled ? off <= 2 : off < 0;
             seen++;
             low = Math.min(low, off);
             if (here) {
@@ -198,7 +202,7 @@ public final class Breach {
         if (w == null) return false;
         int[] c = Siege.pos(realm, t.id);
         // требушет слышно у лагеря, камень бьёт в верх стены
-        level.playSound(null, c[0], c[1] + 3, c[2], SoundEvents.CROSSBOW_SHOOT, SoundSource.HOSTILE, 3f, 0.4f);
+        if (!Cannons.fire(level, realm, t)) level.playSound(null, c[0], c[1] + 3, c[2], SoundEvents.CROSSBOW_SHOOT, SoundSource.HOSTILE, 3f, 0.4f);
         int y = Math.max(w[3] + 2, w[1] - r.nextInt(3));
         blast(level, t.id, w[0] + 0.5, y + 0.5, w[2] + 0.5, 2.4f);
         return true;
