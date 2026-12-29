@@ -24,6 +24,7 @@ public final class Cfg {
     public static final ModConfigSpec.IntValue R_CAPITAL, R_CITY, R_CASTLE, R_VILLAGE;
     public static final ModConfigSpec.DoubleValue SCALE;
     public static final ModConfigSpec.BooleanValue CLAIM_TERRITORY;
+    public static final ModConfigSpec.BooleanValue SKINS;
 
     // жители
     public static final ModConfigSpec.IntValue POP_CAPITAL_MIN, POP_CAPITAL_MAX, POP_CITY_MIN, POP_CITY_MAX;
@@ -258,6 +259,7 @@ public final class Cfg {
         SQUAD_WAGE = b.comment("Жалованье бойцу за неделю, изумрудов").defineInRange("squad_wage", 2, 0, 64);
         SQUAD_HEAL_DAYS = b.comment("Сколько дней раненый боец лежит в лазарете").defineInRange("squad_heal_days", 3, 0, 30);
         ENVOY = b.comment("Дела войны своей колонии (ответ на вызов, мир, сдача, вассалы) через капитана, команды чата War n Taxes об этом только операторам").define("war_envoy", true);
+        SKINS = b.comment("Свои скины жителей держав: вид по народу, профессии, рангу поселения и месту (в обычных колониях MineColonies не включаются)").define("citizen_skins", true);
         CONQUEST = b.comment("Захваченное поселение меняет знамёна и стражу").define("conquest", true);
         SIEGE_CAMPS = b.comment("Осадный лагерь у стен поселения, которое хотят отнять в войне").define("siege_camps", true);
         SIEGE_MEN = b.comment("Бойцов в осадном лагере").defineInRange("siege_men", 6, 0, 20);
