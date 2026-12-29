@@ -51,6 +51,8 @@ public final class Conquest {
     public static void taken(MinecraftServer server, Realm realm, Site site, Kingdom now) {
         if (!Cfg.CONQUEST.get()) return;
         realm.flags.put(key(site.id), now.id + 1);
+        // часть жителей уйдёт, как только поселение загрузится
+        if (Cfg.EXODUS.get() > 0 && realm.flags.getOrDefault("exodus_n|" + site.id, 0) == 0) realm.flags.put("exodus|" + site.id, 1);
         DONE.remove(site.id);
         Watch.reset(site.id);
         realm.setDirty();
@@ -59,6 +61,7 @@ public final class Conquest {
     public static void tick(MinecraftServer server, Realm realm) {
         if (!Cfg.CONQUEST.get() || server.getTickCount() % 100 != 67) return;
         ServerLevel level = server.overworld();
+        for (Site site : realm.sites) exodus(level, realm, site);
         for (Site site : realm.sites) {
             int flag = realm.flags.getOrDefault(key(site.id), 0);
             if (flag == 0 || site.state == Site.PLAN) continue;
@@ -85,6 +88,58 @@ public final class Conquest {
                 DONE.remove(site.id);
                 realm.setDirty();
             }
+        }
+    }
+
+    // Ответ 57 анкеты механик: после захвата часть жителей уходит, через несколько дней дома занимают новые люди.
+    private static void exodus(ServerLevel level, Realm realm, Site site) {
+        boolean go = realm.flags.getOrDefault("exodus|" + site.id, 0) == 1;
+        int gone = realm.flags.getOrDefault("exodus_n|" + site.id, 0);
+        if (!go && gone == 0 || site.colonyId < 0 || site.state == Site.PLAN) return;
+        if (!level.hasChunk(site.x >> 4, site.z >> 4)) return;
+        com.minecolonies.api.colony.IColony colony = dev.cld.kingdoms.city.Colonies.byId(level, site.colonyId);
+        if (colony == null) return;
+        var cm = colony.getCitizenManager();
+        if (go) {
+            java.util.List<com.minecolonies.api.colony.ICitizenData> all = new java.util.ArrayList<>(cm.getCitizens());
+            int want = all.size() * Cfg.EXODUS.get() / 100, n = 0;
+            // уходят простые жители: знать, должности и стража остаются
+            for (int i = all.size() - 1; i >= 0 && n < want; i--) {
+                com.minecolonies.api.colony.ICitizenData c = all.get(i);
+                if (site.roles.containsValue(c.getId()) || c.getJob() != null && c.getJob().isGuard()) continue;
+                c.getEntity().ifPresent(e -> e.discard());
+                cm.removeCivilian(c);
+                n++;
+            }
+            realm.flags.remove("exodus|" + site.id);
+            if (n > 0) {
+                realm.flags.put("exodus_n|" + site.id, n);
+                realm.flags.put("exodus_day|" + site.id, (int) realm.simDay);
+                KingdomsMod.LOG.info("{}: после захвата ушло жителей {}", site.name, n);
+                for (ServerPlayer p : level.players()) {
+                    if (site.dist(p.getX(), p.getZ()) < site.land() + 96) p.sendSystemMessage(net.minecraft.network.chat.Component.translatable("cld_kingdoms.conquest.exodus", site.name, n).withStyle(net.minecraft.ChatFormatting.GRAY));
+                }
+            }
+            realm.setDirty();
+            return;
+        }
+        if (realm.simDay - realm.flags.getOrDefault("exodus_day|" + site.id, 0) < Cfg.EXODUS_DAYS.get()) return;
+        Kingdom k = realm.kingdom(site.kingdom);
+        if (k == null) return;
+        java.util.Random rnd = new java.util.Random(site.seed ^ realm.simDay);
+        for (int i = 0; i < gone; i++) {
+            com.minecolonies.api.colony.ICitizenData c = cm.createAndRegisterCivilianData();
+            boolean female = rnd.nextBoolean();
+            c.setGenderAndGenerateName(female);
+            c.setName(dev.cld.kingdoms.world.Names.person(k.nation, rnd.nextLong(), female) + " " + dev.cld.kingdoms.city.Residents.surname(k.nation, rnd.nextLong()));
+        }
+        dev.cld.kingdoms.city.Colonies.hire(colony, dev.cld.kingdoms.city.Colonies.jobless(colony));
+        realm.flags.remove("exodus_n|" + site.id);
+        realm.flags.remove("exodus_day|" + site.id);
+        realm.setDirty();
+        KingdomsMod.LOG.info("{}: новых жителей после захвата {}", site.name, gone);
+        for (ServerPlayer p : level.players()) {
+            if (site.dist(p.getX(), p.getZ()) < site.land() + 96) p.sendSystemMessage(net.minecraft.network.chat.Component.translatable("cld_kingdoms.conquest.settlers", site.name, gone).withStyle(net.minecraft.ChatFormatting.GRAY));
         }
     }
 

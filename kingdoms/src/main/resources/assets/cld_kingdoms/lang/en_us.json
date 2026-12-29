@@ -300,6 +300,8 @@
   "cld_kingdoms.configuration.workshop_price": "Workshop share price",
   "cld_kingdoms.configuration.workshops": "Workshops",
   "cld_kingdoms.configuration.world": "World",
+  "cld_kingdoms.conquest.exodus": "%s has a new master: %s residents packed up and left.",
+  "cld_kingdoms.conquest.settlers": "New residents came to %s: %s people took the empty houses.",
   "cld_kingdoms.coup.fight": "The palace defenders of the %s have come out to the square!",
   "cld_kingdoms.coup.guard": "Palace defender",
   "cld_kingdoms.coup.lost": "The uprising is crushed. The plot is exposed, the supporters have scattered.",
