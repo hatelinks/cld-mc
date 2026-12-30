@@ -236,6 +236,8 @@ T = {
     'way.yard.farm': ('Хуторянин', 'Farmer'),
     'way.yard.mill': ('Мельник', 'Miller'),
     'way.yard.sawmill': ('Пильщик', 'Sawyer'),
+    'way.yard.watermill': ('Мельник', 'Miller'),
+    'way.yard_hi.watermill': ('Колесо крутит жёрнов день и ночь, мелем для %s. За изумруд в руке дам свежего хлеба.', 'The wheel turns the millstone day and night, we grind for %s. For an emerald in hand I will give fresh bread.'),
     'way.yard_hi.farm': ('Хутор кормит %s. За изумруд в руке отсыплю зерна и овощей.', 'This farm feeds %s. For an emerald in hand I will share grain and vegetables.'),
     'way.yard_hi.mill': ('Мелем зерно для %s. За изумруд в руке дам свежего хлеба.', 'We grind grain for %s. For an emerald in hand I will give fresh bread.'),
     'way.yard_hi.sawmill': ('Пилим лес для %s. За изумруд в руке отгружу досок.', 'We saw timber for %s. For an emerald in hand I will hand over planks.'),
