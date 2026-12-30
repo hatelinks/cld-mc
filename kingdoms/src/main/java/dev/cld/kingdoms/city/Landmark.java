@@ -71,6 +71,8 @@ public final class Landmark {
     public static void clear() { AT.clear(); }
 
     private static ResourceLocation template(String kind, Nation n) {
+        // с Create у портового склада работающий кран на канатном шкиве (ответ 117), размер шаблона тот же
+        if (kind.equals("harbor") && dev.cld.kingdoms.quest.Wayside.create()) kind = "harborc";
         return ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, kind + "_" + (n == Nation.NORTH ? "north" : n == Nation.DESERT ? "desert" : "mid"));
     }
 
