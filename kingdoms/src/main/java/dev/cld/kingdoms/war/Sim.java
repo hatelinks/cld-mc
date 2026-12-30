@@ -263,6 +263,7 @@ public final class Sim {
             Empire.day(server, realm, k, day);
             Offices.day(server, realm, k);
             Guard.day(server, realm, k);
+            Prosper.day(server, realm, k, day);
             Plot.day(server, realm, k, day);
             income += Pacts.income(realm, k);
             k.treasury += income;

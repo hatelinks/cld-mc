@@ -115,6 +115,22 @@ public final class Commands {
                             c.getSource().sendSuccess(() -> Component.literal("wars " + realm.wars.size() + ", day " + realm.simDay), false);
                             return 1;
                         }))
+                        .then(literal("poor").executes(c -> {
+                            // проверка упадка: включить или снять у державы поселения, где стоит игрок
+                            Realm realm = Realm.get(c.getSource().getServer());
+                            ServerPlayer sp = c.getSource().getPlayerOrException();
+                            Site here = realm.at(sp.getX(), sp.getZ());
+                            dev.cld.kingdoms.world.Kingdom k = here == null ? null : realm.kingdom(here.kingdom);
+                            if (k == null) {
+                                c.getSource().sendFailure(Component.literal("no settlement here"));
+                                return 0;
+                            }
+                            boolean on = !dev.cld.kingdoms.city.Decay.on(realm, here);
+                            dev.cld.kingdoms.war.Prosper.set(c.getSource().getServer(), realm, k, realm.simDay, on);
+                            int n = dev.cld.kingdoms.city.Decay.count(c.getSource().getServer().overworld(), here);
+                            c.getSource().sendSuccess(() -> Component.literal("decay " + (on ? "on" : "off") + " in " + k.name + ", weeds here " + n), false);
+                            return 1;
+                        }))
                         .then(literal("fealty").executes(c -> {
                             // проверка империи: держава поселения, где стоит игрок, присягает его короне
                             Realm realm = Realm.get(c.getSource().getServer());
