@@ -115,6 +115,15 @@ public final class Commands {
                             c.getSource().sendSuccess(() -> Component.literal("wars " + realm.wars.size() + ", day " + realm.simDay), false);
                             return 1;
                         }))
+                        .then(literal("fealty").executes(c -> {
+                            // проверка империи: держава поселения, где стоит игрок, присягает его короне
+                            Realm realm = Realm.get(c.getSource().getServer());
+                            ServerPlayer sp = c.getSource().getPlayerOrException();
+                            Site here = realm.at(sp.getX(), sp.getZ());
+                            String out = dev.cld.kingdoms.war.Empire.force(realm, sp, here == null ? null : realm.kingdom(here.kingdom));
+                            c.getSource().sendSuccess(() -> Component.literal(out), false);
+                            return 1;
+                        }))
                         .then(literal("cons").executes(c -> {
                             // проверка заговора: начать у державы игрока, второй вызов сразу удар
                             Realm realm = Realm.get(c.getSource().getServer());

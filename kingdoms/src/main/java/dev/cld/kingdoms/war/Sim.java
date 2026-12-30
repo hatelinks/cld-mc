@@ -259,6 +259,8 @@ public final class Sim {
             // твёрдые цены съедают десятую часть сборов, казначей прибавляет по умению
             if (k.player != null && (k.laws & Crown.PRICES) != 0) income -= income / 10;
             income += Offices.income(realm, k, income);
+            income += Empire.income(realm, k, income);
+            Empire.day(server, realm, k, day);
             Offices.day(server, realm, k);
             Guard.day(server, realm, k);
             Plot.day(server, realm, k, day);

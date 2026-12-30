@@ -306,6 +306,10 @@ public final class Talk {
                     text = dev.cld.kingdoms.war.Crown.pass(level, realm, p, k, topic.substring(13));
                     break;
                 }
+                if (topic.equals("fealty") || topic.equals("king_grow") || topic.startsWith("empire")) {
+                    text = dev.cld.kingdoms.war.Empire.talk(topic, level.getServer(), realm, p, site, k);
+                    break;
+                }
                 if (topic.startsWith("office")) {
                     text = dev.cld.kingdoms.war.Offices.talk(topic, realm, p, k);
                     break;
@@ -417,6 +421,7 @@ public final class Talk {
         dev.cld.kingdoms.war.Pacts.topics(topics, realm, p, site, k, role, topic);
         dev.cld.kingdoms.war.Audience.topics(topics, realm, p, site, k, role, topic);
         dev.cld.kingdoms.war.Offices.topics(topics, realm, p, site, k, role, topic);
+        dev.cld.kingdoms.war.Empire.topics(topics, realm, p, site, k, role, topic);
         dev.cld.kingdoms.war.Plot.topics(topics, realm, p, k, role, topic);
         dev.cld.kingdoms.war.Guard.topics(topics, realm, p, site, k, role, topic);
         dev.cld.kingdoms.war.Courtiers.topics(topics, realm, p, site, k, role, topic);
