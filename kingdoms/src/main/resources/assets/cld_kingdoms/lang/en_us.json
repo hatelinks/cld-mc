@@ -376,6 +376,8 @@
   "cld_kingdoms.games.joust.go": "The joust! You face %s.",
   "cld_kingdoms.games.joust.lost": "You are unhorsed.",
   "cld_kingdoms.games.joust.won": "Your rival is unhorsed. The prize is %s emeralds.",
+  "cld_kingdoms.grave.day": "day %s",
+  "cld_kingdoms.grave.here": "Here lies",
   "cld_kingdoms.guild.merchants": "Merchants guild",
   "cld_kingdoms.guild.rank.0": "apprentice",
   "cld_kingdoms.guild.rank.1": "journeyman",

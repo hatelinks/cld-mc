@@ -225,6 +225,19 @@ public final class Commands {
                             c.getSource().sendSuccess(() -> Component.literal(line), false);
                             return 1;
                         })))
+                        .then(literal("grave").then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
+                            // записать на погост поселения безымянного героя и обновить таблички
+                            Site s = site(c);
+                            if (s == null) return 0;
+                            net.minecraft.server.level.ServerLevel level = c.getSource().getLevel();
+                            Realm realm = Realm.get(level.getServer());
+                            dev.cld.kingdoms.city.Graves.bury(level, realm, s, "Капитан Проверка Табличкин");
+                            var lot = dev.cld.kingdoms.city.Graves.lot(s);
+                            int shown = lot == null ? -1 : dev.cld.kingdoms.city.Graves.write(level, s, lot);
+                            int all = dev.cld.kingdoms.city.Graves.count(level, s);
+                            c.getSource().sendSuccess(() -> Component.literal("grave: buried " + all + ", signs with names " + shown + (lot == null ? " (no graveyard built)" : " at " + (s.x + lot.cx()) + " " + (s.z + lot.cz()))), false);
+                            return 1;
+                        })))
                         .then(literal("inn").then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
                             // где таверна и что стоит вокруг места трактирщика
                             Site s = site(c);

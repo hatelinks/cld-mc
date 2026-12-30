@@ -304,6 +304,8 @@ public final class CityPlan {
         int filledCount = lots.size() - filledFrom;
         // кому не хватило места внутри стен, селится в посаде за стеной
         for (Want w : sorted) if (w != null) outside.add(w);
+        // погост за стеной (ответ 113 анкеты механик)
+        if (site.rev >= 5 && Cfg.GRAVES.get() && Cfg.LANDMARKS.get() && t != SiteType.RUIN) outside.add(0, new Want(Landmark.PREFIX + "graveyard", 1, "out"));
         // портовый склад с краном встаёт первым со стороны воды, рядом с пристанью
         if (port > 0 && site.rev >= 2 && Cfg.LANDMARKS.get() && Cfg.PORTS.get() && t != SiteType.RUIN) outside.add(0, new Want(Landmark.PREFIX + "harbor", 1, "out"));
 

@@ -205,6 +205,7 @@ public final class Residents {
             if (alive(site, colony, role)) continue;
             site.roles.remove(role);
             changed = true;
+            if (colony.getWorld() instanceof net.minecraft.server.level.ServerLevel sl) Graves.died(sl, realm, site, role);
             if (role.equals(RULER) || role.startsWith(ADVISOR)) {
                 // наследник: советник становится правителем, иначе любой взрослый без должности
                 ICitizenData heir = null;
