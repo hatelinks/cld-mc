@@ -1,0 +1,23 @@
+{
+  "parent": "cld_kingdoms:story/prologue",
+  "display": {
+    "icon": {
+      "id": "minecraft:iron_sword"
+    },
+    "title": {
+      "translate": "cld_kingdoms.adv.deeds.tourney.title"
+    },
+    "description": {
+      "translate": "cld_kingdoms.adv.deeds.tourney.desc"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -628,6 +628,919 @@
     "kingdoms_story/desert_4"
    ],
    "finale": true
+  },
+  {
+   "k": "north_6",
+   "title": "Талая вода",
+   "sub": "Север",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Принесите булыжник на запруды северной державы."
+   ],
+   "icon": "minecraft:cobblestone",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/north_6",
+     "title": "Талая вода"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 140
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
+    }
+   ],
+   "deps": [
+    "kingdoms_story/north_5"
+   ]
+  },
+  {
+   "k": "north_7",
+   "title": "Что спало во льду",
+   "sub": "Север",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Выбейте то, что вышло из талого льда."
+   ],
+   "icon": "minecraft:iron_axe",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/north_7",
+     "title": "Что спало во льду"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 160
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "kingdoms_story/north_6"
+   ]
+  },
+  {
+   "k": "north_8",
+   "title": "Слово ярлам",
+   "sub": "Север",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Отнесите слово ярлам дальнего поселения и решите, чью сторону держать."
+   ],
+   "icon": "minecraft:paper",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/north_8",
+     "title": "Слово ярлам"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 180
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
+    }
+   ],
+   "deps": [
+    "kingdoms_story/north_7"
+   ]
+  },
+  {
+   "k": "north_9",
+   "title": "Очажный камень",
+   "sub": "Север",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Дойдите до дальнего поселения севера."
+   ],
+   "icon": "minecraft:map",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/north_9",
+     "title": "Очажный камень"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 200
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "kingdoms_story/north_8"
+   ]
+  },
+  {
+   "k": "north_10",
+   "title": "Конец зимы",
+   "sub": "Север",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Скажите последнее слово в хронике севера."
+   ],
+   "icon": "minecraft:bell",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/north_10",
+     "title": "Конец зимы"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 220
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
+    }
+   ],
+   "deps": [
+    "kingdoms_story/north_9"
+   ]
+  },
+  {
+   "k": "north_end",
+   "title": "&6&lКонец хроники севера",
+   "sub": "Север",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Хроника народа дописана. Сюжет других народов в этом же мире остаётся открытым."
+   ],
+   "icon": "minecraft:bell",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/north_end",
+     "title": "Конец хроники севера"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 300
+    },
+    {
+     "type": "choice",
+     "table": "choice_home"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 8
+    }
+   ],
+   "deps": [
+    "kingdoms_story/north_10"
+   ],
+   "finale": true
+  },
+  {
+   "k": "midland_6",
+   "title": "Мечи на плуги",
+   "sub": "Срединные земли",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Принесите железо на плуги срединной державы."
+   ],
+   "icon": "minecraft:cobblestone",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/midland_6",
+     "title": "Мечи на плуги"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 140
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "kingdoms_story/midland_5"
+   ]
+  },
+  {
+   "k": "midland_7",
+   "title": "Люди без войны",
+   "sub": "Срединные земли",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Уймите шайку бывших солдат."
+   ],
+   "icon": "minecraft:iron_axe",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/midland_7",
+     "title": "Люди без войны"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 160
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
+    }
+   ],
+   "deps": [
+    "kingdoms_story/midland_6"
+   ]
+  },
+  {
+   "k": "midland_8",
+   "title": "Съезд",
+   "sub": "Срединные земли",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Отнесите грамоту на съезд и решите, как делить власть."
+   ],
+   "icon": "minecraft:paper",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/midland_8",
+     "title": "Съезд"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 180
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "kingdoms_story/midland_7"
+   ]
+  },
+  {
+   "k": "midland_9",
+   "title": "Грамота присяги",
+   "sub": "Срединные земли",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Дойдите до дальнего поселения срединных земель."
+   ],
+   "icon": "minecraft:map",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/midland_9",
+     "title": "Грамота присяги"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 200
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
+    }
+   ],
+   "deps": [
+    "kingdoms_story/midland_8"
+   ]
+  },
+  {
+   "k": "midland_10",
+   "title": "Последняя печать",
+   "sub": "Срединные земли",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Скажите последнее слово в хронике срединных земель."
+   ],
+   "icon": "minecraft:bell",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/midland_10",
+     "title": "Последняя печать"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 220
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "kingdoms_story/midland_9"
+   ]
+  },
+  {
+   "k": "midland_end",
+   "title": "&6&lКонец хроники срединных земель",
+   "sub": "Срединные земли",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Хроника народа дописана. Сюжет других народов в этом же мире остаётся открытым."
+   ],
+   "icon": "minecraft:bell",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/midland_end",
+     "title": "Конец хроники срединных земель"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 300
+    },
+    {
+     "type": "choice",
+     "table": "choice_home"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 8
+    }
+   ],
+   "deps": [
+    "kingdoms_story/midland_10"
+   ],
+   "finale": true
+  },
+  {
+   "k": "desert_6",
+   "title": "Новые русла",
+   "sub": "Пустыня",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Принесите песчаник на каналы пустынной державы."
+   ],
+   "icon": "minecraft:cobblestone",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/desert_6",
+     "title": "Новые русла"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 140
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
+    }
+   ],
+   "deps": [
+    "kingdoms_story/desert_5"
+   ]
+  },
+  {
+   "k": "desert_7",
+   "title": "Кто пришёл на воду",
+   "sub": "Пустыня",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Прогоните тех, кто пришёл на воду."
+   ],
+   "icon": "minecraft:iron_axe",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/desert_7",
+     "title": "Кто пришёл на воду"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 160
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "kingdoms_story/desert_6"
+   ]
+  },
+  {
+   "k": "desert_8",
+   "title": "Закон колодцев",
+   "sub": "Пустыня",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Отнесите письмо о колодцах и решите, каким быть закону."
+   ],
+   "icon": "minecraft:paper",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/desert_8",
+     "title": "Закон колодцев"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 180
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
+    }
+   ],
+   "deps": [
+    "kingdoms_story/desert_7"
+   ]
+  },
+  {
+   "k": "desert_9",
+   "title": "Карта каналов",
+   "sub": "Пустыня",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Дойдите до дальнего поселения пустыни."
+   ],
+   "icon": "minecraft:map",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/desert_9",
+     "title": "Карта каналов"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 200
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "kingdoms_story/desert_8"
+   ]
+  },
+  {
+   "k": "desert_10",
+   "title": "Счёт закрыт",
+   "sub": "Пустыня",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Скажите последнее слово в хронике пустыни."
+   ],
+   "icon": "minecraft:bell",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/desert_10",
+     "title": "Счёт закрыт"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 220
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
+    }
+   ],
+   "deps": [
+    "kingdoms_story/desert_9"
+   ]
+  },
+  {
+   "k": "desert_end",
+   "title": "&6&lКонец хроники пустыни",
+   "sub": "Пустыня",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Хроника народа дописана. Сюжет других народов в этом же мире остаётся открытым."
+   ],
+   "icon": "minecraft:bell",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:story/desert_end",
+     "title": "Конец хроники пустыни"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 300
+    },
+    {
+     "type": "choice",
+     "table": "choice_home"
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 8
+    }
+   ],
+   "deps": [
+    "kingdoms_story/desert_10"
+   ],
+   "finale": true
+  },
+  {
+   "k": "deed_inn",
+   "title": "Ночлег",
+   "sub": "Дела",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Переночуйте в таверне города или столицы: комнату сдаёт трактирщик."
+   ],
+   "icon": "minecraft:red_bed",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:deeds/inn",
+     "title": "Ночлег"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "kingdoms_story/prologue"
+   ]
+  },
+  {
+   "k": "deed_library",
+   "title": "Читатель",
+   "sub": "Дела",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Возьмите книгу у советника столицы, тема о библиотеке."
+   ],
+   "icon": "minecraft:book",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:deeds/library",
+     "title": "Читатель"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "kingdoms_story/prologue"
+   ]
+  },
+  {
+   "k": "deed_relic",
+   "title": "Дар смотрителя",
+   "sub": "Дела",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Помогите смотрителю целого памятника с кладкой: он отдаст особый предмет."
+   ],
+   "icon": "minecraft:amethyst_shard",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:deeds/relic",
+     "title": "Дар смотрителя"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "kingdoms_story/prologue"
+   ]
+  },
+  {
+   "k": "deed_bribe",
+   "title": "Глаза в сторону",
+   "sub": "Дела",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Подкупите стражника памятника изумрудами."
+   ],
+   "icon": "minecraft:emerald",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:deeds/bribe",
+     "title": "Глаза в сторону"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
+    }
+   ],
+   "deps": [
+    "kingdoms_story/prologue"
+   ]
+  },
+  {
+   "k": "deed_cave",
+   "title": "Под землёй",
+   "sub": "Дела",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Найдите пещерный памятник. К нему ведёт галерея с ловушками, у каждой табличка с подсказкой."
+   ],
+   "icon": "minecraft:pointed_dripstone",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:deeds/cave",
+     "title": "Под землёй"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "kingdoms_story/prologue"
+   ]
+  },
+  {
+   "k": "deed_tourney",
+   "title": "Победитель турнира",
+   "sub": "Дела",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Выиграйте турнир на арене столицы. День турнира виден в журнале на вкладке дней."
+   ],
+   "icon": "minecraft:iron_sword",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:deeds/tourney",
+     "title": "Победитель турнира"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "kingdoms_story/prologue"
+   ]
+  },
+  {
+   "k": "deed_crown",
+   "title": "Корона",
+   "sub": "Дела",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Станьте королём державы: через совет или переворотом."
+   ],
+   "icon": "minecraft:golden_helmet",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:deeds/crown",
+     "title": "Корона"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    }
+   ],
+   "deps": [
+    "kingdoms_story/prologue"
+   ]
+  },
+  {
+   "k": "deed_rebuild",
+   "title": "Из пепла",
+   "sub": "Дела",
+   "x": 0,
+   "y": 0,
+   "desc": [
+    "Став королём, велите советнику столицы отстроить руины в город."
+   ],
+   "icon": "minecraft:bricks",
+   "optional": false,
+   "tasks": [
+    {
+     "type": "advancement",
+     "id": "cld_kingdoms:deeds/rebuild",
+     "title": "Из пепла"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 60
+    },
+    {
+     "type": "item",
+     "id": "minecraft:emerald",
+     "count": 1
+    },
+    {
+     "type": "random",
+     "table": "food"
+    }
+   ],
+   "deps": [
+    "kingdoms_story/prologue"
+   ]
   }
  ],
  "color": "&2",

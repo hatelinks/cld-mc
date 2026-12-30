@@ -1,0 +1,23 @@
+{
+  "parent": "cld_kingdoms:story/prologue",
+  "display": {
+    "icon": {
+      "id": "minecraft:amethyst_shard"
+    },
+    "title": {
+      "translate": "cld_kingdoms.adv.deeds.relic.title"
+    },
+    "description": {
+      "translate": "cld_kingdoms.adv.deeds.relic.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

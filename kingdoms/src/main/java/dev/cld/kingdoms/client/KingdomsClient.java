@@ -115,6 +115,19 @@ public final class KingdomsClient {
             com.mojang.blaze3d.platform.InputConstants.KEY_H, "key.categories.cld_kingdoms");
     public static Net.RealmInfo realm = new Net.RealmInfo(java.util.List.of(), 0, 0);
 
+    public static Net.Almanac almanac = new Net.Almanac(java.util.List.of(), java.util.List.of(), java.util.List.of());
+
+    public static void onAlmanac(Net.Almanac p) {
+        almanac = p;
+        if (Minecraft.getInstance().screen instanceof JournalScreen s) s.refresh();
+    }
+
+    // сервер прислал сводку поселения: окно поверх того, что открыто
+    public static void onSite(Net.SiteInfo p) {
+        Minecraft mc = Minecraft.getInstance();
+        mc.setScreen(new InfoScreen(p.title(), p.lines(), mc.screen instanceof JournalScreen ? mc.screen : null));
+    }
+
     public static void onRealm(Net.RealmInfo p) {
         realm = p;
         if (Minecraft.getInstance().screen instanceof JournalScreen s) s.refresh();

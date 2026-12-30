@@ -636,8 +636,8 @@
     }
    ],
    "deps": [
-    "create_inv/experience_sheet",
-    "create_inv/rose_quartz_sheet"
+    "create_inv/rose_quartz_sheet",
+    "create_inv/experience_sheet"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },

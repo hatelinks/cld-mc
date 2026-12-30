@@ -165,6 +165,7 @@ public final class Empire {
             realm.setDirty();
             Sim.news(server, realm, day, "king_ruin", ruin.name, me.name);
             Sim.info(p);
+            dev.cld.kingdoms.story.Story.deed(p, "rebuild");
             return tr("empire.ruin", ruin.name, cost);
         }
         if (topic.equals("king_grow")) {

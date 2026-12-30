@@ -106,6 +106,7 @@ public final class Wonders {
             } else if (hand.is(Items.EMERALD) && hand.getCount() >= bribe) {
                 hand.shrink(bribe);
                 s.getPersistentData().putLong(BLIND, p.level().getGameTime() + 24000L);
+                dev.cld.kingdoms.story.Story.deed(p, "bribe");
                 p.sendSystemMessage(tr("guard_bribed").withStyle(ChatFormatting.GREEN));
             } else {
                 p.sendSystemMessage(tr("guard_hi", bribe).withStyle(ChatFormatting.YELLOW));
@@ -138,6 +139,7 @@ public final class Wonders {
             }
             ItemStack gift = relic(m.kind);
             if (!p.getInventory().add(gift)) p.drop(gift, false);
+            dev.cld.kingdoms.story.Story.deed(p, "relic");
             realm.flags.put(flag(p, m), 2);
             realm.addHonor(p.getUUID(), 3);
             realm.setDirty();

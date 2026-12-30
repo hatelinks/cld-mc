@@ -30,40 +30,25 @@ public final class JournalScreen extends Screen {
     @Override
     protected void init() {
         boxW = Math.min(width - 16, 360);
-        boxH = Math.min(height - 12, 240);
+        boxH = Math.min(height - 12, 258);
         boxX = (width - boxW) / 2;
         boxY = (height - boxH) / 2;
         int bw = (boxW - 28) / 5;
-        addRenderableWidget(Button.builder(Component.translatable("cld_kingdoms.journal.tab.quests"), b -> {
-            tab = 0;
-            scroll = 0;
-            rebuildWidgets();
-        }).bounds(boxX + 6, boxY + 18, bw, 16).build()).active = tab != 0;
-        addRenderableWidget(Button.builder(Component.translatable("cld_kingdoms.journal.tab.rep"), b -> {
-            tab = 1;
-            scroll = 0;
-            rebuildWidgets();
-        }).bounds(boxX + 10 + bw, boxY + 18, bw, 16).build()).active = tab != 1;
-        addRenderableWidget(Button.builder(Component.translatable("cld_kingdoms.journal.tab.rank"), b -> {
-            tab = 2;
-            scroll = 0;
-            rebuildWidgets();
-        }).bounds(boxX + 14 + bw * 2, boxY + 18, bw, 16).build()).active = tab != 2;
-        addRenderableWidget(Button.builder(Component.translatable("cld_kingdoms.journal.tab.story"), b -> {
-            tab = 3;
-            scroll = 0;
-            rebuildWidgets();
-        }).bounds(boxX + 18 + bw * 3, boxY + 18, bw, 16).build()).active = tab != 3;
-        addRenderableWidget(Button.builder(Component.translatable("cld_kingdoms.journal.tab.realm"), b -> {
-            tab = 4;
-            scroll = 0;
-            rebuildWidgets();
-        }).bounds(boxX + 22 + bw * 4, boxY + 18, bw, 16).build()).active = tab != 4;
+        // девять вкладок в два ряда: дела игрока сверху, сведения о мире снизу
+        for (int i = 0; i < TABS.length; i++) {
+            int t = i;
+            int col = i % 5, row = i / 5;
+            addRenderableWidget(Button.builder(Component.translatable("cld_kingdoms.journal.tab." + TABS[i]), b -> {
+                tab = t;
+                scroll = 0;
+                rebuildWidgets();
+            }).bounds(boxX + 6 + col * (bw + 4), boxY + 18 + row * 18, bw, 16).build()).active = tab != t;
+        }
         if (tab == 0) {
             List<Net.JournalQuest> qs = KingdomsClient.journal.quests();
-            int y = boxY + 40 - scroll * ROW;
+            int y = boxY + TOP - scroll * ROW;
             for (Net.JournalQuest q : qs) {
-                if (y >= boxY + 40 && y + ROW <= boxY + boxH - 4) {
+                if (y >= boxY + TOP && y + ROW <= boxY + boxH - 4) {
                     addRenderableWidget(Button.builder(Component.literal("x"), b -> PacketDistributor.sendToServer(new Net.QuestDrop(q.id())))
                             .bounds(boxX + boxW - 22, y + 2, 14, 14)
                             .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("cld_kingdoms.journal.drop"))).build());
@@ -73,7 +58,8 @@ public final class JournalScreen extends Screen {
         }
     }
 
-    private static final int ROW = 44;
+    private static final int ROW = 44, TOP = 58;
+    private static final String[] TABS = {"quests", "rep", "rank", "story", "realm", "people", "rumors", "calendar", "map"};
 
     // журнал обновился на сервере, пока окно открыто
     public void refresh() { rebuildWidgets(); }
@@ -88,7 +74,7 @@ public final class JournalScreen extends Screen {
         // полоска прокрутки, когда строк больше, чем влезает
         int rows = rows(), visible = visible();
         if (rows > visible) {
-            int top = boxY + 40, h = boxH - 46;
+            int top = boxY + TOP, h = boxH - TOP - 6;
             int bar = Math.max(10, h * visible / rows);
             int at = top + (h - bar) * scroll / Math.max(1, rows - visible);
             g.fill(boxX + boxW - 5, top, boxX + boxW - 3, top + h, 0x60FFFFFF);
@@ -103,7 +89,7 @@ public final class JournalScreen extends Screen {
         g.drawString(font, title, boxX + 8, boxY + 6, 0xFFE0B0);
         Component honor = Component.translatable("cld_kingdoms.journal.honor", j.honor());
         g.drawString(font, honor, boxX + boxW - 8 - font.width(honor), boxY + 6, j.honor() < 0 ? 0xE06060 : 0xA0D0A0);
-        int top = boxY + 40, bottom = boxY + boxH - 4;
+        int top = boxY + TOP, bottom = boxY + boxH - 4;
         if (tab == 0) {
             if (j.quests().isEmpty()) {
                 int y = top;
@@ -126,8 +112,10 @@ public final class JournalScreen extends Screen {
                 }
                 y += ROW;
             }
-        } else if (tab == 3 || tab == 4) {
-            List<FormattedCharSequence> all = tab == 3 ? storyLines() : realmLines();
+        } else if (tab == 8) {
+            drawMap(g, mx, my);
+        } else if (tab >= 3) {
+            List<FormattedCharSequence> all = lines();
             int y = top;
             for (int i = scroll; i < all.size() && y + 10 <= bottom; i++) {
                 g.drawString(font, all.get(i), boxX + 8, y, 0xE0D8C0);
@@ -189,6 +177,130 @@ public final class JournalScreen extends Screen {
         return all;
     }
 
+    // текстовые вкладки: хроника, державы, люди, слухи, календарь
+    private List<FormattedCharSequence> lines() {
+        if (tab == 3) return storyLines();
+        if (tab == 4) return realmLines();
+        List<Component> src = tab == 5 ? KingdomsClient.almanac.people() : tab == 6 ? KingdomsClient.almanac.rumors() : KingdomsClient.almanac.calendar();
+        if (src.isEmpty()) return font.split(Component.translatable("cld_kingdoms.journal.no_realm"), boxW - 20);
+        List<FormattedCharSequence> all = new java.util.ArrayList<>();
+        for (Component c : src) {
+            if (c.getString().isEmpty()) all.add(FormattedCharSequence.EMPTY);
+            else all.addAll(font.split(c, boxW - 20));
+        }
+        return all;
+    }
+
+    // цвет державы на карте: по месту имени в общем списке, шаг золотого угла, соседние цвета не сливаются
+    private static int tint(List<String> names, String kingdom) {
+        int i = Math.max(0, names.indexOf(kingdom));
+        float hue = (i * 137.5f % 360f) / 360f;
+        return 0xFF000000 | java.awt.Color.HSBtoRGB(hue, i % 2 == 0 ? 0.6f : 0.45f, i % 3 == 0 ? 0.9f : 0.7f) & 0xFFFFFF;
+    }
+
+    private int mapX0, mapZ0, mapPx, mapPy, mapW, mapH;
+    private double mapScale;
+
+    // политическая карта: каждая клетка красится в цвет державы ближайшего открытого поселения
+    private void drawMap(GuiGraphics g, int mx, int my) {
+        List<Net.MapSite> sites = new java.util.ArrayList<>();
+        for (Net.MapSite s : KingdomsClient.map.sites()) if (s.type() < 16) sites.add(s);
+        mapPx = boxX + 8;
+        mapPy = boxY + TOP;
+        mapW = boxW - 16;
+        mapH = boxH - TOP - 18;
+        g.fill(mapPx - 1, mapPy - 1, mapPx + mapW + 1, mapPy + mapH + 1, 0xFFC8A040);
+        g.fill(mapPx, mapPy, mapPx + mapW, mapPy + mapH, 0xFF20242C);
+        if (sites.isEmpty()) {
+            g.drawString(font, Component.translatable("cld_kingdoms.journal.no_realm"), mapPx + 4, mapPy + 4, 0xC0C0C0);
+            return;
+        }
+        List<String> names = new java.util.ArrayList<>();
+        for (Net.MapSite s : sites) if (!names.contains(s.kingdom())) names.add(s.kingdom());
+        java.util.Collections.sort(names);
+        var me = net.minecraft.client.Minecraft.getInstance().player;
+        int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE;
+        for (Net.MapSite s : sites) {
+            minX = Math.min(minX, s.x()); maxX = Math.max(maxX, s.x());
+            minZ = Math.min(minZ, s.z()); maxZ = Math.max(maxZ, s.z());
+        }
+        if (me != null) {
+            minX = Math.min(minX, (int) me.getX()); maxX = Math.max(maxX, (int) me.getX());
+            minZ = Math.min(minZ, (int) me.getZ()); maxZ = Math.max(maxZ, (int) me.getZ());
+        }
+        int pad = 900;
+        minX -= pad; maxX += pad; minZ -= pad; maxZ += pad;
+        mapScale = Math.max((maxX - minX) / (double) mapW, (maxZ - minZ) / (double) mapH);
+        mapX0 = (minX + maxX) / 2 - (int) (mapW * mapScale / 2);
+        mapZ0 = (minZ + maxZ) / 2 - (int) (mapH * mapScale / 2);
+        int cell = 4;
+        double reach = 1600;
+        for (int py = 0; py < mapH; py += cell) {
+            for (int px = 0; px < mapW; px += cell) {
+                double wx = mapX0 + (px + cell / 2.0) * mapScale, wz = mapZ0 + (py + cell / 2.0) * mapScale;
+                Net.MapSite best = null;
+                double bd = reach * reach;
+                for (Net.MapSite s : sites) {
+                    if (s.type() == 4) continue;
+                    double d = (s.x() - wx) * (s.x() - wx) + (s.z() - wz) * (s.z() - wz);
+                    if (d < bd) { bd = d; best = s; }
+                }
+                if (best != null) g.fill(mapPx + px, mapPy + py, Math.min(mapPx + mapW, mapPx + px + cell), Math.min(mapPy + mapH, mapPy + py + cell), tint(names, best.kingdom()) & 0x90FFFFFF);
+            }
+        }
+        Net.MapSite hot = null;
+        for (Net.MapSite s : sites) {
+            int sx = mapPx + (int) ((s.x() - mapX0) / mapScale), sy = mapPy + (int) ((s.z() - mapZ0) / mapScale);
+            int r = s.type() == 0 ? 3 : 2;
+            g.fill(sx - r - 1, sy - r - 1, sx + r + 1, sy + r + 1, 0xFF101014);
+            g.fill(sx - r, sy - r, sx + r, sy + r, s.type() == 4 ? 0xFF808080 : s.type() == 0 ? 0xFFFFE080 : 0xFFFFFFFF);
+            if (Math.abs(mx - sx) <= 4 && Math.abs(my - sy) <= 4) hot = s;
+        }
+        // имя державы один раз, под первой её столицей; подписи не лезут друг на друга
+        List<int[]> taken = new java.util.ArrayList<>();
+        List<String> named = new java.util.ArrayList<>();
+        for (Net.MapSite s : sites) {
+            if (s.type() != 0 || named.contains(s.kingdom())) continue;
+            named.add(s.kingdom());
+            int sx = mapPx + (int) ((s.x() - mapX0) / mapScale), sy = mapPy + (int) ((s.z() - mapZ0) / mapScale);
+            int tw = font.width(s.kingdom());
+            int tx = Math.max(mapPx + 2, Math.min(mapPx + mapW - tw - 2, sx - tw / 2));
+            int ty = sy + 6;
+            for (int k = 0; k < 8; k++) {
+                boolean hit = false;
+                for (int[] t : taken) if (tx < t[0] + t[2] + 4 && t[0] < tx + tw + 4 && Math.abs(ty - t[1]) < 10) hit = true;
+                if (!hit) break;
+                ty += 10;
+            }
+            if (ty > mapPy + mapH - 10) ty = sy - 16;
+            taken.add(new int[]{tx, ty, tw});
+            g.fill(tx - 1, ty - 1, tx + tw + 1, ty + 9, 0x90101014);
+            g.drawString(font, s.kingdom(), tx, ty, 0xFFF0E0B0);
+        }
+        if (me != null) {
+            int sx = mapPx + (int) ((me.getX() - mapX0) / mapScale), sy = mapPy + (int) ((me.getZ() - mapZ0) / mapScale);
+            g.fill(sx - 1, sy - 3, sx + 1, sy + 3, 0xFFFF4040);
+            g.fill(sx - 3, sy - 1, sx + 3, sy + 1, 0xFFFF4040);
+        }
+        g.drawString(font, Component.translatable("cld_kingdoms.journal.map_hint"), mapPx, mapPy + mapH + 4, 0x909090);
+        if (hot != null) g.renderTooltip(font, List.of(Component.literal(hot.name()), Component.literal(hot.kingdom()).withStyle(net.minecraft.ChatFormatting.GRAY)), java.util.Optional.empty(), mx, my);
+    }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        if (tab == 8 && mapScale > 0) {
+            for (Net.MapSite s : KingdomsClient.map.sites()) {
+                if (s.type() >= 16) continue;
+                int sx = mapPx + (int) ((s.x() - mapX0) / mapScale), sy = mapPy + (int) ((s.z() - mapZ0) / mapScale);
+                if (Math.abs(mx - sx) <= 4 && Math.abs(my - sy) <= 4) {
+                    PacketDistributor.sendToServer(new Net.SiteAsk(s.id()));
+                    return true;
+                }
+            }
+        }
+        return super.mouseClicked(mx, my, button);
+    }
+
     private List<FormattedCharSequence> realmLines() {
         List<FormattedCharSequence> all = new java.util.ArrayList<>();
         List<Component> lines = KingdomsClient.realm.lines();
@@ -201,14 +313,14 @@ public final class JournalScreen extends Screen {
     }
 
     private int rows() {
-        if (tab == 3) return storyLines().size();
-        if (tab == 4) return realmLines().size();
+        if (tab == 8) return 0;
+        if (tab >= 3) return lines().size();
         return tab == 0 ? KingdomsClient.journal.quests().size() : tab == 1 ? KingdomsClient.journal.reps().size() : KingdomsClient.journal.ranks().size();
     }
 
     private int visible() {
-        if (tab >= 3) return Math.max(1, (boxH - 46) / 10);
-        return Math.max(1, (boxH - 44) / (tab == 1 ? 22 : ROW));
+        if (tab >= 3) return Math.max(1, (boxH - TOP - 6) / 10);
+        return Math.max(1, (boxH - TOP - 4) / (tab == 1 ? 22 : ROW));
     }
 
     @Override

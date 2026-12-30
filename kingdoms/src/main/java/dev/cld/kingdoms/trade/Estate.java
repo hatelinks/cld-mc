@@ -535,6 +535,7 @@ public final class Estate {
         realm.setDirty();
         Quests.sync(p);
         level.playSound(null, p.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1, 1);
+        if (a[4] > 0) dev.cld.kingdoms.story.Story.deed(p, "tourney");
         p.sendSystemMessage(Component.translatable(a[4] > 0 ? "cld_kingdoms.arena.won_tourney" : "cld_kingdoms.arena.won", prize).withStyle(ChatFormatting.GREEN));
     }
 
