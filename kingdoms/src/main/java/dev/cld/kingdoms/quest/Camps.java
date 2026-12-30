@@ -107,11 +107,14 @@ public final class Camps {
     // годится ли площадка: чанки загружены, сухо с запасом вокруг, перепад земли не больше spread
     private static int fit(ServerLevel level, int cx, int cz, int spread) { return fit(level, cx, cz, spread, W, D); }
 
-    private static int fit(ServerLevel level, int cx, int cz, int spread, int W, int D) {
+    private static int fit(ServerLevel level, int cx, int cz, int spread, int W, int D) { return fit(level, cx, cz, spread, W, D, 10); }
+
+    // ring: на сколько блоков вокруг участка не должно быть чужой кладки и дороги
+    private static int fit(ServerLevel level, int cx, int cz, int spread, int W, int D, int ring) {
         int x0 = cx - W / 2, z0 = cz - D / 2, pad = 5;
         for (int x = (x0 - pad) >> 4; x <= (x0 + W + pad) >> 4; x++) for (int z = (z0 - pad) >> 4; z <= (z0 + D + pad) >> 4; z++) if (!level.hasChunk(x, z)) return Integer.MIN_VALUE;
         // на дороге державы не строим
-        if (dev.cld.kingdoms.world.Roads.near(cx, cz, Math.max(W, D) / 2 + 6)) return Integer.MIN_VALUE;
+        if (dev.cld.kingdoms.world.Roads.near(cx, cz, Math.max(W, D) / 2 + (ring < 10 ? 4 : 6))) return Integer.MIN_VALUE;
         // быстрый отсев по углам, чтобы не мерить каждый склон целиком
         int q = Stamp.ground(level, cx, cz);
         for (int[] c : new int[][]{{x0, z0}, {x0 + W - 1, z0}, {x0, z0 + D - 1}, {x0 + W - 1, z0 + D - 1}}) if (Math.abs(Stamp.ground(level, c[0], c[1]) - q) > spread) return Integer.MIN_VALUE;
@@ -129,8 +132,8 @@ public final class Camps {
         if (hi - lo > spread) return Integer.MIN_VALUE;
         // чужая постройка, лагерь или дорога рядом: ищем другое место
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        for (int x = x0 - 10; x < x0 + W + 10; x += 2) {
-            for (int z = z0 - 10; z < z0 + D + 10; z += 2) {
+        for (int x = x0 - ring; x < x0 + W + ring; x += 2) {
+            for (int z = z0 - ring; z < z0 + D + ring; z += 2) {
                 int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
                 if (!wild(level.getBlockState(m.set(x, y, z)))) return Integer.MIN_VALUE;
             }
@@ -154,12 +157,17 @@ public final class Camps {
 
     // avoid: x, z и радиус места, куда ставить нельзя (чужой лагерь рядом)
     public static int[] place(ServerLevel level, Realm realm, int ax, int az, String kind, dev.cld.kingdoms.world.Nation nation, int w, int d, int[] avoid) {
+        return place(level, realm, ax, az, kind, nation, w, d, avoid, 0, 64);
+    }
+
+    // rot поворот шаблона (w и d уже после поворота), reach как далеко от точки искать место
+    public static int[] place(ServerLevel level, Realm realm, int ax, int az, String kind, dev.cld.kingdoms.world.Nation nation, int w, int d, int[] avoid, int rot, int reach) {
         int gy = Integer.MIN_VALUE, bx = ax, bz = az;
         boolean loaded = true;
         search:
-        for (int spread = 2; spread <= 5; spread += 3) for (int r = 0; r <= 64; r += 8) {
-            for (int dx = -r; dx <= r; dx += 8) {
-                for (int dz = -r; dz <= r; dz += 8) {
+        for (int spread = 2; spread <= 5; spread += 3) for (int r = 0; r <= reach; r += reach < 64 ? 4 : 8) {
+            for (int dx = -r; dx <= r; dx += reach < 64 ? 4 : 8) {
+                for (int dz = -r; dz <= r; dz += reach < 64 ? 4 : 8) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
                     if (!level.hasChunk((ax + dx) >> 4, (az + dz) >> 4)) {
                         loaded = false;
@@ -167,7 +175,7 @@ public final class Camps {
                     }
                     if (realm.at(ax + dx, az + dz) != null) continue;
                     if (avoid != null && Math.max(Math.abs(ax + dx - avoid[0]), Math.abs(az + dz - avoid[1])) < avoid[2]) continue;
-                    gy = fit(level, ax + dx, az + dz, spread, w, d);
+                    gy = fit(level, ax + dx, az + dz, spread, w, d, reach < 64 ? 2 : 10);
                     if (gy != Integer.MIN_VALUE) {
                         bx = ax + dx;
                         bz = az + dz;
@@ -192,7 +200,7 @@ public final class Camps {
         }
         // соседние кроны без ствола осыпаются ещё пару минут: саженцы и палки у лагеря не нужны
         dev.cld.kingdoms.city.Litter.spot(level, bx, bz, Math.max(w, d) / 2 + 20, 3600);
-        if (!Landmark.put(level, nation, kind, x0, gy, z0, w, d, 0, x0, x0 + w - 1)) return null;
+        if (!Landmark.put(level, nation, kind, x0, gy, z0, w, d, rot, x0, x0 + w - 1)) return null;
         // в снегах пятно травы у шатров не оставляем
         Stamp.blend(level, x0, z0, x0 + w - 1, z0 + d - 1, 4, true);
         return new int[]{bx, gy, bz};

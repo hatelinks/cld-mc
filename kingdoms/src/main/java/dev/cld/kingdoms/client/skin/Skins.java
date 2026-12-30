@@ -100,6 +100,11 @@ public final class Skins {
             int garb = look >> 21 & 15;
             boolean hurt = (look & 1 << 25) != 0;
             if (duty == dev.cld.kingdoms.squad.Soldier.ENVOY && garb == dev.cld.kingdoms.squad.Soldier.G_RUNNER) job = "courier";
+            // хозяин придорожного трактира одет горожанином
+            if (garb == dev.cld.kingdoms.squad.Soldier.G_HOST) {
+                job = "citizen";
+                rank = 0;
+            }
             // наёмник и мятежник ходят без цветов державы
             if (merc || rebel) {
                 a = 7;

@@ -51,7 +51,7 @@ public class Soldier extends PathfinderMob {
     // поручение: идёт к точке и на пост пока не возвращается
     public BlockPos errand;
     // служба: 0 воин, караванщик, охрана каравана, боец арены
-    public static final int CARAVAN = 1, CARAVAN_GUARD = 2, ARENA = 3, WATCH = 4, PATROL = 5, SAILOR = 6, MONUMENT = 7, JAILER = 8, SIEGE = 9, RIOT = 10, ENVOY = 11, BANDIT = 12, HUNTER = 13;
+    public static final int CARAVAN = 1, CARAVAN_GUARD = 2, ARENA = 3, WATCH = 4, PATROL = 5, SAILOR = 6, MONUMENT = 7, JAILER = 8, SIEGE = 9, RIOT = 10, ENVOY = 11, BANDIT = 12, HUNTER = 13, ROAD = 14;
     // за кем идёт дозорный
     Soldier follow;
     public int duty;
@@ -69,7 +69,7 @@ public class Soldier extends PathfinderMob {
     public static final int SWORD = 0, ARCHER = 1, SPEAR = 2, HEALER = 3, RIDER = 4;
     public int kind;
     // особый вид для скина: командир, сапёр, пушкарь, гонец, рыцарь турнира, отступники четырёх видов, зачинщик бунта
-    public static final int G_CHIEF = 1, G_SAPPER = 2, G_GUNNER = 3, G_RUNNER = 4, G_KNIGHT = 5, G_REBEL = 6, G_LEAD = 10;
+    public static final int G_CHIEF = 1, G_SAPPER = 2, G_GUNNER = 3, G_RUNNER = 4, G_KNIGHT = 5, G_REBEL = 6, G_LEAD = 10, G_HOST = 11;
     public int garb;
     public String callName = "";
     private static final String[][] NAMES = {
@@ -289,6 +289,7 @@ public class Soldier extends PathfinderMob {
         if (duty == SIEGE) dev.cld.kingdoms.war.Siege.onDeath(level, this, src.getEntity());
         if (duty == RIOT) dev.cld.kingdoms.war.Riot.onDeath(level, this, src.getEntity());
         if (duty == ENVOY) dev.cld.kingdoms.war.Truce.onDeath(level, this, src.getEntity());
+        if (duty == ROAD) dev.cld.kingdoms.quest.Wayside.onDeath(level, this);
         UUID own = owner();
         // гвардеец короля в счёт дружины не идёт
         if (own != null && !rebel && !dev.cld.kingdoms.war.Guard.fallen(level, this)) Squad.lost(level, own, this);
@@ -335,6 +336,7 @@ public class Soldier extends PathfinderMob {
         }
         if (duty == ENVOY && player instanceof ServerPlayer sp && hand == net.minecraft.world.InteractionHand.MAIN_HAND && dev.cld.kingdoms.war.Truce.talk(sp, this)) return net.minecraft.world.InteractionResult.SUCCESS;
         if (duty == RIOT && player instanceof ServerPlayer sp && hand == net.minecraft.world.InteractionHand.MAIN_HAND && dev.cld.kingdoms.war.Riot.talk(sp, this)) return net.minecraft.world.InteractionResult.SUCCESS;
+        if (duty == ROAD && player instanceof ServerPlayer sp && hand == net.minecraft.world.InteractionHand.MAIN_HAND && getTarget() == null && dev.cld.kingdoms.quest.Wayside.talk(sp, this)) return net.minecraft.world.InteractionResult.SUCCESS;
         // свой боец отвечает хозяину по характеру (ответ 84)
         if (player instanceof ServerPlayer sp && ownedBy(sp) && !callName.isEmpty() && hand == net.minecraft.world.InteractionHand.MAIN_HAND && getTarget() == null) {
             int trait = Math.floorMod(getUUID().hashCode() / 12, 3), line = sp.getRandom().nextInt(3);
