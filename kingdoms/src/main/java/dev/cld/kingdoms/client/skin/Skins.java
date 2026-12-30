@@ -51,8 +51,11 @@ public final class Skins {
             String key = style + "|" + job + "|" + female + "|" + face + "|" + cold + (role > 0 ? "|r" + role : "");
             ResourceLocation have = CACHE.get(key);
             if (have != null) return have;
-            Look k = Look.of(nation, Look.roleJob(role, job), female, role > 0 ? Math.max(rank, 2) : rank, cold, face + nation * 100L, dye(a), dye(b));
+            // у правителя и наследника общие черты дома: кожа, волосы и глаза от одного зерна (ответ 33)
+            long looks = role == Look.RULER || role == Look.HEIR ? 1000 + Math.floorMod((p[1] + a + "|" + b + "|" + e.getCitizenColonyHandler().getColonyId()).hashCode(), 64) + nation * 100L : face + nation * 100L;
+            Look k = Look.of(nation, Look.roleJob(role, job), female, role > 0 ? Math.max(rank, 2) : rank, cold, looks, dye(a), dye(b));
             if (role > 0) Look.role(k, role, nation, cold, dye(a), dye(b), style.hashCode());
+            if (p.length > 5) Look.mood(k, num(p[5]), role > 0 || job.equals("noble") || job.equals("aristocrat"), dye(a), dye(b));
             Painter s = Painter.paint(k, key.hashCode());
             CitizenModel<AbstractEntityCitizen> model = female ? type.getFemaleModel() : type.getMaleModel();
             if (model != null) extras(s, k, model);

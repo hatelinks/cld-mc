@@ -6,6 +6,7 @@ import java.util.Random;
 public final class Look {
     public static final int NORTH = 0, MID = 1, DESERT = 2;
     public boolean female, old, child, soot, scar, neck = true, mail, patches, strap, pants, cross, bandage;
+    public int hair0;
     public int skin, hair, eye, lips, shadow, hairstyle, beard;
     public int cloth, sleeve = 8, trim, belt = Painter.LEATHER, legs, boots = Painter.DARK, cuff, hem, stripes, apron, fur, cloak, tabA, tabB;
     public String hat, hat2;
@@ -33,6 +34,7 @@ public final class Look {
         k.child = job.equals("child");
         k.skin = pick(f, Painter.SKIN[nation]);
         k.hair = pick(f, Painter.HAIR[nation]);
+        k.hair0 = k.hair;
         k.old = !k.child && f.nextInt(7) == 0;
         if (k.old) k.hair = Painter.GREY;
         k.eye = nation == DESERT ? pick(f, 0x3C281A, 0x281E18) : pick(f, 0x466EAA, 0x5A8C5A, 0x604028);
@@ -158,6 +160,12 @@ public final class Look {
             }
             case SPOUSE, HEIR -> {
                 k.cloth = role == HEIR ? Painter.shade(crestA, 0.85) : crestA;
+                if (role == HEIR) {
+                    // наследник лицом в правителя, но молод: свои волосы, без бороды
+                    k.old = false;
+                    k.hair = k.hair0;
+                    k.beard = 0;
+                }
                 k.cloak = 0;
                 k.trim = Painter.GOLD;
                 hat(k, "circlet", Painter.GOLD, crestB);
@@ -205,6 +213,34 @@ public final class Look {
                 else hat(k, "fur_hat", nation == NORTH ? Painter.FUR : 0x6E285A, 0);
             }
             default -> { }
+        }
+    }
+
+    // Траур и праздник (ответ 29): двор в тёмном после смерти правителя, в дни турнира и коронации все наряднее.
+    public static void mood(Look k, int mood, boolean court, int crestA, int crestB) {
+        if (mood == 1 && court) {
+            k.cloth = 0x26242A;
+            k.legs = 0x1E1C22;
+            k.hem = 0;
+            k.trim = 0;
+            k.belt = 0x3A3A40;
+            k.fur = 0;
+            k.stripes = 0;
+            k.tabA = 0;
+            if (k.cloak != 0) k.cloak = 0x1A1A1E;
+        } else if (mood == 2) {
+            k.patches = false;
+            k.soot = false;
+            if (court) {
+                k.trim = Painter.GOLD;
+                k.hem = Painter.GOLD;
+                k.belt = Painter.GOLD;
+                if (k.cloak == 0) k.cloak = crestA;
+            } else {
+                // горожане повязывают пояс и оторочку в цветах державы
+                k.belt = crestA;
+                if (k.trim == 0) k.trim = crestB == 0xE9ECEC ? crestA : crestB;
+            }
         }
     }
 
