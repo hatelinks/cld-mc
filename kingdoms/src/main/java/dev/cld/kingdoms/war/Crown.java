@@ -135,13 +135,16 @@ public final class Crown {
             case "king_law_faith" -> k.laws ^= FAITH;
             case "king_abdicate" -> {
                 Offices.clear(realm, k);
+                // трон занимает наследник дома: имя в вести
+                Site capital = realm.site(k.capital);
+                String heir = capital == null ? "" : Dynasty.ruler(k, capital, capital.reign);
                 k.player = null;
                 k.laws = 0;
                 officer(level, realm, p, k, false);
                 realm.setDirty();
                 Quests.sync(p);
                 Sim.info(p);
-                return Component.translatable("cld_kingdoms.crown.abdicated", k.name);
+                return Component.translatable("cld_kingdoms.crown.abdicated", k.name).append(" ").append(Component.translatable("cld_kingdoms.crown.heir", heir, Dynasty.house(k)));
             }
             default -> { }
         }
@@ -154,10 +157,33 @@ public final class Crown {
         topics.add("king_law_faith");
         topics.add("king_edict");
         topics.add("king_abdicate");
+        // корону можно отдать игроку, который стоит рядом и дослужился в державе до рыцаря (ответ 73)
+        for (ServerPlayer o : level.players()) {
+            if (o != p && o.distanceToSqr(p) < 256 && realm.rank(o.getUUID(), k.id)[0] >= 6 && k.player != null) topics.add("king_pass_to:" + o.getGameProfile().getName());
+        }
         return Component.translatable("cld_kingdoms.crown.rule", k.treasury, k.tax,
                 Component.translatable((k.laws & DRAFT) != 0 ? "cld_kingdoms.law.on" : "cld_kingdoms.law.off"),
                 Component.translatable((k.laws & TRADE) != 0 ? "cld_kingdoms.law.on" : "cld_kingdoms.law.off"),
                 Component.translatable((k.laws & FAITH) != 0 ? "cld_kingdoms.law.on" : "cld_kingdoms.law.off"));
+    }
+
+    // король отдаёт корону другому игроку: казна, законы и двор переходят как есть
+    public static MutableComponent pass(ServerLevel level, Realm realm, ServerPlayer p, Kingdom k, String name) {
+        if (!king(k, p.getUUID())) return Component.translatable("cld_kingdoms.crown.not_king");
+        ServerPlayer o = level.getServer().getPlayerList().getPlayerByName(name);
+        if (o == null || o == p || o.distanceToSqr(p) > 256 || realm.rank(o.getUUID(), k.id)[0] < 6) return Component.translatable("cld_kingdoms.crown.pass_no", name);
+        officer(level, realm, p, k, false);
+        k.player = o.getUUID();
+        officer(level, realm, o, k, true);
+        realm.setDirty();
+        realm.addHonor(p.getUUID(), 5);
+        Component line = Component.translatable("cld_kingdoms.crown.pass_news", p.getGameProfile().getName(), k.name, name).withStyle(ChatFormatting.GOLD);
+        for (ServerPlayer q : level.getServer().getPlayerList().getPlayers()) q.sendSystemMessage(line);
+        Quests.sync(p);
+        Quests.sync(o);
+        Sim.info(p);
+        Sim.info(o);
+        return Component.translatable("cld_kingdoms.crown.pass_done", k.name, name);
     }
 
     // бунт в столице лишает короны (ответ 42)

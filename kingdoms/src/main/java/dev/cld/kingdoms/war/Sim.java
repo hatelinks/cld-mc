@@ -260,6 +260,7 @@ public final class Sim {
             if (k.player != null && (k.laws & Crown.PRICES) != 0) income -= income / 10;
             income += Offices.income(realm, k, income);
             Offices.day(server, realm, k);
+            Plot.day(server, realm, k, day);
             income += Pacts.income(realm, k);
             k.treasury += income;
             // правитель сам двигает налог: пустая казна тянет его вверх, полная вниз, бунт пугает

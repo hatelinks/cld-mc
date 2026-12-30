@@ -115,6 +115,23 @@ public final class Commands {
                             c.getSource().sendSuccess(() -> Component.literal("wars " + realm.wars.size() + ", day " + realm.simDay), false);
                             return 1;
                         }))
+                        .then(literal("cons").executes(c -> {
+                            // проверка заговора: начать у державы игрока, второй вызов сразу удар
+                            Realm realm = Realm.get(c.getSource().getServer());
+                            ServerPlayer sp = c.getSource().getPlayerOrException();
+                            Site here = realm.at(sp.getX(), sp.getZ());
+                            for (dev.cld.kingdoms.world.Kingdom k : realm.kingdoms) {
+                                if (!sp.getUUID().equals(k.player) || (here != null && here.kingdom != k.id)) continue;
+                                if (dev.cld.kingdoms.war.Plot.start(realm, k, realm.simDay)) c.getSource().sendSuccess(() -> Component.literal("plot started in " + k.name), false);
+                                else {
+                                    dev.cld.kingdoms.war.Plot.strike(c.getSource().getServer(), realm, k);
+                                    c.getSource().sendSuccess(() -> Component.literal("plot strikes in " + k.name + ", treasury " + k.treasury), false);
+                                }
+                                return 1;
+                            }
+                            c.getSource().sendFailure(Component.literal("not a king"));
+                            return 0;
+                        }))
                         .then(literal("tension").executes(c -> {
                             Realm realm = Realm.get(c.getSource().getServer());
                             for (var a : realm.kingdoms) for (var b : realm.kingdoms) {
