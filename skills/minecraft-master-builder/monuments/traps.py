@@ -139,7 +139,7 @@ TRIGGERS = {
 
 # ---------- механизмы ----------
 def item(id_, count=1, potion=None):
-    it = {'id': 'minecraft:' + id_, 'count': count}
+    it = {'id': id_ if ':' in id_ else 'minecraft:' + id_, 'count': count}
     if potion:
         it['components'] = {'minecraft:potion_contents': {'potion': 'minecraft:' + potion}}
     return it
@@ -221,6 +221,13 @@ def pit_snow(m):
             for y in (-3, -2, -1):
                 m.s(x, y, z, 'powder_snow')
 
+def pit_bamboo(m):
+    # колья Supplementaries; без мода на дне пусто, остаётся падение
+    for x in range(5, 8):
+        for z in PIT:
+            m.s(x, -4, z, m.st['wall'])
+            m.s(x, -3, z, 'supplementaries:bamboo_spikes', facing='north', tipped='false')
+
 def pit_cactus(m):
     for x in range(5, 8):
         for z in PIT:
@@ -295,9 +302,64 @@ P = [
     ('darkness', 'Тьма и замедление', lambda m: command(m, 'effect give @a[distance=..14] minecraft:darkness 12 0')),
     ('levitation', 'Подброс к потолку', lambda m: command(m, 'effect give @a[distance=..10] minecraft:levitation 2 3')),
     ('ambush', 'Засада мертвецов', lambda m: command(m, 'execute at @p[distance=..12] run summon minecraft:husk ~ ~ ~')),
-    ('fatigue', 'Усталость и голод', lambda m: command(m, 'effect give @a[distance=..14] minecraft:hunger 20 2')),
+    ('fatigue', 'Усталость и голод', lambda m: command(m, 'effect give @a[distance=..14] minecraft:hunger 20 2')),    ('bombs', 'Бомбы из стен (Supplementaries)', lambda m: side_dispensers(m, [item('supplementaries:bomb', 16)])),
+    ('pit_bamboo', 'Яма с бамбуковыми кольями (Supplementaries)', lambda m: pit(m, pit_bamboo)),
 ]
 PAYLOADS = {k: (n, f) for k, n, f in P}
+
+# сложность механизма: 1 пугает, 2 ранит, 3 убивает неосторожного. В галерее идут по возрастанию
+TIER = {'arrows': 1, 'slow': 1, 'weak': 1, 'spectral': 1, 'pit_snow': 1, 'flood': 1, 'fatigue': 1, 'darkness': 1,
+        'poison': 2, 'fire': 2, 'splash_poison': 2, 'lingering': 2, 'pit_cactus': 2, 'pit_magma': 2, 'burial': 2,
+        'levitation': 2, 'arrow_rain': 2, 'ambush': 2, 'pit_bamboo': 2, 'bombs': 2,
+        'harm': 3, 'splash_harm': 3, 'lava_rain': 3, 'fire_rain': 3, 'pit_lava': 3, 'pit_spikes': 3, 'anvils': 3,
+        'stalactites': 3,
+        'drills': 1, 'path': 2, 'levers_l': 2, 'levers_r': 2, 'weights': 3}
+
+# подсказка у начала куска: четыре строки таблички, русский текст и английский
+HINTS = {
+    'arrows': (('Стены смотрят', 'сотней глаз.', 'Не буди их', 'шагом.'), ('The walls watch', 'with many eyes.', 'Do not wake', 'them.')),
+    'poison': (('Змеи спят', 'в камне стен.', 'Их жало', 'летит далеко.'), ('Snakes sleep', 'in the walls.', 'Their sting', 'flies far.')),
+    'slow': (('Кто спешит,', 'тот увязнет.', 'Смотри', 'под ноги.'), ('Who hurries', 'gets stuck.', 'Watch', 'your feet.')),
+    'weak': (('Сильный войдёт,', 'слабый выйдет.', 'Порог', 'не трогай.'), ('The strong go in,', 'the weak leave.', 'Mind the', 'threshold.')),
+    'harm': (('Здесь стены', 'бьют насмерть.', 'Один шаг', 'мимо черты.'), ('These walls', 'kill.', 'One step', 'past the line.')),
+    'spectral': (('Тебя увидят', 'сквозь камень.', 'Не наступай', 'на свет.'), ('You will be seen', 'through stone.', 'Do not step', 'on the mark.')),
+    'fire': (('Огонь живёт', 'в стенах.', 'Не зови', 'его.'), ('Fire lives', 'in the walls.', 'Do not', 'call it.')),
+    'splash_harm': (('Склянки бьются', 'больно.', 'Обойди', 'метку.'), ('Flasks break', 'and hurt.', 'Go around', 'the mark.')),
+    'splash_poison': (('Зелёный дым', 'не лечит.', 'Обойди', 'метку.'), ('Green smoke', 'does not heal.', 'Go around', 'the mark.')),
+    'lingering': (('Туман держит', 'за ноги.', 'Пережди', 'у входа.'), ('The mist holds', 'your legs.', 'Wait at', 'the door.')),
+    'lava_rain': (('Потолок плачет', 'огнём.', 'Беги', 'не глядя.'), ('The ceiling', 'weeps fire.', 'Run and', 'do not look.')),
+    'flood': (('Вода придёт', 'сверху.', 'Держись', 'стены.'), ('Water comes', 'from above.', 'Keep to', 'the wall.')),
+    'arrow_rain': (('Дождь здесь', 'железный.', 'Щит над', 'головой.'), ('The rain here', 'is iron.', 'Shield over', 'your head.')),
+    'fire_rain': (('Небо в камне', 'горит.', 'Щит над', 'головой.'), ('The stone sky', 'burns.', 'Shield over', 'your head.')),
+    'pit_spikes': (('Пол лжёт.', 'Под железом', 'каменные', 'зубы.'), ('The floor lies.', 'Stone teeth', 'under', 'the iron.')),
+    'pit_lava': (('Пол лжёт.', 'Под железом', 'красное', 'озеро.'), ('The floor lies.', 'A red lake', 'under', 'the iron.')),
+    'pit_magma': (('Пол лжёт.', 'Под железом', 'жар', 'и паутина.'), ('The floor lies.', 'Heat and webs', 'under', 'the iron.')),
+    'pit_snow': (('Пол лжёт.', 'Под железом', 'белая', 'могила.'), ('The floor lies.', 'A white grave', 'under', 'the iron.')),
+    'pit_cactus': (('Пол лжёт.', 'Под железом', 'колючий', 'сад.'), ('The floor lies.', 'A thorn garden', 'under', 'the iron.')),
+    'pit_bamboo': (('Пол лжёт.', 'Под железом', 'острые', 'колья.'), ('The floor lies.', 'Sharp stakes', 'under', 'the iron.')),
+    'anvils': (('Кузнец забыл', 'наковальни', 'на потолке.', 'Не стой.'), ('The smith left', 'his anvils', 'on the ceiling.', 'Keep moving.')),
+    'burial': (('Свод держится', 'на слове.', 'Молчи', 'и беги.'), ('The vault holds', 'on a word.', 'Be quiet', 'and run.')),
+    'stalactites': (('Каменные зубы', 'над головой.', 'Беги', 'по краю.'), ('Stone teeth', 'overhead.', 'Run along', 'the edge.')),
+    'darkness': (('Дальше свет', 'гаснет.', 'Считай', 'шаги.'), ('The light dies', 'ahead.', 'Count', 'your steps.')),
+    'levitation': (('Земля здесь', 'не держит.', 'Пригни', 'голову.'), ('The ground here', 'lets go.', 'Mind', 'your head.')),
+    'ambush': (('Мёртвые', 'ждут гостей.', 'Меч', 'наготове.'), ('The dead wait', 'for guests.', 'Sword', 'ready.')),
+    'fatigue': (('Этот зал', 'ест силы.', 'Поешь', 'заранее.'), ('This hall', 'eats strength.', 'Eat', 'beforehand.')),
+    'bombs': (('Порох в стенах', 'сухой.', 'Щит перед', 'собой.'), ('The powder is', 'dry in the walls.', 'Shield in', 'front.')),
+    'drills': (('Камень грызут', 'железные зубы.', 'Прыгай', 'через них.'), ('Iron teeth', 'chew the stone.', 'Jump', 'over them.')),
+    'path': (('Ступай только', 'по тёмному', 'камню.', ''), ('Step only', 'on the dark', 'stone.', '')),
+    'levers_l': (('Правда слева,', 'у самой двери.', 'Остальные', 'лгут.'), ('Truth is left,', 'by the door.', 'The others', 'lie.')),
+    'levers_r': (('Правда справа,', 'у самой двери.', 'Остальные', 'лгут.'), ('Truth is right,', 'by the door.', 'The others', 'lie.')),
+    'weights': (('Плита ждёт', 'тебя и шесть', 'разных вещей', 'на ней.'), ('The plate wants', 'you and six', 'different things', 'on it.')),
+}
+SIGN = {'north': 'spruce_wall_sign', 'middle': 'oak_wall_sign', 'desert': 'birch_wall_sign'}
+
+def hint(m, key):
+    # табличка на левой стене у входа в кусок; текст через ключи перевода мода, запасной английский
+    import json
+    ru, en = HINTS[key]
+    msgs = [json.dumps({'translate': 'cld_kingdoms.trap.%s.%d' % (key, i), 'fallback': en[i]}, ensure_ascii=False) if en[i] else '""' for i in range(4)]
+    text = lambda mm: {'messages': mm, 'color': 'black', 'has_glowing_text': Byte(0)}
+    m.s(5, 5, 1, SIGN[m.nation], facing='east', nbt={'id': 'minecraft:sign', 'is_waxed': Byte(1), 'front_text': text(msgs), 'back_text': text(['""'] * 4)})
 
 def build(b, ox, oy, oz, nation, trigger, payload):
     m = Mod(b, ox, oy, oz, nation)
@@ -305,7 +367,117 @@ def build(b, ox, oy, oz, nation, trigger, payload):
     m.tower('L'); m.tower('R')
     TRIGGERS[trigger][1](m)
     PAYLOADS[payload][1](m)
+    hint(m, payload)
     return m
+
+# ---------- головоломки и постоянные механизмы: без спуска ----------
+def door_wall(m, z=9):
+    # стена поперёк прохода с железной дверью посередине
+    st = m.st
+    for x in range(5, 8):
+        for y in range(4, 8):
+            m.s(x, y, z, st['accent'] if y in (4, 7) else st['wall'])
+    m.s(6, 4, z, 'iron_door', half='lower', facing='south', hinge='left', open='false', powered='false')
+    m.s(6, 5, z, 'iron_door', half='upper', facing='south', hinge='left', open='false', powered='false')
+    m.s(6, 6, z, st['pillar'])
+
+def puzzle_weights(m):
+    # лёгкая весовая плита считает сущности: игрок и шесть разных предметов дают силу 7, провод до двери длиной 6.
+    # плита не у самой двери: рядом с дверью она открыла бы её любым весом
+    m.shell(pit_floor=0)
+    door_wall(m)
+    m.s(6, 3, 7, m.st['line'])
+    m.s(6, 4, 7, 'light_weighted_pressure_plate')
+    for x in (6, 5, 4):
+        m.dust(x, 2, 7)
+    m.s(4, 3, 7, 'air')
+    for z in (7, 8, 9):
+        m.dust(3, 3, z)
+        m.s(3, 4, z, 'air')
+    m.dust(4, 4, 9)
+    m.s(4, 5, 9, m.st['wall'])
+    # полки с мелочью для веса
+    m.s(5, 4, 3, 'barrel', facing='east', nbt={'id': 'minecraft:barrel', 'LootTable': 'mmb:chests/monument_supplies'})
+    hint(m, 'weights')
+    return m
+
+def puzzle_levers(m, right):
+    # четыре рычага на стенах: верный у двери открывает её, под остальными стреляют раздатчики
+    m.shell(pit_floor=0)
+    door_wall(m)
+    good = 'R' if right else 'L'
+    for side in 'LR':
+        for z in (5, 7):
+            m.s(mx(side, 5), 5, z, 'lever', face='wall', facing=mf(side, 'east'), powered='false')
+            ok = side == good and z == 7
+            items = [] if ok else [item('tipped_arrow', 16, 'poison')]
+            m.s(mx(side, 4), 4, z, 'dispenser', facing=mf(side, 'east'), nbt=dispenser_nbt(items))
+    for z in (7, 8, 9):
+        m.dust(mx(good, 3), 5, z)
+        m.s(mx(good, 3), 6, z, m.st['wall'])
+    m.dust(mx(good, 4), 5, 9)
+    hint(m, 'levers_r' if right else 'levers_l')
+    return m
+
+PATHS = ((5, 5, 6, 6, 7), (7, 7, 6, 6, 5), (6, 5, 5, 6, 6), (6, 7, 7, 6, 6), (5, 6, 6, 7, 7), (7, 6, 6, 5, 5))
+
+def puzzle_path(m, n):
+    # поле плит: тёмный камень под плитой безопасен, остальные будят стрелы из стен
+    m.shell()
+    m.tower('L'); m.tower('R')
+    m.bus()
+    side_dispensers(m, ARROWS)
+    path = PATHS[n % len(PATHS)]
+    safe = set()
+    for i, z in enumerate(range(5, 10)):
+        safe.add((path[i], z))
+        if i and path[i] != path[i - 1]:
+            safe.add((path[i - 1], z))
+    for z in range(5, 10):
+        for x in (4, 8):
+            m.dust(x, 2, z)
+        for x in range(5, 8):
+            m.s(x, 4, z, m.st['plate'])
+            if (x, z) in safe:
+                m.s(x, 3, z, m.st['line'])
+            else:
+                m.s(x, 3, z, m.st['floor'])
+                m.dust(x, 2, z)
+    hint(m, 'path')
+    return m
+
+def drills(m):
+    # свёрла Create в полу крутит водяное колесо за стеной; без мода в полу два ряда ям по колено
+    m.shell(pit_floor=0)
+    for x in range(5, 8):
+        m.s(x, 2, 6, 'create:gearbox', axis='z')
+        m.s(x, 1, 6, 'create:gearbox', axis='x')
+        m.s(x, 1, 7, 'create:gearbox', axis='x')
+        m.s(x, 2, 7, 'create:shaft', axis='y')
+        for z in (6, 7):
+            m.s(x, 3, z, 'create:mechanical_drill', facing='up')
+    m.s(4, 2, 6, 'create:shaft', axis='x')
+    m.s(3, 2, 6, 'create:shaft', axis='x')
+    m.s(2, 2, 6, 'create:water_wheel', facing='east')
+    # жёлоб: источник выше и севернее колеса, поток идёт над колесом и падает в колодец
+    m.s(2, 3, 5, 'water')
+    m.s(2, 3, 6, 'air')
+    for y in range(1, 4):
+        m.s(2, y, 7, 'air')
+    hint(m, 'drills')
+    return m
+
+SPECIAL = {
+    'weights': ('Весовая плита и дверь', puzzle_weights),
+    'levers_l': ('Четыре рычага, верный слева', lambda m: puzzle_levers(m, False)),
+    'levers_r': ('Четыре рычага, верный справа', lambda m: puzzle_levers(m, True)),
+    'path': ('Поле плит с безопасной тропой', lambda m: puzzle_path(m, m.o[2])),
+    'drills': ('Свёрла в полу (Create)', drills),
+}
+
+def special(b, ox, oy, oz, nation, key):
+    m = Mod(b, ox, oy, oz, nation)
+    return SPECIAL[key][1](m)
 
 def plain(b, ox, oy, oz, nation):
     m = Mod(b, ox, oy, oz, nation)

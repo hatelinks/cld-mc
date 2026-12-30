@@ -43,6 +43,8 @@ def main():
             act = mob
         if p in ('arrows', 'poison', 'slow', 'weak', 'harm', 'spectral', 'fire'):
             chk = 'execute if block %s minecraft:dispenser{Items:[{count:63}]}' % W(4, 5, 5)
+        elif p == 'bombs':
+            chk = 'execute if block %s minecraft:dispenser{Items:[{count:15}]}' % W(4, 5, 5)
         elif p.startswith('splash') or p == 'lingering':
             chk = 'execute unless data block %s Items[8]' % W(4, 5, 5)
         elif p == 'lava_rain':

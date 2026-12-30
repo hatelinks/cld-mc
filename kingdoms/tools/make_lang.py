@@ -1410,6 +1410,16 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'story_text.p
 T.update(STORY)
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'story_text2.py'), encoding='utf-8').read())
 T.update(STORY2)
+# подсказки на табличках пещерных памятников: тексты лежат в скилле рядом с ловушками
+import re as _re
+_src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'skills', 'minecraft-master-builder', 'monuments', 'traps.py'), encoding='utf-8').read()
+_h = _re.search(r"^HINTS = \{.*?^\}", _src, _re.S | _re.M).group(0)
+_ns = {}
+exec(_h, _ns)
+for _k, (_ru, _en) in _ns['HINTS'].items():
+    for _i in range(4):
+        if _ru[_i]:
+            T['trap.%s.%d' % (_k, _i)] = (_ru[_i], _en[_i])
 T['talk.topic.story'] = STORY['story.topic']
 
 ru, en = {}, {}
