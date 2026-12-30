@@ -136,6 +136,7 @@ public final class Commands {
                             net.minecraft.server.level.ServerLevel level = c.getSource().getLevel();
                             int r = (int) s.radius + 40, bad = 0, all = 0;
                             java.util.Set<Long> logs = new java.util.HashSet<>(), leaves = new java.util.HashSet<>();
+                            java.util.Map<Long, Integer> tops = new java.util.HashMap<>();
                             net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
                             for (int x = s.x - r; x <= s.x + r; x++) for (int z = s.z - r; z <= s.z + r; z++) {
                                 if (!level.hasChunk(x >> 4, z >> 4)) continue;
@@ -144,11 +145,16 @@ public final class Commands {
                                     var st = level.getBlockState(p.set(x, y, z));
                                     long key = ((long) x << 32) ^ (z & 0xFFFFFFFFL);
                                     if (st.is(net.minecraft.tags.BlockTags.LOGS)) logs.add(key);
-                                    else if (st.is(net.minecraft.tags.BlockTags.LEAVES)) leaves.add(key);
+                                    else if (st.is(net.minecraft.tags.BlockTags.LEAVES) && !(st.hasProperty(net.minecraft.world.level.block.LeavesBlock.PERSISTENT) && st.getValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT))) {
+                                        leaves.add(key);
+                                        tops.merge(key, y, Math::max);
+                                    }
                                 }
                             }
                             String first = "";
                             int[] band = new int[3];
+                            int high = 0;
+                            StringBuilder highAt = new StringBuilder();
                             for (long key : leaves) {
                                 int x = (int) (key >> 32), z = (int) key;
                                 all++;
@@ -159,10 +165,30 @@ public final class Commands {
                                     double far = s.dist(x, z);
                                     band[far < s.radius * 0.5 ? 0 : far < s.radius ? 1 : 2]++;
                                     if (first.isEmpty()) first = " first " + x + " " + z;
+                                    // живая изгородь у земли не в счёт: висящий комок это листва выше четырёх блоков над землёй
+                                    int up = tops.get(key) - dev.cld.kingdoms.city.Stamp.ground(level, x, z);
+                                    if (up > 4) {
+                                        high++;
+                                        if (high <= 6) highAt.append(' ').append(x).append(',').append(tops.get(key)).append(',').append(z).append('+').append(up);
+                                    }
                                 }
                             }
-                            String line = "leaves columns " + all + ", without trunk " + bad + " (inner " + band[0] + ", mid " + band[1] + ", outside " + band[2] + ")" + first;
+                            String line = "leaves columns " + all + ", without trunk " + bad + " (inner " + band[0] + ", mid " + band[1] + ", outside " + band[2] + ")" + first + ", hanging " + high + highAt;
                             c.getSource().sendSuccess(() -> Component.literal(line), false);
+                            return 1;
+                        })))
+                        .then(literal("sweep").then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
+                            // убрать листву без ствола в уже построенном поселении
+                            Site s = site(c);
+                            if (s == null) return 0;
+                            net.minecraft.server.level.ServerLevel level = c.getSource().getLevel();
+                            int r = ((int) s.radius + 40) >> 4, gone = 0;
+                            java.util.Map<Long, Boolean> logs = new java.util.HashMap<>();
+                            for (int cx = (s.x >> 4) - r; cx <= (s.x >> 4) + r; cx++) for (int cz = (s.z >> 4) - r; cz <= (s.z >> 4) + r; cz++) {
+                                if (level.hasChunk(cx, cz)) gone += dev.cld.kingdoms.city.Stamp.sweepLeaves(level, new net.minecraft.world.level.ChunkPos(cx, cz), logs);
+                            }
+                            int n = gone;
+                            c.getSource().sendSuccess(() -> Component.literal("sweep: leaves removed " + n), false);
                             return 1;
                         })))
                         .then(literal("levels").then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
@@ -380,7 +406,8 @@ public final class Commands {
                     Site s = site(c);
                     if (s == null) return 0;
                     boolean ok = dev.cld.kingdoms.war.Sim.debugSiege(c.getSource().getServer(), Realm.get(c.getSource().getServer()), s);
-                    c.getSource().sendSuccess(() -> Component.literal("siege " + ok), false);
+                    String camp = dev.cld.kingdoms.war.Siege.state(Realm.get(c.getSource().getServer()), s.id);
+                    c.getSource().sendSuccess(() -> Component.literal("siege " + ok + ", " + camp), false);
                     return ok ? 1 : 0;
                 })))
                 // для проверок: недовольство поселения до предела, на площадь выйдет бунт

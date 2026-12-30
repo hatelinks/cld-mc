@@ -488,6 +488,60 @@ public final class Stamp {
         }
     }
 
+    // есть ли в столбце бревно; незагруженный чанк считаем лесом
+    private static boolean logAt(ServerLevel level, int x, int z, java.util.Map<Long, Boolean> logs) {
+        long key = ((long) x << 32) ^ (z & 0xFFFFFFFFL);
+        Boolean had = logs.get(key);
+        if (had != null) return had;
+        boolean t = false;
+        if (!level.hasChunk(x >> 4, z >> 4)) t = true;
+        else {
+            BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+            int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+            int low = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 3;
+            // ствол бывает под кроной ниже верхнего блока без листвы, поэтому идём до самой земли под кроной
+            for (int y = top; y >= low - TALL && y > level.getMinBuildHeight() && !t; y--) {
+                BlockState st = level.getBlockState(p.set(x, y, z));
+                if (st.is(BlockTags.LOGS)) {
+                    // бревно в стене дома не ствол: у дерева над верхним бревном или сбоку от него листва
+                    t = level.getBlockState(p.set(x, y + 1, z)).is(BlockTags.LEAVES) || level.getBlockState(p.set(x + 1, y, z)).is(BlockTags.LEAVES)
+                            || level.getBlockState(p.set(x - 1, y, z)).is(BlockTags.LEAVES) || level.getBlockState(p.set(x, y, z + 1)).is(BlockTags.LEAVES)
+                            || level.getBlockState(p.set(x, y, z - 1)).is(BlockTags.LEAVES);
+                    if (!t) break;
+                }
+                else if (y < low && !st.isAir() && !st.is(BlockTags.LEAVES) && st.blocksMotion()) break;
+            }
+        }
+        logs.put(key, t);
+        return t;
+    }
+
+    // Убирает в чанке природную листву, у которой в семи столбцах вокруг нет ни одного бревна. Свою листву (изгороди, сады) ставим неопадающей, её не трогает.
+    public static int sweepLeaves(ServerLevel level, net.minecraft.world.level.ChunkPos c, java.util.Map<Long, Boolean> logs) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        int gone = 0;
+        for (int x = c.getMinBlockX(); x <= c.getMaxBlockX(); x++) {
+            for (int z = c.getMinBlockZ(); z <= c.getMaxBlockZ(); z++) {
+                int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
+                if (!level.getBlockState(p.set(x, top, z)).is(BlockTags.LEAVES) && !level.getBlockState(p.set(x, top - 1, z)).is(BlockTags.LEAVES)) continue;
+                boolean near = false;
+                for (int dx = -7; dx <= 7 && !near; dx++) for (int dz = -7; dz <= 7 && !near; dz++) near = logAt(level, x + dx, z + dz, logs);
+                if (near) continue;
+                int low = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                for (int y = top + 1; y >= low; y--) {
+                    BlockState st = level.getBlockState(p.set(x, y, z));
+                    boolean leaf = st.is(BlockTags.LEAVES) && !(st.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.PERSISTENT) && st.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.PERSISTENT));
+                    // снег и лианы с убранной листвы тоже
+                    boolean rider = (st.is(Blocks.SNOW) || st.is(Blocks.VINE)) && level.getBlockState(p.set(x, y - 1, z)).is(BlockTags.LEAVES) && y - 1 >= low;
+                    if (!leaf && !rider) continue;
+                    level.setBlock(p.set(x, y, z), Blocks.AIR.defaultBlockState(), 34);
+                    if (leaf) gone++;
+                }
+            }
+        }
+        return gone;
+    }
+
     // убирает деревья, бамбук и грибы над землёй, остальное не трогает
     private void fell(int wx, int wz) {
         int g = ground(level, wx, wz);
