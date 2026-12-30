@@ -48,7 +48,7 @@ public final class Landmark {
             case "shrine" -> new int[]{7, 7, 10};
             case "post" -> new int[]{11, 9, 10};
             case "farm" -> new int[]{15, 13, 11};
-            case "mill" -> new int[]{11, 11, 17};
+            case "mill", "windmill" -> new int[]{11, 11, 17};
             case "sawmill" -> new int[]{13, 11, 10};
             case "watermill" -> new int[]{11, 11, 10};
             case "truce" -> new int[]{11, 11, 12};
