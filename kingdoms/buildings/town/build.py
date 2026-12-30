@@ -15,7 +15,7 @@ from mcb import Build
 import furniture as F
 import monument as M
 
-KIND = next((a for a in sys.argv[1:] if a in ('temple', 'chapel', 'arena', 'house', 'harbor', 'camp', 'siege', 'treasury', 'truce', 'rebel1', 'rebel2', 'rebel3', 'rebel4', 'tavern', 'graveyard', 'milestone', 'shrine', 'post', 'farm', 'mill', 'sawmill', 'bridge')), 'temple')
+KIND = next((a for a in sys.argv[1:] if a in ('temple', 'chapel', 'arena', 'house', 'harbor', 'camp', 'siege', 'treasury', 'truce', 'rebel1', 'rebel2', 'rebel3', 'rebel4', 'tavern', 'graveyard', 'milestone', 'shrine', 'post', 'farm', 'mill', 'sawmill', 'bridge', 'watermill')), 'temple')
 NAT = next((a for a in sys.argv[1:] if a in ('mid', 'north', 'desert')), 'mid')
 NAME = '%s_%s' % (KIND, NAT)
 b = Build(NAME, mode='vanilla')
@@ -2471,8 +2471,74 @@ def bridge():
     return W, D
 
 
+# ================= водяная мельница с Create =================
+def watermill():
+    # Работающая мельница (ответ 117): водяное колесо Create в жёлобе у стены, вал сквозь стену, редуктор и жёрнов в доме.
+    # Вода: источник в начале жёлоба, течёт над колесом и падает в колодец за ним.
+    W, D = 11, 11
+    lot(W, D)
+    pave = 'smooth_sandstone' if NAT == 'desert' else 'gravel'
+    for z in range(0, 3):
+        b.set(3, 0, z, pave)
+    X1, Z1, X2, Z2 = 1, 3, 6, 8
+    b.fill(X1, -1, Z1, X2, 0, Z2, P['solid'])
+    b.scatter(b.cells(X1 + 1, 0, Z1 + 1, X2 - 1, 0, Z2 - 1), P['floor'], seed=17)
+    walls(X1, Z1, X2, Z2, 1, 3, 610)
+    posts(X1, Z1, X2, Z2, 1, 3, P['log'])
+    b.fill(X1 + 1, 1, Z1 + 1, X2 - 1, 3, Z2 - 1, 'air')
+    b.door(3, 1, Z1, P['door'], 'south')
+    b.set(5, 2, Z1, P['glass']); b.set(X1, 2, 5, P['glass']); b.set(X1, 2, 6, P['glass']); b.set(3, 2, Z2, P['glass'])
+    if NAT == 'desert':
+        b.fill(X1, 4, Z1, X2, 4, Z2, 'smooth_sandstone')
+        for x in range(X1, X2 + 1, 2):
+            b.set(x, 5, Z1, 'sandstone_wall'); b.set(x, 5, Z2, 'sandstone_wall')
+        b.set(X1, 5, 5, 'sandstone_wall'); b.set(X1, 5, 6, 'smooth_sandstone_slab', type='bottom')
+    else:
+        b.gable_roof(X1 - 1, 4, Z1 - 1, X2 + 1, Z2 + 1, P['roof'], axis='z', fill=P['plank'])
+        b.fill(3, 4, Z1 + 1, 3, 4, Z2 - 1, P['strip'], axis='z')
+    b.set(3, 3, 6, 'lantern', hanging='true') if NAT != 'desert' else b.set(2, 1, 7, 'lantern')
+    # механизм: колесо снаружи у восточной стены, вал в стене, редуктор и жёрнов внутри
+    WX, WZ = 7, 5
+    b.set(WX, 1, WZ, 'create:water_wheel', facing='east')
+    b.set(X2, 1, WZ, 'create:shaft', axis='x')
+    b.set(X2 - 1, 1, WZ, 'create:gearbox', axis='z')
+    b.set(X2 - 1, 2, WZ, 'create:millstone')
+    # жёлоб: источник, поток над колесом, падение в колодец
+    stone = P['solid']
+    b.set(WX, 0, WZ, stone); b.set(WX, 0, WZ - 1, stone); b.set(WX, 1, WZ - 1, stone)
+    b.set(WX, 2, WZ - 1, 'water')
+    b.set(WX, 1, WZ - 2, stone); b.set(WX, 2, WZ - 2, stone); b.set(WX, 0, WZ - 2, stone)
+    for z in range(WZ - 2, WZ + 3):
+        b.set(WX + 1, 2, z, stone if z % 2 else P['chis'])
+        b.set(WX + 1, 0, z, stone)
+        if z != WZ:
+            b.set(WX + 1, 1, z, stone)
+    b.set(WX, 0, WZ + 1, 'air'); b.set(WX, -1, WZ + 1, 'air'); b.set(WX, -2, WZ + 1, stone)
+    for x, z in ((WX, WZ + 2), (WX - 1, WZ + 1), (WX + 1, WZ + 1)):
+        b.set(x, -1, z, stone)
+    b.set(WX, 0, WZ + 2, stone); b.set(WX, 1, WZ + 2, stone); b.set(WX, 2, WZ + 2, stone)
+    for z in range(WZ - 2, WZ + 3):
+        b.set(WX + 1, 3, z, P['slab'], type='bottom') if z in (WZ - 2, WZ + 2) else None
+    # внутри: мешки, лари, верстак
+    b.set(X1 + 1, 1, Z2 - 1, 'hay_block', axis='y'); b.set(X1 + 1, 2, Z2 - 1, 'hay_block', axis='x'); b.set(X1 + 2, 1, Z2 - 1, 'hay_block', axis='x')
+    b.set(X1 + 1, 1, Z1 + 1, 'barrel', facing='up'); b.set(X2 - 1, 1, Z2 - 1, 'chest', facing='north')
+    b.set(X2 - 1, 1, Z1 + 1, 'crafting_table'); b.set(X1 + 1, 1, 6, 'composter')
+    # двор
+    b.set(1, 1, 10, 'hay_block', axis='x'); b.set(2, 1, 10, 'barrel', facing='up')
+    b.set(9, 1, 1, P['wfence']); b.set(9, 2, 1, P['wfence']); b.set(9, 3, 1, 'lantern')
+    b.set(0, 1, 1, P['wfence']); b.set(0, 2, 1, P['wfence']); b.set(0, 3, 1, 'lantern')
+    if NAT != 'desert':
+        b.set(10, 1, 9, 'fern'); b.set(5, 1, 10, 'short_grass'); b.set(0, 1, 6, 'fern'); b.set(9, 1, 3, 'short_grass')
+    else:
+        b.set(10, 1, 9, 'dead_bush'); b.set(0, 1, 9, 'dead_bush')
+    plinth(X1, Z1, X2, Z2, skip={(3, Z1 - 1)})
+    # слив за колесом открыт: вода падает мимо лопастей в колодец
+    b.set(WX, 1, WZ + 1, 'air')
+    return W, D
+
+
 W, D = {'temple': temple, 'chapel': chapel, 'arena': arena, 'house': house, 'harbor': harbor, 'camp': camp, 'siege': siege, 'treasury': treasury, 'truce': truce,
-        'rebel1': lambda: rebel(1), 'rebel2': lambda: rebel(2), 'rebel3': lambda: rebel(3), 'rebel4': lambda: rebel(4), 'tavern': tavern, 'graveyard': graveyard, 'milestone': milestone, 'shrine': shrine, 'post': post, 'farm': farm, 'mill': mill, 'sawmill': sawmill, 'bridge': bridge}[KIND]()
+        'rebel1': lambda: rebel(1), 'rebel2': lambda: rebel(2), 'rebel3': lambda: rebel(3), 'rebel4': lambda: rebel(4), 'tavern': tavern, 'graveyard': graveyard, 'milestone': milestone, 'shrine': shrine, 'post': post, 'farm': farm, 'mill': mill, 'sawmill': sawmill, 'bridge': bridge, 'watermill': watermill}[KIND]()
 
 
 # Шаблон для мода: открытый грунт участка заменён пустотой, мод оставляет на его месте землю города.

@@ -28,9 +28,9 @@ import net.minecraft.world.phys.AABB;
 
 // места у дорог держав (ответы 114 и 116 анкеты механик): верстовые столбы, святилища, заставы, трактиры и дворы посада
 public final class Wayside {
-    public static final int STONE = 0, SHRINE = 1, POST = 2, INN = 3, FARM = 4, MILL = 5, SAW = 6;
+    public static final int STONE = 0, SHRINE = 1, POST = 2, INN = 3, FARM = 4, MILL = 5, SAW = 6, WMILL = 7;
     public static final int PLAN = 0, BUILT = 1, BAD = 2;
-    private static final String[] KIND = {"milestone", "shrine", "post", "tavern", "farm", "mill", "sawmill"};
+    private static final String[] KIND = {"milestone", "shrine", "post", "tavern", "farm", "mill", "sawmill", "watermill"};
     private static final String TAG = "cld_kway", ROLE = "cld_kway_role", YARD = "cld_kway_yard";
 
     // точка на дороге: номер, x, z, сторона и направление дороги в сотых, вид, концы дороги
@@ -47,6 +47,8 @@ public final class Wayside {
     }
 
     private static String key(int id) { return "way|" + id; }
+
+    public static boolean create() { return Cfg.CREATE.get() && net.neoforged.fml.ModList.get().isLoaded("create"); }
 
     public static int state(Realm realm, int id) { return realm.flags.getOrDefault(key(id), PLAN); }
 
@@ -83,7 +85,10 @@ public final class Wayside {
                 for (Spot o : out) if (Math.abs(o.x - x) < 70 && Math.abs(o.z - z) < 70) ok = false;
                 if (!ok) continue;
                 double side = (t.id + have) % 2 == 0 ? 1 : -1;
-                out.add(new Spot(300000 + t.id * 4 + have, x, z, -at[3] * side, at[2] * side, FARM + (t.id + have) % 3, t.id, t.id));
+                int id = 300000 + t.id * 4 + have, kind = FARM + (t.id + have) % 3;
+                // с Create половина мельниц водяные с работающим колесом (ответ 117), уже построенная ветряная остаётся
+                if (kind == MILL && create() && (state(realm, id) == BUILT ? realm.flags.getOrDefault(key(id) + "|k", MILL) == WMILL : t.id % 2 == 0)) kind = WMILL;
+                out.add(new Spot(id, x, z, -at[3] * side, at[2] * side, kind, t.id, t.id));
                 yards.put(t.id, have + 1);
             }
         }
@@ -187,6 +192,7 @@ public final class Wayside {
         realm.flags.put(key(s.id) + "|y", at[1]);
         realm.flags.put(key(s.id) + "|z", at[2]);
         realm.flags.put(key(s.id) + "|r", rot);
+        realm.flags.put(key(s.id) + "|k", s.kind);
         realm.setDirty();
         KingdomsMod.LOG.info("У дороги поставлено: {} {} {} {}, поворот {}", KIND[s.kind], at[0], at[1], at[2], rot);
         if (s.kind == STONE) signs(level, realm, s, at);
@@ -263,7 +269,7 @@ public final class Wayside {
             // убитые стражники заставы возвращаются не сразу
             String dead = key(s.id) + "|dead";
             if (role < 3 && realm.flags.getOrDefault(dead, -10) + 2 > (int) realm.simDay) continue;
-            BlockPos pos = role == 3 ? cell(level, c, rot, size, 8, 12) : role == 4 ? cell(level, c, rot, size, s.kind == MILL ? 5 : 4, 1) : cell(level, c, rot, size, role == 1 ? 8 : 9, role == 1 ? 2 : 0);
+            BlockPos pos = role == 3 ? cell(level, c, rot, size, 8, 12) : role == 4 ? cell(level, c, rot, size, s.kind == MILL ? 5 : s.kind == WMILL ? 3 : 4, 1) : cell(level, c, rot, size, role == 1 ? 8 : 9, role == 1 ? 2 : 0);
             if (role != 3) pos = Squad.free(level, pos);
             else {
                 // пол за стойкой: первая клетка с опорой и двумя блоками воздуха
@@ -285,7 +291,7 @@ public final class Wayside {
             if (role >= 3) {
                 e.garb = Soldier.G_HOST;
                 for (EquipmentSlot slot : EquipmentSlot.values()) e.setItemSlot(slot, ItemStack.EMPTY);
-                if (role == 4) e.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(s.kind == FARM ? Items.IRON_HOE : s.kind == MILL ? Items.WHEAT : Items.IRON_AXE));
+                if (role == 4) e.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(s.kind == FARM ? Items.IRON_HOE : s.kind == MILL || s.kind == WMILL ? Items.WHEAT : Items.IRON_AXE));
                 e.setCustomName(Component.translatable(role == 3 ? "cld_kingdoms.way.host" : "cld_kingdoms.way.yard." + KIND[s.kind]));
                 e.getPersistentData().putInt(YARD, s.kind);
             } else {
@@ -369,7 +375,7 @@ public final class Wayside {
             hand.shrink(1);
             Nation n = k.nation;
             ItemStack[] goods = kind == FARM ? new ItemStack[]{new ItemStack(Items.WHEAT, 8), new ItemStack(n == Nation.DESERT ? Items.BEETROOT : n == Nation.NORTH ? Items.POTATO : Items.CARROT, 6)}
-                    : kind == MILL ? new ItemStack[]{new ItemStack(Items.BREAD, 6)}
+                    : kind == MILL || kind == WMILL ? new ItemStack[]{new ItemStack(Items.BREAD, 6)}
                     : new ItemStack[]{new ItemStack(n == Nation.DESERT ? Items.ACACIA_PLANKS : n == Nation.NORTH ? Items.SPRUCE_PLANKS : Items.OAK_PLANKS, 24)};
             for (ItemStack g : goods) if (!p.getInventory().add(g)) p.drop(g, false);
             p.sendSystemMessage(Component.translatable("cld_kingdoms.way.yard_deal").withStyle(ChatFormatting.GREEN));
@@ -399,13 +405,13 @@ public final class Wayside {
     // для команды проверки: ближайшее место у дороги и что с ним
     public static String report(ServerLevel level, Realm realm, double x, double z) {
         List<Spot> all = spots(realm);
-        int[] count = new int[7];
+        int[] count = new int[8];
         Spot best = null;
         for (Spot s : all) {
             count[s.kind]++;
             if (best == null || Math.hypot(s.x - x, s.z - z) < Math.hypot(best.x - x, best.z - z)) best = s;
         }
-        String head = "wayside: stones " + count[STONE] + ", shrines " + count[SHRINE] + ", posts " + count[POST] + ", inns " + count[INN] + ", farms " + count[FARM] + ", mills " + count[MILL] + ", sawmills " + count[SAW];
+        String head = "wayside: stones " + count[STONE] + ", shrines " + count[SHRINE] + ", posts " + count[POST] + ", inns " + count[INN] + ", farms " + count[FARM] + ", mills " + count[MILL] + ", sawmills " + count[SAW] + ", watermills " + count[WMILL];
         if (best == null) return head;
         int st = state(realm, best.id);
         int[] c = pos(realm, best.id);
