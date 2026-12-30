@@ -54,7 +54,7 @@ public final class Landmark {
     // запись для раскладки: по ней план считает размер участка и поворот
     public static Packs.Bp bp(String hut) {
         int[] s = size(hut.substring(PREFIX.length()));
-        return new Packs.Bp(hut, hut, 1, s[0], s[2], s[1], SUNK, 2, false);
+        return new Packs.Bp(hut, hut, 1, s[0], s[2], s[1], SUNK, 2, false, false);
     }
 
     public static boolean is(CityPlan.Lot lot) { return lot.bp != null && lot.bp.hut().startsWith(PREFIX); }

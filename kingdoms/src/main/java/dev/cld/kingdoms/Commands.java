@@ -141,10 +141,15 @@ public final class Commands {
                             for (int x = s.x - r; x <= s.x + r; x++) for (int z = s.z - r; z <= s.z + r; z++) {
                                 if (!level.hasChunk(x >> 4, z >> 4)) continue;
                                 int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z);
+                                boolean roof = false;
                                 for (int y = top; y > top - 110; y--) {
                                     var st = level.getBlockState(p.set(x, y, z));
                                     long key = ((long) x << 32) ^ (z & 0xFFFFFFFFL);
-                                    if (st.is(net.minecraft.tags.BlockTags.LOGS)) logs.add(key);
+                                    // кусок ствола в воздухе не дерево, листва под крышей не крона
+                                    if (st.is(net.minecraft.tags.BlockTags.LOGS)) {
+                                        if (dev.cld.kingdoms.city.Stamp.grounded(level, x, y, z)) logs.add(key);
+                                    } else if (roof) continue;
+                                    else if (st.blocksMotion() && !st.is(net.minecraft.tags.BlockTags.LEAVES)) roof = true;
                                     else if (st.is(net.minecraft.tags.BlockTags.LEAVES) && !(st.hasProperty(net.minecraft.world.level.block.LeavesBlock.PERSISTENT) && st.getValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT))) {
                                         leaves.add(key);
                                         tops.merge(key, y, Math::max);
@@ -169,6 +174,7 @@ public final class Commands {
                                     int up = tops.get(key) - dev.cld.kingdoms.city.Stamp.ground(level, x, z);
                                     if (up > 4) {
                                         high++;
+                                        if (high == 1) highAt.append(" trunk ").append(dev.cld.kingdoms.city.Stamp.trunkNear(level, x, z));
                                         if (high <= 6) highAt.append(' ').append(x).append(',').append(tops.get(key)).append(',').append(z).append('+').append(up);
                                     }
                                 }
@@ -234,7 +240,8 @@ public final class Commands {
                                     if (earth && !up2.blocksMotion()) mound++;
                                     if (!level.getBlockState(p.set(x, gy, z)).blocksMotion() && !level.getBlockState(p.set(x, gy - 1, z)).blocksMotion()) pit++;
                                 }
-                                boolean lump = mound * 4 > rim || pit * 4 > rim;
+                                // уступ или вода по краю в самой схеме не считается
+                                boolean lump = (mound * 4 > rim || pit * 4 > rim) && (l.bp == null || !l.bp.terrace());
                                 if (!lump && Math.abs(gy - med[0]) < 2 && Math.abs(gy - med[1]) < 3) continue;
                                 bad++;
                                 if (bad <= 12) out.append("\n").append(i).append(' ').append(l.bp == null ? "castle" : l.bp.hut()).append(" at ").append(x0 + l.w / 2).append(' ').append(z0 + l.d / 2)
@@ -406,7 +413,7 @@ public final class Commands {
                     Site s = site(c);
                     if (s == null) return 0;
                     boolean ok = dev.cld.kingdoms.war.Sim.debugSiege(c.getSource().getServer(), Realm.get(c.getSource().getServer()), s);
-                    String camp = dev.cld.kingdoms.war.Siege.state(Realm.get(c.getSource().getServer()), s.id);
+                    String camp = dev.cld.kingdoms.war.Siege.state(Realm.get(c.getSource().getServer()), s.id) + ", " + dev.cld.kingdoms.war.Truce.state(Realm.get(c.getSource().getServer()), s.id);
                     c.getSource().sendSuccess(() -> Component.literal("siege " + ok + ", " + camp), false);
                     return ok ? 1 : 0;
                 })))
