@@ -133,7 +133,7 @@ public final class Look {
         return k;
     }
 
-    public static final int RULER = 1, CAPTAIN = 2, ELDER = 3, TRADE = 4, ADVISOR = 5, PRIEST = 6, SPOUSE = 7, HEIR = 8;
+    public static final int RULER = 1, CAPTAIN = 2, ELDER = 3, TRADE = 4, ADVISOR = 5, PRIEST = 6, SPOUSE = 7, HEIR = 8, JESTER = 9, BARD = 10;
 
     // профессия, под которую одевается должность
     public static String roleJob(int role, String job) {
@@ -196,6 +196,29 @@ public final class Look {
                 k.apron = 0;
                 k.fur = cold ? Painter.FUR : 0;
                 hat(k, nation == DESERT ? "keffiyeh" : "hood", k.cloth, crestA);
+            }
+            case JESTER -> {
+                // шут в пёстром: верх и низ разных цветов, колпак в третий
+                k.cloth = pick(r, 0xB02A2A, 0x2A7A3A, 0x8A2A9A);
+                k.legs = pick(r, 0xD8B020, 0x2A5AA8, 0xC86A1E);
+                k.trim = Painter.GOLD;
+                k.belt = k.legs;
+                k.hem = k.legs;
+                k.cloak = 0;
+                k.apron = 0;
+                k.patches = false;
+                hat(k, "hood", k.legs, k.cloth);
+            }
+            case BARD -> {
+                k.cloth = pick(r, 0x1E6A6E, 0x5A3A8A, 0x7A3A2A);
+                k.legs = Painter.shade(k.cloth, 0.7);
+                k.cloak = Painter.shade(crestA, 0.8);
+                k.trim = Painter.GOLD;
+                k.strap = true;
+                k.apron = 0;
+                k.patches = false;
+                if (nation == DESERT) hat(k, "turban", 0xE8DCC0, crestA);
+                else hat(k, "fur_hat", k.cloth, 0);
             }
             case ELDER -> {
                 k.trim = Painter.GOLD;

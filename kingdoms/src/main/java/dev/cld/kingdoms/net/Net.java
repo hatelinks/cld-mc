@@ -212,6 +212,8 @@ public final class Net {
             case "priest" -> 6;
             case "spouse" -> 7;
             case "heir" -> 8;
+            case "jester" -> 9;
+            case "bard" -> 10;
             default -> 0;
         };
     }

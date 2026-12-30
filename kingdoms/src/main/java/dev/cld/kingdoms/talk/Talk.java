@@ -290,6 +290,14 @@ public final class Talk {
             case "plot", "coup", "coup_yes" -> text = dev.cld.kingdoms.war.Coup.talk(topic, level, realm, p, site, k, role, data.getId());
             case "oath", "oath_yes", "oath_pay", "oath_break" -> text = dev.cld.kingdoms.war.Oath.talk(topic, level, realm, p, site, k);
             default -> {
+                if (topic.startsWith("guard")) {
+                    text = dev.cld.kingdoms.war.Guard.talk(topic, level, realm, p, k);
+                    break;
+                }
+                if (topic.equals("jest") || topic.startsWith("song")) {
+                    text = dev.cld.kingdoms.war.Courtiers.talk(topic, realm, p, site, k);
+                    break;
+                }
                 if (topic.startsWith("cons_")) {
                     text = dev.cld.kingdoms.war.Plot.talk(topic, realm, p, k);
                     break;
@@ -410,6 +418,8 @@ public final class Talk {
         dev.cld.kingdoms.war.Audience.topics(topics, realm, p, site, k, role, topic);
         dev.cld.kingdoms.war.Offices.topics(topics, realm, p, site, k, role, topic);
         dev.cld.kingdoms.war.Plot.topics(topics, realm, p, k, role, topic);
+        dev.cld.kingdoms.war.Guard.topics(topics, realm, p, site, k, role, topic);
+        dev.cld.kingdoms.war.Courtiers.topics(topics, realm, p, site, k, role, topic);
         dev.cld.kingdoms.war.Tension.topics(topics, level, realm, p, site, k, role, data, topic);
         if (Cfg.MERCS.get() && (Residents.TRADE.equals(role) || (Residents.CAPTAIN.equals(role) && !site.roles.containsKey(Residents.TRADE)))) topics.add(topic.equals("merc") ? "merc_yes" : "merc");
         if (Cfg.WARS.get() && !data.isChild() && !topic.equals("news")) topics.add("news");

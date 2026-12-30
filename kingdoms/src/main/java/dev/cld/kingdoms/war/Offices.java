@@ -86,6 +86,7 @@ public final class Offices {
 
     // корона ушла: двор распущен
     static void clear(Realm realm, Kingdom k) {
+        Guard.clear(realm, k);
         for (int o = 0; o < COUNT; o++) if (holder(realm, k, o) >= 0) vacate(realm, k, o);
     }
 

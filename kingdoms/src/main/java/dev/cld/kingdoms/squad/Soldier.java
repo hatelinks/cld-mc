@@ -290,7 +290,8 @@ public class Soldier extends PathfinderMob {
         if (duty == RIOT) dev.cld.kingdoms.war.Riot.onDeath(level, this, src.getEntity());
         if (duty == ENVOY) dev.cld.kingdoms.war.Truce.onDeath(level, this, src.getEntity());
         UUID own = owner();
-        if (own != null && !rebel) Squad.lost(level, own, this);
+        // гвардеец короля в счёт дружины не идёт
+        if (own != null && !rebel && !dev.cld.kingdoms.war.Guard.fallen(level, this)) Squad.lost(level, own, this);
         // с разбойника падает немного изумрудов, с атамана больше
         if (outlaw() && src.getEntity() instanceof Player) spawnAtLocation(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, garb == G_CHIEF ? 3 + random.nextInt(3) : random.nextInt(3)));
     }
