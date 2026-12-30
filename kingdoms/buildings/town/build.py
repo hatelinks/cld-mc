@@ -15,7 +15,7 @@ from mcb import Build
 import furniture as F
 import monument as M
 
-KIND = next((a for a in sys.argv[1:] if a in ('temple', 'chapel', 'arena', 'house', 'harbor', 'camp', 'siege', 'treasury', 'truce', 'rebel1', 'rebel2', 'rebel3', 'rebel4', 'tavern', 'graveyard', 'milestone', 'shrine', 'post', 'farm', 'mill', 'sawmill', 'bridge', 'watermill', 'windmill')), 'temple')
+KIND = next((a for a in sys.argv[1:] if a in ('temple', 'chapel', 'arena', 'house', 'harbor', 'camp', 'siege', 'treasury', 'truce', 'rebel1', 'rebel2', 'rebel3', 'rebel4', 'tavern', 'graveyard', 'milestone', 'shrine', 'post', 'farm', 'mill', 'sawmill', 'bridge', 'watermill', 'windmill', 'harborc')), 'temple')
 NAT = next((a for a in sys.argv[1:] if a in ('mid', 'north', 'desert')), 'mid')
 NAME = '%s_%s' % (KIND, NAT)
 b = Build(NAME, mode='vanilla')
@@ -1709,9 +1709,19 @@ def harbor():
         b.set(KX, 7, z, P['log'], axis='z')
     b.set(KX, 7, KZ + 1, P['log'], axis='z')
     b.stairs(KX, 6, KZ - 1, P['pstair'], 'south', half='top'); b.stairs(KX, 6, KZ + 1, P['pstair'], 'north', half='top')
-    for y in (6, 5, 4):
-        b.set(KX, y, KZ - 3, 'chain', axis='y')
-    b.set(KX, 3, KZ - 3, 'barrel', facing='up')
+    if KIND == 'harborc':
+        # работающий кран Create (ответ 117): канатный шкив на конце стрелы, вал вниз по мачте, ручка у настила; груз под шкивом едет вниз и вверх
+        b.set(KX, 7, KZ - 3, 'create:rope_pulley', axis='x')
+        b.set(KX, 6, KZ - 3, 'barrel', facing='up')
+        b.set(KX - 1, 7, KZ - 3, 'create:gearbox', axis='z')
+        for y in range(2, 7):
+            b.set(KX - 1, y, KZ - 3, 'create:shaft', axis='y')
+        b.set(KX - 1, 1, KZ - 3, 'create:gearbox', axis='x')
+        b.set(KX - 1, 1, KZ - 2, 'create:hand_crank', facing='south')
+    else:
+        for y in (6, 5, 4):
+            b.set(KX, y, KZ - 3, 'chain', axis='y')
+        b.set(KX, 3, KZ - 3, 'barrel', facing='up')
     b.set(KX, 8, KZ, 'lantern')
     b.set(10, 1, 8, 'barrel', facing='up'); b.set(11, 1, 8, 'barrel', facing='up'); b.set(10, 2, 8, 'barrel', facing='north')
     b.set(12, 1, 8, 'hay_block', axis='y'); b.set(12, 1, 4, 'composter'); b.set(10, 1, 9, P['wfence']); b.set(10, 2, 9, 'lantern')
@@ -2550,7 +2560,7 @@ def watermill():
 
 
 W, D = {'temple': temple, 'chapel': chapel, 'arena': arena, 'house': house, 'harbor': harbor, 'camp': camp, 'siege': siege, 'treasury': treasury, 'truce': truce,
-        'rebel1': lambda: rebel(1), 'rebel2': lambda: rebel(2), 'rebel3': lambda: rebel(3), 'rebel4': lambda: rebel(4), 'tavern': tavern, 'graveyard': graveyard, 'milestone': milestone, 'shrine': shrine, 'post': post, 'farm': farm, 'mill': mill, 'sawmill': sawmill, 'bridge': bridge, 'watermill': watermill, 'windmill': mill}[KIND]()
+        'rebel1': lambda: rebel(1), 'rebel2': lambda: rebel(2), 'rebel3': lambda: rebel(3), 'rebel4': lambda: rebel(4), 'tavern': tavern, 'graveyard': graveyard, 'milestone': milestone, 'shrine': shrine, 'post': post, 'farm': farm, 'mill': mill, 'sawmill': sawmill, 'bridge': bridge, 'watermill': watermill, 'windmill': mill, 'harborc': harbor}[KIND]()
 
 
 # Шаблон для мода: открытый грунт участка заменён пустотой, мод оставляет на его месте землю города.
