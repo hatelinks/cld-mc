@@ -21,6 +21,35 @@ public final class MapMarks {
         else BY.put(owner, l);
     }
 
+    public record Zone(double x, double z, double r, int color) {}
+
+    private static final Map<String, List<Zone>> ZONES = new ConcurrentHashMap<>();
+
+    // земли на карте: точка принадлежит ближайшему кругу, в который попала; у соседей разного цвета рисуется граница
+    public static void zones(String owner, double[] xs, double[] zs, double[] rs, int[] colors) {
+        List<Zone> l = new ArrayList<>();
+        for (int i = 0; i < xs.length; i++) l.add(new Zone(xs[i], zs[i], rs[i], colors[i]));
+        if (l.isEmpty()) ZONES.remove(owner);
+        else ZONES.put(owner, l);
+    }
+
+    static List<Zone> zones() {
+        List<Zone> out = new ArrayList<>();
+        for (List<Zone> l : ZONES.values()) out.addAll(l);
+        return out;
+    }
+
+    // цвет земли в точке мира или 0
+    static int owner(List<Zone> zones, double x, double z) {
+        int c = 0;
+        double best = Double.MAX_VALUE;
+        for (Zone q : zones) {
+            double d = (q.x() - x) * (q.x() - x) + (q.z() - z) * (q.z() - z);
+            if (d < q.r() * q.r() && d < best) { best = d; c = q.color(); }
+        }
+        return c;
+    }
+
     static List<Mark> all() {
         List<Mark> out = new ArrayList<>();
         for (List<Mark> l : BY.values()) out.addAll(l);

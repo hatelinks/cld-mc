@@ -192,7 +192,7 @@ public final class JournalScreen extends Screen {
     }
 
     // цвет державы на карте: по месту имени в общем списке, шаг золотого угла, соседние цвета не сливаются
-    private static int tint(List<String> names, String kingdom) {
+    static int tint(List<String> names, String kingdom) {
         int i = Math.max(0, names.indexOf(kingdom));
         float hue = (i * 137.5f % 360f) / 360f;
         return 0xFF000000 | java.awt.Color.HSBtoRGB(hue, i % 2 == 0 ? 0.6f : 0.45f, i % 3 == 0 ? 0.9f : 0.7f) & 0xFFFFFF;

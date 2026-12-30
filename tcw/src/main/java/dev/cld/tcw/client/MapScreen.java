@@ -175,6 +175,24 @@ public final class MapScreen extends Screen {
             dot(g, marks[2], marks[3], 0xFFFFDD00);
             dot(g, marks[0], marks[1], 0xFFFF2020);
         } else if (spawn != null) dot(g, spawn.getX(), spawn.getZ(), 0xFFFFDD00);
+        // земли других модов: лёгкая заливка и граница там, где сосед другого цвета
+        java.util.List<MapMarks.Zone> zones = marks == null ? java.util.List.of() : MapMarks.zones();
+        if (!zones.isEmpty()) {
+            int cell = 3, n = s / cell + 2;
+            int[] prev = new int[n];
+            double bx = cx - (s / 2.0 + (dragging ? dragX : 0)) * scale(), bz = cz - (s / 2.0 + (dragging ? dragZ : 0)) * scale();
+            for (int j = 0; j < n - 1; j++) {
+                int left = 0;
+                for (int i = 0; i < n - 1; i++) {
+                    int c = MapMarks.owner(zones, bx + (i + 0.5) * cell * scale(), bz + (j + 0.5) * cell * scale());
+                    boolean edge = (i > 0 && c != left) || (j > 0 && c != prev[i]);
+                    int paint = c != 0 ? c : edge ? (left != 0 ? left : prev[i]) : 0;
+                    if (paint != 0) g.fill(l + i * cell, tp + j * cell, l + i * cell + cell, tp + j * cell + cell, (paint & 0xFFFFFF) | (edge ? 0xE0000000 : 0x38000000));
+                    left = c;
+                    prev[i] = c;
+                }
+            }
+        }
         // метки других модов: имя видно вблизи или под мышью
         String hover = null;
         if (marks != null) {
