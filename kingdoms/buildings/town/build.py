@@ -15,7 +15,7 @@ from mcb import Build
 import furniture as F
 import monument as M
 
-KIND = next((a for a in sys.argv[1:] if a in ('temple', 'chapel', 'arena', 'house', 'harbor', 'camp', 'siege', 'treasury', 'truce', 'rebel1', 'rebel2', 'rebel3', 'rebel4', 'tavern', 'graveyard', 'milestone', 'shrine', 'post', 'farm', 'mill', 'sawmill', 'bridge', 'watermill')), 'temple')
+KIND = next((a for a in sys.argv[1:] if a in ('temple', 'chapel', 'arena', 'house', 'harbor', 'camp', 'siege', 'treasury', 'truce', 'rebel1', 'rebel2', 'rebel3', 'rebel4', 'tavern', 'graveyard', 'milestone', 'shrine', 'post', 'farm', 'mill', 'sawmill', 'bridge', 'watermill', 'windmill')), 'temple')
 NAT = next((a for a in sys.argv[1:] if a in ('mid', 'north', 'desert')), 'mid')
 NAME = '%s_%s' % (KIND, NAT)
 b = Build(NAME, mode='vanilla')
@@ -2345,15 +2345,27 @@ def mill():
     else:
         b.fill(X1 + 1, 10, Z1 + 1, X2 - 1, 10, Z2 - 1, P['plank'])
         b.hip_roof(X1 - 1, 10, Z1 - 1, X2 + 1, Z2 + 1, P['roof'])
-    # вал и крылья: крест из жердей с полотном, ниже двери не опускается
     HY = 8
-    b.set(5, HY, 3, P['strip'], axis='z'); b.set(5, HY, 2, P['strip'], axis='z')
-    for i in range(1, 5):
-        b.set(5, HY + i, 2, P['wfence']); b.set(5, HY - i, 2, P['wfence'])
-        b.set(5 + i, HY, 2, P['wfence']); b.set(5 - i, HY, 2, P['wfence'])
-    for i in range(2, 5):
-        b.set(6, HY + i, 2, 'white_wool'); b.set(4, HY - i, 2, 'white_wool')
-        b.set(5 + i, HY - 1, 2, 'white_wool'); b.set(5 - i, HY + 1, 2, 'white_wool')
+    if KIND == 'windmill':
+        # работающая мельница Create (ответ 117): подшипник в стене, ступица и крылья из парусов, мод собирает их после постановки
+        b.set(5, HY, 4, 'create:shaft', axis='z')
+        b.set(5, HY, 3, 'create:windmill_bearing', facing='north')
+        b.set(5, HY, 2, P['strip'], axis='z')
+        for i in range(1, 5):
+            for x, y in ((5, HY + i), (5, HY - i), (5 + i, HY), (5 - i, HY)):
+                b.set(x, y, 2, 'create:white_sail', facing='north')
+        for i in range(2, 5):
+            for x, y in ((6, HY + i), (4, HY - i), (5 + i, HY - 1), (5 - i, HY + 1)):
+                b.set(x, y, 2, 'create:white_sail', facing='north')
+    else:
+        # вал и крылья: крест из жердей с полотном, ниже двери не опускается
+        b.set(5, HY, 3, P['strip'], axis='z'); b.set(5, HY, 2, P['strip'], axis='z')
+        for i in range(1, 5):
+            b.set(5, HY + i, 2, P['wfence']); b.set(5, HY - i, 2, P['wfence'])
+            b.set(5 + i, HY, 2, P['wfence']); b.set(5 - i, HY, 2, P['wfence'])
+        for i in range(2, 5):
+            b.set(6, HY + i, 2, 'white_wool'); b.set(4, HY - i, 2, 'white_wool')
+            b.set(5 + i, HY - 1, 2, 'white_wool'); b.set(5 - i, HY + 1, 2, 'white_wool')
     # двор
     b.set(1, 1, 9, 'hay_block', axis='x'); b.set(1, 1, 8, 'hay_block', axis='z'); b.set(1, 2, 9, 'hay_block', axis='y')
     b.set(9, 1, 9, 'barrel', facing='up'); b.set(9, 1, 8, 'composter')
@@ -2538,7 +2550,7 @@ def watermill():
 
 
 W, D = {'temple': temple, 'chapel': chapel, 'arena': arena, 'house': house, 'harbor': harbor, 'camp': camp, 'siege': siege, 'treasury': treasury, 'truce': truce,
-        'rebel1': lambda: rebel(1), 'rebel2': lambda: rebel(2), 'rebel3': lambda: rebel(3), 'rebel4': lambda: rebel(4), 'tavern': tavern, 'graveyard': graveyard, 'milestone': milestone, 'shrine': shrine, 'post': post, 'farm': farm, 'mill': mill, 'sawmill': sawmill, 'bridge': bridge, 'watermill': watermill}[KIND]()
+        'rebel1': lambda: rebel(1), 'rebel2': lambda: rebel(2), 'rebel3': lambda: rebel(3), 'rebel4': lambda: rebel(4), 'tavern': tavern, 'graveyard': graveyard, 'milestone': milestone, 'shrine': shrine, 'post': post, 'farm': farm, 'mill': mill, 'sawmill': sawmill, 'bridge': bridge, 'watermill': watermill, 'windmill': mill}[KIND]()
 
 
 # Шаблон для мода: открытый грунт участка заменён пустотой, мод оставляет на его месте землю города.
