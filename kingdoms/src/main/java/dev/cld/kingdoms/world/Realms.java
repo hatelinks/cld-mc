@@ -95,10 +95,24 @@ public final class Realms {
             return false;
         }
         long t0 = System.currentTimeMillis();
+        long seed = level.getSeed();
+        java.nio.file.Path draft = server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).resolve("data").resolve("cld_kingdoms_plan.bin");
         KingdomsMod.LOG.info("План королевств: расчёт начат");
         CompletableFuture.runAsync(() -> {
             KingdomsMod.LOG.info("План королевств: поток расчёта работает");
-            planner.run();
+            planner.load(draft, seed);
+            try {
+                planner.run();
+            } catch (java.util.concurrent.CancellationException e) {
+                // игру закрыли раньше конца расчёта: посчитанное на диск, в следующий заход продолжим с него
+                planner.save(draft, seed);
+                throw e;
+            }
+            try {
+                java.nio.file.Files.deleteIfExists(draft);
+            } catch (java.io.IOException e) {
+                // черновик больше не нужен, а мешать он не будет
+            }
         }, WORK).whenComplete((v, err) -> server.execute(() -> {
             planning = false;
             if (Planner.cancel) {
@@ -133,6 +147,9 @@ public final class Realms {
             refresh(server);
             KingdomsMod.LOG.info("План королевств: держав {}, поселений {}, за {} мс (высот {}, биомов {})",
                     realm.kingdoms.size(), realm.sites.size(), System.currentTimeMillis() - t0, planner.heightCalls, planner.biomeCalls);
+            // игрок ждал: скажем в чат, что команды уже работают
+            server.getPlayerList().broadcastSystemMessage(net.minecraft.network.chat.Component.translatable(
+                    "cld_kingdoms.cmd.plan_ready", realm.kingdoms.size(), realm.sites.size()), false);
             for (Kingdom k : realm.kingdoms) {
                 Site c = realm.site(k.capital);
                 KingdomsMod.LOG.info("  {} ({}, набор {}): столица {} в {} {}", k.name, k.nation.key, k.pack, c.name, c.x, c.z);

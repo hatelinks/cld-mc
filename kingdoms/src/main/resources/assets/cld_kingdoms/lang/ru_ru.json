@@ -77,6 +77,7 @@
   "cld_kingdoms.cmd.nowhere": "Вы на ничьей земле.",
   "cld_kingdoms.cmd.old_world": "Мир создан до установки мода, королевств в нём нет. Админ может поставить поселение: /kingdoms place <вид> или составить карту: /kingdoms plan.",
   "cld_kingdoms.cmd.placed": "%s %s заложен в державе %s, стройка началась.",
+  "cld_kingdoms.cmd.plan_ready": "Карта королевств готова: держав %s, поселений %s. Список: /kingdoms list",
   "cld_kingdoms.cmd.plan_refused": "Карта уже составлена или составляется.",
   "cld_kingdoms.cmd.plan_started": "Составляю карту королевств, это займёт до минуты.",
   "cld_kingdoms.cmd.planning": "Карта королевств ещё составляется, подождите немного.",

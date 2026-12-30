@@ -22,6 +22,21 @@ final class TcwHeights {
         this.voidSea = terrain.opt.endSea() && terrain.arch != null;
     }
 
+    // столбец без горных озёр: с ними каждая далёкая точка стоит доли секунды. В tcw до 0.11.11 такого нет
+    private boolean old;
+
+    private void ground(int x, int z, Terrain.Column col) {
+        if (!old) {
+            try {
+                terrain.ground(x, z, col);
+                return;
+            } catch (NoSuchMethodError e) {
+                old = true;
+            }
+        }
+        terrain.column(x, z, col);
+    }
+
     // null, если мир не наш
     static TcwHeights of(ServerLevel level) {
         if (level.dimension() != Level.OVERWORLD) return null;
@@ -33,7 +48,7 @@ final class TcwHeights {
     // место не для стройки: каменные столбы, провалы и каньоны tcw, русло реки или ручья, озеро
     boolean bad(int x, int z) {
         Terrain.Column col = cols.get();
-        terrain.column(x, z, col);
+        ground(x, z, col);
         if (col.land.kind != 0) return true;
         // край острова и пустота за ним не для стройки (ответ 16)
         if (voidSea && terrain.arch.edge(x, z, col.height) <= EDGE) return true;
@@ -43,21 +58,43 @@ final class TcwHeights {
     // столб, провал или каньон: их края уже шага грубой проверки, поэтому отдельный плотный проход
     boolean rough(int x, int z) {
         Terrain.Column col = cols.get();
-        terrain.column(x, z, col);
+        ground(x, z, col);
         return col.land.kind != 0;
     }
 
     // первый свободный блок над землёй или дном, как OCEAN_FLOOR_WG у ванили
     int height(int x, int z) {
         Terrain.Column col = cols.get();
-        terrain.column(x, z, col);
+        ground(x, z, col);
         return (int) Math.floor(col.height) + 1;
+    }
+
+    // горное озеро в точке. Клетка озёр tcw дорогая (доли секунды), звать только для места, прошедшего остальные проверки
+    boolean tarn(int x, int z) {
+        Terrain.Column col = cols.get();
+        terrain.column(x, z, col);
+        return col.waterKind == Terrain.WATER_LAKE;
+    }
+
+    // климат точки для ванильного выбора биома и вода в ней, всё по столбцу без горных озёр.
+    // out: температура, влажность, материк, эрозия, глубина, хребты. Ответ false значит вода
+    boolean climate(int x, int y, int z, float[] out) {
+        Terrain.Column col = cols.get();
+        ground(x, z, col);
+        if (col.waterKind != Terrain.WATER_NONE) return false;
+        out[0] = (float) terrain.climate(col, Terrain.P_TEMPERATURE, x, y, z);
+        out[1] = (float) terrain.climate(col, Terrain.P_VEGETATION, x, y, z);
+        out[2] = (float) terrain.climate(col, Terrain.P_CONTINENTS, x, y, z);
+        out[3] = (float) terrain.climate(col, Terrain.P_EROSION, x, y, z);
+        out[4] = (float) terrain.climate(col, Terrain.P_DEPTH, x, y, z);
+        out[5] = (float) terrain.climate(col, Terrain.P_RIDGES, x, y, z);
+        return true;
     }
 
     // высота для плана: за краем острова земли нет, для плана это как глубокая вода
     int planHeight(int x, int z) {
         Terrain.Column col = cols.get();
-        terrain.column(x, z, col);
+        ground(x, z, col);
         if (voidSea && terrain.arch.edge(x, z, col.height) <= 0.02) return -4096;
         return (int) Math.floor(col.height) + 1;
     }

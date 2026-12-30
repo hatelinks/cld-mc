@@ -29,6 +29,7 @@ T = {
     'help.place': ('заложить поселение там, где вы стоите', 'found a settlement where you stand'),
     'help.status': ('состояние стройки и колоний', 'building and colony status'),
     'help.plan': ('составить карту королевств в старом мире', 'draw the map of kingdoms in an old world'),
+    'cmd.plan_ready': ('Карта королевств готова: держав %s, поселений %s. Список: /kingdoms list', 'The map of kingdoms is ready: %s realms, %s settlements. List: /kingdoms list'),
     'cmd.planning': ('Карта королевств ещё составляется, подождите немного.', 'The map of kingdoms is still being drawn, wait a little.'),
     'cmd.none': ('В этом мире королевств нет.', 'There are no kingdoms in this world.'),
     'cmd.old_world': ('Мир создан до установки мода, королевств в нём нет. Админ может поставить поселение: /kingdoms place <вид> или составить карту: /kingdoms plan.',
