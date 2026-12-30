@@ -62,6 +62,13 @@ final class TcwHeights {
         return col.land.kind != 0;
     }
 
+    // вода в столбце по модели: море, река, ручей или озеро сети рек
+    boolean wet(int x, int z) {
+        Terrain.Column col = cols.get();
+        ground(x, z, col);
+        return col.waterKind != Terrain.WATER_NONE;
+    }
+
     // первый свободный блок над землёй или дном, как OCEAN_FLOOR_WG у ванили
     int height(int x, int z) {
         Terrain.Column col = cols.get();

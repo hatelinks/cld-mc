@@ -153,6 +153,7 @@ public final class Wayside {
         List<Spot> all = spots(realm);
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator()) continue;
+            if (slow && Cfg.BRIDGES.get()) for (int[] f : dev.cld.kingdoms.world.Roads.ferries(realm)) if (Math.abs(f[1] - p.getX()) < 96 && Math.abs(f[3] - p.getZ()) < 96) ferryman(level, realm, f);
             for (Spot s : all) {
                 double dx = p.getX() - s.x, dz = p.getZ() - s.z;
                 if (dx * dx + dz * dz > 110 * 110) continue;
@@ -294,6 +295,46 @@ public final class Wayside {
         }
     }
 
+    // паромщик на причале (ответ 115): роль 5, метка номер причала
+    private static void ferryman(ServerLevel level, Realm realm, int[] f) {
+        if (!level.hasChunk(f[1] >> 4, f[3] >> 4)) return;
+        if (!level.getEntitiesOfClass(Soldier.class, new AABB(f[1] - 32, f[2] - 16, f[3] - 32, f[1] + 32, f[2] + 16, f[3] + 32), e -> e.duty == Soldier.ROAD && e.getPersistentData().getInt(TAG) == f[0]).isEmpty()) return;
+        Site near = nearest(realm, f[1], f[3]);
+        Kingdom k = near == null ? null : realm.kingdomOf(near);
+        if (k == null) return;
+        Soldier e = Squad.spawn(level, new BlockPos(f[1], f[2], f[3]), k, null, 1);
+        if (e == null) return;
+        e.duty = Soldier.ROAD;
+        e.garb = Soldier.G_HOST;
+        e.getPersistentData().putInt(TAG, f[0]);
+        e.getPersistentData().putInt(ROLE, 5);
+        e.setOrder(Soldier.STAY);
+        e.setPersistenceRequired();
+        for (EquipmentSlot slot : EquipmentSlot.values()) e.setItemSlot(slot, ItemStack.EMPTY);
+        e.setCustomName(Component.translatable("cld_kingdoms.way.ferryman"));
+    }
+
+    // переправа за плату: игрок встаёт на причал другого берега
+    private static boolean ferry(ServerPlayer p, Soldier e, Realm realm) {
+        int id = e.getPersistentData().getInt(TAG);
+        int price = Cfg.FERRY_PRICE.get();
+        for (int[] f : dev.cld.kingdoms.world.Roads.ferries(realm)) {
+            if (f[0] != id) continue;
+            if (dev.cld.kingdoms.law.Law.emeralds(p) < price) {
+                p.sendSystemMessage(Component.translatable("cld_kingdoms.way.ferry_hi", price).withStyle(ChatFormatting.YELLOW));
+                return true;
+            }
+            ServerLevel level = p.serverLevel();
+            level.getChunk(f[4] >> 4, f[5] >> 4);
+            int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, f[4], f[5]);
+            dev.cld.kingdoms.law.Law.take(p, price);
+            p.teleportTo(f[4] + 0.5, y + 1, f[5] + 0.5);
+            p.sendSystemMessage(Component.translatable("cld_kingdoms.way.ferry_done").withStyle(ChatFormatting.GREEN));
+            return true;
+        }
+        return false;
+    }
+
     public static void onDeath(ServerLevel level, Soldier e) {
         Realm realm = Realm.get(level.getServer());
         int id = e.getPersistentData().getInt(TAG) - 1;
@@ -310,6 +351,7 @@ public final class Wayside {
         Site near = nearest(realm, e.getBlockX(), e.getBlockZ());
         Kingdom k = near == null ? null : realm.kingdomOf(near);
         if (near == null || k == null) return false;
+        if (role == 5) return ferry(p, e, realm);
         if (role == 3) {
             boolean coin = p.getMainHandItem().is(Items.EMERALD);
             if (!coin) p.sendSystemMessage(Component.translatable("cld_kingdoms.way.host_hi", Cfg.INN_BED.get()).withStyle(ChatFormatting.YELLOW));
