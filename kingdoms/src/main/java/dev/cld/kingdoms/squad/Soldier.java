@@ -336,6 +336,7 @@ public class Soldier extends PathfinderMob {
         }
         if (duty == ENVOY && player instanceof ServerPlayer sp && hand == net.minecraft.world.InteractionHand.MAIN_HAND && dev.cld.kingdoms.war.Truce.talk(sp, this)) return net.minecraft.world.InteractionResult.SUCCESS;
         if (duty == RIOT && player instanceof ServerPlayer sp && hand == net.minecraft.world.InteractionHand.MAIN_HAND && dev.cld.kingdoms.war.Riot.talk(sp, this)) return net.minecraft.world.InteractionResult.SUCCESS;
+        if (duty == MONUMENT && player instanceof ServerPlayer sp && hand == net.minecraft.world.InteractionHand.MAIN_HAND && getTarget() == null && dev.cld.kingdoms.city.Wonders.talk(sp, this)) return net.minecraft.world.InteractionResult.SUCCESS;
         if (duty == ROAD && player instanceof ServerPlayer sp && hand == net.minecraft.world.InteractionHand.MAIN_HAND && getTarget() == null && dev.cld.kingdoms.quest.Wayside.talk(sp, this)) return net.minecraft.world.InteractionResult.SUCCESS;
         // свой боец отвечает хозяину по характеру (ответ 84)
         if (player instanceof ServerPlayer sp && ownedBy(sp) && !callName.isEmpty() && hand == net.minecraft.world.InteractionHand.MAIN_HAND && getTarget() == null) {

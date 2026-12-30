@@ -225,6 +225,19 @@ public final class Commands {
                             c.getSource().sendSuccess(() -> Component.literal(line), false);
                             return 1;
                         })))
+                        .then(literal("wonder").executes(c -> {
+                            // памятники: смотритель, клад и нечисть у ближайшего построенного
+                            net.minecraft.server.level.ServerLevel level = c.getSource().getLevel();
+                            String line = dev.cld.kingdoms.city.Wonders.report(level, Realm.get(level.getServer()), c.getSource().getPlayerOrException());
+                            c.getSource().sendSuccess(() -> Component.literal(line), false);
+                            return 1;
+                        }).then(argument("kind", StringArgumentType.word()).executes(c -> {
+                            // особый предмет памятника в руки
+                            net.minecraft.world.item.ItemStack st = dev.cld.kingdoms.city.Wonders.relic(StringArgumentType.getString(c, "kind"));
+                            if (!st.isEmpty()) c.getSource().getPlayerOrException().getInventory().add(st);
+                            c.getSource().sendSuccess(() -> Component.literal("wonder relic " + (st.isEmpty() ? "нет такого памятника" : "выдан")), false);
+                            return 1;
+                        })))
                         .then(literal("way").executes(c -> {
                             // места у дорог: сколько их в плане и что с ближайшим
                             net.minecraft.server.level.ServerLevel level = c.getSource().getLevel();

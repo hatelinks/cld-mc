@@ -98,7 +98,8 @@ public final class Law {
             if (!e.isAlive() || e.isSleeping() || e.distanceToSqr(p) > r * r) continue;
             boolean npc = e instanceof AbstractEntityCitizen ac ? siteOf(ac) != null
                     : e instanceof dev.cld.kingdoms.squad.Soldier so && !p.getUUID().equals(so.owner());
-            if (!npc || !e.hasLineOfSight(p)) continue;
+            // подкупленный или усыплённый страж памятника ничего не видит
+            if (!npc || dev.cld.kingdoms.city.Wonders.blind(e) || !e.hasLineOfSight(p)) continue;
             if (p.isCrouching() && e.getLookAngle().dot(p.position().subtract(e.position()).normalize()) < 0) continue;
             if (masked && !(guard(e) && e.distanceToSqr(p) <= 64)) {
                 hid = true;
