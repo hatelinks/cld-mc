@@ -156,6 +156,8 @@ public final class Monuments {
         }
         if (t % 20 == 13) enter(level, realm);
         if (t % 100 == 71) guard(level, realm);
+        if (t % 20 == 17) Wonders.second(level, realm, POSTS.values());
+        if (t % 100 == 33) Wonders.relics(level);
     }
 
     private static void start(MinecraftServer server, ServerLevel level, Realm realm) {
@@ -426,6 +428,27 @@ public final class Monuments {
                 int sx = spots[i][0], sz = spots[i][1];
                 if (!level.hasChunk(sx >> 4, sz >> 4)) continue;
                 int y = Stamp.ground(level, sx, sz) + 1;
+                // пост не должен попасть в стену или под карниз: ищем рядом клетку с воздухом в рост
+                boolean clear = false;
+                for (int o = 0; o < 25 && !clear; o++) {
+                    int tx = spots[i][0] + (o % 5) - 2, tz = spots[i][1] + (o / 5) - 2;
+                    if (o == 0) {
+                        tx = spots[i][0];
+                        tz = spots[i][1];
+                    }
+                    int ty = Stamp.ground(level, tx, tz) + 1;
+                    BlockPos at = new BlockPos(tx, ty, tz);
+                    if (level.getBlockState(at).getCollisionShape(level, at).isEmpty() && level.getBlockState(at.above()).getCollisionShape(level, at.above()).isEmpty() && level.getFluidState(at).isEmpty()) {
+                        sx = tx;
+                        sz = tz;
+                        y = ty;
+                        clear = true;
+                    }
+                }
+                if (!clear) {
+                    DEAD.put(key, now + 24000L);
+                    continue;
+                }
                 Soldier s = Squad.spawn(level, new BlockPos(sx, y, sz), kd, null, i == 0 ? 1 : 3);
                 if (s == null) continue;
                 s.duty = Soldier.MONUMENT;
@@ -435,7 +458,7 @@ public final class Monuments {
                 if (i == 0) {
                     // без оружия и доспехов: это не бойцы
                     for (EquipmentSlot slot : EquipmentSlot.values()) s.setItemSlot(slot, ItemStack.EMPTY);
-                    s.setCustomName(Component.translatable("cld_kingdoms.monument.keeper"));
+                    s.setCustomName(Component.translatable("cld_kingdoms.wonder.keeper_name", Wonders.keeperName(kd, m)));
                 } else {
                     s.setCustomName(Component.translatable("cld_kingdoms.monument.guard"));
                 }
