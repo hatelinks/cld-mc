@@ -31,11 +31,11 @@ public final class Monument {
     public record Cave(String key, int w, int h, int d, int surface, int ex, int ez) {}
 
     public static final Cave[] CAVES = {
-            new Cave("bodiam_castle", 118, 57, 262, 46, 58, 5),
-            new Cave("colosseum", 191, 84, 292, 73, 95, 5),
-            new Cave("djenne_mosque", 129, 64, 248, 54, 64, 5),
-            new Cave("alhambra", 123, 62, 241, 52, 61, 5),
-            new Cave("stave_church", 99, 86, 212, 75, 49, 5),
+            new Cave("bodiam_castle", 118, 57, 275, 46, 58, 5),
+            new Cave("colosseum", 191, 84, 357, 73, 95, 5),
+            new Cave("djenne_mosque", 129, 64, 261, 54, 64, 5),
+            new Cave("alhambra", 123, 62, 293, 52, 61, 5),
+            new Cave("stave_church", 99, 86, 251, 75, 49, 5),
     };
 
     public static Cave cave(String key) {

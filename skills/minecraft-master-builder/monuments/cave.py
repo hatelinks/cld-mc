@@ -20,7 +20,7 @@ FLOOR = {'north': ('moss_block', 'cobbled_deepslate', 'tuff'),
          'desert': ('sand', 'sandstone', 'dripstone_block')}
 INSET = {'north': 'verdant_froglight', 'middle': 'shroomlight', 'desert': 'ochre_froglight'}
 GRASS = ('minecraft:grass_block', 'minecraft:podzol', 'minecraft:dirt_path')
-TRAPS, PLAINS = 6, 3        # ловушек и пустых кусков в галерее
+TRAPS = (8, 12)             # преград в галерее, передышка перед каждой четвёртой
 MARGIN = 7                  # свод отступает от памятника
 
 def noise2(seed):
@@ -158,14 +158,25 @@ def gallery(b, nation, floor, cx, cz, ceil, rnd, seed):
     zin = min(z for (x, z) in ceil if x == X and ceil[(x, z)] - floor >= 4)
     kinds = traps.all_kinds()
     rnd.shuffle(kinds)
-    chosen = []
+    # всего 8-12 преград: две головоломки, свёрла через раз, остальное ловушки с разными механизмами
+    total = 8 + rnd.randrange(5)
+    puzzles = rnd.sample(['weights', rnd.choice(['levers_l', 'levers_r']), 'path'], 2)
+    if rnd.random() < 0.5:
+        puzzles.append('drills')
+    chosen = [('special', p) for p in puzzles]
     used_p = set()
     for t, p in kinds:
+        if len(chosen) == total:
+            break
         if p not in used_p:
             chosen.append((t, p)); used_p.add(p)
-        if len(chosen) == TRAPS:
-            break
-    order = ['plain'] + chosen[:2] + ['plain'] + chosen[2:4] + ['plain'] + chosen[4:]
+    # чем глубже, тем опаснее; порядок внутри одной ступени случайный
+    chosen.sort(key=lambda k: traps.TIER[k[1]])
+    order = []
+    for i, k in enumerate(chosen):
+        if i % 4 == 0:
+            order.append('plain')
+        order.append(k)
     oy = floor - 4                      # пол куска (y=3) на уровне пола свода
     ox = X - 6
     n = len(order)
@@ -177,6 +188,8 @@ def gallery(b, nation, floor, cx, cz, ceil, rnd, seed):
             # в пустых кусках скамья и сундук с припасами для передышки
             m.s(5, 4, 6, st['stair'], facing='east', half='bottom')
             m.s(7, 4, 6, st['stair'], facing='west', half='bottom')
+        elif k[0] == 'special':
+            traps.special(b, ox, oy, oz, nation, k[1])
         else:
             traps.build(b, ox, oy, oz, nation, k[0], k[1])
     # проход от галереи в свод с аркой

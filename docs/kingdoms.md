@@ -1,6 +1,6 @@
 # cld_kingdoms «Королевства»
 
-Версия 0.45.0. Клиент и сервер. Нужны MineColonies 1.1.1164+, Structurize, BlockUI, Domum Ornamentum, MultiPiston. tcw не обязателен, но с ним план считается по его генератору.
+Версия 0.45.1. Клиент и сервер. Нужны MineColonies 1.1.1164+, Structurize, BlockUI, Domum Ornamentum, MultiPiston. tcw не обязателен, но с ним план считается по его генератору.
 В одном jar два мода: `cld_kingdoms` и `minecolonytax` 5.0.9 (форк War 'n Taxes, MIT, автор mchivelli, папка `kingdoms/wnt/`, список наших правок в `wnt/README.md`). Отдельный jar War 'n Taxes из сборки убрать, иначе два мода с одним modId.
 
 ## Что делает (первый выпуск: города с жителями, без заданий и сюжета)
@@ -893,3 +893,10 @@ LIBS=... MODS=... kingdoms/test/bot/build.sh                                    
 - Тексты второй части в `tools/story_text2.py` (словарь `STORY2`), подключается в `make_lang.py` после `story_text.py`.
 - Проверка: `/kingdoms sim story` (где игрок в хронике ближней державы), `/kingdoms sim story <1-11>` (поставить главу), ранг `/kingdoms setrank`.
 - Грабли: король с тремя осколками получает разговор о Высокой Короне раньше глав 6-10, пока Корона не скована. В книге квестов FTB новых глав хроники нет.
+
+## 0.45.1: ловушки и головоломки пещерных памятников (ответы 139-142)
+- Пещерные шаблоны `data/mmb/structure/*_cave.nbt` пересобраны скиллом (`skills/minecraft-master-builder/monuments/build_pack.py`): в галерее 8-12 преград по нарастанию опасности, у каждой табличка-подсказка, две головоломки (весовая плита с дверью, четыре рычага, поле плит с тропой), через раз свёрла Create, среди ловушек бомбы и колья Supplementaries. Подробно в `skills/minecraft-master-builder/references/redstone.md` §12.
+- Размеры пещер в `world/Monument.CAVES` брать из `monuments.json` сборки пака, галерея стала длиннее (до 357 блоков у Колизея).
+- Тексты табличек: ключи `trap.<вид>.<строка>`, `tools/make_lang.py` читает их из `traps.py` скилла (словарь `HINTS`).
+- Без Create в полу вместо свёрл ямы по колено, без Supplementaries раздатчики бомб пусты и в яме нет кольев.
+- Зеркал света нет: такой механики нет ни в ванили, ни в модах сборки.
