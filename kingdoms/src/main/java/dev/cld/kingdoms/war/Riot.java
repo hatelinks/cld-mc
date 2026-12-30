@@ -93,6 +93,7 @@ public final class Riot {
             if (!lead) {
                 lead = true;
                 s.getPersistentData().putBoolean(LEAD, true);
+                s.garb = Soldier.G_LEAD;
                 s.setCustomName(Component.translatable("cld_kingdoms.riot.leader"));
             } else s.setCustomName(Component.translatable("cld_kingdoms.riot.man"));
             s.setOrder(Soldier.GUARD);

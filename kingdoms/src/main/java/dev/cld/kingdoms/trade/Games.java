@@ -203,6 +203,7 @@ public final class Games {
             Soldier s = Squad.spawn(level, pos, realm.kingdomOf(site), null, 3);
             if (s == null) return false;
             s.duty = Soldier.ARENA;
+            s.garb = Soldier.G_KNIGHT;
             s.foe = id;
             s.setKind(Soldier.SPEAR);
             Component foe = Estate.knight(realm, site, site.seed + now);

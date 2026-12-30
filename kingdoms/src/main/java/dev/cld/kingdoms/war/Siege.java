@@ -124,6 +124,8 @@ public final class Siege {
             Soldier s = Squad.spawn(level, pos, a, null, 2 + (i == 0 ? 1 : 0));
             if (s == null) continue;
             s.duty = Soldier.SIEGE;
+            // командир, а последний в строю при пушке
+            s.garb = i == 0 ? Soldier.G_CHIEF : i == want - 1 && i > 2 ? Soldier.G_GUNNER : 0;
             s.setKind(i == 0 ? Soldier.SWORD : i % 3 == 1 ? Soldier.ARCHER : i % 3 == 2 ? Soldier.SPEAR : Soldier.SWORD);
             s.setCustomName(Component.translatable(i == 0 ? "cld_kingdoms.siege.chief" : "cld_kingdoms.siege.man", a.name));
             s.getPersistentData().putInt(TAG, t.id + 1);
