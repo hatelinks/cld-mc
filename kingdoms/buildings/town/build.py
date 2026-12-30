@@ -15,7 +15,7 @@ from mcb import Build
 import furniture as F
 import monument as M
 
-KIND = next((a for a in sys.argv[1:] if a in ('temple', 'chapel', 'arena', 'house', 'harbor', 'camp', 'siege', 'treasury', 'truce', 'rebel1', 'rebel2', 'rebel3', 'rebel4', 'tavern', 'graveyard', 'milestone', 'shrine', 'post', 'farm', 'mill', 'sawmill')), 'temple')
+KIND = next((a for a in sys.argv[1:] if a in ('temple', 'chapel', 'arena', 'house', 'harbor', 'camp', 'siege', 'treasury', 'truce', 'rebel1', 'rebel2', 'rebel3', 'rebel4', 'tavern', 'graveyard', 'milestone', 'shrine', 'post', 'farm', 'mill', 'sawmill', 'bridge')), 'temple')
 NAT = next((a for a in sys.argv[1:] if a in ('mid', 'north', 'desert')), 'mid')
 NAME = '%s_%s' % (KIND, NAT)
 b = Build(NAME, mode='vanilla')
@@ -2427,8 +2427,52 @@ def sawmill():
     return W, D
 
 
+# ================= мост на дороге =================
+def bridge():
+    # Образец моста: мод кладёт такой же по столбцам вдоль дороги любой длины (world/Roads.bridge).
+    # Настил на два блока выше воды, быки через шесть блоков, у быков перевёрнутые ступени аркой, перила с фонарями.
+    W, D = 7, 25
+    lot(W, D)
+    brick = {'mid': 'stone_bricks', 'north': 'deepslate_bricks', 'desert': 'cut_sandstone'}[NAT]
+    deckmix = {'mid': ['cobblestone', 'stone_bricks', 'andesite', 'cobblestone'], 'north': ['cobblestone', 'cobbled_deepslate', 'cobblestone', 'deepslate_bricks'], 'desert': ['smooth_sandstone', 'cut_sandstone', 'sandstone', 'smooth_sandstone']}[NAT]
+    base = {'mid': 'cobblestone', 'north': 'cobbled_deepslate', 'desert': 'sandstone'}[NAT]
+    cap = {'mid': 'smooth_stone', 'north': 'polished_deepslate', 'desert': 'chiseled_sandstone'}[NAT]
+    wall = {'mid': 'stone_brick_wall', 'north': 'cobbled_deepslate_wall', 'desert': 'sandstone_wall'}[NAT]
+    stair = {'mid': 'stone_brick_stairs', 'north': 'deepslate_brick_stairs', 'desert': 'sandstone_stairs'}[NAT]
+    Z1, Z2 = 3, 21
+    n = Z2 - Z1 + 1
+    # русло
+    for x in range(W):
+        for z in range(Z1, Z2 + 1):
+            b.set(x, 0, z, 'water'); b.set(x, -1, z, 'water'); b.set(x, -2, z, 'gravel' if (x + z) % 3 else 'sand')
+    # подходы дороги
+    for z in list(range(0, Z1)) + list(range(Z2 + 1, D)):
+        for x in range(2, 5):
+            b.set(x, 0, z, deckmix[(x + z) % 4])
+    for z in range(Z1, Z2 + 1):
+        i = z - Z1 + 1
+        bank = min(i, n - i + 1)
+        deck = min(2, bank)
+        pier = i % 6 == 0 and bank >= 3
+        for x in range(1, 6):
+            edge = x in (1, 5)
+            if edge:
+                v = (x * 7 + z * 13) % 10
+                b.set(x, deck, z, brick if v < 5 else base if v < 8 else cap); b.set(x, deck + 1, z, wall)
+                if i % 6 == 3:
+                    b.set(x, deck + 2, z, 'lantern')
+            else:
+                b.set(x, deck, z, deckmix[(x * 3 + z) % 4])
+            if pier:
+                for y in range(deck - 1, -3, -1):
+                    b.set(x, y, z, brick if y > 0 else base)
+            elif not edge and i % 6 in (1, 5) and bank >= 3:
+                b.stairs(x, deck - 1, z, stair, 'north' if i % 6 == 1 else 'south', half='top')
+    return W, D
+
+
 W, D = {'temple': temple, 'chapel': chapel, 'arena': arena, 'house': house, 'harbor': harbor, 'camp': camp, 'siege': siege, 'treasury': treasury, 'truce': truce,
-        'rebel1': lambda: rebel(1), 'rebel2': lambda: rebel(2), 'rebel3': lambda: rebel(3), 'rebel4': lambda: rebel(4), 'tavern': tavern, 'graveyard': graveyard, 'milestone': milestone, 'shrine': shrine, 'post': post, 'farm': farm, 'mill': mill, 'sawmill': sawmill}[KIND]()
+        'rebel1': lambda: rebel(1), 'rebel2': lambda: rebel(2), 'rebel3': lambda: rebel(3), 'rebel4': lambda: rebel(4), 'tavern': tavern, 'graveyard': graveyard, 'milestone': milestone, 'shrine': shrine, 'post': post, 'farm': farm, 'mill': mill, 'sawmill': sawmill, 'bridge': bridge}[KIND]()
 
 
 # Шаблон для мода: открытый грунт участка заменён пустотой, мод оставляет на его месте землю города.

@@ -32,6 +32,12 @@ public final class Heights {
         return tcw == null ? Integer.MIN_VALUE : ((TcwHeights) tcw).height(x, z);
     }
 
+    // вода в столбце по модели рельефа: 1 да, 0 нет, -1 если мир не tcw
+    public static int wet(ServerLevel level, int x, int z) {
+        if (fast(level, x, z) == Integer.MIN_VALUE || tcw == null) return -1;
+        return ((TcwHeights) tcw).wet(x, z) ? 1 : 0;
+    }
+
     public static void clear() {
         cachedLevel = null;
         tcw = null;

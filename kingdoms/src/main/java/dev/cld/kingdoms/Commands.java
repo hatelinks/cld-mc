@@ -232,7 +232,24 @@ public final class Commands {
                             String line = dev.cld.kingdoms.quest.Wayside.report(level, Realm.get(level.getServer()), at.x, at.z);
                             c.getSource().sendSuccess(() -> Component.literal(line), false);
                             return 1;
-                        }).then(literal("pray").executes(c -> {
+                        }).then(literal("bridge").executes(c -> {
+                            // ближайшие переправы дорог: мост и паром
+                            net.minecraft.server.level.ServerLevel level = c.getSource().getLevel();
+                            net.minecraft.world.phys.Vec3 at = c.getSource().getPosition();
+                            Realm realm = Realm.get(level.getServer());
+                            int max = dev.cld.kingdoms.Cfg.BRIDGE_MAX.get();
+                            int[] b = dev.cld.kingdoms.world.Roads.findSpan(level, realm, at.x, at.z, 5, max, 3000), f = dev.cld.kingdoms.world.Roads.findSpan(level, realm, at.x, at.z, max + 1, 100000, 6000);
+                            String line = "crossings: bridge " + (b == null ? "none" : "at " + b[0] + " " + b[1] + " length " + b[2]) + "; ferry " + (f == null ? "none" : "at bank " + f[3] + " " + f[4] + " length " + f[2]) + "; piers known " + dev.cld.kingdoms.world.Roads.ferries(realm).size();
+                            c.getSource().sendSuccess(() -> Component.literal(line), false);
+                            return 1;
+                        })).then(literal("repave").executes(c -> {
+                            // уложить дорогу заново вокруг: мост вместо старого настила в уже пройденных чанках
+                            net.minecraft.server.level.ServerLevel level = c.getSource().getLevel();
+                            net.minecraft.world.phys.Vec3 at = c.getSource().getPosition();
+                            int n = dev.cld.kingdoms.world.Roads.repave(level, Realm.get(level.getServer()), (int) at.x, (int) at.z, 6);
+                            c.getSource().sendSuccess(() -> Component.literal("repave: road chunks queued " + n), false);
+                            return 1;
+                        })).then(literal("pray").executes(c -> {
                             net.minecraft.server.level.ServerLevel level = c.getSource().getLevel();
                             String line = dev.cld.kingdoms.quest.Wayside.prayNow(level, Realm.get(level.getServer()), c.getSource().getPlayerOrException());
                             c.getSource().sendSuccess(() -> Component.literal(line), false);
