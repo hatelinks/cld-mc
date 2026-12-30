@@ -70,8 +70,8 @@ public final class Bot {
                 .then(literal("steal").executes(Bot::steal))
                 .then(literal("use").then(argument("n", IntegerArgumentType.integer(0)).then(argument("role", IntegerArgumentType.integer(0)).executes(Bot::use))))
                 .then(literal("give").then(argument("n", IntegerArgumentType.integer(1)).executes(Bot::give)))
-                .then(literal("ask").then(argument("who", StringArgumentType.word()).then(argument("topic", StringArgumentType.word()).executes(Bot::ask))))
-                .then(literal("talk").then(argument("topic", StringArgumentType.word()).executes(Bot::talk)))));
+                .then(literal("ask").then(argument("who", StringArgumentType.word()).then(argument("topic", StringArgumentType.greedyString()).executes(Bot::ask))))
+                .then(literal("talk").then(argument("topic", StringArgumentType.greedyString()).executes(Bot::talk)))));
         // кто отменяет клик по блоку: смотрим отмену на каждом приоритете
         for (net.neoforged.bus.api.EventPriority pr : net.neoforged.bus.api.EventPriority.values()) {
             NeoForge.EVENT_BUS.addListener(pr, true, (net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) -> {

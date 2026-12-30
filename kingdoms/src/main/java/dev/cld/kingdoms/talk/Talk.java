@@ -285,10 +285,15 @@ public final class Talk {
             case "merc" -> text = dev.cld.kingdoms.squad.Squad.mercenary(level, realm, p, k, false);
             case "merc_yes" -> text = dev.cld.kingdoms.squad.Squad.mercenary(level, realm, p, k, true);
             case "audience", "audience_yes", "audience_no" -> text = dev.cld.kingdoms.war.Audience.talk(topic, level, realm, p, site, k);
+            case "king_edict", "king_law_curfew", "king_law_arms", "king_law_prices" -> text = dev.cld.kingdoms.war.Crown.edicts(realm, p, k, topic, storyTopics);
             case "court", "court_task", "court_build", "court_grain" -> text = dev.cld.kingdoms.war.Court.talk(topic, level, realm, p, site, k);
             case "plot", "coup", "coup_yes" -> text = dev.cld.kingdoms.war.Coup.talk(topic, level, realm, p, site, k, role, data.getId());
             case "oath", "oath_yes", "oath_pay", "oath_break" -> text = dev.cld.kingdoms.war.Oath.talk(topic, level, realm, p, site, k);
             default -> {
+                if (topic.startsWith("office")) {
+                    text = dev.cld.kingdoms.war.Offices.talk(topic, realm, p, k);
+                    break;
+                }
                 if (topic.startsWith("cw_")) {
                     text = dev.cld.kingdoms.war.Envoy.ask(topic, p, role);
                     break;
@@ -395,6 +400,7 @@ public final class Talk {
         dev.cld.kingdoms.war.Council.topics(topics, realm, p, site, k, role, topic);
         dev.cld.kingdoms.war.Pacts.topics(topics, realm, p, site, k, role, topic);
         dev.cld.kingdoms.war.Audience.topics(topics, realm, p, site, k, role, topic);
+        dev.cld.kingdoms.war.Offices.topics(topics, realm, p, site, k, role, topic);
         dev.cld.kingdoms.war.Tension.topics(topics, level, realm, p, site, k, role, data, topic);
         if (Cfg.MERCS.get() && (Residents.TRADE.equals(role) || (Residents.CAPTAIN.equals(role) && !site.roles.containsKey(Residents.TRADE)))) topics.add(topic.equals("merc") ? "merc_yes" : "merc");
         if (Cfg.WARS.get() && !data.isChild() && !topic.equals("news")) topics.add("news");

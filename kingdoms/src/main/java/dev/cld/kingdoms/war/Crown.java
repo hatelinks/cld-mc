@@ -23,6 +23,34 @@ public final class Crown {
 
     // законы короля: призыв, вольная торговля, праздники веры
     public static final int DRAFT = 1, TRADE = 2, FAITH = 4;
+    // указы (ответ 69): комендантский час, запрет оружия горожанам, твёрдые цены
+    public static final int CURFEW = 8, ARMS = 16, PRICES = 32;
+
+    public static boolean law(Realm realm, Site site, int bit) {
+        Kingdom k = site == null ? null : realm.kingdom(site.kingdom);
+        return k != null && k.player != null && (k.laws & bit) != 0;
+    }
+
+    // указы короля отдельной темой: в общем списке законов им тесно
+    public static MutableComponent edicts(Realm realm, ServerPlayer p, Kingdom k, String topic, List<String> topics) {
+        if (!king(k, p.getUUID())) return Component.translatable("cld_kingdoms.crown.not_king");
+        switch (topic) {
+            case "king_law_curfew" -> k.laws ^= CURFEW;
+            case "king_law_arms" -> k.laws ^= ARMS;
+            case "king_law_prices" -> k.laws ^= PRICES;
+            default -> { }
+        }
+        realm.setDirty();
+        Sim.info(p);
+        topics.add("king_law_curfew");
+        topics.add("king_law_arms");
+        topics.add("king_law_prices");
+        topics.add("king");
+        return Component.translatable("cld_kingdoms.crown.edicts",
+                Component.translatable((k.laws & CURFEW) != 0 ? "cld_kingdoms.law.on" : "cld_kingdoms.law.off"),
+                Component.translatable((k.laws & ARMS) != 0 ? "cld_kingdoms.law.on" : "cld_kingdoms.law.off"),
+                Component.translatable((k.laws & PRICES) != 0 ? "cld_kingdoms.law.on" : "cld_kingdoms.law.off"));
+    }
 
     public static boolean king(Kingdom k, UUID p) { return p.equals(k.player); }
 
@@ -106,6 +134,7 @@ public final class Crown {
             case "king_law_trade" -> k.laws ^= TRADE;
             case "king_law_faith" -> k.laws ^= FAITH;
             case "king_abdicate" -> {
+                Offices.clear(realm, k);
                 k.player = null;
                 k.laws = 0;
                 officer(level, realm, p, k, false);
@@ -123,6 +152,7 @@ public final class Crown {
         topics.add("king_law_draft");
         topics.add("king_law_trade");
         topics.add("king_law_faith");
+        topics.add("king_edict");
         topics.add("king_abdicate");
         return Component.translatable("cld_kingdoms.crown.rule", k.treasury, k.tax,
                 Component.translatable((k.laws & DRAFT) != 0 ? "cld_kingdoms.law.on" : "cld_kingdoms.law.off"),
@@ -134,6 +164,7 @@ public final class Crown {
     static void onRiot(net.minecraft.server.MinecraftServer server, Realm realm, Kingdom k, Site s) {
         if (k.player == null || s.id != k.capital) return;
         UUID was = k.player;
+        Offices.clear(realm, k);
         k.player = null;
         k.laws = 0;
         k.tax = 10;
@@ -147,7 +178,13 @@ public final class Crown {
     }
 
     public static int extraSquad(Realm realm, UUID p) {
-        for (Kingdom k : realm.kingdoms) if (p.equals(k.player) && (k.laws & DRAFT) != 0) return Cfg.SQUAD_DRAFT.get();
-        return 0;
+        int n = 0;
+        for (Kingdom k : realm.kingdoms) {
+            if (!p.equals(k.player)) continue;
+            if ((k.laws & DRAFT) != 0) n = Math.max(n, Cfg.SQUAD_DRAFT.get());
+            // толковый маршал приводит в дружину ещё людей
+            n += Math.max(0, Offices.skill(realm, k, Offices.MARSHAL) - 1);
+        }
+        return n;
     }
 }
