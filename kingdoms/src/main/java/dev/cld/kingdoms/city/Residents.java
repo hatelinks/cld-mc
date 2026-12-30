@@ -132,6 +132,13 @@ public final class Residents {
     // должность пишется перед именем
     public static void rename(Realm realm, Site site, IColony colony) {
         Kingdom k = realm.kingdomOf(site);
+        // жители, которых MineColonies добавила сама, приходят с именем латиницей: даём имя народа
+        for (ICitizenData c : colony.getCitizenManager().getCitizens()) {
+            if (!c.getName().replaceAll("\u00a7.", "").matches(".*[A-Za-z].*")) continue;
+            c.setName(Names.person(k.nation, site.seed + c.getId() * 31L + 5L, c.isFemale()) + " " + surname(k.nation, site.seed + c.getId() * 17L + 3L));
+            final String plain = c.getName();
+            c.getEntity().ifPresent(en -> en.setCustomName(net.minecraft.network.chat.Component.literal(plain)));
+        }
         for (var e : site.roles.entrySet()) {
             ICitizenData c = colony.getCitizenManager().getCivilian(e.getValue());
             if (c == null) continue;

@@ -165,6 +165,61 @@ public final class Commands {
                             c.getSource().sendSuccess(() -> Component.literal(line), false);
                             return 1;
                         })))
+                        .then(literal("levels").then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
+                            // посадка построек: уровень под домом против земли у его стен и в пяти блоках
+                            Site s = site(c);
+                            if (s == null) return 0;
+                            net.minecraft.server.level.ServerLevel level = c.getSource().getLevel();
+                            CityPlan plan = CityBuilder.planIfReady(s.id);
+                            if (plan == null) return 0;
+                            net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
+                            int seen = 0, bad = 0;
+                            StringBuilder out = new StringBuilder();
+                            for (int i = 0; i < plan.lots.size(); i++) {
+                                Integer gy = CityBuilder.FLOORS.get(((long) s.id << 16) | i);
+                                if (gy == null) continue;
+                                seen++;
+                                CityPlan.Lot l = plan.lots.get(i);
+                                int x0 = s.x + l.x0, z0 = s.z + l.z0;
+                                int[] med = new int[2], low = new int[2], high = new int[2];
+                                for (int ring = 0; ring < 2; ring++) {
+                                    int far = ring == 0 ? 2 : 6;
+                                    java.util.List<Integer> hs = new java.util.ArrayList<>();
+                                    for (int t = 0; t <= 6; t++) {
+                                        int ax = x0 - far + (l.w - 1 + far * 2) * t / 6, az = z0 - far + (l.d - 1 + far * 2) * t / 6;
+                                        for (int[] q : new int[][]{{ax, z0 - far}, {ax, z0 + l.d - 1 + far}, {x0 - far, az}, {x0 + l.w - 1 + far, az}}) {
+                                            int g = dev.cld.kingdoms.city.Stamp.ground(level, q[0], q[1]);
+                                            if (level.getBlockState(p.set(q[0], g, q[1])).getFluidState().isEmpty()) hs.add(g);
+                                        }
+                                    }
+                                    if (hs.isEmpty()) hs.add(gy);
+                                    java.util.Collections.sort(hs);
+                                    med[ring] = hs.get(hs.size() / 2);
+                                    low[ring] = hs.get(0);
+                                    high[ring] = hs.get(hs.size() - 1);
+                                }
+                                // край самого участка: земля выше уровня здания это тумба из земли схемы, воздух на уровне земли это яма
+                                int rim = 0, mound = 0, pit = 0;
+                                for (int x = x0; x < x0 + l.w; x++) for (int z = z0; z < z0 + l.d; z++) {
+                                    if (x != x0 && z != z0 && x != x0 + l.w - 1 && z != z0 + l.d - 1) continue;
+                                    rim++;
+                                    net.minecraft.world.level.block.state.BlockState up = level.getBlockState(p.set(x, gy + 1, z)), up2 = level.getBlockState(p.set(x, gy + 2, z));
+                                    boolean earth = up.is(net.minecraft.tags.BlockTags.DIRT) || up.is(net.minecraft.world.level.block.Blocks.STONE) || up.is(net.minecraft.world.level.block.Blocks.SAND) || up.is(net.minecraft.world.level.block.Blocks.COBBLESTONE);
+                                    if (earth && !up2.blocksMotion()) mound++;
+                                    if (!level.getBlockState(p.set(x, gy, z)).blocksMotion() && !level.getBlockState(p.set(x, gy - 1, z)).blocksMotion()) pit++;
+                                }
+                                boolean lump = mound * 4 > rim || pit * 4 > rim;
+                                if (!lump && Math.abs(gy - med[0]) < 2 && Math.abs(gy - med[1]) < 3) continue;
+                                bad++;
+                                if (bad <= 12) out.append("\n").append(i).append(' ').append(l.bp == null ? "castle" : l.bp.hut()).append(" at ").append(x0 + l.w / 2).append(' ').append(z0 + l.d / 2)
+                                        .append(" floor ").append(gy).append(" near ").append(low[0]).append('/').append(med[0]).append('/').append(high[0])
+                                        .append(" far ").append(low[1]).append('/').append(med[1]).append('/').append(high[1])
+                                        .append(" rad ").append((int) plan.rad(l.cx(), l.cz())).append(i >= plan.baseLots ? " growth" : "").append(" rim ").append(rim).append(" mound ").append(mound).append(" pit ").append(pit);
+                            }
+                            String line = "levels: lots " + seen + ", off " + bad + out;
+                            c.getSource().sendSuccess(() -> Component.literal(line), false);
+                            return 1;
+                        })))
                         .then(literal("clash").then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
                             Realm realm = Realm.get(c.getSource().getServer());
                             Site s = site(c);
