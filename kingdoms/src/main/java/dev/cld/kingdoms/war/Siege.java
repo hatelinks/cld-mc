@@ -31,6 +31,12 @@ public final class Siege {
 
     private static String key(int site) { return "siege|" + site; }
 
+    // для проверок: что с лагерем и почему его может не быть
+    public static String state(Realm realm, int site) {
+        int st = realm.flags.getOrDefault(key(site), 0);
+        return st == LIVE ? "camp stands" : st == BAD ? "no flat dry place for a camp" : st == LEFT ? "camp left" : "camp waits for a player on foot within the land plus 120 blocks, not a spectator";
+    }
+
     public static boolean live(Realm realm, int site) { return realm.flags.getOrDefault(key(site), 0) == LIVE; }
 
     // середина лагеря: x, y, z

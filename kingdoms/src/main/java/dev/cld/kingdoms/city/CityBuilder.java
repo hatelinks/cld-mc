@@ -47,6 +47,9 @@ public final class CityBuilder {
         java.util.concurrent.CompletableFuture<CityPlan> oldJob;
         CityPlan old;
         boolean settled;
+        // последний проход: чанк, с которого продолжать уборку листвы без ствола, и где стволы уже искали
+        int leafChunk, leafGone;
+        Map<Long, Boolean> logs = new HashMap<>();
     }
 
     private static final Map<Integer, Work> WORK = new HashMap<>();
@@ -620,6 +623,19 @@ public final class CityBuilder {
             w.lightWait = 60;
             w.lightPass = clean ? 3 : w.lightPass + 1;
             if (w.lightPass < 3) return;
+        }
+        // Листва без ствола после всей стройки. Вырубка снимает стволы без обновления соседей, и крона сама не опадает:
+        // над улицами и у края вырубки оставались висеть комки листвы.
+        if (site.type != SiteType.RUIN) {
+            long t0 = System.nanoTime();
+            while (w.leafChunk < w.chunks.size() && System.nanoTime() - t0 < Cfg.PLACE_MS.get() * 1_000_000L) {
+                ChunkPos c = w.chunks.get(w.leafChunk);
+                if (!loaded(level, c.x, c.z)) break;
+                w.leafGone += Stamp.sweepLeaves(level, c, w.logs);
+                w.leafChunk++;
+            }
+            if (w.leafChunk < w.chunks.size()) return;
+            if (w.leafGone > 0) KingdomsMod.LOG.info("{}: убрано листвы без ствола {}", site.name, w.leafGone);
         }
         if (site.growing) {
             site.growing = false;
