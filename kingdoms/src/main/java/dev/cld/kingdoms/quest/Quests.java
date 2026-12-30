@@ -900,6 +900,7 @@ public final class Quests {
         Realm realm = Realm.get(server);
         ServerLevel level = server.overworld();
         duelWatch(server, realm);
+        dev.cld.kingdoms.trade.Bench.tick(server);
         dev.cld.kingdoms.story.Story.tick(server, realm);
         dev.cld.kingdoms.war.Almanac.tutor(server, realm);
         dev.cld.kingdoms.war.Sim.tick(server, realm);

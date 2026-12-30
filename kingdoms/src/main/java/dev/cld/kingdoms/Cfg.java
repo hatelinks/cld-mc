@@ -288,6 +288,7 @@ public final class Cfg {
         FERRY_PRICE = b.comment("Плата паромщику, изумрудов").defineInRange("ferry_price", 2, 0, 1000);
         WAYSIDE = b.comment("Места у дорог держав: верстовые столбы, святилища, заставы и трактиры").define("wayside", true);
         CREATE = b.comment("Работающие механизмы Create в постройках (водяная мельница посада), если мод Create стоит").define("create_works", true);
+        DIAMOND_TABLE = b.comment("Алмазные инструменты и броню можно собрать и на обычном верстаке, как в ванили. Выключено: только на механическом сборщике Create (датапак cld_diamond)").define("diamond_on_table", false);
         WONDERS = b.comment("Жизнь памятников: смотритель с заданием и особым предметом, подкуп и сон стражи, нечисть и клад в руинах").define("wonders", true);
         WONDER_ASK = b.comment("Сколько блоков кладки просит смотритель на починку").defineInRange("wonder_ask", 16, 1, 64);
         WONDER_BRIBE = b.comment("Сколько изумрудов берёт страж памятника, чтобы отвернуться на сутки").defineInRange("wonder_bribe", 8, 1, 64);
@@ -474,7 +475,7 @@ public final class Cfg {
     private Cfg() {}
 
     public static ModConfigSpec.IntValue STALL_PRICE, STALL_DEMAND, STALL_MARGIN, STALL_STOCK, GUILD_FEE, SQUAD_WAGE, SQUAD_HEAL_DAYS, DUEL_STAKE, SIEGE_MEN, SIEGE_SHOT_S, SIEGE_MINE_S, SIEGE_DAMAGE_MAX, SIEGE_REPAIR, TREASURY_PILE, INN_BED, INN_DICE, WAY_STEP, WAY_BLESS, RUIN_COST, WONDER_ASK, WONDER_BRIBE, WONDER_SLEEP, WONDER_MOBS, BRIDGE_MAX, FERRY_PRICE, RIOT_AT, RIOT_END, RIOT_MEN, RIOT_BREAD, RIOT_GIFT, TRUCE_DAYS, TRUCE_GIFT, EXODUS, EXODUS_DAYS, SECEDE_AT, SECEDE_DAYS, REIGN_DAYS, PACT_TRADE, PACT_ALLY, PACT_WED, PACT_INCOME, AUDIENCE, GAMES_PRIZE, VASSAL_ASK, CHEST_STEP, GROW_DAYS, GROW_MAX, GROW_ROOM;
-    public static ModConfigSpec.BooleanValue SQUAD_LIFE, HONOR_DUEL, SIEGE_CAMPS, CONQUEST, ENVOY, SIEGE_DAMAGE, TREASURY, INN, GRAVES, WAYSIDE, BRIDGES, CREATE, RUIN_REBUILD, WONDERS, STORY_SOUND, TUTOR, NEWS_WAR, NEWS_COURT, NEWS_TOWN, RIOTS, TRUCE, SECEDE, DYNASTY, PACTS, CANNONS, GAMES, GROW;
+    public static ModConfigSpec.BooleanValue SQUAD_LIFE, HONOR_DUEL, SIEGE_CAMPS, CONQUEST, ENVOY, SIEGE_DAMAGE, TREASURY, INN, GRAVES, WAYSIDE, BRIDGES, CREATE, DIAMOND_TABLE, RUIN_REBUILD, WONDERS, STORY_SOUND, TUTOR, NEWS_WAR, NEWS_COURT, NEWS_TOWN, RIOTS, TRUCE, SECEDE, DYNASTY, PACTS, CANNONS, GAMES, GROW;
 
     // команды чата War n Taxes про подать: игрокам только если разрешено в настройках, операторам всегда
     public static boolean wntChat(net.minecraft.commands.CommandSourceStack src) {
