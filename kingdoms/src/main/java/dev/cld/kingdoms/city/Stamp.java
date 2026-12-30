@@ -507,13 +507,34 @@ public final class Stamp {
                     t = level.getBlockState(p.set(x, y + 1, z)).is(BlockTags.LEAVES) || level.getBlockState(p.set(x + 1, y, z)).is(BlockTags.LEAVES)
                             || level.getBlockState(p.set(x - 1, y, z)).is(BlockTags.LEAVES) || level.getBlockState(p.set(x, y, z + 1)).is(BlockTags.LEAVES)
                             || level.getBlockState(p.set(x, y, z - 1)).is(BlockTags.LEAVES);
-                    if (!t) break;
+                    // и оно стоит на земле: кусок ствола в воздухе после вырубки не дерево
+                    t = t && grounded(level, x, y, z);
+                    if (!t) continue;
                 }
                 else if (y < low && !st.isAir() && !st.is(BlockTags.LEAVES) && st.blocksMotion()) break;
             }
         }
         logs.put(key, t);
         return t;
+    }
+
+    // бревно или столб брёвен под ним стоит на твёрдом
+    public static boolean grounded(ServerLevel level, int x, int y, int z) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        while (y > level.getMinBuildHeight() && level.getBlockState(p.set(x, y - 1, z)).is(BlockTags.LOGS)) y--;
+        BlockState under = level.getBlockState(p.set(x, y - 1, z));
+        return under.blocksMotion() && !under.is(BlockTags.LEAVES);
+    }
+
+    // для команды проверки: какой столбец уборка считает стволом рядом с этой листвой
+    public static String trunkNear(ServerLevel level, int x, int z) {
+        java.util.Map<Long, Boolean> logs = new java.util.HashMap<>();
+        for (int dx = -7; dx <= 7; dx++) for (int dz = -7; dz <= 7; dz++) if (logAt(level, x + dx, z + dz, logs)) return (x + dx) + "," + (z + dz) + (level.hasChunk((x + dx) >> 4, (z + dz) >> 4) ? "" : " unloaded");
+        return "none";
+    }
+
+    private static boolean wild(BlockState st) {
+        return st.is(BlockTags.LEAVES) && !(st.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.PERSISTENT) && st.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.PERSISTENT));
     }
 
     // Убирает в чанке природную листву, у которой в семи столбцах вокруг нет ни одного бревна. Свою листву (изгороди, сады) ставим неопадающей, её не трогает.
@@ -528,9 +549,21 @@ public final class Stamp {
                 for (int dx = -7; dx <= 7 && !near; dx++) for (int dz = -7; dz <= 7 && !near; dz++) near = logAt(level, x + dx, z + dz, logs);
                 if (near) continue;
                 int low = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                // кусок ствола, висящий в кроне, уходит вместе с ней: ищем под ним настоящую землю
+                for (int hop = 0; hop < 6; hop++) {
+                    int ly = low - 1;
+                    if (!level.getBlockState(p.set(x, ly, z)).is(BlockTags.LOGS) || grounded(level, x, ly, z)) break;
+                    boolean leafy = wild(level.getBlockState(p.set(x, ly + 1, z))) || wild(level.getBlockState(p.set(x + 1, ly, z))) || wild(level.getBlockState(p.set(x - 1, ly, z)))
+                            || wild(level.getBlockState(p.set(x, ly, z + 1))) || wild(level.getBlockState(p.set(x, ly, z - 1)));
+                    if (!leafy) break;
+                    while (ly > level.getMinBuildHeight() && level.getBlockState(p.set(x, ly, z)).is(BlockTags.LOGS)) level.setBlock(p.set(x, ly--, z), Blocks.AIR.defaultBlockState(), 34);
+                    while (ly > level.getMinBuildHeight() && !level.getBlockState(p.set(x, ly, z)).blocksMotion()) ly--;
+                    low = level.getBlockState(p.set(x, ly, z)).is(BlockTags.LEAVES) ? ly : ly + 1;
+                    while (low > level.getMinBuildHeight() && level.getBlockState(p.set(x, low - 1, z)).is(BlockTags.LEAVES)) low--;
+                }
                 for (int y = top + 1; y >= low; y--) {
                     BlockState st = level.getBlockState(p.set(x, y, z));
-                    boolean leaf = st.is(BlockTags.LEAVES) && !(st.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.PERSISTENT) && st.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.PERSISTENT));
+                    boolean leaf = wild(st);
                     // снег и лианы с убранной листвы тоже
                     boolean rider = (st.is(Blocks.SNOW) || st.is(Blocks.VINE)) && level.getBlockState(p.set(x, y - 1, z)).is(BlockTags.LEAVES) && y - 1 >= low;
                     if (!leaf && !rider) continue;

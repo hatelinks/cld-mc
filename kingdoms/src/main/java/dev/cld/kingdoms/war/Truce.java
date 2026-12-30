@@ -31,6 +31,17 @@ public final class Truce {
 
     private static String key(int site) { return "truce|" + site; }
 
+    // для команды проверки: что с шатром перемирия у этого поселения
+    public static String state(Realm realm, int site) {
+        int st = realm.flags.getOrDefault(key(site), 0);
+        War w = Siege.warFor(realm, site);
+        if (st == UP) return "tent stands at " + pos(realm, site)[0] + " " + pos(realm, site)[1] + " " + pos(realm, site)[2];
+        if (st == BAD) return "no flat dry place for a tent";
+        if (st == BROKEN) return "talks broken";
+        if (w == null || !Siege.live(realm, site)) return "no tent without a camp";
+        return "tent waits: siege day " + (realm.simDay - w.start) + " of " + Cfg.TRUCE_DAYS.get() + ", score " + w.score;
+    }
+
     // раз в секунду, работа раз в 5 секунд
     public static void tick(MinecraftServer server, Realm realm) {
         if (!Cfg.TRUCE.get() || server.getTickCount() % 100 != 67) return;
