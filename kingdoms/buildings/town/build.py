@@ -15,7 +15,7 @@ from mcb import Build
 import furniture as F
 import monument as M
 
-KIND = next((a for a in sys.argv[1:] if a in ('temple', 'chapel', 'arena', 'house', 'harbor', 'camp', 'siege', 'treasury', 'truce', 'rebel1', 'rebel2', 'rebel3', 'rebel4', 'tavern', 'graveyard', 'milestone', 'shrine', 'post')), 'temple')
+KIND = next((a for a in sys.argv[1:] if a in ('temple', 'chapel', 'arena', 'house', 'harbor', 'camp', 'siege', 'treasury', 'truce', 'rebel1', 'rebel2', 'rebel3', 'rebel4', 'tavern', 'graveyard', 'milestone', 'shrine', 'post', 'farm', 'mill', 'sawmill')), 'temple')
 NAT = next((a for a in sys.argv[1:] if a in ('mid', 'north', 'desert')), 'mid')
 NAME = '%s_%s' % (KIND, NAT)
 b = Build(NAME, mode='vanilla')
@@ -2228,8 +2228,207 @@ def post():
     return W, D
 
 
+# ================= посад: хутор, мельница, лесопилка =================
+def farm():
+    # хутор: дом с очагом, огороженное поле с водой, стог и пугало
+    W, D = 15, 13
+    lot(W, D)
+    pave = 'smooth_sandstone' if NAT == 'desert' else 'gravel'
+    for z in range(0, 3):
+        b.set(4, 0, z, pave)
+    X1, Z1, X2, Z2 = 1, 3, 7, 8
+    b.fill(X1, -1, Z1, X2, 0, Z2, P['solid'])
+    b.scatter(b.cells(X1 + 1, 0, Z1 + 1, X2 - 1, 0, Z2 - 1), P['floor'], seed=11)
+    walls(X1, Z1, X2, Z2, 1, 3, 410)
+    posts(X1, Z1, X2, Z2, 1, 3, P['log'])
+    b.fill(X1 + 1, 1, Z1 + 1, X2 - 1, 3, Z2 - 1, 'air')
+    b.door(4, 1, Z1, P['door'], 'south')
+    b.set(2, 2, Z1, P['glass']); b.set(6, 2, Z1, P['glass']); b.set(X1, 2, 6, P['glass']); b.set(4, 2, Z2, P['glass'])
+    if NAT == 'desert':
+        b.fill(X1, 4, Z1, X2, 4, Z2, 'smooth_sandstone')
+        for x in range(X1, X2 + 1, 2):
+            b.set(x, 5, Z1, 'sandstone_wall'); b.set(x, 5, Z2, 'sandstone_wall')
+        for x in range(X1 + 1, X2, 2):
+            b.set(x, 5, Z1, 'smooth_sandstone_slab', type='bottom'); b.set(x, 5, Z2, 'smooth_sandstone_slab', type='bottom')
+        b.set(X2, 5, 5, 'sandstone_wall'); b.set(X1, 5, 5, 'sandstone_wall')
+    else:
+        b.gable_roof(X1 - 1, 4, Z1 - 1, X2 + 1, Z2 + 1, P['roof'], axis='x', fill=P['plank'])
+        b.fill(X1 + 1, 4, 5, X2 - 1, 4, 5, P['strip'], axis='x')
+        # труба
+        b.pillar(X2, Z2 - 1, 4, 7, 'bricks'); b.set(X2, 8, Z2 - 1, 'brick_wall') if False else None
+    b.set(4, 3, 5, 'lantern', hanging='true')
+    b.bed(X1 + 1, 1, Z2 - 1, P['color'] + '_bed', 'east')
+    b.set(X2 - 1, 1, Z2 - 1, 'furnace', facing='north', lit='false')
+    b.set(X2 - 1, 1, Z2 - 2, 'crafting_table')
+    b.set(X2 - 1, 1, Z1 + 1, 'barrel', facing='up')
+    b.set(X1 + 1, 1, Z1 + 1, 'chest', facing='south')
+    b.set(X1 + 3, 1, Z2 - 1, P['wfence']); b.set(X1 + 3, 2, Z2 - 1, P['wood'] + '_pressure_plate')
+    b.set(X1 + 4, 1, Z2 - 1, P['pstair'], facing='west') if False else None
+    plinth(X1, Z1, X2, Z2, skip={(4, Z1 - 1)})
+    # поле за оградой
+    FX1, FZ1, FX2, FZ2 = 9, 2, 14, 10
+    for x in range(FX1, FX2 + 1):
+        for z in range(FZ1, FZ2 + 1):
+            edge = x in (FX1, FX2) or z in (FZ1, FZ2)
+            if edge:
+                corner = (x in (FX1, FX2)) and (z in (FZ1, FZ2))
+                if x == FX1 and z == 6:
+                    b.set(x, 1, z, P['wfence'] + '_gate', facing='east')
+                else:
+                    b.set(x, 1, z, P['log'] if corner else P['wfence'])
+                    if corner:
+                        b.set(x, 0, z, P['solid'])
+            elif x == 12:
+                b.set(x, 0, z, 'water')
+            else:
+                b.set(x, 0, z, 'farmland', moisture=7)
+                crop = [('wheat', 7), ('carrots', 7), ('wheat', 5), ('potatoes', 7)][(x + z) % 4] if NAT != 'desert' else [('beetroots', 3), ('wheat', 7), ('beetroots', 2), ('melon_stem', 7)][(x + z) % 4]
+                b.set(x, 1, z, crop[0], age=crop[1])
+    b.set(FX1, 2, FZ1, 'lantern'); b.set(FX2, 2, FZ2, 'lantern')
+    # стог, пугало, поилка
+    b.set(1, 1, 11, 'hay_block', axis='x'); b.set(2, 1, 11, 'hay_block', axis='x'); b.set(1, 2, 11, 'hay_block', axis='z'); b.set(1, 1, 10, 'hay_block', axis='y')
+    b.set(6, 1, 11, P['wfence']); b.set(6, 2, 11, 'hay_block', axis='y'); b.set(6, 3, 11, 'carved_pumpkin', facing='north')
+    b.set(4, 1, 11, 'composter'); b.set(8, 1, 1, 'cauldron') if False else None
+    b.set(0, 1, 1, P['wfence']); b.set(0, 2, 1, P['wfence']); b.set(0, 3, 1, 'lantern')
+    if NAT != 'desert':
+        b.set(3, 1, 10, 'short_grass'); b.set(8, 1, 12, 'fern'); b.set(0, 1, 6, 'poppy' if NAT == 'mid' else 'fern'); b.set(8, 1, 0, 'short_grass')
+    else:
+        b.set(8, 1, 12, 'dead_bush'); b.set(0, 1, 6, 'dead_bush')
+    return W, D
+
+
+def mill():
+    # ветряная мельница: каменный низ, деревянный верх, крылья крестом над входом
+    W, D = 11, 11
+    lot(W, D)
+    pave = 'smooth_sandstone' if NAT == 'desert' else 'gravel'
+    for z in range(0, 4):
+        b.set(5, 0, z, pave)
+    X1, Z1, X2, Z2 = 3, 4, 7, 8
+    b.fill(X1, -1, Z1, X2, 0, Z2, P['solid'])
+    walls(X1, Z1, X2, Z2, 1, 4, 510)
+    top = {'mid': [('spruce_planks', 4), ('stripped_spruce_log', 1)], 'north': [('dark_oak_planks', 4), ('spruce_planks', 2)], 'desert': [('smooth_sandstone', 4), ('cut_sandstone', 2)]}[NAT]
+    for y in range(5, 10):
+        b.scatter([c for c in b.cells(X1, y, Z1, X2, y, Z2) if c[0] in (X1, X2) or c[2] in (Z1, Z2)], top, seed=520 + y)
+    posts(X1, Z1, X2, Z2, 1, 9, P['log'])
+    b.fill(X1 + 1, 1, Z1 + 1, X2 - 1, 9, Z2 - 1, 'air')
+    b.scatter(b.cells(X1 + 1, 0, Z1 + 1, X2 - 1, 0, Z2 - 1), P['floor'], seed=13)
+    # пояс между камнем и деревом
+    for x in range(X1, X2 + 1):
+        for z, f in ((Z1 - 1, 'south'), (Z2 + 1, 'north')):
+            if free(x, 5, z) and not (x == 5 and z == Z1 - 1):
+                b.stairs(x, 5, z, P['stair'], f, half='top')
+    for z in range(Z1, Z2 + 1):
+        for x, f in ((X1 - 1, 'east'), (X2 + 1, 'west')):
+            b.stairs(x, 5, z, P['stair'], f, half='top')
+    b.door(5, 1, Z1, P['door'], 'south')
+    b.set(X1, 3, 6, P['glass']); b.set(X2, 3, 6, P['glass']); b.set(5, 7, Z2, P['glass']); b.set(X1, 7, 6, P['glass']); b.set(X2, 7, 6, P['glass'])
+    # перекрытие второго яруса с люком и лестницей
+    b.fill(X1 + 1, 5, Z1 + 1, X2 - 1, 5, Z2 - 1, P['plank'])
+    b.set(6, 5, 7, 'air')
+    for y in range(1, 6):
+        b.set(6, y, 7, 'ladder', facing='north')
+    # жернов, мешки, лари
+    b.set(4, 1, 7, 'grindstone', face='floor', facing='north')
+    b.set(4, 1, 5, 'hay_block', axis='y'); b.set(6, 1, 5, 'barrel', facing='up')
+    b.set(5, 4, 6, 'lantern', hanging='true')
+    b.set(4, 6, 5, 'barrel', facing='up'); b.set(4, 6, 7, 'hay_block', axis='x'); b.set(5, 6, 7, 'chest', facing='north')
+    b.set(5, 9, 6, 'lantern', hanging='true')
+    # шатровая крыша
+    if NAT == 'desert':
+        b.fill(X1, 10, Z1, X2, 10, Z2, 'smooth_sandstone')
+        b.fill(X1 + 1, 11, Z1 + 1, X2 - 1, 11, Z2 - 1, 'cut_sandstone')
+        b.set(5, 12, 6, 'sandstone_wall')
+        for x in (X1, X2):
+            for z in (Z1, Z2):
+                b.set(x, 11, z, 'sandstone_wall')
+    else:
+        b.fill(X1 + 1, 10, Z1 + 1, X2 - 1, 10, Z2 - 1, P['plank'])
+        b.hip_roof(X1 - 1, 10, Z1 - 1, X2 + 1, Z2 + 1, P['roof'])
+    # вал и крылья: крест из жердей с полотном, ниже двери не опускается
+    HY = 8
+    b.set(5, HY, 3, P['strip'], axis='z'); b.set(5, HY, 2, P['strip'], axis='z')
+    for i in range(1, 5):
+        b.set(5, HY + i, 2, P['wfence']); b.set(5, HY - i, 2, P['wfence'])
+        b.set(5 + i, HY, 2, P['wfence']); b.set(5 - i, HY, 2, P['wfence'])
+    for i in range(2, 5):
+        b.set(6, HY + i, 2, 'white_wool'); b.set(4, HY - i, 2, 'white_wool')
+        b.set(5 + i, HY - 1, 2, 'white_wool'); b.set(5 - i, HY + 1, 2, 'white_wool')
+    # двор
+    b.set(1, 1, 9, 'hay_block', axis='x'); b.set(1, 1, 8, 'hay_block', axis='z'); b.set(1, 2, 9, 'hay_block', axis='y')
+    b.set(9, 1, 9, 'barrel', facing='up'); b.set(9, 1, 8, 'composter')
+    for x in (1, 9):
+        b.set(x, 1, 1, P['wfence']); b.set(x, 2, 1, P['wfence']); b.set(x, 3, 1, 'lantern')
+    if NAT != 'desert':
+        b.set(0, 1, 5, 'fern'); b.set(10, 1, 4, 'short_grass'); b.set(2, 1, 10, 'short_grass'); b.set(8, 1, 10, 'oxeye_daisy' if NAT == 'mid' else 'fern')
+    else:
+        b.set(0, 1, 5, 'dead_bush'); b.set(10, 1, 10, 'dead_bush')
+    plinth(X1, Z1, X2, Z2, skip={(5, Z1 - 1)})
+    return W, D
+
+
+def sawmill():
+    # лесопилка: навес с пилой и козлами, штабеля брёвен и досок, каморка пильщика
+    W, D = 13, 11
+    lot(W, D)
+    pave = 'smooth_sandstone' if NAT == 'desert' else 'gravel'
+    for z in range(0, 3):
+        b.set(4, 0, z, pave)
+    wood = P['wood']
+    # навес
+    X1, Z1, X2, Z2 = 1, 3, 7, 8
+    for x in range(X1, X2 + 1):
+        for z in range(Z1, Z2 + 1):
+            b.set(x, 0, z, 'coarse_dirt' if NAT != 'desert' else 'smooth_sandstone')
+    for x in (X1, 4, X2):
+        for z in (Z1, Z2):
+            b.set(x, 0, z, P['solid'])
+            b.pillar(x, z, 1, 3, P['log'])
+    if NAT == 'desert':
+        for x in range(X1, X2 + 1):
+            for z in range(Z1, Z2 + 1):
+                if not (x in (X1, 4, X2) and z in (Z1, Z2)):
+                    b.set(x, 3, z, 'acacia_slab', type='top')
+        for x in (X1, 4, X2):
+            for z in (Z1, Z2):
+                b.set(x, 4, z, 'acacia_slab', type='bottom')
+    else:
+        b.gable_roof(X1 - 1, 4, Z1 - 1, X2 + 1, Z2 + 1, P['roof'], axis='x')
+        b.fill(X1, 4, Z1, X2, 4, Z1, P['strip'], axis='x'); b.fill(X1, 4, Z2, X2, 4, Z2, P['strip'], axis='x')
+        b.fill(X1 + 1, 4, 5, X2 - 1, 4, 5, P['strip'], axis='x')
+    # задняя стенка от ветра
+    for x in range(X1 + 1, X2):
+        if x != 4:
+            b.set(x, 1, Z2, P['plank'] if NAT == 'desert' else ('cobblestone' if x % 2 else 'mossy_cobblestone')); b.set(x, 2, Z2, P['wfence'] if x % 2 else P['plank'])
+    if NAT != 'desert':
+        for z in range(Z1 + 1, Z2):
+            b.set(X1, 1, z, 'cobblestone' if z % 2 else 'mossy_cobblestone')
+    # пила, козлы с бревном, верстак
+    b.set(3, 1, 5, 'stonecutter', facing='north'); b.set(2, 1, 5, P['strip'], axis='x'); b.set(5, 1, 5, P['wfence']); b.set(6, 1, 5, P['wfence'])
+    b.set(5, 2, 5, P['strip'], axis='x'); b.set(6, 2, 5, P['strip'], axis='x')
+    b.set(2, 1, 7, 'crafting_table'); b.set(3, 1, 7, 'chest', facing='north'); b.set(6, 1, 7, 'barrel', facing='up')
+    b.set(5, 3, 5, 'lantern', hanging='true') if NAT != 'desert' else b.set(5, 2, 7, 'lantern') if False else None
+    if NAT == 'desert':
+        b.set(6, 2, 7, 'lantern')
+    # штабеля
+    for i, x in enumerate((9, 10, 11)):
+        b.set(x, 1, 4, P['log'], axis='z'); b.set(x, 1, 5, P['log'], axis='z'); b.set(x, 1, 6, P['log'], axis='z')
+    b.set(9, 2, 4, P['log'], axis='z'); b.set(9, 2, 5, P['log'], axis='z'); b.set(10, 2, 5, P['strip'], axis='z'); b.set(10, 2, 6, P['strip'], axis='z')
+    b.set(9, 1, 8, P['plank']); b.set(10, 1, 8, P['plank']); b.set(11, 1, 8, wood + '_slab', type='bottom'); b.set(9, 2, 8, wood + '_slab', type='bottom')
+    b.set(11, 1, 9, wood + '_stairs', facing='north'); b.set(9, 1, 9, P['plank'])
+    b.set(12, 1, 2, P['wfence']); b.set(12, 2, 2, P['wfence']); b.set(12, 3, 2, 'lantern')
+    b.set(0, 1, 1, P['wfence']); b.set(0, 2, 1, P['wfence']); b.set(0, 3, 1, 'lantern')
+    # колода с топором и пень
+    b.set(9, 1, 1, P['strip'], axis='y'); b.set(1, 1, 10, P['log'], axis='y')
+    if NAT != 'desert':
+        b.set(11, 1, 1, 'fern'); b.set(0, 1, 9, 'short_grass'); b.set(8, 1, 10, 'fern'); b.set(12, 1, 10, 'short_grass')
+    else:
+        b.set(11, 1, 1, 'dead_bush'); b.set(0, 1, 9, 'dead_bush')
+    return W, D
+
+
 W, D = {'temple': temple, 'chapel': chapel, 'arena': arena, 'house': house, 'harbor': harbor, 'camp': camp, 'siege': siege, 'treasury': treasury, 'truce': truce,
-        'rebel1': lambda: rebel(1), 'rebel2': lambda: rebel(2), 'rebel3': lambda: rebel(3), 'rebel4': lambda: rebel(4), 'tavern': tavern, 'graveyard': graveyard, 'milestone': milestone, 'shrine': shrine, 'post': post}[KIND]()
+        'rebel1': lambda: rebel(1), 'rebel2': lambda: rebel(2), 'rebel3': lambda: rebel(3), 'rebel4': lambda: rebel(4), 'tavern': tavern, 'graveyard': graveyard, 'milestone': milestone, 'shrine': shrine, 'post': post, 'farm': farm, 'mill': mill, 'sawmill': sawmill}[KIND]()
 
 
 # Шаблон для мода: открытый грунт участка заменён пустотой, мод оставляет на его месте землю города.

@@ -237,8 +237,8 @@ public final class Commands {
                             String line = dev.cld.kingdoms.quest.Wayside.prayNow(level, Realm.get(level.getServer()), c.getSource().getPlayerOrException());
                             c.getSource().sendSuccess(() -> Component.literal(line), false);
                             return 1;
-                        })).then(argument("kind", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 3)).executes(c -> {
-                            // ближайшее место вида: 0 столб, 1 святилище, 2 застава, 3 трактир
+                        })).then(argument("kind", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 6)).executes(c -> {
+                            // ближайшее место вида: 0 столб, 1 святилище, 2 застава, 3 трактир, 4 хутор, 5 мельница, 6 лесопилка
                             net.minecraft.server.level.ServerLevel level = c.getSource().getLevel();
                             net.minecraft.world.phys.Vec3 at = c.getSource().getPosition();
                             String line = dev.cld.kingdoms.quest.Wayside.find(Realm.get(level.getServer()), at.x, at.z, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "kind"));

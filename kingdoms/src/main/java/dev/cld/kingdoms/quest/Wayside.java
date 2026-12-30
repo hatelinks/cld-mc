@@ -26,12 +26,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.phys.AABB;
 
-// места у дорог держав (ответ 116 анкеты механик): верстовые столбы, святилища, заставы и трактиры
+// места у дорог держав (ответы 114 и 116 анкеты механик): верстовые столбы, святилища, заставы, трактиры и дворы посада
 public final class Wayside {
-    public static final int STONE = 0, SHRINE = 1, POST = 2, INN = 3;
+    public static final int STONE = 0, SHRINE = 1, POST = 2, INN = 3, FARM = 4, MILL = 5, SAW = 6;
     public static final int PLAN = 0, BUILT = 1, BAD = 2;
-    private static final String[] KIND = {"milestone", "shrine", "post", "tavern"};
-    private static final String TAG = "cld_kway", ROLE = "cld_kway_role";
+    private static final String[] KIND = {"milestone", "shrine", "post", "tavern", "farm", "mill", "sawmill"};
+    private static final String TAG = "cld_kway", ROLE = "cld_kway_role", YARD = "cld_kway_yard";
 
     // точка на дороге: номер, x, z, сторона и направление дороги в сотых, вид, концы дороги
     public record Spot(int id, int x, int z, double px, double pz, int kind, int from, int to) {}
@@ -65,6 +65,28 @@ public final class Wayside {
         if (SPOTS != null && seen == realm.roads.size()) return SPOTS;
         List<Spot> out = new ArrayList<>();
         int step = Cfg.WAY_STEP.get();
+        // посад (ответ 114): у дорог, выходящих из города или столицы, до трёх дворов сразу за его землёй
+        java.util.Map<Integer, Integer> yards = new java.util.HashMap<>();
+        for (int r = 0; r < realm.roads.size() && r < 4096; r++) {
+            int[] p = realm.roads.get(r);
+            if (p.length < 4) continue;
+            for (int end = 0; end < 2; end++) {
+                Site t = end == 0 ? nearest(realm, p[0], p[1]) : nearest(realm, p[p.length - 2], p[p.length - 1]);
+                if (t == null || (t.type != dev.cld.kingdoms.world.SiteType.CITY && t.type != dev.cld.kingdoms.world.SiteType.CAPITAL)) continue;
+                int have = yards.getOrDefault(t.id, 0);
+                if (have >= 3) continue;
+                double[] at = along(p, end == 1, t, t.land() + 110);
+                if (at == null) continue;
+                int x = (int) Math.round(at[0]), z = (int) Math.round(at[1]);
+                boolean ok = realm.monumentAt(x, z, 90) == null;
+                for (Site o : realm.sites) if (o.dist(x, z) < o.land() + 80) ok = false;
+                for (Spot o : out) if (Math.abs(o.x - x) < 70 && Math.abs(o.z - z) < 70) ok = false;
+                if (!ok) continue;
+                double side = (t.id + have) % 2 == 0 ? 1 : -1;
+                out.add(new Spot(300000 + t.id * 4 + have, x, z, -at[3] * side, at[2] * side, FARM + (t.id + have) % 3, t.id, t.id));
+                yards.put(t.id, have + 1);
+            }
+        }
         for (int r = 0; r < realm.roads.size() && r < 4096; r++) {
             int[] p = realm.roads.get(r);
             if (p.length < 4) continue;
@@ -102,6 +124,21 @@ public final class Wayside {
         return out;
     }
 
+    // первая точка дороги, считая от её конца, дальше want блоков от середины поселения: x, z и направление
+    private static double[] along(int[] p, boolean fromEnd, Site t, double want) {
+        int n = p.length / 2;
+        for (int i = 0; i + 1 < n; i++) {
+            int a = fromEnd ? n - 1 - i : i, b = fromEnd ? n - 2 - i : i + 1;
+            double dx = p[b * 2] - p[a * 2], dz = p[b * 2 + 1] - p[a * 2 + 1], len = Math.hypot(dx, dz);
+            if (len < 1) continue;
+            for (double d = 0; d <= len; d += 8) {
+                double x = p[a * 2] + dx * d / len, z = p[a * 2 + 1] + dz * d / len;
+                if (t.dist(x, z) >= want) return new double[]{x, z, dx / len, dz / len};
+            }
+        }
+        return null;
+    }
+
     // поворот шаблона входом к дороге: дорога лежит против стороны px, pz
     private static int rot(Spot s) {
         if (Math.abs(s.pz) >= Math.abs(s.px)) return s.pz > 0 ? 0 : 2;
@@ -124,7 +161,7 @@ public final class Wayside {
                 if (st != BUILT) continue;
                 int[] c = pos(realm, s.id);
                 if (s.kind == SHRINE && p.isShiftKeyDown() && p.distanceToSqr(c[0] + 0.5, c[1] + 1, c[2] + 0.5) < 16) pray(level, realm, s, p);
-                if (slow && (s.kind == POST || s.kind == INN)) men(level, realm, s, c);
+                if (slow && s.kind >= POST) men(level, realm, s, c);
             }
         }
     }
@@ -206,7 +243,7 @@ public final class Wayside {
         return level.getEntitiesOfClass(Soldier.class, new AABB(c[0] - 48, c[1] - 20, c[2] - 48, c[0] + 48, c[1] + 30, c[2] + 48), e -> e.duty == Soldier.ROAD && e.getPersistentData().getInt(TAG) == s.id + 1);
     }
 
-    // роли: 1 и 2 стражники заставы, 3 хозяин трактира
+    // роли: 1 и 2 стражники заставы, 3 хозяин трактира, 4 хозяин двора в посаде
     private static void men(ServerLevel level, Realm realm, Spot s, int[] c) {
         if (!level.hasChunk(c[0] >> 4, c[2] >> 4)) return;
         Site near = nearest(realm, s.x, s.z);
@@ -214,18 +251,19 @@ public final class Wayside {
         if (k == null || k.gone) return;
         int rot = realm.flags.getOrDefault(key(s.id) + "|r", 0);
         int[] size = Landmark.size(KIND[s.kind]);
-        boolean[] have = new boolean[4];
+        boolean[] have = new boolean[5];
         for (Soldier e : all(level, s, c)) {
             int role = e.getPersistentData().getInt(ROLE);
-            if (role >= 1 && role <= 3) have[role] = true;
+            if (role >= 1 && role <= 4) have[role] = true;
         }
-        for (int role = s.kind == POST ? 1 : 3; role <= (s.kind == POST ? 2 : 3); role++) {
+        int first = s.kind == POST ? 1 : s.kind == INN ? 3 : 4, last = s.kind == POST ? 2 : first;
+        for (int role = first; role <= last; role++) {
             if (have[role]) continue;
             // убитые стражники заставы возвращаются не сразу
             String dead = key(s.id) + "|dead";
             if (role < 3 && realm.flags.getOrDefault(dead, -10) + 2 > (int) realm.simDay) continue;
-            BlockPos pos = role == 3 ? cell(level, c, rot, size, 8, 12) : cell(level, c, rot, size, role == 1 ? 8 : 9, role == 1 ? 2 : 0);
-            if (role < 3) pos = Squad.free(level, pos);
+            BlockPos pos = role == 3 ? cell(level, c, rot, size, 8, 12) : role == 4 ? cell(level, c, rot, size, s.kind == MILL ? 5 : 4, 1) : cell(level, c, rot, size, role == 1 ? 8 : 9, role == 1 ? 2 : 0);
+            if (role != 3) pos = Squad.free(level, pos);
             else {
                 // пол за стойкой: первая клетка с опорой и двумя блоками воздуха
                 for (int y = c[1] + 2; y >= c[1] - 2; y--) {
@@ -243,10 +281,12 @@ public final class Wayside {
             e.getPersistentData().putInt(ROLE, role);
             e.setOrder(Soldier.STAY);
             e.setPersistenceRequired();
-            if (role == 3) {
+            if (role >= 3) {
                 e.garb = Soldier.G_HOST;
                 for (EquipmentSlot slot : EquipmentSlot.values()) e.setItemSlot(slot, ItemStack.EMPTY);
-                e.setCustomName(Component.translatable("cld_kingdoms.way.host"));
+                if (role == 4) e.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(s.kind == FARM ? Items.IRON_HOE : s.kind == MILL ? Items.WHEAT : Items.IRON_AXE));
+                e.setCustomName(Component.translatable(role == 3 ? "cld_kingdoms.way.host" : "cld_kingdoms.way.yard." + KIND[s.kind]));
+                e.getPersistentData().putInt(YARD, s.kind);
             } else {
                 if (role == 2) e.setKind(Soldier.SPEAR);
                 e.setCustomName(Component.translatable("cld_kingdoms.way.guard", k.name));
@@ -276,6 +316,23 @@ public final class Wayside {
             else p.sendSystemMessage(Component.translatable("cld_kingdoms.way.host_say", Inn.talk(p.isShiftKeyDown() ? "inn_rumor" : "inn_bed", level, realm, p, near, k)).withStyle(ChatFormatting.YELLOW));
             return true;
         }
+        if (role == 4) {
+            // хозяин двора продаёт своё за изумруд из руки
+            int kind = e.getPersistentData().getInt(YARD);
+            ItemStack hand = p.getMainHandItem();
+            if (!hand.is(Items.EMERALD)) {
+                p.sendSystemMessage(Component.translatable("cld_kingdoms.way.yard_hi." + KIND[kind], near.name).withStyle(ChatFormatting.YELLOW));
+                return true;
+            }
+            hand.shrink(1);
+            Nation n = k.nation;
+            ItemStack[] goods = kind == FARM ? new ItemStack[]{new ItemStack(Items.WHEAT, 8), new ItemStack(n == Nation.DESERT ? Items.BEETROOT : n == Nation.NORTH ? Items.POTATO : Items.CARROT, 6)}
+                    : kind == MILL ? new ItemStack[]{new ItemStack(Items.BREAD, 6)}
+                    : new ItemStack[]{new ItemStack(n == Nation.DESERT ? Items.ACACIA_PLANKS : n == Nation.NORTH ? Items.SPRUCE_PLANKS : Items.OAK_PLANKS, 24)};
+            for (ItemStack g : goods) if (!p.getInventory().add(g)) p.drop(g, false);
+            p.sendSystemMessage(Component.translatable("cld_kingdoms.way.yard_deal").withStyle(ChatFormatting.GREEN));
+            return true;
+        }
         // лагерь разбойников рядом: стража предупреждает
         for (Kingdom o : realm.kingdoms) {
             if (o.gone) continue;
@@ -300,13 +357,13 @@ public final class Wayside {
     // для команды проверки: ближайшее место у дороги и что с ним
     public static String report(ServerLevel level, Realm realm, double x, double z) {
         List<Spot> all = spots(realm);
-        int[] count = new int[4];
+        int[] count = new int[7];
         Spot best = null;
         for (Spot s : all) {
             count[s.kind]++;
             if (best == null || Math.hypot(s.x - x, s.z - z) < Math.hypot(best.x - x, best.z - z)) best = s;
         }
-        String head = "wayside: stones " + count[STONE] + ", shrines " + count[SHRINE] + ", posts " + count[POST] + ", inns " + count[INN];
+        String head = "wayside: stones " + count[STONE] + ", shrines " + count[SHRINE] + ", posts " + count[POST] + ", inns " + count[INN] + ", farms " + count[FARM] + ", mills " + count[MILL] + ", sawmills " + count[SAW];
         if (best == null) return head;
         int st = state(realm, best.id);
         int[] c = pos(realm, best.id);
