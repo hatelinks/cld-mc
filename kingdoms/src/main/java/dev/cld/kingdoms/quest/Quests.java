@@ -977,15 +977,11 @@ public final class Quests {
         int x = q.tx + rnd.nextInt(9) - 4, z = q.tz + rnd.nextInt(9) - 4;
         int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(x, y, z);
-        net.minecraft.world.entity.Mob mob = (chief ? net.minecraft.world.entity.EntityType.VINDICATOR : net.minecraft.world.entity.EntityType.PILLAGER).create(level);
+        net.minecraft.world.entity.Mob mob = dev.cld.kingdoms.squad.Squad.outlaw(level, pos, dev.cld.kingdoms.squad.Squad.nationAt(level, x, z), chief, false, rnd.nextInt(4));
         if (mob == null) return;
-        mob.moveTo(x + 0.5, y, z + 0.5, rnd.nextFloat() * 360, 0);
-        mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), net.minecraft.world.entity.MobSpawnType.EVENT, null);
-        if (mob instanceof net.minecraft.world.entity.raid.Raider r) r.setCanJoinRaid(false);
         mob.setCustomName(Component.translatable(chief ? "cld_kingdoms.quest.outlaw_chief" : "cld_kingdoms.quest.outlaw_man"));
         mob.setPersistenceRequired();
         mob.getPersistentData().putInt(TAG, q.id);
-        level.addFreshEntity(mob);
     }
 
     private static final String BOSS_TAG = "cld_kboss";

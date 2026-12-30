@@ -114,6 +114,7 @@ public final class Truce {
             Soldier s = Squad.spawn(level, pos, k, null, 2);
             if (s == null) continue;
             s.duty = Soldier.ENVOY;
+            if (role == 3) s.garb = Soldier.G_RUNNER;
             s.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(role == 3 ? Items.PAPER : Items.WRITABLE_BOOK));
             s.setCustomName(Component.translatable(role == 3 ? "cld_kingdoms.truce.runner" : "cld_kingdoms.truce.envoy", k.name));
             s.getPersistentData().putInt(TAG, t.id + 1);

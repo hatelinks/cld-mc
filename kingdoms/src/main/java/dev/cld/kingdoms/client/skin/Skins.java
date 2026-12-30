@@ -89,20 +89,24 @@ public final class Skins {
             String job = switch (duty) {
                 case dev.cld.kingdoms.squad.Soldier.CARAVAN -> "courier";
                 case dev.cld.kingdoms.squad.Soldier.SAILOR -> "fisherman";
-                case dev.cld.kingdoms.squad.Soldier.RIOT -> "citizen";
+                case dev.cld.kingdoms.squad.Soldier.RIOT, dev.cld.kingdoms.squad.Soldier.BANDIT, dev.cld.kingdoms.squad.Soldier.HUNTER -> "citizen";
                 case dev.cld.kingdoms.squad.Soldier.ENVOY -> "noble";
                 default -> kind == dev.cld.kingdoms.squad.Soldier.ARCHER ? "archer" : kind == dev.cld.kingdoms.squad.Soldier.HEALER ? "healer" : "knight";
             };
-            if (duty == dev.cld.kingdoms.squad.Soldier.RIOT) rank = 0;
+            if (duty == dev.cld.kingdoms.squad.Soldier.RIOT || duty == dev.cld.kingdoms.squad.Soldier.BANDIT) rank = 0;
+            int garb = look >> 21 & 15;
+            boolean hurt = (look & 1 << 25) != 0;
+            if (duty == dev.cld.kingdoms.squad.Soldier.ENVOY && garb == dev.cld.kingdoms.squad.Soldier.G_RUNNER) job = "courier";
             // наёмник и мятежник ходят без цветов державы
             if (merc || rebel) {
                 a = 7;
                 b = 12;
             }
-            String key = "soldier|" + nation + "|" + job + "|" + rank + "|" + face + "|" + a + "|" + b;
+            String key = "soldier|" + nation + "|" + job + "|" + rank + "|" + face + "|" + a + "|" + b + "|" + duty + "|" + kind + "|" + garb + (merc ? "m" : "") + (hurt ? "h" : "");
             ResourceLocation have = CACHE.get(key);
             if (have != null) return have;
             Look k = Look.of(nation, job, false, rank, false, face + nation * 100L + 50, dye(a), dye(b));
+            Look.soldier(k, nation, duty, kind, garb, merc, hurt, dye(a), dye(b), face + nation * 100L + 50);
             Painter p = Painter.paint(k, key.hashCode());
             // у фигуры игрока лист 64x64: берём левую половину листа жителя
             NativeImage img = new NativeImage(64, 64, true);

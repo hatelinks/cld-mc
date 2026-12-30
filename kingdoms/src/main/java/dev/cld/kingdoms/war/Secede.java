@@ -230,6 +230,7 @@ public final class Secede {
             Soldier m = Squad.spawn(level, post, k, null, i == 1 ? 4 : 3);
             if (m == null) continue;
             if (i != 1) m.setKind(Soldier.SPEAR);
+            m.garb = Soldier.G_REBEL + ((k.rebel - 1) & 3);
             m.setCustomName(Component.translatable(i == 1 ? "cld_kingdoms.secede.head" : "cld_kingdoms.secede.guard"));
             m.getPersistentData().putInt(TAG, s.id + 1);
             m.setOrder(Soldier.GUARD);

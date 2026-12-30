@@ -316,6 +316,7 @@ public final class Breach {
         double dx = c[0] - w[0], dz = c[2] - w[2], len = Math.max(1, Math.sqrt(dx * dx + dz * dz));
         BlockPos at = new BlockPos(w[0] + (int) Math.round(dx / len), w[3] + 1, w[2] + (int) Math.round(dz / len));
         pick.errand = at;
+        pick.garb = Soldier.G_SAPPER;
         pick.setTarget(null);
         pick.getNavigation().moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 1.25);
         SAPPERS.put(pick.getUUID(), new long[]{t.id, at.asLong(), level.getGameTime() + 20 * 60});

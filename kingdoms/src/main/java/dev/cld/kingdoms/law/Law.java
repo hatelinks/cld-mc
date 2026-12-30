@@ -210,14 +210,10 @@ public final class Law {
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             BlockPos pos = new BlockPos(x, y, z);
             if (!level.getFluidState(pos.below()).isEmpty() || Math.abs(y - p.getBlockY()) > 12) continue;
-            net.minecraft.world.entity.Mob mob = (i == 0 ? net.minecraft.world.entity.EntityType.VINDICATOR : net.minecraft.world.entity.EntityType.PILLAGER).create(level);
+            dev.cld.kingdoms.squad.Soldier mob = dev.cld.kingdoms.squad.Squad.outlaw(level, pos, dev.cld.kingdoms.squad.Squad.nationAt(level, x, z), false, true, i + 1);
             if (mob == null) continue;
-            mob.moveTo(x + 0.5, y, z + 0.5, 0, 0);
-            mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), net.minecraft.world.entity.MobSpawnType.EVENT, null);
-            if (mob instanceof net.minecraft.world.entity.raid.Raider r) r.setCanJoinRaid(false);
-            mob.setCustomName(tr("law.hunter"));
+            mob.foe = p.getUUID();
             mob.setTarget(p);
-            level.addFreshEntity(mob);
         }
         p.sendSystemMessage(tr("law.hunters").withStyle(ChatFormatting.RED));
     }

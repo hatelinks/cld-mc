@@ -5,7 +5,7 @@ import java.util.Random;
 // Описание вида одного жителя: кожа, волосы, одежда, приметы. Собирается по народу, полу, профессии, рангу поселения и номеру лица.
 public final class Look {
     public static final int NORTH = 0, MID = 1, DESERT = 2;
-    public boolean female, old, child, soot, scar, neck = true, mail, patches, strap, pants, cross;
+    public boolean female, old, child, soot, scar, neck = true, mail, patches, strap, pants, cross, bandage;
     public int skin, hair, eye, lips, shadow, hairstyle, beard;
     public int cloth, sleeve = 8, trim, belt = Painter.LEATHER, legs, boots = Painter.DARK, cuff, hem, stripes, apron, fur, cloak, tabA, tabB;
     public String hat, hat2;
@@ -206,6 +206,190 @@ public final class Look {
             }
             default -> { }
         }
+    }
+
+    public static final int G_CHIEF = 1, G_SAPPER = 2, G_GUNNER = 3, G_RUNNER = 4, G_KNIGHT = 5, G_REBEL = 6, G_LEAD = 10;
+    public static final int D_CARAVAN = 1, D_ARENA = 3, D_SAILOR = 6, D_JAILER = 8, D_SIEGE = 9, D_RIOT = 10, D_ENVOY = 11, D_BANDIT = 12, D_HUNTER = 13;
+    public static final int K_SPEAR = 2, K_HEALER = 3, K_RIDER = 4;
+
+    // Вид наших воинов поверх одежды рода войск (ответы 21-26, 28 анкеты скинов). Номера служб и видов те же, что в Soldier.
+    public static void soldier(Look k, int nation, int duty, int kind, int garb, boolean merc, boolean wounded, int crestA, int crestB, long seed) {
+        Random r = new Random(seed * 31 + garb * 7 + duty);
+        boolean hot = nation == DESERT;
+        if (kind == K_SPEAR && !hot) hat(k, "coif", Painter.IRON, 0);
+        if (kind == K_RIDER) k.cloak = crestA;
+        if (kind == K_HEALER) k.strap = true;
+        if (merc) {
+            // наёмник без цветов: кожа, ремни, тёмный капюшон
+            k.tabA = 0;
+            k.mail = false;
+            k.cloth = pick(r, 0x5A4632, 0x4A4038, 0x66503A);
+            k.strap = true;
+            k.scar = true;
+            if (!hot) hat(k, "hood", 0x3A3430, 0);
+        }
+        switch (duty) {
+            case D_CARAVAN -> {
+                k.cloak = hot ? 0xC8B48C : 0x6A5A46;
+                if (!hot) hat(k, "hood", 0x6A5A46, 0);
+            }
+            case D_SAILOR -> {
+                k.stripes = 0xE6E6E0;
+                k.cloth = 0x2E4A7A;
+                k.sleeve = 4;
+                k.hat = null;
+                if (hot) hat(k, "turban", 0xB4503C, 0);
+            }
+            case D_ENVOY -> {
+                if (garb == G_RUNNER) {
+                    // гонец: дорожная куртка в цвет державы и сумка через плечо
+                    k.cloth = Painter.shade(crestA, 0.85);
+                    k.trim = 0;
+                    k.cloak = 0;
+                    k.strap = true;
+                    k.hem = 0;
+                    hat(k, hot ? "keffiyeh" : "hood", Painter.shade(crestB, 0.8), 0);
+                } else k.cloak = crestA;
+            }
+            case D_ARENA -> {
+                if (garb == G_KNIGHT) {
+                    // рыцарь турнира в цветах своего дома, не державы
+                    int[] house = {0xA12722, 0x35399D, 0xF8C627, 0x546D1B, 0xE9ECEC, 0x792AAC, 0x141519, 0xF07613};
+                    int a = pick(r, house), b = pick(r, house);
+                    if (b == a) b = Painter.GOLD;
+                    k.mail = true;
+                    k.tabA = a;
+                    k.tabB = b;
+                    k.cross = r.nextBoolean();
+                    k.cloak = a;
+                    hat(k, "helmet", Painter.IRON, b);
+                } else {
+                    // боец арены: кожаная сбруя, голые руки, шрамы
+                    k.mail = false;
+                    k.tabA = 0;
+                    k.cloth = pick(r, 0x6A4A30, 0x54382A, 0x7A5A3A);
+                    k.sleeve = 1;
+                    k.strap = true;
+                    k.belt = Painter.GOLD;
+                    k.scar = true;
+                    k.hat = null;
+                }
+            }
+            case D_JAILER -> {
+                k.mail = false;
+                k.cloth = 0x3A3636;
+                k.belt = Painter.GOLD;
+                hat(k, hot ? "turban" : "hood", 0x2A2828, 0);
+            }
+            case D_RIOT -> {
+                // нищие и голодные: лохмотья
+                k.patches = true;
+                k.cloth = Painter.shade(k.cloth, 0.75);
+                k.trim = 0;
+                if (garb == G_LEAD) {
+                    k.strap = true;
+                    hat(k, hot ? "keffiyeh" : "hood", 0x7A2A2E, 0);
+                }
+            }
+            case D_BANDIT, D_HUNTER -> {
+                // разбойник: рваное и тёмное, лицо закрыто; у каждого народа своё
+                k.mail = false;
+                k.tabA = 0;
+                k.cloak = 0;
+                k.trim = 0;
+                k.scar = r.nextInt(2) == 0;
+                k.cloth = hot ? pick(r, 0x8A6A4A, 0x6E5A46, 0x9A7A56) : nation == NORTH ? pick(r, 0x4A4038, 0x3E4A46, 0x5A4632) : pick(r, 0x4E4A36, 0x5A4632, 0x3E3A34);
+                k.legs = hot ? 0x8C6E4C : 0x3E3A36;
+                k.patches = duty == D_BANDIT;
+                k.strap = true;
+                int rag = hot ? pick(r, 0x96321E, 0x3A3430, 0x6E5A46) : pick(r, 0x3A3430, 0x4A2A2A, 0x2E3A2E);
+                if (duty == D_HUNTER) {
+                    // охотник за головами одет справнее: кожа, плащ, широкая шляпа
+                    k.cloth = 0x4A3A2E;
+                    k.cloak = 0x2E2A2A;
+                    k.belt = Painter.GOLD;
+                    hat(k, hot ? "keffiyeh" : nation == NORTH ? "fur_hat" : "hood", hot ? 0x3A3430 : nation == NORTH ? 0x4A3A2E : 0x2E2A2A, 0);
+                } else if (garb == G_CHIEF) {
+                    // атаман заметнее: меховой ворот или красный тюрбан, золотой пояс, шрам
+                    k.scar = true;
+                    k.belt = Painter.GOLD;
+                    k.cloak = hot ? 0x7A2A2E : 0x3A2A2A;
+                    k.fur = hot ? 0 : Painter.FUR;
+                    hat(k, hot ? "turban" : nation == NORTH ? "fur_hat" : "hood", hot ? 0x96321E : nation == NORTH ? 0x2E2A2A : 0x7A2A2E, Painter.GOLD);
+                } else {
+                    hat(k, hot ? "keffiyeh" : "hood", rag, 0);
+                    if (r.nextInt(3) > 0) {
+                        k.hat2 = "mask";
+                        k.hat2C = rag;
+                    }
+                }
+            }
+            case D_SIEGE -> {
+                if (garb == G_CHIEF) {
+                    k.cloak = crestA;
+                    k.trim = Painter.GOLD;
+                    k.scar = true;
+                    if (!hot) hat(k, "helmet", Painter.IRON, crestA);
+                } else if (garb == G_SAPPER) {
+                    // сапёр: кожаный фартук и подшлемник, в копоти
+                    k.mail = false;
+                    k.cloth = 0x4A4038;
+                    k.apron = 0x60402A;
+                    k.soot = true;
+                    hat(k, "coif", 0x5A4632, 0);
+                } else if (garb == G_GUNNER) {
+                    k.apron = 0x3A3A3E;
+                    k.soot = true;
+                    k.sleeve = 4;
+                    if (!hot) hat(k, "helmet", Painter.shade(Painter.IRON, 0.8), 0);
+                }
+            }
+            default -> { }
+        }
+        if (garb >= G_REBEL && garb < G_REBEL + 4) {
+            switch (garb - G_REBEL) {
+                case 0 -> {
+                    // лига купцов: богатое платье, золото, меховая шапка
+                    k.mail = false;
+                    k.tabA = 0;
+                    k.cloth = pick(r, 0x8A6A2E, 0x6E285A, 0x34549A);
+                    k.trim = Painter.GOLD;
+                    k.belt = Painter.GOLD;
+                    k.cloak = crestA;
+                    hat(k, hot ? "turban" : "fur_hat", hot ? crestA : 0x6A4A2A, Painter.GOLD);
+                }
+                case 1 -> {
+                    // братство: чёрные капюшоны и закрытые лица
+                    k.tabA = 0x1E1E22;
+                    k.tabB = 0x3A3A40;
+                    k.cross = false;
+                    k.cloak = 0x1E1E22;
+                    hat(k, "hood", 0x1E1E22, 0);
+                    k.hat2 = "mask";
+                    k.hat2C = 0x1E1E22;
+                }
+                case 2 -> {
+                    // владетель: рыцари в его цветах с плащами
+                    k.mail = true;
+                    k.tabA = crestA;
+                    k.tabB = Painter.GOLD;
+                    k.cross = true;
+                    k.cloak = crestA;
+                    k.trim = Painter.GOLD;
+                    if (!hot) hat(k, "helmet", Painter.IRON, crestA);
+                }
+                default -> {
+                    // община: крестьяне с повязками своего цвета
+                    k.mail = false;
+                    k.tabA = 0;
+                    k.cloth = hot ? 0xD8C8A0 : pick(r, 0x7A6E5A, 0x6E7E56, 0x8A6A4A);
+                    k.patches = true;
+                    k.belt = crestA;
+                    hat(k, hot ? "keffiyeh" : r.nextBoolean() ? "straw" : "hood", hot ? 0xE6DCC4 : r.nextBoolean() ? 0xD8C078 : Painter.shade(crestA, 0.7), crestA);
+                }
+            }
+        }
+        k.bandage = wounded;
     }
 
     private static void hat(Look k, String kind, int c, int c2) {

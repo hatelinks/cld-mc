@@ -320,6 +320,15 @@ public final class Painter {
         band(BODY, 0, 11, IRON, false, 0.14);
     }
 
+    // повязки раненого: на лбу с пятном крови и на левой руке
+    void bandage() {
+        band(HEAD, 1, 2, LINEN, true, 0.06);
+        at(HEAD, FRONT, 5, 1, 0xA02828, true);
+        at(HEAD, FRONT, 5, 2, 0xB43C3C, true);
+        band(LARM, 3, 5, LINEN);
+        at(LARM, FRONT, 1, 4, 0xA02828);
+    }
+
     void strap(int c) {
         for (int j = 0; j < 8; j++) {
             at(BODY, FRONT, j, j, c);
@@ -425,6 +434,7 @@ public final class Painter {
         if (k.strap) s.strap(LEATHER);
         if (k.fur != 0) s.furCollar(k.fur);
         if (k.cloak != 0) s.cloak(k.cloak, k.trim == GOLD ? GOLD : IRON);
+        if (k.bandage) s.bandage();
         if (k.hat != null) s.headwear(k.hat, k.hatC, k.hatC2);
         if (k.hat2 != null) s.headwear(k.hat2, k.hat2C, k.hat2C2);
         return s;

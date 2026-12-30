@@ -88,6 +88,31 @@ public final class Squad {
         return s;
     }
 
+    // Разбойник или охотник за головами: наш воин без державы, одет по народу ближних земель. Атаман сильнее.
+    public static Soldier outlaw(ServerLevel level, BlockPos pos, Nation nation, boolean chief, boolean hunter, int i) {
+        Soldier s = spawn(level, pos, null, null, chief ? 3 : 2);
+        if (s == null) return null;
+        s.setKingdom(-1, nation.ordinal());
+        s.duty = hunter ? Soldier.HUNTER : Soldier.BANDIT;
+        s.garb = chief ? Soldier.G_CHIEF : 0;
+        if (!chief && i % 2 == 0) s.setKind(Soldier.ARCHER);
+        else s.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(chief ? Items.IRON_AXE : Items.STONE_SWORD));
+        // без лат: кожаная куртка
+        s.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+        s.setItemSlot(EquipmentSlot.LEGS, ItemStack.EMPTY);
+        s.setCustomName(net.minecraft.network.chat.Component.translatable(hunter ? "cld_kingdoms.law.hunter" : chief ? "cld_kingdoms.camp.chief" : "cld_kingdoms.bandit.name"));
+        return s;
+    }
+
+    // народ ближайшего поселения: по нему одеты разбойники этих мест
+    public static Nation nationAt(ServerLevel level, double x, double z) {
+        Realm realm = Realm.get(level.getServer());
+        dev.cld.kingdoms.world.Site best = null;
+        for (dev.cld.kingdoms.world.Site t : realm.sites) if (best == null || t.dist(x, z) < best.dist(x, z)) best = t;
+        Kingdom k = best == null ? null : realm.kingdomOf(best);
+        return k == null ? Nation.MIDLAND : k.nation;
+    }
+
     // свободная клетка рядом: пол под ногами и два блока воздуха, иначе боец задохнётся в стене
     public static BlockPos free(ServerLevel level, BlockPos around) {
         for (int n = 0; n < 24; n++) {

@@ -29,6 +29,7 @@
   "cld_kingdoms.band.self": "Побратим нужен другой, не ты сам.",
   "cld_kingdoms.band.share": "Дело побратима %s в поселении %s засчитано и тебе",
   "cld_kingdoms.band.wait": "Ждём слова от %s: пусть назовёт тебя той же командой.",
+  "cld_kingdoms.bandit.name": "Разбойник",
   "cld_kingdoms.bandits.ambush": "Засада на дороге!",
   "cld_kingdoms.book.ask": "Что открыть?",
   "cld_kingdoms.book.emeralds": "%s изумрудов",

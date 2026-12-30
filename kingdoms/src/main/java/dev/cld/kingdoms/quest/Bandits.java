@@ -65,14 +65,10 @@ public final class Bandits {
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             BlockPos pos = new BlockPos(x, y, z);
             if (!level.getFluidState(pos.below()).isEmpty() || Math.abs(y - p.getBlockY()) > 12) continue;
-            Mob mob = (i == 0 ? EntityType.VINDICATOR : EntityType.PILLAGER).create(level);
+            Mob mob = dev.cld.kingdoms.squad.Squad.outlaw(level, pos, dev.cld.kingdoms.squad.Squad.nationAt(level, x, z), i == 0, false, i);
             if (mob == null) continue;
-            mob.moveTo(x + 0.5, y, z + 0.5, RND.nextFloat() * 360, 0);
-            mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null);
-            if (mob instanceof net.minecraft.world.entity.raid.Raider r) r.setCanJoinRaid(false);
             mob.getPersistentData().putBoolean(TAG, true);
             mob.setTarget(p);
-            level.addFreshEntity(mob);
             made++;
         }
         if (made > 0) p.sendSystemMessage(Component.translatable("cld_kingdoms.bandits.ambush").withStyle(ChatFormatting.RED));

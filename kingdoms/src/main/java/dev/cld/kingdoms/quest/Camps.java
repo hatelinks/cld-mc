@@ -279,12 +279,9 @@ public final class Camps {
         int gy = realm.flags.getOrDefault(key(id) + "|y", Stamp.ground(level, at[0], at[1]));
         Random rnd = new Random(id * 31L + level.getDayTime() / 24000L);
         for (int i = 0; i < 1 + Cfg.CAMP_GANG.get(); i++) {
-            Mob mob = (i == 0 ? EntityType.VINDICATOR : EntityType.PILLAGER).create(level);
-            if (mob == null) continue;
             BlockPos pos = new BlockPos(at[0] - 3 + rnd.nextInt(7), gy + 1, at[1] - 4 + rnd.nextInt(4));
-            mob.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, rnd.nextFloat() * 360, 0);
-            mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null);
-            if (mob instanceof net.minecraft.world.entity.raid.Raider r) r.setCanJoinRaid(false);
+            Mob mob = dev.cld.kingdoms.squad.Squad.outlaw(level, pos, k == null ? dev.cld.kingdoms.squad.Squad.nationAt(level, at[0], at[1]) : k.nation, i == 0, false, i);
+            if (mob == null) continue;
             mob.setPersistenceRequired();
             mob.getPersistentData().putInt(TAG, id + 1);
             // шайка держится у костра, а не бродит по округе
@@ -296,7 +293,6 @@ public final class Camps {
                 if (hp != null) hp.setBaseValue(hp.getBaseValue() * 2);
                 mob.setHealth(mob.getMaxHealth());
             }
-            level.addFreshEntity(mob);
         }
     }
 

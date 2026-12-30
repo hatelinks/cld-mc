@@ -51,7 +51,7 @@ public class Soldier extends PathfinderMob {
     // поручение: идёт к точке и на пост пока не возвращается
     public BlockPos errand;
     // служба: 0 воин, караванщик, охрана каравана, боец арены
-    public static final int CARAVAN = 1, CARAVAN_GUARD = 2, ARENA = 3, WATCH = 4, PATROL = 5, SAILOR = 6, MONUMENT = 7, JAILER = 8, SIEGE = 9, RIOT = 10, ENVOY = 11;
+    public static final int CARAVAN = 1, CARAVAN_GUARD = 2, ARENA = 3, WATCH = 4, PATROL = 5, SAILOR = 6, MONUMENT = 7, JAILER = 8, SIEGE = 9, RIOT = 10, ENVOY = 11, BANDIT = 12, HUNTER = 13;
     // за кем идёт дозорный
     Soldier follow;
     public int duty;
@@ -68,6 +68,9 @@ public class Soldier extends PathfinderMob {
     // род войск дружинника и его имя (ответы 79 и 84 анкеты механик)
     public static final int SWORD = 0, ARCHER = 1, SPEAR = 2, HEALER = 3, RIDER = 4;
     public int kind;
+    // особый вид для скина: командир, сапёр, пушкарь, гонец, рыцарь турнира, отступники четырёх видов, зачинщик бунта
+    public static final int G_CHIEF = 1, G_SAPPER = 2, G_GUNNER = 3, G_RUNNER = 4, G_KNIGHT = 5, G_REBEL = 6, G_LEAD = 10;
+    public int garb;
     public String callName = "";
     private static final String[][] NAMES = {
             {"Бьорн", "Ульф", "Эйнар", "Торвальд", "Сигурд", "Хакон", "Рагнар", "Ивар", "Гуннар", "Лейф", "Астрид", "Хельга"},
@@ -207,11 +210,13 @@ public class Soldier extends PathfinderMob {
         targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false, this::enemy));
     }
 
+    public boolean outlaw() { return duty == BANDIT || duty == HUNTER; }
+
     private boolean friend(LivingEntity e) {
         if (e == null) return false;
         UUID own = owner();
         if (own != null && e.getUUID().equals(own)) return true;
-        return e instanceof Soldier s && ((own != null && own.equals(s.owner())) || (raid >= 0 && s.raid == raid));
+        return e instanceof Soldier s && ((own != null && own.equals(s.owner())) || (raid >= 0 && s.raid == raid) || (outlaw() && s.outlaw()));
     }
 
     private boolean enemy(LivingEntity e) {
@@ -220,6 +225,10 @@ public class Soldier extends PathfinderMob {
         if (duty == ENVOY || e instanceof Soldier v && v.duty == ENVOY) return false;
         // бунтовщик бьётся только со стражей своего города, игрока сам не трогает
         if (duty == RIOT) return e instanceof Soldier g && g.duty != RIOT && g.owner() == null && g.kingdom() == kingdom() && g.duty != CARAVAN && g.duty != SAILOR;
+        // разбойники и охотники за головами: против игрока и всех чужих воинов, между собой не бьются
+        boolean out = outlaw();
+        if (e instanceof Soldier s && s.outlaw() != out) return duty != CARAVAN && duty != SAILOR && duty != ARENA && s.duty != ARENA && duty != RIOT && s.duty != RIOT;
+        if (out) return !(e instanceof Soldier) && e instanceof Player p && !p.isCreative() && !p.isSpectator() && (duty == BANDIT || p.getUUID().equals(foe));
         if (e instanceof Soldier s) {
             if (s.duty == RIOT) return owner() == null && s.kingdom() == kingdom() && duty != CARAVAN && duty != SAILOR && duty != CARAVAN_GUARD;
             if (s.kingdom() == kingdom() && raid < 0 && s.raid < 0) return false;
@@ -282,6 +291,8 @@ public class Soldier extends PathfinderMob {
         if (duty == ENVOY) dev.cld.kingdoms.war.Truce.onDeath(level, this, src.getEntity());
         UUID own = owner();
         if (own != null && !rebel) Squad.lost(level, own, this);
+        // с разбойника падает немного изумрудов, с атамана больше
+        if (outlaw() && src.getEntity() instanceof Player) spawnAtLocation(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, garb == G_CHIEF ? 3 + random.nextInt(3) : random.nextInt(3)));
     }
 
     @Override
@@ -294,7 +305,16 @@ public class Soldier extends PathfinderMob {
         if (tickCount % 40 == 3 && level() instanceof ServerLevel sl) {
             dev.cld.kingdoms.world.Kingdom k = Realm.get(sl.getServer()).kingdom(kingdom());
             int[] d = k == null ? new int[]{7, 8} : dev.cld.kingdoms.war.Conquest.dyes(k);
-            int look = (duty & 31) | (kind & 7) << 5 | (merc ? 1 << 8 : 0) | (rebel ? 1 << 9 : 0) | (owner() != null ? 1 << 10 : 0) | d[0] << 12 | d[1] << 16 | 1 << 20;
+            // дружина ходит в цветах герба игрока: поле знамени и первый узор
+            if (owner() != null && !rebel && sl.getPlayerByUUID(owner()) instanceof net.minecraft.server.level.ServerPlayer op) {
+                net.minecraft.world.item.ItemStack crest = dev.cld.kingdoms.trade.Estate.crest(op);
+                if (crest.getItem() instanceof net.minecraft.world.item.BannerItem banner) {
+                    d = new int[]{banner.getColor().getId(), d[1]};
+                    var layers = crest.get(net.minecraft.core.component.DataComponents.BANNER_PATTERNS);
+                    if (layers != null && !layers.layers().isEmpty()) d[1] = layers.layers().get(0).color().getId();
+                }
+            }
+            int look = (duty & 31) | (kind & 7) << 5 | (merc ? 1 << 8 : 0) | (rebel ? 1 << 9 : 0) | (owner() != null ? 1 << 10 : 0) | d[0] << 12 | d[1] << 16 | 1 << 20 | (garb & 15) << 21 | (getHealth() < getMaxHealth() * 0.5F ? 1 << 25 : 0);
             if (look != entityData.get(LOOK)) entityData.set(LOOK, look);
         }
         if (tickCount % 40 == 9 && duty == PATROL && level() instanceof ServerLevel sl) Watch.step(sl, this);
@@ -360,6 +380,7 @@ public class Soldier extends PathfinderMob {
         t.putInt("duty", duty);
         t.putBoolean("merc", merc);
         t.putInt("kind", kind);
+        t.putInt("garb", garb);
         t.putString("call", callName);
         t.putInt("ref", ref);
         t.putInt("road", road);
@@ -381,6 +402,7 @@ public class Soldier extends PathfinderMob {
         duty = t.getInt("duty");
         merc = t.getBoolean("merc");
         kind = t.getInt("kind");
+        garb = t.getInt("garb");
         callName = t.getString("call");
         if (kind == ARCHER) ranged = true;
         ref = t.contains("ref") ? t.getInt("ref") : -1;

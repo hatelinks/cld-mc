@@ -429,6 +429,7 @@ T = {
     'talk.topic.fief_high': ('Брать тяжёлую подать', 'Take heavy dues'),
     'camp.near': ('Дым костра за частоколом: рядом лагерь разбойников.', 'Campfire smoke behind a palisade: a robber camp is near.'),
     'camp.chief': ('Атаман', 'Robber chief'),
+    'bandit.name': ('Разбойник', 'Bandit'),
     'camp.man': ('Разбойник', 'Robber'),
     'camp.cleared': ('Атаман убит, лагерь выбит. %s благодарит: отношение +%s.', 'The chief is dead and the camp is broken. %s is grateful: standing +%s.'),
     'camp.led': ('Атаман убит. Шайка смотрит на вас: теперь вы здесь главный. Приходите завтра за долей.', 'The chief is dead. The gang looks to you: you lead here now. Come back tomorrow for your share.'),
