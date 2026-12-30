@@ -1119,6 +1119,8 @@ public final class Quests {
             if (realm.rep(player, site.id) < 0) k = 1.3;
             k -= Math.max(-20, Math.min(20, realm.honor(player))) * 0.005;
         }
+        // твёрдые цены короля: наценки чужакам и недругам нет
+        if (k > 1 && dev.cld.kingdoms.war.Crown.law(realm, site, dev.cld.kingdoms.war.Crown.PRICES)) k = 1;
         return Math.max(1, (int) Math.round(base * k));
     }
 

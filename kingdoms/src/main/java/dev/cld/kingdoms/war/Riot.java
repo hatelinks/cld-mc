@@ -41,7 +41,7 @@ public final class Riot {
         for (Site t : realm.sites) {
             if (t.state != Site.BUILT || t.type == SiteType.RUIN || t.colonyId < 0) continue;
             boolean on = active(realm, t.id);
-            if (!on && t.unrest >= Cfg.RIOT_AT.get()) {
+            if (!on && t.unrest >= Cfg.RIOT_AT.get() + (Crown.law(realm, t, Crown.CURFEW) ? 15 : 0)) {
                 realm.flags.put(key(t.id), 1);
                 realm.flags.remove(key(t.id) + "|dead");
                 realm.setDirty();
@@ -77,7 +77,8 @@ public final class Riot {
         Kingdom k = realm.kingdom(t.kingdom);
         if (k == null) return;
         int dead = realm.flags.getOrDefault(key(t.id) + "|dead", 0);
-        int want = Cfg.RIOT_MEN.get() - dead;
+        // запрет оружия: на площадь выходит вдвое меньше людей
+        int want = (Crown.law(realm, t, Crown.ARMS) ? Math.max(2, Cfg.RIOT_MEN.get() / 2) : Cfg.RIOT_MEN.get()) - dead;
         var have = level.getEntitiesOfClass(Soldier.class, box(t), s -> s.duty == Soldier.RIOT && s.getPersistentData().getInt(TAG) == t.id + 1);
         boolean lead = false;
         for (Soldier s : have) if (s.getPersistentData().getBoolean(LEAD)) lead = true;

@@ -119,7 +119,7 @@ public final class Sim {
     static int strength(Realm realm, Kingdom k) {
         int s = 0;
         for (Site site : realm.sites) if (site.kingdom == k.id) s += base(site);
-        return s / 4 + Math.max(0, k.treasury) / 60;
+        return s / 4 + Math.max(0, k.treasury) / 60 + Offices.skill(realm, k, Offices.MARSHAL) * 2;
     }
 
     // раз в секунду: смена дня, бои у ворот, чужие отряды без задания
@@ -242,7 +242,8 @@ public final class Sim {
                 if (s.kingdom != k.id || s.type == SiteType.RUIN) continue;
                 // недовольство: высокий налог злит, низкий успокаивает (ответы 81, 119)
                 int before = s.unrest;
-                int mood = (k.tax > 15 ? k.tax - 15 : -2) + ((k.laws & Crown.DRAFT) != 0 ? 1 : 0) - ((k.laws & Crown.FAITH) != 0 ? 3 : 0) + (famine ? 4 : 0);
+                int mood = (k.tax > 15 ? k.tax - 15 : -2) + ((k.laws & Crown.DRAFT) != 0 ? 1 : 0) - ((k.laws & Crown.FAITH) != 0 ? 3 : 0) + (famine ? 4 : 0)
+                        + (k.player != null ? ((k.laws & Crown.CURFEW) != 0 ? 1 : 0) + ((k.laws & Crown.ARMS) != 0 ? 1 : 0) - ((k.laws & Crown.PRICES) != 0 ? 2 : 0) : 0);
                 s.unrest = Math.max(0, Math.min(100, s.unrest + mood));
                 if (s.unrest >= 100 && before < 100) {
                     news(server, realm, day, "riot", s.name, k.name);
@@ -255,6 +256,10 @@ public final class Sim {
             // вольная торговля прибавляет доход, праздники стоят казне
             if ((k.laws & Crown.TRADE) != 0) income += income * 15 / 100;
             if ((k.laws & Crown.FAITH) != 0) income -= 10;
+            // твёрдые цены съедают десятую часть сборов, казначей прибавляет по умению
+            if (k.player != null && (k.laws & Crown.PRICES) != 0) income -= income / 10;
+            income += Offices.income(realm, k, income);
+            Offices.day(server, realm, k);
             income += Pacts.income(realm, k);
             k.treasury += income;
             // правитель сам двигает налог: пустая казна тянет его вверх, полная вниз, бунт пугает
