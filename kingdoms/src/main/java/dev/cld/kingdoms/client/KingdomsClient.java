@@ -91,6 +91,28 @@ public final class KingdomsClient {
                 }
             }
             c.getMethod("set", String.class, double[].class, double[].class, int[].class, String[].class).invoke(null, "cld_kingdoms", xs, zs, colors, names);
+            // земли держав на той же карте (ответ 150); у tcw до 0.11.12 метода нет
+            java.util.List<Net.MapSite> own = new java.util.ArrayList<>();
+            java.util.List<String> kn = new java.util.ArrayList<>();
+            for (Net.MapSite s : p.sites()) {
+                if (s.type() >= 16 || s.type() == 4) continue;
+                own.add(s);
+                if (!kn.contains(s.kingdom())) kn.add(s.kingdom());
+            }
+            java.util.Collections.sort(kn);
+            double[] zx = new double[own.size()], zz = new double[own.size()], zr = new double[own.size()];
+            int[] zc = new int[own.size()];
+            for (int i = 0; i < own.size(); i++) {
+                zx[i] = own.get(i).x();
+                zz[i] = own.get(i).z();
+                zr[i] = 1600;
+                zc[i] = JournalScreen.tint(kn, own.get(i).kingdom());
+            }
+            try {
+                c.getMethod("zones", String.class, double[].class, double[].class, double[].class, int[].class).invoke(null, "cld_kingdoms", zx, zz, zr, zc);
+            } catch (NoSuchMethodException e) {
+                // старый tcw
+            }
         } catch (ReflectiveOperationException | LinkageError e) {
             // tcw нет или он старый
         }
