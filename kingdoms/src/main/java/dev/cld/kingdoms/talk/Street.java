@@ -73,6 +73,7 @@ public final class Street {
         if (realm.debt(p.getUUID(), k.id) > 0 && plain) return tr("greet.wanted." + v);
         if (plain && armed(p)) return tr(Crown.law(realm, site, Crown.ARMS) ? "greet.arms_law" : "greet.arms." + v);
         if (!plain) return null;
+        if (dev.cld.kingdoms.city.Decay.on(realm, site) && v == 0) return tr("greet.decay");
         boolean bad = recent(realm, p, site, "b"), good = recent(realm, p, site, "g");
         if (bad && !good) return tr("greet.bad." + v);
         if (good && !bad) return tr("greet.good." + v);
