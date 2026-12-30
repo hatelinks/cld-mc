@@ -30,7 +30,7 @@ public final class Pacts {
     public static boolean has(Realm realm, int a, int b, String kind) { return realm.flags.containsKey(key(a, b, kind)); }
 
     // союз или брак: воевать друг с другом нельзя
-    public static boolean peace(Realm realm, int a, int b) { return Cfg.PACTS.get() && (has(realm, a, b, ALLY) || has(realm, a, b, WED)); }
+    public static boolean peace(Realm realm, int a, int b) { return Empire.bound(realm, a, b) || (Cfg.PACTS.get() && (has(realm, a, b, ALLY) || has(realm, a, b, WED))); }
 
     private static int need(String kind) { return kind.equals(ALLY) ? 30 : kind.equals(WED) ? 40 : 0; }
 
