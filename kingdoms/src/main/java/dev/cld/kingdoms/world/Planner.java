@@ -7,6 +7,7 @@ import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 
@@ -35,6 +36,72 @@ public final class Planner {
     private final Random rnd;
     private final int spawnX, spawnZ;
     private final Map<Long, Integer> heights = new HashMap<>();
+    // нация по точке и ответы tcw о негодных местах: вместе с высотами уходят на диск, если расчёт прервали
+    private final Map<Long, Byte> nations = new HashMap<>();
+    private final Map<Long, Byte> spots = new HashMap<>();
+
+    private boolean bad(int x, int z) { return spot(x, z, 1); }
+
+    private boolean rough(int x, int z) { return spot(x, z, 4); }
+
+    // бит known и бит ответа на каждый вид проверки
+    private boolean spot(int x, int z, int bit) {
+        long key = ((long) x << 32) ^ (z & 0xffffffffL);
+        Byte v = spots.get(key);
+        int f = v == null ? 0 : v;
+        if ((f & bit) == 0) {
+            if (stale()) throw new java.util.concurrent.CancellationException();
+            boolean r = bit == 1 ? tcw.bad(x, z) : tcw.rough(x, z);
+            f |= bit | (r ? bit << 1 : 0);
+            spots.put(key, (byte) f);
+        }
+        return (f & (bit << 1)) != 0;
+    }
+
+    // посчитанное прерванным расчётом: следующий заход в мир не начинает с нуля
+    public void save(java.nio.file.Path file, long seed) {
+        java.nio.file.Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+        try (java.io.DataOutputStream out = new java.io.DataOutputStream(new java.util.zip.GZIPOutputStream(
+                new java.io.BufferedOutputStream(java.nio.file.Files.newOutputStream(tmp))))) {
+            out.writeInt(1);
+            out.writeLong(seed);
+            out.writeInt(heights.size());
+            for (Map.Entry<Long, Integer> e : heights.entrySet()) { out.writeLong(e.getKey()); out.writeShort(e.getValue()); }
+            out.writeInt(nations.size());
+            for (Map.Entry<Long, Byte> e : nations.entrySet()) { out.writeLong(e.getKey()); out.writeByte(e.getValue()); }
+            out.writeInt(spots.size());
+            for (Map.Entry<Long, Byte> e : spots.entrySet()) { out.writeLong(e.getKey()); out.writeByte(e.getValue()); }
+        } catch (Exception e) {
+            dev.cld.kingdoms.KingdomsMod.LOG.warn("Черновик плана не сохранён: {}", e.toString());
+            return;
+        }
+        try {
+            java.nio.file.Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            dev.cld.kingdoms.KingdomsMod.LOG.info("Черновик плана сохранён: высот {}, биомов {}, мест {}", heights.size(), nations.size(), spots.size());
+        } catch (Exception e) {
+            dev.cld.kingdoms.KingdomsMod.LOG.warn("Черновик плана не сохранён: {}", e.toString());
+        }
+    }
+
+    public void load(java.nio.file.Path file, long seed) {
+        if (!java.nio.file.Files.exists(file)) return;
+        try (java.io.DataInputStream in = new java.io.DataInputStream(new java.util.zip.GZIPInputStream(
+                new java.io.BufferedInputStream(java.nio.file.Files.newInputStream(file))))) {
+            if (in.readInt() != 1 || in.readLong() != seed) return;
+            int n = in.readInt();
+            for (int i = 0; i < n; i++) heights.put(in.readLong(), (int) in.readShort());
+            n = in.readInt();
+            for (int i = 0; i < n; i++) nations.put(in.readLong(), in.readByte());
+            n = in.readInt();
+            for (int i = 0; i < n; i++) spots.put(in.readLong(), in.readByte());
+            dev.cld.kingdoms.KingdomsMod.LOG.info("Черновик плана прочитан: высот {}, биомов {}, мест {}", heights.size(), nations.size(), spots.size());
+        } catch (Exception e) {
+            // файл оборван на выходе из игры: считаем заново
+            heights.clear();
+            nations.clear();
+            spots.clear();
+        }
+    }
 
     // снимок настроек: конфиг читаем один раз на потоке сервера
     private final int kMin, kMax, nCities, nCastles, vMin, vMax, cdMin, cdMax, sdMin, sdMax, vdMin, vdMax, gap, search;
@@ -104,9 +171,14 @@ public final class Planner {
 
     // сервер останавливается: расчёт плана бросаем, в следующий заход в мир он начнётся заново
     public static volatile boolean cancel;
+    // номер расчёта: старый поток, который застал выход из мира внутри долгого вызова tcw, не должен считать дальше рядом с новым
+    private static final java.util.concurrent.atomic.AtomicInteger RUNS = new java.util.concurrent.atomic.AtomicInteger();
+    private final int run = RUNS.incrementAndGet();
+
+    private boolean stale() { return cancel || run != RUNS.get(); }
 
     private int height(int x, int z) {
-        if (cancel) throw new java.util.concurrent.CancellationException();
+        if (stale()) throw new java.util.concurrent.CancellationException();
         long key = ((long) (x >> 2) << 32) ^ ((z >> 2) & 0xffffffffL);
         Integer h = heights.get(key);
         if (h != null) return h;
@@ -122,9 +194,32 @@ public final class Planner {
     }
 
     // нация по биому в точке или null, если тут вода
+    private final float[] clim = new float[6];
+
     private Nation nationAt(int x, int z, int y) {
+        long nk = ((long) ((x >> 2) & 0x3ffffff) << 38) | ((long) ((z >> 2) & 0x3ffffff) << 12) | ((y >> 2) & 0xfff);
+        Byte known = nations.get(nk);
+        if (known != null) return known < 0 ? null : Nation.values()[known];
+        Nation got = nationNew(x, z, y);
+        nations.put(nk, (byte) (got == null ? -1 : got.ordinal()));
+        return got;
+    }
+
+    private Nation nationNew(int x, int z, int y) {
+        if (stale()) throw new java.util.concurrent.CancellationException();
         biomeCalls++;
-        Holder<Biome> b = biomes.getNoiseBiome(x >> 2, y >> 2, z >> 2, rs.sampler());
+        Holder<Biome> b;
+        if (tcw != null) {
+            // в мире tcw обычный запрос биома считает клетку горных озёр (доли секунды на каждую далёкую точку,
+            // план шёл десятки минут). Климат берём у столбца без озёр и отдаём ванильному выбору готовыми числами
+            if (!tcw.climate(x, y, z, clim)) return null;
+            b = biomes.getNoiseBiome(x >> 2, y >> 2, z >> 2, new net.minecraft.world.level.biome.Climate.Sampler(
+                    DensityFunctions.constant(clim[0]), DensityFunctions.constant(clim[1]), DensityFunctions.constant(clim[2]),
+                    DensityFunctions.constant(clim[3]), DensityFunctions.constant(clim[4]), DensityFunctions.constant(clim[5]),
+                    rs.sampler().spawnTarget()));
+        } else {
+            b = biomes.getNoiseBiome(x >> 2, y >> 2, z >> 2, rs.sampler());
+        }
         if (b.is(BiomeTags.IS_OCEAN) || b.is(BiomeTags.IS_DEEP_OCEAN) || b.is(BiomeTags.IS_RIVER)) return null;
         // в сборке у бесплодных земель температура тайги (0.25, меняет чужой мод): жаркие биомы узнаём по тегам
         if (b.is(BiomeTags.IS_BADLANDS)) return Nation.DESERT;
@@ -184,7 +279,7 @@ public final class Planner {
             for (int dx = -core; dx <= core; dx += step) {
                 for (int dz = -core; dz <= core; dz += step) {
                     if (dx * dx + dz * dz > core * core) continue;
-                    if (tcw.bad(x + dx, z + dz)) return -1;
+                    if (bad(x + dx, z + dz)) return -1;
                 }
             }
             // ручей уже шага сетки, но чтобы попасть внутрь, он пересекает кольцо: два кольца с шагом в два блока
@@ -194,7 +289,7 @@ public final class Planner {
                 int n = (int) (Math.PI * r);
                 for (int i = 0; i < n; i++) {
                     double a = Math.PI * 2 * i / n;
-                    if (tcw.bad(x + (int) Math.round(Math.cos(a) * r), z + (int) Math.round(Math.sin(a) * r))) return -1;
+                    if (bad(x + (int) Math.round(Math.cos(a) * r), z + (int) Math.round(Math.sin(a) * r))) return -1;
                 }
             }
             // место прошло грубую сетку: теперь плотно и с запасом за краем застройки, чтобы у домов не было шпиля или воронки
@@ -202,7 +297,7 @@ public final class Planner {
             for (int dx = -wide; dx <= wide; dx += 5) {
                 for (int dz = -wide; dz <= wide; dz += 5) {
                     if (dx * dx + dz * dz > wide * wide) continue;
-                    if (tcw.rough(x + dx, z + dz)) return -1;
+                    if (rough(x + dx, z + dz)) return -1;
                 }
             }
         }
@@ -321,7 +416,8 @@ public final class Planner {
     }
 
     public void run() {
-        // сетка точек: только биом, это дёшево
+        // сетка точек: только биом. Идём рядами, а не от ближних к дальним: tcw держит в памяти реки
+        // лишь нескольких материков, и при обходе кольцами считал бы их заново на каждой точке
         Map<Nation, List<Cand>> byNation = new EnumMap<>(Nation.class);
         for (Nation n : Nation.values()) byNation.put(n, new ArrayList<>());
         int step = 320;
@@ -464,7 +560,7 @@ public final class Planner {
         if (tcw != null) {
             for (int dx = -hw - 12; dx <= hw + 12; dx += 5) {
                 for (int dz = -hd - 12; dz <= hd + 12; dz += 5) {
-                    if (tcw.bad(x + dx, z + dz) || tcw.rough(x + dx, z + dz)) return -1;
+                    if (bad(x + dx, z + dz) || rough(x + dx, z + dz)) return -1;
                 }
             }
         }

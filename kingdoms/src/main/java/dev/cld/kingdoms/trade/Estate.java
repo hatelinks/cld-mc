@@ -498,7 +498,7 @@ public final class Estate {
     private static final int ROUNDS = 3;
 
     // турнир раз в несколько дней (ответ 164): кругов больше, приз втрое
-    private static boolean tourney(ServerLevel level) {
+    public static boolean tourney(ServerLevel level) {
         int every = Cfg.TOURNEY_DAYS.get();
         return every > 0 && (level.getDayTime() / 24000L) % every == 0;
     }

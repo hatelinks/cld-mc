@@ -755,7 +755,8 @@ public final class Commands {
         Site s = site(c);
         ServerPlayer player = c.getSource().getPlayerOrException();
         if (s == null) {
-            c.getSource().sendFailure(tr("cmd.no_site"));
+            // пока план считается, поселений ещё нет: говорим об этом, а не что имя неверное
+            c.getSource().sendFailure(tr(Realms.planning() || realm.sites.isEmpty() ? "cmd.planning" : "cmd.no_site"));
             return 0;
         }
         ServerLevel level = c.getSource().getServer().overworld();

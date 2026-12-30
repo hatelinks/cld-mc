@@ -77,6 +77,7 @@
   "cld_kingdoms.cmd.nowhere": "You are on no one's land.",
   "cld_kingdoms.cmd.old_world": "This world was created before the mod, it has no kingdoms. An admin can place a settlement with /kingdoms place <type> or draw the map with /kingdoms plan.",
   "cld_kingdoms.cmd.placed": "%s %s founded in %s, building has started.",
+  "cld_kingdoms.cmd.plan_ready": "The map of kingdoms is ready: %s realms, %s settlements. List: /kingdoms list",
   "cld_kingdoms.cmd.plan_refused": "The map is already drawn or being drawn.",
   "cld_kingdoms.cmd.plan_started": "Drawing the map of kingdoms, this takes up to a minute.",
   "cld_kingdoms.cmd.planning": "The map of kingdoms is still being drawn, wait a little.",

@@ -164,7 +164,11 @@ public final class Conquest {
         dev.cld.kingdoms.world.Nation first = dev.cld.kingdoms.world.Nation.values()[Math.min(nation - 1, 2)];
         int rank = switch (site.type) { case CAPITAL -> 3; case CITY -> 2; case CASTLE -> 1; default -> 0; };
         DyeColor[] second = {DyeColor.WHITE, DyeColor.YELLOW, DyeColor.GRAY, DyeColor.BLACK, DyeColor.LIGHT_GRAY, DyeColor.BROWN};
-        String style = "cld_" + names[first == dev.cld.kingdoms.world.Nation.NORTH ? 0 : first == dev.cld.kingdoms.world.Nation.DESERT ? 2 : 1] + "_" + rank + "_" + color(k).getId() + "_" + second[Math.floorMod(k.id, second.length)].getId();
+        String base = "cld_" + names[first == dev.cld.kingdoms.world.Nation.NORTH ? 0 : first == dev.cld.kingdoms.world.Nation.DESERT ? 2 : 1] + "_" + rank + "_" + color(k).getId() + "_" + second[Math.floorMod(k.id, second.length)].getId();
+        // траур двора три дня после смерти правителя, потом два дня праздника коронации; в день турнира праздник в столице (ответ 29 анкеты скинов)
+        long reign = k.crowned == Long.MIN_VALUE || k.gen == 0 ? -1 : realm.simDay - k.crowned;
+        int mood = reign >= 0 && reign < 3 ? 1 : reign >= 3 && reign < 5 || site.type == dev.cld.kingdoms.world.SiteType.CAPITAL && dev.cld.kingdoms.trade.Estate.tourney(level) ? 2 : 0;
+        String style = mood > 0 ? base + "_" + mood : base;
         if (!style.equals(colony.getTextureStyleId())) colony.setTextureStyle(style);
         // жители, что уже в мире, сами набор не подхватывают: MineColonies ставит его только при появлении
         for (com.minecolonies.api.colony.ICitizenData d : colony.getCitizenManager().getCitizens()) {
