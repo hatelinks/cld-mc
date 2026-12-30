@@ -361,6 +361,7 @@ public final class Cfg {
         SQUAD_KING = b.comment("Бойцов у короля").defineInRange("squad_king", 20, 0, 40);
         STORY = b.comment("Сюжет: пролог у ворот, главы державы у правителя, советников и капитана, хроника в журнале").define("story", true);
         STORY_SCENE = b.comment("Пролог сценкой: житель сам подходит к игроку, который впервые вошёл в поселение").define("story_prologue_scene", true);
+        STORY_SOUND = b.comment("Колокол, рог и толпа на ключевых событиях хроники").define("story_sound", true);
         QUEST_SHARED = b.comment("Охота и логова вместе: добыча игрока рядом идёт в счёт, награда делится поровну").define("quest_shared", true);
         PALACE_GATE = b.comment("Правитель столицы говорит только с теми, кого в городе знают (отношение от знакомого или ранг от гостя)").define("palace_by_standing", true);
         DUEL_HEALTH = b.comment("Здоровье бойца капитана в поединке на звание рыцаря").defineInRange("duel_health", 60, 20, 400);
@@ -469,7 +470,7 @@ public final class Cfg {
     private Cfg() {}
 
     public static ModConfigSpec.IntValue STALL_PRICE, STALL_DEMAND, STALL_MARGIN, STALL_STOCK, GUILD_FEE, SQUAD_WAGE, SQUAD_HEAL_DAYS, DUEL_STAKE, SIEGE_MEN, SIEGE_SHOT_S, SIEGE_MINE_S, SIEGE_DAMAGE_MAX, SIEGE_REPAIR, TREASURY_PILE, INN_BED, INN_DICE, WAY_STEP, WAY_BLESS, RUIN_COST, WONDER_ASK, WONDER_BRIBE, WONDER_SLEEP, WONDER_MOBS, BRIDGE_MAX, FERRY_PRICE, RIOT_AT, RIOT_END, RIOT_MEN, RIOT_BREAD, RIOT_GIFT, TRUCE_DAYS, TRUCE_GIFT, EXODUS, EXODUS_DAYS, SECEDE_AT, SECEDE_DAYS, REIGN_DAYS, PACT_TRADE, PACT_ALLY, PACT_WED, PACT_INCOME, AUDIENCE, GAMES_PRIZE, VASSAL_ASK, CHEST_STEP, GROW_DAYS, GROW_MAX, GROW_ROOM;
-    public static ModConfigSpec.BooleanValue SQUAD_LIFE, HONOR_DUEL, SIEGE_CAMPS, CONQUEST, ENVOY, SIEGE_DAMAGE, TREASURY, INN, GRAVES, WAYSIDE, BRIDGES, CREATE, RUIN_REBUILD, WONDERS, RIOTS, TRUCE, SECEDE, DYNASTY, PACTS, CANNONS, GAMES, GROW;
+    public static ModConfigSpec.BooleanValue SQUAD_LIFE, HONOR_DUEL, SIEGE_CAMPS, CONQUEST, ENVOY, SIEGE_DAMAGE, TREASURY, INN, GRAVES, WAYSIDE, BRIDGES, CREATE, RUIN_REBUILD, WONDERS, STORY_SOUND, RIOTS, TRUCE, SECEDE, DYNASTY, PACTS, CANNONS, GAMES, GROW;
 
     // команды чата War n Taxes про подать: игрокам только если разрешено в настройках, операторам всегда
     public static boolean wntChat(net.minecraft.commands.CommandSourceStack src) {

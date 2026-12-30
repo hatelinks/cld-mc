@@ -286,6 +286,7 @@ public final class Talk {
                 MutableComponent old = Street.rumor(realm, p, site);
                 if (old != null && (data.getId() + realm.simDay) % 3 == 0) text.append(" ").append(old);
             }
+            case "library", "lib_1", "lib_2", "lib_3", "lib_4" -> text = dev.cld.kingdoms.story.Story.library(realm, p, k, site, topic, storyTopics);
             case "story_crown" -> text = dev.cld.kingdoms.story.Story.after(realm, p, k, storyTopics, true);
             case "merc" -> text = dev.cld.kingdoms.squad.Squad.mercenary(level, realm, p, k, false);
             case "merc_yes" -> text = dev.cld.kingdoms.squad.Squad.mercenary(level, realm, p, k, true);
@@ -409,6 +410,7 @@ public final class Talk {
         }
         if (Cfg.SQUADS.get() && Residents.CAPTAIN.equals(role) && dev.cld.kingdoms.squad.Squad.limit(realm, p.getUUID()) > 0) topics.add("squad");
         if (Cfg.STORY.get() && role != null && (storyTopics.isEmpty() || topic.startsWith("king") || topic.startsWith("crown"))) topics.add("story");
+        if (Cfg.STORY.get() && role != null && role.startsWith(Residents.ADVISOR) && site.id == k.capital && storyTopics.isEmpty()) topics.add("library");
         if (Residents.CAPTAIN.equals(role) && dev.cld.kingdoms.quest.Quests.duelOf(realm, p.getUUID(), site) != null && !topic.equals("duel")) topics.add("duel");
         if (Cfg.QUESTS.get()) {
             if (offerWork) topics.add("work_yes");

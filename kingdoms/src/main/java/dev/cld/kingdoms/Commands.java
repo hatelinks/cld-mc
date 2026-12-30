@@ -225,6 +225,26 @@ public final class Commands {
                             c.getSource().sendSuccess(() -> Component.literal(line), false);
                             return 1;
                         })))
+                        .then(literal("story").executes(c -> {
+                            // хроника ближайшей державы: где игрок сейчас
+                            ServerPlayer sp = c.getSource().getPlayerOrException();
+                            Realm realm = Realm.get(sp.server);
+                            Site near = null;
+                            for (Site s : realm.sites) if (s.kingdom >= 0 && (near == null || s.dist(sp.getX(), sp.getZ()) < near.dist(sp.getX(), sp.getZ()))) near = s;
+                            Kingdom k = near == null ? null : realm.kingdomOf(near);
+                            String line = k == null ? "story: no kingdom" : dev.cld.kingdoms.story.Story.where(realm, sp, k);
+                            c.getSource().sendSuccess(() -> Component.literal(line), false);
+                            return 1;
+                        }).then(argument("chapter", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 11)).executes(c -> {
+                            ServerPlayer sp = c.getSource().getPlayerOrException();
+                            Realm realm = Realm.get(sp.server);
+                            Site near = null;
+                            for (Site s : realm.sites) if (s.kingdom >= 0 && (near == null || s.dist(sp.getX(), sp.getZ()) < near.dist(sp.getX(), sp.getZ()))) near = s;
+                            Kingdom k = near == null ? null : realm.kingdomOf(near);
+                            String line = k == null ? "story: no kingdom" : dev.cld.kingdoms.story.Story.debug(realm, sp, k, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "chapter") - 1);
+                            c.getSource().sendSuccess(() -> Component.literal(line), false);
+                            return 1;
+                        })))
                         .then(literal("wonder").executes(c -> {
                             // памятники: смотритель, клад и нечисть у ближайшего построенного
                             net.minecraft.server.level.ServerLevel level = c.getSource().getLevel();
