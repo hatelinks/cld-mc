@@ -23,7 +23,7 @@ import java.util.Random;
 public final class Residents {
     private Residents() {}
 
-    public static final String RULER = "ruler", CAPTAIN = "captain", CRAFT = "guild_craft", TRADE = "guild_trade", ADVISOR = "advisor", PRIEST = "priest", JESTER = "jester", BARD = "bard";
+    public static final String RULER = "ruler", CAPTAIN = "captain", CRAFT = "guild_craft", TRADE = "guild_trade", ADVISOR = "advisor", PRIEST = "priest", JESTER = "jester", BARD = "bard", BEGGAR = "beggar", THIEF = "thief";
 
     public static void populate(ServerLevel level, Realm realm, Site site, IColony colony, CityPlan plan) {
         Kingdom k = realm.kingdomOf(site);
@@ -117,6 +117,17 @@ public final class Residents {
             else if ((job.contains("healer") || job.contains("undertaker") || job.contains("enchanter") || job.contains("alchemist") || job.contains("druid")) && !alive(site, colony, PRIEST)) site.roles.put(PRIEST, c.getId());
             else if ((job.contains("deliveryman") || job.contains("cook") || job.contains("baker")) && !alive(site, colony, TRADE)) site.roles.put(TRADE, c.getId());
         }
+        // в городах и столицах нищий у всех на виду и карманник, которого с виду не отличить
+        if (site.type == SiteType.CAPITAL || site.type == SiteType.CITY) {
+            for (String role : new String[]{BEGGAR, THIEF}) {
+                if (alive(site, colony, role)) continue;
+                for (ICitizenData c : colony.getCitizenManager().getCitizens()) {
+                    if (c.isChild() || site.roles.containsValue(c.getId()) || (c.getJob() != null && c.getJob().isGuard())) continue;
+                    site.roles.put(role, c.getId());
+                    break;
+                }
+            }
+        }
         // при дворе столицы шут и бард (ответ 76): двое взрослых без должности, работу они не бросают
         if (site.type == SiteType.CAPITAL) {
             for (String role : new String[]{JESTER, BARD}) {
@@ -152,7 +163,8 @@ public final class Residents {
         }
         for (var e : site.roles.entrySet()) {
             ICitizenData c = colony.getCitizenManager().getCivilian(e.getValue());
-            if (c == null) continue;
+            // нищему и карманнику титул не положен
+            if (c == null || e.getKey().equals(BEGGAR) || e.getKey().equals(THIEF)) continue;
             String title = Lore.title(k.nation, site.type, e.getKey(), c.isFemale());
             // прежние цвет и корону снимаем, чтобы не копились при повторном вызове
             String name = c.getName().replaceAll("\u00a7.", "").replace("\u265b ", "");
@@ -176,8 +188,11 @@ public final class Residents {
         boolean changed = false;
         List<ICitizenData> all = colony.getCitizenManager().getCitizens();
         if (all.isEmpty()) return;
+        // пойманного карманника пять дней никто не сменяет
+        boolean gone = realm.flags.getOrDefault("thiefgone|" + site.id, 0) > realm.simDay;
         // столицы, построенные до появления шута и барда, получают их при первой проверке
         if (site.type == SiteType.CAPITAL && (!site.roles.containsKey(JESTER) || !site.roles.containsKey(BARD))) changed = true;
+        if ((site.type == SiteType.CAPITAL || site.type == SiteType.CITY) && (!site.roles.containsKey(BEGGAR) || (!site.roles.containsKey(THIEF) && !gone))) changed = true;
         for (String role : new ArrayList<>(site.roles.keySet())) {
             if (alive(site, colony, role)) continue;
             site.roles.remove(role);
@@ -211,6 +226,7 @@ public final class Residents {
         }
         if (changed) {
             assignRoles(site, colony);
+            if (gone) site.roles.remove(THIEF);
             rename(realm, site, colony);
             realm.setDirty();
         }

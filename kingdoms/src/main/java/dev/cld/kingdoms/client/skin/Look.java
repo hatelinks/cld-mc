@@ -133,7 +133,7 @@ public final class Look {
         return k;
     }
 
-    public static final int RULER = 1, CAPTAIN = 2, ELDER = 3, TRADE = 4, ADVISOR = 5, PRIEST = 6, SPOUSE = 7, HEIR = 8, JESTER = 9, BARD = 10;
+    public static final int RULER = 1, CAPTAIN = 2, ELDER = 3, TRADE = 4, ADVISOR = 5, PRIEST = 6, SPOUSE = 7, HEIR = 8, JESTER = 9, BARD = 10, BEGGAR = 11;
 
     // профессия, под которую одевается должность
     public static String roleJob(int role, String job) {
@@ -196,6 +196,17 @@ public final class Look {
                 k.apron = 0;
                 k.fur = cold ? Painter.FUR : 0;
                 hat(k, nation == DESERT ? "keffiyeh" : "hood", k.cloth, crestA);
+            }
+            case BEGGAR -> {
+                // нищий в выцветшем и латаном, без плаща и пояса
+                k.cloth = pick(r, 0x6A5A48, 0x5A5A52, 0x70604A);
+                k.legs = Painter.shade(k.cloth, 0.75);
+                k.cloak = 0;
+                k.trim = 0;
+                k.belt = 0;
+                k.apron = 0;
+                k.patches = true;
+                hat(k, "hood", Painter.shade(k.cloth, 0.85), 0);
             }
             case JESTER -> {
                 // шут в пёстром: верх и низ разных цветов, колпак в третий
