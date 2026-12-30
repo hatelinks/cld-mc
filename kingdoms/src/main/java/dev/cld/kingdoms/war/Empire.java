@@ -1,5 +1,6 @@
 package dev.cld.kingdoms.war;
 
+import dev.cld.kingdoms.Cfg;
 import dev.cld.kingdoms.city.CityBuilder;
 import dev.cld.kingdoms.city.Residents;
 import dev.cld.kingdoms.world.Kingdom;
@@ -118,8 +119,20 @@ public final class Empire {
                 if ((st == 0 && n[1] > 0 && n[0] == n[1]) || (st == 1 && n[2] == n[3] && n[3] > n[1])) out.add("empire_go");
             }
         }
+        // руины своей державы король велит отстроить у советника в столице
+        if (role.startsWith(Residents.ADVISOR) && site.id == k.capital && ruinOf(realm, k) != null) out.add("king_ruin");
         // стройку король заказывает у правителя или старосты самого поселения
         if (Residents.RULER.equals(role) && site.id != k.capital && site.type != SiteType.RUIN) out.add("king_grow");
+    }
+
+    // руины державы, ближние к столице
+    public static Site ruinOf(Realm realm, Kingdom k) {
+        Site cap = realm.site(k.capital), best = null;
+        for (Site s : realm.sites) {
+            if (s.kingdom != k.id || s.type != SiteType.RUIN) continue;
+            if (best == null || (cap != null && s.dist(cap.x, cap.z) < best.dist(cap.x, cap.z))) best = s;
+        }
+        return best;
     }
 
     public static MutableComponent talk(String topic, MinecraftServer server, Realm realm, ServerPlayer p, Site site, Kingdom k) {
@@ -140,6 +153,19 @@ public final class Empire {
             Sim.news(server, realm, day, "fealty", k.name, me.name);
             Sim.info(p);
             return tr("empire.sworn", k.name);
+        }
+        if (topic.equals("king_ruin")) {
+            if (k.id != me.id) return tr("empire.no");
+            Site ruin = ruinOf(realm, me);
+            if (ruin == null) return tr("empire.ruin_none");
+            int cost = Cfg.RUIN_COST.get();
+            if (me.treasury < cost) return tr("court.build_poor", cost, me.treasury);
+            if (!CityBuilder.rebuild(realm, ruin).isEmpty()) return tr("empire.grow_no", ruin.name);
+            me.treasury -= cost;
+            realm.setDirty();
+            Sim.news(server, realm, day, "king_ruin", ruin.name, me.name);
+            Sim.info(p);
+            return tr("empire.ruin", ruin.name, cost);
         }
         if (topic.equals("king_grow")) {
             if (k.id != me.id) return tr("empire.no");

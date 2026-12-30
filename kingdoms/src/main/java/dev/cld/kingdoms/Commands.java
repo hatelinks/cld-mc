@@ -506,6 +506,31 @@ public final class Commands {
                     c.getSource().sendSuccess(() -> Component.literal("secede " + r), false);
                     return 1;
                 })))
+                // для проверок: ещё не построенный город или деревня становится руинами (в мире может не быть ни одних)
+                .then(literal("ruin").requires(s -> s.hasPermission(2)).then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
+                    Site s = site(c);
+                    if (s == null) return 0;
+                    boolean ok = (s.type == SiteType.CITY || s.type == SiteType.VILLAGE) && s.state == Site.PLAN && s.colonyId < 0;
+                    if (ok) {
+                        s.type = SiteType.RUIN;
+                        s.radius = Cfg.R_CITY.get();
+                        s.shape = -1;
+                        dev.cld.kingdoms.city.CityBuilder.forget(s.id);
+                        Realm.get(c.getSource().getServer()).setDirty();
+                    }
+                    c.getSource().sendSuccess(() -> Component.literal("ruin " + s.name + (ok ? ": теперь руины" : ": нужен город или деревня, которые ещё не строились")), false);
+                    return 1;
+                })))
+                // для проверок: руины отстраиваются в город
+                .then(literal("rebuild").requires(s -> s.hasPermission(2)).then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
+                    Site s = site(c);
+                    if (s == null) return 0;
+                    Realm realm = Realm.get(c.getSource().getServer());
+                    String r = dev.cld.kingdoms.city.CityBuilder.rebuild(realm, s);
+                    if (r.isEmpty()) dev.cld.kingdoms.city.CityBuilder.FORCED.add(s.id);
+                    c.getSource().sendSuccess(() -> Component.literal("rebuild " + (r.isEmpty() ? s.name + ": стройка начата" : r)), false);
+                    return 1;
+                })))
                 // для проверок: построенное поселение прибавляет ступень роста
                 .then(literal("grow").requires(s -> s.hasPermission(2)).then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
                     Site s = site(c);

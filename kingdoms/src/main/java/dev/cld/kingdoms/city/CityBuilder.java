@@ -121,7 +121,11 @@ public final class CityBuilder {
             return null;
         }
         PLANS.put(site.id, plan);
-        STAMPS.put(site.id, new Stamp(level, plan));
+        Stamp made = new Stamp(level, plan);
+        // обломки чистятся только при первой стройке, рост их уже не ищет
+        made.rebuild = !site.growing && site.grow == 0 && realm.flags.containsKey("rebuilt|" + site.id);
+        if (made.rebuild) KingdomsMod.LOG.info("{}: стройка на руинах, край раскладки {}, стена {}", site.name, plan.extent, plan.wall);
+        STAMPS.put(site.id, made);
         if (site.land != plan.land) {
             // земля поселения теперь известна точно: граница на карте сжимается до застройки
             site.land = plan.land;
@@ -173,6 +177,28 @@ public final class CityBuilder {
         PLANNING.remove(site.id);
         realm.setDirty();
         KingdomsMod.LOG.info("{}: рост, ступень {}, запас земли {}", site.name, site.grow, site.room);
+        return "";
+    }
+
+    // Руины отстраиваются в город (ответ 118): тип меняется, стройка идёт заново тем же ходом, обломки убирает штамп.
+    // Пустая строка значит стройка начата.
+    public static String rebuild(Realm realm, Site site) {
+        if (site.type != SiteType.RUIN) return "это не руины";
+        if (WORK.containsKey(site.id)) return "руины ещё не разобраны";
+        site.type = SiteType.CITY;
+        realm.flags.put("rebuilt|" + site.id, 1);
+        site.stamp = 0;
+        site.lot = 0;
+        site.colonyId = -1;
+        site.populated = false;
+        site.foundedDay = -1;
+        site.unrest = 0;
+        if (site.state == Site.BUILT) site.state = Site.FOUNDED;
+        forget(site.id);
+        PLANNING.remove(site.id);
+        BROKEN.remove(site.id);
+        realm.setDirty();
+        KingdomsMod.LOG.info("{}: руины отстраиваются в город", site.name);
         return "";
     }
 
