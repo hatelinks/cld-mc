@@ -69,9 +69,20 @@ public final class Landmark {
     public static boolean place(ServerLevel level, Site site, Kingdom k, CityPlan.Lot lot, int index, Stamp stamp) {
         String kind = lot.bp.hut().substring(PREFIX.length());
         int wx0 = site.x + lot.x0, wz0 = site.z + lot.z0;
-        int gy = stamp != null && stamp.shaped(lot.cx(), lot.cz()) ? Math.max(stamp.grade().lotY(index), level.getSeaLevel())
-                : Stamp.ground(level, wx0 + lot.w / 2, wz0 + lot.d / 2);
         long key = ((long) site.id << 16) | index;
+        boolean first = !AT.containsKey(key) && !CityBuilder.FLOORS.containsKey(key);
+        boolean outside = !(stamp != null && stamp.shaped(lot.cx(), lot.cz()));
+        if (first && outside) {
+            int relief = CityBuilder.relief(level, site, lot);
+            if (relief > CityBuilder.STEEP) {
+                KingdomsMod.LOG.info("{}: {} на обрыве (перепад {}), пропущено", site.name, kind, relief);
+                return true;
+            }
+        }
+        int gy = CityBuilder.level(level, site, lot, index, stamp);
+        // за выровненной землёй города участок готовим сами: иначе храм стоял на бугре или был врыт в склон
+        CityPlan plan = CityBuilder.planIfReady(site.id);
+        if (first && plan != null && !(stamp != null && stamp.shaped(lot.cx(), lot.cz()))) CityBuilder.settle(level, site, plan, lot, gy, k.nation, stamp, size(kind)[2]);
         int strip = AT.getOrDefault(key, 0);
         int xa = wx0 + strip * STRIP, xb = Math.min(wx0 + lot.w - 1, xa + STRIP - 1);
         if (!put(level, k.nation, kind, wx0, gy, wz0, lot.w, lot.d, lot.rot, xa, xb)) {

@@ -76,6 +76,7 @@ public final class CityBuilder {
         PLANS.clear();
         STAMPS.clear();
         LANDED.clear();
+        FLOORS.clear();
         FORCED.clear();
         BROKEN.clear();
         STATS.clear();
@@ -643,6 +644,102 @@ public final class CityBuilder {
     // участок готовится за два тика: сначала земля, потом здание, иначе большой дворец даёт рывок
     private static final Map<Integer, Integer> LANDED = new HashMap<>();
 
+    // уровень земли под каждой поставленной постройкой: по нему проверка посадки ищет тумбы и ямы
+    public static final Map<Long, Integer> FLOORS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static void floor(Site site, int index, int gy) { FLOORS.put(((long) site.id << 16) | index, gy); }
+
+    // перепад земли по обходу участка, больше которого за выровненной землёй не строим
+    public static final int STEEP = 14;
+
+    // перепад высот земли вокруг участка
+    public static int relief(ServerLevel level, Site site, CityPlan.Lot lot) {
+        int wx0 = site.x + lot.x0, wz0 = site.z + lot.z0, lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+        for (int i = 0; i <= 6; i++) {
+            int ax = wx0 - 2 + (lot.w + 3) * i / 6, az = wz0 - 2 + (lot.d + 3) * i / 6;
+            for (int[] q : new int[][]{{ax, wz0 - 2}, {ax, wz0 + lot.d + 1}, {wx0 - 2, az}, {wx0 + lot.w + 1, az}}) {
+                int g = Stamp.ground(level, q[0], q[1]);
+                lo = Math.min(lo, g);
+                hi = Math.max(hi, g);
+            }
+        }
+        return hi - lo;
+    }
+
+    // Уровень земли под зданием по шаблону (храм, арена, замок, склад). Считается один раз на участок:
+    // шаблон ставится полосами, и повторный замер по середине участка попадал уже на крышу, остаток здания вставал выше.
+    // Внутри выровненной земли уровень из общего профиля, за ней срединная высота земли по обходу участка, а не одна точка в середине.
+    public static int level(ServerLevel level, Site site, CityPlan.Lot lot, int index, Stamp stamp) {
+        Integer had = FLOORS.get(((long) site.id << 16) | index);
+        if (had != null) return had;
+        int wx0 = site.x + lot.x0, wz0 = site.z + lot.z0;
+        int gy;
+        if (stamp != null && Cfg.LEVEL_GROUND.get() && stamp.shaped(lot.cx(), lot.cz())) {
+            gy = Math.max(stamp.grade().lotY(index), level.getSeaLevel());
+        } else {
+            BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+            List<Integer> around = new ArrayList<>();
+            for (int i = 0; i <= 6; i++) {
+                int ax = wx0 - 2 + (lot.w + 3) * i / 6, az = wz0 - 2 + (lot.d + 3) * i / 6;
+                for (int[] q : new int[][]{{ax, wz0 - 2}, {ax, wz0 + lot.d + 1}, {wx0 - 2, az}, {wx0 + lot.w + 1, az}}) {
+                    int g = Stamp.ground(level, q[0], q[1]);
+                    if (level.getBlockState(p.set(q[0], g, q[1])).getFluidState().isEmpty()) around.add(g);
+                }
+            }
+            if (around.size() >= 6) {
+                java.util.Collections.sort(around);
+                gy = around.get(around.size() / 2);
+            } else {
+                gy = Stamp.ground(level, wx0 + lot.w / 2, wz0 + lot.d / 2);
+            }
+            gy = Math.max(gy, level.getSeaLevel());
+        }
+        floor(site, index, gy);
+        return gy;
+    }
+
+    // Земля под зданием по шаблону и вокруг него: участок ровняется до уровня здания, за краем за шесть блоков сходит к природной.
+    // Зовётся один раз перед первой полосой шаблона.
+    public static void settle(ServerLevel level, Site site, CityPlan plan, CityPlan.Lot lot, int gy, dev.cld.kingdoms.world.Nation nation, Stamp stamper, int height) {
+        if (!Cfg.LEVEL_GROUND.get()) return;
+        int wx0 = site.x + lot.x0, wz0 = site.z + lot.z0;
+        BlockState fill = nation.base.defaultBlockState();
+        BlockState soil = (nation == dev.cld.kingdoms.world.Nation.DESERT ? Blocks.SAND : Blocks.GRASS_BLOCK).defaultBlockState();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = wx0 - 6; stamper != null && x <= wx0 + lot.w + 5; x++) {
+            for (int z = wz0 - 6; z <= wz0 + lot.d + 5; z++) {
+                int d = Math.max(Math.max(wx0 - x, x - (wx0 + lot.w - 1)), Math.max(wz0 - z, z - (wz0 + lot.d - 1)));
+                if (d <= 0 || d > 6) continue;
+                int kind = plan.kind(x - site.x, z - site.z);
+                if (kind != CityPlan.NONE && kind != CityPlan.PATH) continue;
+                int g = Stamp.ground(level, x, z);
+                int target = (int) Math.round(gy + (g - gy) * (d - 1) / 6.0);
+                // овраг у здания перекрываем только у самой стены
+                if (g < gy - 6) {
+                    if (d > 2) continue;
+                    target = gy;
+                }
+                if (target == g) continue;
+                stamper.shape(x, z, target);
+                if (kind == CityPlan.PATH) level.setBlock(p.set(x, target, z), stamper.pathBlock(), 34);
+            }
+        }
+        for (int x = wx0; x < wx0 + lot.w; x++) {
+            for (int z = wz0; z < wz0 + lot.d; z++) {
+                int g = Stamp.ground(level, x, z);
+                if (!level.getBlockState(p.set(x, g, z)).getFluidState().isEmpty()) g--;
+                if (g > gy) {
+                    for (int y = gy + 1; y <= g; y++) level.setBlock(p.set(x, y, z), Blocks.AIR.defaultBlockState(), 34);
+                    Stamp.clearAbove(level, x, gy + 1, z, height + 30);
+                    level.setBlock(p.set(x, gy, z), soil, 34);
+                } else if (g < gy) {
+                    Stamp.clearAbove(level, x, g + 1, z, height + 30);
+                    for (int y = Math.max(g + 1, gy - 40); y <= gy; y++) level.setBlock(p.set(x, y, z), y == gy ? soil : fill, 34);
+                }
+            }
+        }
+    }
+
     private static boolean placeLot(ServerLevel level, Realm realm, Site site, CityPlan plan, int index) {
         CityPlan.Lot lot = plan.lots.get(index);
         Kingdom k = realm.kingdomOf(site);
@@ -687,6 +784,13 @@ public final class CityBuilder {
             if (realm.flags.getOrDefault("grow_skip|" + site.id + "|" + index, 0) == 0) realm.flags.put("grow_skip|" + site.id + "|" + index, 1);
             return true;
         }
+        // то же для любого участка за выровненной землёй города: на обрыве дом вставал на десятки блоков выше остальных
+        Stamp shapedBy = STAMPS.get(site.id);
+        boolean outside = shapedBy == null || !shapedBy.shaped(lot.cx(), lot.cz());
+        if (index > 0 && index < plan.baseLots && outside && around.size() >= 6 && around.get(around.size() - 1) - around.get(0) > STEEP && !(LANDED.get(site.id) != null && LANDED.get(site.id) == index)) {
+            KingdomsMod.LOG.info("{}: участок {} на обрыве (перепад {}), пропущен", site.name, index, around.get(around.size() - 1) - around.get(0));
+            return true;
+        }
         // внутри выровненной земли уровень дома задан общим профилем: земля вокруг уже подведена к нему
         Stamp graded = STAMPS.get(site.id);
         if (graded != null && Cfg.LEVEL_GROUND.get() && graded.shaped(lot.cx(), lot.cz())) gy = Math.max(graded.grade().lotY(index), level.getSeaLevel());
@@ -694,6 +798,7 @@ public final class CityBuilder {
         int limit = Cfg.LEVEL_MAX.get();
         boolean byGrade = graded != null && Cfg.LEVEL_GROUND.get() && graded.shaped(lot.cx(), lot.cz());
         if (!byGrade && Math.abs(gy - gc) > limit) gy = gc + Integer.signum(gy - gc) * limit;
+        floor(site, index, gy);
         int bottom = gy - bp.ground() + 1;
         boolean levelGround = Cfg.LEVEL_GROUND.get();
         BlockState fill = k.nation.base.defaultBlockState();

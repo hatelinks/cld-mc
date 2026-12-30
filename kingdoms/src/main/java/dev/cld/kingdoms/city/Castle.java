@@ -60,8 +60,7 @@ public final class Castle {
             return true;
         }
         int wx0 = site.x + lot.x0, wz0 = site.z + lot.z0;
-        int gy = stamp != null && stamp.shaped(lot.cx(), lot.cz()) ? Math.max(stamp.grade().lotY(index), level.getSeaLevel())
-                : Stamp.ground(level, wx0 + lot.w / 2, wz0 + lot.d / 2);
+        int gy = CityBuilder.level(level, site, lot, index, stamp);
         int y0 = gy - SUNK;
         Integer at = AT.get(site.id);
         if (at == null) {

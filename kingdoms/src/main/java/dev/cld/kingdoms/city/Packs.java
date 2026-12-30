@@ -111,6 +111,7 @@ public final class Packs {
     private static Index scan(String pack, HolderLookup.Provider provider) {
         Index idx = new Index(pack);
         long t0 = System.currentTimeMillis();
+        int fixed = 0;
         try {
             StructurePackMeta meta = StructurePacks.getStructurePack(pack);
             if (meta == null) {
@@ -136,6 +137,12 @@ public final class Packs {
                     if (!name.isEmpty() && Character.isDigit(name.charAt(name.length() - 1))) level = name.charAt(name.length() - 1) - '0';
                     if (level < 1 || level > 5) continue;
                     int ground = Math.max(1, Math.min(bp.getSizeY() - 1, BlueprintTagUtils.getNumberOfGroundLevels(bp, 1)));
+                    int own = earth(bp);
+                    if (own != ground) {
+                        KingdomsMod.LOG.debug("Схема {} {}: земли {} слоя, по метке {}", pack, sub, own, ground);
+                        ground = Math.min(bp.getSizeY() - 1, own);
+                        fixed++;
+                    }
                     idx.add(new Bp(sub, id.getPath(), level, bp.getSizeX(), bp.getSizeY(), bp.getSizeZ(), ground, front(bp, ground), name.contains("alt")));
                 } catch (Throwable e) {
                     KingdomsMod.LOG.debug("Схема {} не читается: {}", file, e.toString());
@@ -144,8 +151,41 @@ public final class Packs {
         } catch (Throwable e) {
             KingdomsMod.LOG.error("Набор схем {} не читается", pack, e);
         }
-        KingdomsMod.LOG.info("Набор схем {}: {} построек за {} мс", pack, idx.count, System.currentTimeMillis() - t0);
+        KingdomsMod.LOG.info("Набор схем {}: {} построек за {} мс, уровень земли поправлен у {}", pack, idx.count, System.currentTimeMillis() - t0, fixed);
         return idx;
+    }
+
+    private static final java.util.Set<String> EARTH = java.util.Set.of("dirt", "grass_block", "coarse_dirt", "podzol", "rooted_dirt", "mycelium", "stone", "sand", "red_sand",
+            "gravel", "dirt_path", "farmland", "mud", "snow_block", "sandstone", "cobblestone", "water");
+
+    // Сколько нижних слоёв схемы уходит в землю. Метки groundlevel у большинства схем нет, и MineColonies тогда отвечает 1,
+    // а в схеме под землёй от двух до восьми слоёв (подпол, погреб): дом вставал на тумбу из своей же земли выше соседей.
+    // Без метки считаем сами: слои снизу, где по краю схемы нет воздуха и три четверти края это грунт или блок-заглушка.
+    // На схемах с меткой счёт совпадает с ней или меньше на слой (сверено по наборам трёх народов), то есть дом не уходит в яму.
+    private static int earth(Blueprint bp) {
+        int tagged = BlueprintTagUtils.getNumberOfGroundLevels(bp, -1);
+        if (tagged > 0) return tagged;
+        int sx = bp.getSizeX(), sz = bp.getSizeZ(), sy = bp.getSizeY();
+        boolean[] air = new boolean[sy];
+        int[] seen = new int[sy], soil = new int[sy];
+        for (BlockInfo info : bp.getBlockInfoAsList()) {
+            BlockPos p = info.getPos();
+            if (p.getY() < 0 || p.getY() >= sy) continue;
+            if (p.getX() != 0 && p.getZ() != 0 && p.getX() != sx - 1 && p.getZ() != sz - 1) continue;
+            seen[p.getY()]++;
+            BlockState st = info.getState();
+            if (st == null || st.isAir()) {
+                air[p.getY()] = true;
+                continue;
+            }
+            String id = BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath();
+            if (EARTH.contains(id) || id.contains("substitution")) soil[p.getY()]++;
+        }
+        int rim = sx > 1 && sz > 1 ? 2 * (sx + sz) - 4 : sx * sz;
+        int n = 0;
+        // клетка без записи в схеме тоже воздух
+        while (n < sy - 1 && !air[n] && seen[n] >= rim && soil[n] * 4 >= rim * 3) n++;
+        return Math.max(1, n);
     }
 
     private static boolean door(BlockState st) {

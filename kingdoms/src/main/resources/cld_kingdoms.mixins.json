@@ -4,6 +4,6 @@
   "package": "dev.cld.kingdoms.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["ClaimMixin", "LocateMixin", "StructureBlockMixin", "WorldgenBlockMixin"],
-  "client": ["BorderMapMixin", "CitizenSkinMixin", "CitizenStyleMixin", "SkinPacksMixin"],
+  "client": ["BorderMapMixin", "CitizenSkinMixin", "CitizenStyleMixin", "SkinPacksMixin", "SantaHatMixin"],
   "injectors": {"defaultRequire": 1}
 }
