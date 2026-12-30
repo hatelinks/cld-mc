@@ -35,9 +35,9 @@ import java.util.UUID;
 public final class Story {
     private Story() {}
 
-    public static final int CHAPTERS = 5;
+    public static final int CHAPTERS = 10;
     // с какого ранга в державе открывается глава
-    private static final int[] NEED_RANK = {0, 1, 2, 3, 4};
+    private static final int[] NEED_RANK = {0, 1, 2, 3, 4, 5, 5, 5, 6, 6};
     // шаги главы: 0 не начата, 1 поручение взято, 2 поручение сдано и ждёт разговора
     private static final int NEW = 0, TASK = 1, BACK = 2;
 
@@ -60,7 +60,10 @@ public final class Story {
 
     private static Component title(Kingdom k, int chapter) { return Component.translatable(base(k, chapter) + ".title"); }
 
-    private static boolean hasChoice(int chapter) { return chapter == 2 || chapter == 4; }
+    private static boolean hasChoice(int chapter) { return chapter == 2 || chapter == 4 || chapter == 7 || chapter == 9; }
+
+    // главы без поручения: сразу разговор и выбор
+    private static boolean noTask(int chapter) { return chapter == 4 || chapter == 9; }
 
     private static Quest storyQuest(Realm realm, UUID p, Kingdom k) {
         for (Quest q : Quests.of(realm, p)) {
@@ -89,6 +92,8 @@ public final class Story {
         }
         int ch = chapter(realm, id, k), st = stage(realm, id, k);
         if (ch >= CHAPTERS) return after(realm, p, k, topics, false);
+        // король с тремя осколками может сковать Корону, не дописывая вторую часть хроники
+        if (ch >= 5 && st != BACK && id.equals(k.player) && Cfg.STORY_AFTER.get() && shards(realm, id) >= 3 && flag(realm, id, "highcrown") == 0) return after(realm, p, k, topics, false);
         if (st == TASK) {
             Quest q = storyQuest(realm, id, k);
             if (q != null) return Component.translatable("cld_kingdoms.story.busy", site.name, Quests.describe(realm, q));
@@ -96,7 +101,7 @@ public final class Story {
             st = NEW;
         }
         if (st == BACK) {
-            MutableComponent out = Component.translatable(base(k, ch) + (ch == 4 ? ".intro" : ".outro"), site.name, "", k.name);
+            MutableComponent out = Component.translatable(base(k, ch) + (noTask(ch) ? ".intro" : ".outro"), site.name, "", k.name);
             if (hasChoice(ch)) {
                 topics.add("st_" + k.nation.key + "_" + (ch + 1) + "_a");
                 topics.add("st_" + k.nation.key + "_" + (ch + 1) + "_b");
@@ -110,10 +115,10 @@ public final class Story {
             return Component.translatable("cld_kingdoms.story.wait_rank", site.name, Component.translatable("cld_kingdoms.rank." + NEED_RANK[ch]), k.name);
         }
         // последняя глава без поручения: сразу выбор
-        if (ch == 4) {
+        if (noTask(ch)) {
             state(realm, id, k, ch, BACK);
-            topics.add("st_" + k.nation.key + "_5_a");
-            topics.add("st_" + k.nation.key + "_5_b");
+            topics.add("st_" + k.nation.key + "_" + (ch + 1) + "_a");
+            topics.add("st_" + k.nation.key + "_" + (ch + 1) + "_b");
             Quests.sync(p);
             return Component.translatable(base(k, ch) + ".intro", site.name, "", k.name);
         }
@@ -137,6 +142,34 @@ public final class Story {
         q.rep = 15 + 5 * ch;
         Random rnd = new Random(site.seed * 13 + ch * 7919L + p.getUUID().getLeastSignificantBits());
         switch (ch) {
+            case 5 -> {
+                // вторая часть хроники: кладка на запруды, железо на плуги, песчаник на каналы
+                q.kind = Quest.DELIVER;
+                var item = k.nation == Nation.NORTH ? Items.COBBLESTONE : k.nation == Nation.DESERT ? Items.SANDSTONE : Items.IRON_INGOT;
+                q.item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString();
+                q.need = k.nation == Nation.MIDLAND ? 32 : 64;
+            }
+            case 6 -> Quests.lairFor(site, rnd, q, 14);
+            case 7 -> {
+                Site far = far(realm, site, false);
+                if (far == null) {
+                    Quests.lairFor(site, rnd, q, 14);
+                } else {
+                    q.kind = Quest.LETTER;
+                    q.target = far.id;
+                    q.need = 1;
+                }
+            }
+            case 8 -> {
+                Site far = far(realm, site, false);
+                if (far == null) {
+                    Quests.lairFor(site, rnd, q, 16);
+                } else {
+                    q.kind = Quest.VISIT;
+                    q.target = far.id;
+                    q.need = 1;
+                }
+            }
             case 0 -> {
                 q.kind = Quest.DELIVER;
                 var item = k.nation == Nation.NORTH ? Items.COAL : k.nation == Nation.DESERT ? Items.WATER_BUCKET : Items.BREAD;
@@ -191,12 +224,45 @@ public final class Story {
         if (k == null) return;
         state(realm, p.getUUID(), k, q.story - 1, BACK);
         p.sendSystemMessage(Component.translatable("cld_kingdoms.story.done_task", k.name).withStyle(ChatFormatting.GOLD));
+        scene(p, HERALD, q.story - 1);
     }
 
     private static void finish(Realm realm, ServerPlayer p, Kingdom k, int ch) {
         state(realm, p.getUUID(), k, ch + 1, NEW);
         award(p, k.nation.key + "_" + (ch + 1));
         Quests.sync(p);
+        // глава дописана: колокол и двое горожан, которые подойдут и обсудят новость (ответы 49 и 51)
+        sound(p, 0);
+        if (ch != 9) scene(p, GOSSIP, ch);
+    }
+
+    // звуки ключевых событий: 0 колокол, 1 рог, 2 толпа
+    private static void sound(ServerPlayer p, int kind) {
+        if (!Cfg.STORY_SOUND.get()) return;
+        var src = net.minecraft.sounds.SoundSource.NEUTRAL;
+        if (kind == 0) p.playNotifySound(net.minecraft.sounds.SoundEvents.BELL_BLOCK, src, 2f, 0.8f);
+        else if (kind == 1) p.playNotifySound(net.minecraft.sounds.SoundEvents.RAID_HORN.value(), src, 16f, 1f);
+        else {
+            p.playNotifySound(net.minecraft.sounds.SoundEvents.VILLAGER_CELEBRATE, src, 2f, 1f);
+            p.playNotifySound(net.minecraft.sounds.SoundEvents.VILLAGER_YES, src, 2f, 0.9f);
+            p.playNotifySound(net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, src, 1.5f, 1f);
+        }
+    }
+
+    // конец хроники народа (ответ 46): заголовок на экран, рог, колокол и толпа, весть всем
+    private static void ending(ServerPlayer p, Kingdom k) {
+        Component name = Component.translatable("cld_kingdoms.story." + k.nation.key + ".end");
+        if (Cfg.TITLES.get()) {
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket(10, 100, 30));
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket(Component.translatable("cld_kingdoms.story.ending.sub", k.name)));
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket(name.copy().withStyle(ChatFormatting.GOLD)));
+        }
+        sound(p, 1);
+        sound(p, 0);
+        sound(p, 2);
+        award(p, k.nation.key + "_end");
+        Component line = Component.translatable("cld_kingdoms.story.ending.news", p.getGameProfile().getName(), k.name, name).withStyle(ChatFormatting.LIGHT_PURPLE);
+        for (ServerPlayer o : p.server.getPlayerList().getPlayers()) o.sendSystemMessage(line);
     }
 
     // ответ на выбор в конце главы. null если тема не к месту
@@ -209,7 +275,20 @@ public final class Story {
         set(realm, id, "ch" + k.id + "_" + ch, a ? 1 : 2);
         Site cap = realm.site(k.capital);
         int capId = cap == null ? site.id : cap.id;
-        if (ch == 2) {
+        if (ch == 9) {
+            if (a) {
+                realm.addHonor(id, 8);
+                for (Site s : realm.sites) if (s.kingdom == k.id && s.type != SiteType.RUIN) realm.addRep(id, s.id, 20);
+            } else {
+                realm.addHonor(id, -3);
+                p.getInventory().placeItemBackInInventory(new ItemStack(Items.EMERALD, 48));
+            }
+            set(realm, id, "end_" + k.id, a ? 1 : 2);
+            finish(realm, p, k, ch);
+            ending(p, k);
+            return Component.translatable(base(k, ch) + (a ? ".a_text" : ".b_text"), site.name, "", k.name);
+        }
+        if (ch == 2 || ch == 7) {
             if (a) {
                 // честный или мирный путь: честь и отношение по всей державе
                 realm.addHonor(id, 3);
@@ -274,7 +353,7 @@ public final class Story {
             realm.setDirty();
             Site home = realm.site(q.site);
             Kingdom k = home == null ? null : realm.kingdomOf(home);
-            if (k != null && flag(realm, q.player, "shard_" + k.nation.key) == 0) {
+            if (k != null && q.story == 4 && flag(realm, q.player, "shard_" + k.nation.key) == 0) {
                 set(realm, q.player, "shard_" + k.nation.key, 1);
                 p.getInventory().placeItemBackInInventory(shard(k.nation));
                 p.sendSystemMessage(Component.translatable("cld_kingdoms.story.shard_found").withStyle(ChatFormatting.GOLD));
@@ -287,6 +366,7 @@ public final class Story {
         }
         if (!Cfg.STORY_SCENE.get()) return;
         long now = level.getGameTime();
+        talkers(level, now);
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator() || flag(realm, p.getUUID(), "prologue") != 0) continue;
             long[] sc = SCENES.get(p.getUUID());
@@ -321,6 +401,118 @@ public final class Story {
             best.getNavigation().moveTo(p, 1.0);
             SCENES.put(p.getUUID(), new long[]{best.getId(), now + 240});
         }
+    }
+
+    private static final int HERALD = 0, GOSSIP = 1;
+    // сценка: игрок, вид, глава, номера сущностей говорящих, до какого тика ждать
+    private record Scene(UUID player, int kind, int chapter, int a, int b, long until) {}
+
+    private static final List<Scene> TALKERS = new ArrayList<>();
+
+    // ближние горожане идут к игроку и говорят: один зовёт во дворец, двое обсуждают дописанную главу
+    private static void scene(ServerPlayer p, int kind, int chapter) {
+        if (!Cfg.STORY_SCENE.get()) return;
+        ServerLevel level = p.serverLevel();
+        List<AbstractEntityCitizen> near = new ArrayList<>();
+        for (AbstractEntityCitizen c : level.getEntitiesOfClass(AbstractEntityCitizen.class, p.getBoundingBox().inflate(28, 8, 28))) {
+            if (c.getCitizenData() == null || c.getCitizenData().isChild() || c.isSleeping() || c.distanceToSqr(p) < 9) continue;
+            near.add(c);
+        }
+        near.sort(java.util.Comparator.comparingDouble(c -> c.distanceToSqr(p)));
+        int want = kind == GOSSIP ? 2 : 1;
+        if (near.size() < want) return;
+        for (int i = 0; i < want; i++) near.get(i).getNavigation().moveTo(p, 1.0);
+        TALKERS.add(new Scene(p.getUUID(), kind, chapter, near.get(0).getId(), want == 2 ? near.get(1).getId() : -1, level.getGameTime() + 300));
+    }
+
+    private static void talkers(ServerLevel level, long now) {
+        for (var it = TALKERS.iterator(); it.hasNext(); ) {
+            Scene sc = it.next();
+            ServerPlayer p = level.getServer().getPlayerList().getPlayer(sc.player);
+            var a = level.getEntity(sc.a);
+            var b = sc.b < 0 ? null : level.getEntity(sc.b);
+            if (p == null || !(a instanceof AbstractEntityCitizen ca) || !ca.isAlive() || (sc.b >= 0 && !(b instanceof AbstractEntityCitizen))) {
+                it.remove();
+                continue;
+            }
+            AbstractEntityCitizen cb = (AbstractEntityCitizen) b;
+            boolean here = ca.distanceToSqr(p) < 25 && (cb == null || cb.distanceToSqr(p) < 36);
+            if (!here && now < sc.until) {
+                ca.getNavigation().moveTo(p, 1.0);
+                if (cb != null) cb.getNavigation().moveTo(p, 1.0);
+                continue;
+            }
+            it.remove();
+            // не дошли и далеко: сценки не будет
+            if (ca.distanceToSqr(p) > 400) continue;
+            ca.getNavigation().stop();
+            ca.getLookControl().setLookAt(p);
+            int pick = Math.floorMod(sc.a + sc.chapter, sc.kind == GOSSIP ? 3 : 2);
+            String an = ca.getCitizenData() == null ? "" : ca.getCitizenData().getName();
+            if (sc.kind == HERALD) {
+                p.sendSystemMessage(Component.translatable("cld_kingdoms.story.scene.say", an, Component.translatable("cld_kingdoms.story.scene.herald." + pick)).withStyle(ChatFormatting.YELLOW));
+                continue;
+            }
+            Realm realm = Realm.get(level.getServer());
+            Site site = null;
+            for (Site s : realm.sites) if (s.colonyId >= 0 && s.dist(p.getX(), p.getZ()) < s.land() + 40) site = s;
+            Kingdom k = site == null ? null : realm.kingdomOf(site);
+            Component title = k == null ? Component.literal("") : title(k, sc.chapter);
+            String bn = cb == null || cb.getCitizenData() == null ? "" : cb.getCitizenData().getName();
+            if (cb != null) {
+                cb.getNavigation().stop();
+                cb.getLookControl().setLookAt(ca);
+                ca.getLookControl().setLookAt(cb);
+            }
+            p.sendSystemMessage(Component.translatable("cld_kingdoms.story.scene.say", an, Component.translatable("cld_kingdoms.story.scene.gossip." + pick + ".a", title)).withStyle(ChatFormatting.YELLOW));
+            p.sendSystemMessage(Component.translatable("cld_kingdoms.story.scene.say", bn, Component.translatable("cld_kingdoms.story.scene.gossip." + pick + ".b")).withStyle(ChatFormatting.YELLOW));
+        }
+    }
+
+    // библиотека столицы (ответ 50): советник даёт список одной из четырёх книг
+    public static MutableComponent library(Realm realm, ServerPlayer p, Kingdom k, Site site, String topic, List<String> topics) {
+        if (topic.equals("library")) {
+            for (int i = 1; i <= 4; i++) topics.add("lib_" + i);
+            return Component.translatable("cld_kingdoms.story.lib.hi", site.name);
+        }
+        int vol = topic.charAt(topic.length() - 1) - '0';
+        if (vol < 1 || vol > 4) return Component.translatable("cld_kingdoms.story.lib.hi", site.name);
+        String mark = k.id + "_" + vol;
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+            var data = p.getInventory().getItem(i).get(DataComponents.CUSTOM_DATA);
+            if (data != null && mark.equals(data.copyTag().getString("cld_book"))) return Component.translatable("cld_kingdoms.story.lib.have");
+        }
+        List<Component> pages = new ArrayList<>();
+        if (vol == 1) for (int i = 0; i < 4; i++) pages.add(Component.translatable("cld_kingdoms.story.lib.1." + i));
+        else if (vol == 2) for (int i = 0; i < 3; i++) pages.add(Component.translatable("cld_kingdoms.story.lib.2." + i));
+        else if (vol == 3) {
+            Site cap = realm.site(k.capital);
+            int n = 0;
+            for (Site s : realm.sites) if (s.kingdom == k.id && s.type != SiteType.RUIN) n++;
+            pages.add(Component.translatable("cld_kingdoms.story.lib.3.0", k.name, Component.translatable("cld_kingdoms.nation." + k.nation.key), cap == null ? "" : cap.name, dev.cld.kingdoms.war.Dynasty.house(k)));
+            pages.add(Component.translatable("cld_kingdoms.story.lib.3.1", n, k.treasury));
+        } else {
+            List<Component> lines = chronicle(realm, p);
+            if (lines.isEmpty()) pages.add(Component.translatable("cld_kingdoms.story.lib.4.none"));
+            // по две записи на страницу, не больше 40 страниц
+            for (int i = 0; i < lines.size() && pages.size() < 40; i += 2) {
+                MutableComponent pg = Component.empty().append(lines.get(i).copy().withStyle(ChatFormatting.BLACK));
+                if (i + 1 < lines.size()) pg.append("\n\n").append(lines.get(i + 1).copy().withStyle(ChatFormatting.BLACK));
+                pages.add(pg);
+            }
+        }
+        ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
+        List<net.minecraft.server.network.Filterable<Component>> fp = new ArrayList<>();
+        for (Component c : pages) fp.add(net.minecraft.server.network.Filterable.passThrough(c));
+        String title = vol == 1 ? "High Crown" : vol == 2 ? "Three Peoples" : vol == 3 ? "The Realm" : "Deeds";
+        book.set(DataComponents.WRITTEN_BOOK_CONTENT, new net.minecraft.world.item.component.WrittenBookContent(
+                net.minecraft.server.network.Filterable.passThrough(title), site.name, 0, fp, true));
+        book.set(DataComponents.ITEM_NAME, Component.translatable("cld_kingdoms.story.lib.title." + vol));
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.putString("cld_book", mark);
+        book.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+        p.getInventory().placeItemBackInInventory(book);
+        return Component.translatable("cld_kingdoms.story.lib.given");
     }
 
     // после коронации (ответ 48): король с тремя осколками собирает Высокую Корону, остальным прежний конец хроники
@@ -376,7 +568,10 @@ public final class Story {
                 if (choice != 0) out.add(Component.translatable("cld_kingdoms.story.line.choice.a", k.name, title(k, c), Component.translatable(base(k, c) + (choice == 1 ? ".a" : ".b"))));
                 else out.add(Component.translatable("cld_kingdoms.story.line.done", k.name, title(k, c)));
             }
-            if (ch >= CHAPTERS) continue;
+            if (ch >= CHAPTERS) {
+                out.add(Component.translatable("cld_kingdoms.story.line.ending", k.name, Component.translatable("cld_kingdoms.story." + k.nation.key + ".end")).withStyle(ChatFormatting.LIGHT_PURPLE));
+                continue;
+            }
             if (st == TASK) out.add(Component.translatable("cld_kingdoms.story.line.task", k.name, title(k, ch)).withStyle(ChatFormatting.YELLOW));
             else if (st == BACK) out.add(Component.translatable("cld_kingdoms.story.line.back", k.name, title(k, ch)).withStyle(ChatFormatting.GREEN));
             else if (realm.rank(id, k.id)[0] < NEED_RANK[ch]) out.add(Component.translatable("cld_kingdoms.story.line.next_rank", k.name, title(k, ch), Component.translatable("cld_kingdoms.rank." + NEED_RANK[ch])).withStyle(ChatFormatting.GRAY));
@@ -386,6 +581,17 @@ public final class Story {
         if (sh > 0) out.add(Component.translatable("cld_kingdoms.story.line.shards", sh).withStyle(ChatFormatting.GOLD));
         if (flag(realm, id, "highcrown") != 0) out.add(Component.translatable("cld_kingdoms.story.line.high_crown").withStyle(ChatFormatting.LIGHT_PURPLE));
         return out;
+    }
+
+    // для проверок: поставить главу хроники державы
+    public static String debug(Realm realm, ServerPlayer p, Kingdom k, int ch) {
+        state(realm, p.getUUID(), k, Math.max(0, Math.min(CHAPTERS, ch)), NEW);
+        Quests.sync(p);
+        return "story " + k.name + ": chapter " + (chapter(realm, p.getUUID(), k) + 1) + ", need rank " + (ch < CHAPTERS ? NEED_RANK[ch] : 0) + ", rank " + realm.rank(p.getUUID(), k.id)[0];
+    }
+
+    public static String where(Realm realm, ServerPlayer p, Kingdom k) {
+        return "story " + k.name + ": chapter " + (chapter(realm, p.getUUID(), k) + 1) + " stage " + stage(realm, p.getUUID(), k) + " end " + flag(realm, p.getUUID(), "end_" + k.id);
     }
 
     // достижение хроники: по ним же идёт глава в книге FTB Quests (ответ 52)

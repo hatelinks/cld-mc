@@ -1408,6 +1408,8 @@ C = {
 
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'story_text.py'), encoding='utf-8').read())
 T.update(STORY)
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'story_text2.py'), encoding='utf-8').read())
+T.update(STORY2)
 T['talk.topic.story'] = STORY['story.topic']
 
 ru, en = {}, {}
