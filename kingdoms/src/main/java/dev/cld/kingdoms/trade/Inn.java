@@ -120,6 +120,7 @@ public final class Inn {
                 p.resetStat(net.minecraft.stats.Stats.CUSTOM.get(net.minecraft.stats.Stats.TIME_SINCE_REST));
                 if (!level.isNight()) return tr("inn.bed.day");
                 p.setRespawnPosition(level.dimension(), p.blockPosition(), p.getYRot(), true, false);
+                dev.cld.kingdoms.story.Story.deed(p, "inn");
                 if (level.getServer().getPlayerCount() == 1) level.setDayTime((level.getDayTime() / 24000L + 1) * 24000L + 200);
                 return tr("inn.bed.done");
             }

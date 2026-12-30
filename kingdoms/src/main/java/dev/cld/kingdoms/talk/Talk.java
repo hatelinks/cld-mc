@@ -480,7 +480,7 @@ public final class Talk {
     }
 
     // о нуждах житель только рассказывает: помогать или нет, решает игрок
-    private static MutableComponent needs(IColony colony, boolean en) {
+    public static MutableComponent needs(IColony colony, boolean en) {
         List<ItemStack> want = new ArrayList<>();
         outer:
         for (IBuilding b : colony.getServerBuildingManager().getBuildings().values()) {

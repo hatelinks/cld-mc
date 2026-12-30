@@ -840,6 +840,8 @@ public final class Commands {
         }
         Kingdom k = realm.kingdomOf(s);
         c.getSource().sendSuccess(() -> tr("cmd.here", tr("type." + s.type.key), s.name, k.name, s.id), false);
+        // игроку ещё и окно со сводкой поселения
+        if (c.getSource().getEntity() instanceof ServerPlayer sp) dev.cld.kingdoms.war.Almanac.site(sp, s.id);
         return 1;
     }
 

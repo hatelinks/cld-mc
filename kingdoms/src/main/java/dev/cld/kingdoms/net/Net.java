@@ -149,6 +149,38 @@ public final class Net {
         public Type<RealmInfo> type() { return TYPE; }
     }
 
+    // вкладки журнала: люди, слухи, календарь
+    public record Almanac(List<Component> people, List<Component> rumors, List<Component> calendar) implements CustomPacketPayload {
+        public static final Type<Almanac> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, "almanac"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Almanac> CODEC = StreamCodec.composite(
+                ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list()), Almanac::people,
+                ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list()), Almanac::rumors,
+                ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list()), Almanac::calendar, Almanac::new);
+
+        @Override
+        public Type<Almanac> type() { return TYPE; }
+    }
+
+    // окно поселения: заголовок и строки сводки
+    public record SiteInfo(Component title, List<Component> lines) implements CustomPacketPayload {
+        public static final Type<SiteInfo> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, "site_info"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, SiteInfo> CODEC = StreamCodec.composite(
+                ComponentSerialization.STREAM_CODEC, SiteInfo::title,
+                ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list()), SiteInfo::lines, SiteInfo::new);
+
+        @Override
+        public Type<SiteInfo> type() { return TYPE; }
+    }
+
+    // клик по поселению на карте журнала
+    public record SiteAsk(int id) implements CustomPacketPayload {
+        public static final Type<SiteAsk> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, "site_ask"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, SiteAsk> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, SiteAsk::id, SiteAsk::new);
+
+        @Override
+        public Type<SiteAsk> type() { return TYPE; }
+    }
+
     // приказ дружине из меню
     public record SquadOrder(int order) implements CustomPacketPayload {
         public static final Type<SquadOrder> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, "squad_order"));
@@ -171,6 +203,11 @@ public final class Net {
         var r = e.registrar("1");
         r.playToClient(Journal.TYPE, Journal.CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.cld.kingdoms.client.KingdomsClient.onJournal(p)));
         r.playToClient(RealmInfo.TYPE, RealmInfo.CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.cld.kingdoms.client.KingdomsClient.onRealm(p)));
+        r.playToClient(Almanac.TYPE, Almanac.CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.cld.kingdoms.client.KingdomsClient.onAlmanac(p)));
+        r.playToClient(SiteInfo.TYPE, SiteInfo.CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.cld.kingdoms.client.KingdomsClient.onSite(p)));
+        r.playToServer(SiteAsk.TYPE, SiteAsk.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer sp) dev.cld.kingdoms.war.Almanac.site(sp, p.id());
+        }));
         r.playToServer(SquadOrder.TYPE, SquadOrder.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer sp && p.order() >= 0 && p.order() <= 3) dev.cld.kingdoms.squad.Squad.order(sp, p.order());
         }));

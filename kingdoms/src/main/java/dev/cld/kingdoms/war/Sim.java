@@ -384,13 +384,13 @@ public final class Sim {
         realm.news.add(t);
         while (realm.news.size() > 12) realm.news.remove(0);
         realm.setDirty();
-        if (Cfg.WAR_NEWS.get()) {
+        if (Cfg.WAR_NEWS.get() && Almanac.loud(key)) {
             Component line = Component.translatable("cld_kingdoms.news.prefix").append(line(t)).withStyle(ChatFormatting.GOLD);
             for (ServerPlayer p : server.getPlayerList().getPlayers()) p.sendSystemMessage(line);
         }
     }
 
-    private static MutableComponent line(CompoundTag t) {
+    static MutableComponent line(CompoundTag t) {
         ListTag list = t.getList("args", Tag.TAG_COMPOUND);
         Object[] args = new Object[list.size()];
         for (int i = 0; i < args.length; i++) {
@@ -615,5 +615,6 @@ public final class Sim {
             }
         }
         Net.send(p, new Net.RealmInfo(out, Squad.count(realm, p.getUUID()), Squad.limit(realm, p.getUUID())));
+        Almanac.send(p, realm);
     }
 }

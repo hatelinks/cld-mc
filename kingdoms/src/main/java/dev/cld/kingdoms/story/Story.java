@@ -512,6 +512,7 @@ public final class Story {
         tag.putString("cld_book", mark);
         book.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
         p.getInventory().placeItemBackInInventory(book);
+        deed(p, "library");
         return Component.translatable("cld_kingdoms.story.lib.given");
     }
 
@@ -595,8 +596,13 @@ public final class Story {
     }
 
     // достижение хроники: по ним же идёт глава в книге FTB Quests (ответ 52)
-    private static void award(ServerPlayer p, String name) {
-        var adv = p.server.getAdvancements().get(ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, "story/" + name));
+    private static void award(ServerPlayer p, String name) { grant(p, "story/" + name); }
+
+    // достижение за дело вне хроники (ответ 156)
+    public static void deed(ServerPlayer p, String name) { grant(p, "deeds/" + name); }
+
+    private static void grant(ServerPlayer p, String path) {
+        var adv = p.server.getAdvancements().get(ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, path));
         if (adv == null) return;
         var progress = p.getAdvancements().getOrStartProgress(adv);
         for (String c : progress.getRemainingCriteria()) p.getAdvancements().award(adv, c);

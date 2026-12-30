@@ -389,6 +389,7 @@ public final class Monuments {
                 p.sendSystemMessage(Component.translatable(m.cave ? "cld_kingdoms.monument.found_cave" : m.ruin ? "cld_kingdoms.monument.found_ruin" : "cld_kingdoms.monument.found", name, k == null ? "" : k.name).withStyle(ChatFormatting.YELLOW));
                 net.minecraft.advancements.AdvancementHolder adv = level.getServer().getAdvancements().get(ResourceLocation.fromNamespaceAndPath(KingdomsMod.NS, "monument/" + m.kind));
                 if (adv != null) p.getAdvancements().award(adv, "found");
+                if (m.cave) dev.cld.kingdoms.story.Story.deed(p, "cave");
                 dev.cld.kingdoms.net.Net.syncMap(level.getServer());
             }
         }

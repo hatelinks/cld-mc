@@ -99,6 +99,7 @@ public final class Crown {
             return Component.translatable("cld_kingdoms.crown.offer", yes, v.length, k.name).append(list);
         }
         k.player = id;
+        dev.cld.kingdoms.story.Story.deed(p, "crown");
         realm.setDirty();
         realm.addHonor(id, 10);
         officer(level, realm, p, k, true);

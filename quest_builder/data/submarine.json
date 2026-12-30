@@ -262,8 +262,8 @@
    ],
    "deps": [
     "submarine/water_thruster",
-    "sim_physics/spring",
-    "49A87F51BFFBB1C4"
+    "49A87F51BFFBB1C4",
+    "sim_physics/spring"
    ]
   },
   {
@@ -301,8 +301,8 @@
    ],
    "deps": [
     "submarine/water_thruster",
-    "49A87F51BFFBB1C4",
-    "01732AB44FE34758"
+    "01732AB44FE34758",
+    "49A87F51BFFBB1C4"
    ]
   },
   {

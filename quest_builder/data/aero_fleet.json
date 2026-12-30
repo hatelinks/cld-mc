@@ -1631,8 +1631,8 @@
     }
    ],
    "deps": [
-    "aero_fleet/platinum_casing",
-    "aero_fleet/cable"
+    "aero_fleet/cable",
+    "aero_fleet/platinum_casing"
    ]
   },
   {

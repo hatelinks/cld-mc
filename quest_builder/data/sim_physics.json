@@ -1170,8 +1170,8 @@
    ],
    "deps": [
     "sim_physics/adv_steamless_engine",
-    "4D1D7873774CA66B",
-    "49A87F51BFFBB1C4"
+    "49A87F51BFFBB1C4",
+    "4D1D7873774CA66B"
    ],
    "note": "Ручное описание по общим знаниям о моде"
   },
