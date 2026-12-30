@@ -99,8 +99,10 @@ public final class Plot {
         realm.setDirty();
         if (king != null) {
             king.sendSystemMessage(tr("cons.strike", who, loot).withStyle(ChatFormatting.RED));
-            // убийцы находят короля, где бы он ни был в верхнем мире
-            if (king.level() == server.overworld() && !king.isCreative() && !king.isSpectator()) {
+            // двое преданных гвардейцев не подпускают убийц к королю
+            if (Guard.loyal(realm, k) >= 2) {
+                king.sendSystemMessage(tr("cons.guarded").withStyle(ChatFormatting.GREEN));
+            } else if (king.level() == server.overworld() && !king.isCreative() && !king.isSpectator()) {
                 for (int i = 0; i < 3; i++) {
                     BlockPos pos = Squad.free(server.overworld(), king.blockPosition());
                     // свободной клетки рядом нет (король в тесной комнате): убийца встаёт на его клетку, она точно свободна
@@ -145,6 +147,8 @@ public final class Plot {
                 Site cap = realm.site(k.capital);
                 if (cap != null) cap.unrest = Math.min(100, cap.unrest + 6);
                 realm.addHonor(p.getUUID(), 1);
+                // гвардия видит твёрдую руку
+                Guard.shift(realm, k, 5);
                 Sim.info(p);
                 return tr("cons.arrested", who);
             }

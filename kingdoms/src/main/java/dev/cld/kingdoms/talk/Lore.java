@@ -44,6 +44,8 @@ public final class Lore {
         }
         if (role.startsWith("advisor")) return en ? "Advisor" : (female ? "Советница" : "Советник");
         if (role.equals("captain")) return en ? "Captain" : "Капитан";
+        if (role.equals("jester")) return en ? "Jester" : (female ? "Шутиха" : "Шут");
+        if (role.equals("bard")) return n == Nation.NORTH ? (en ? "Skald" : "Скальд") : (en ? "Bard" : "Бард");
         if (role.equals("priest")) return en ? (female ? "Priestess" : "Priest") : (female ? "Жрица" : "Жрец");
         if (role.equals("guild_craft")) return en ? "Guildmaster" : "Мастер";
         if (role.equals("guild_trade")) return en ? "Steward" : "Староста гильдии";
@@ -55,7 +57,7 @@ public final class Lore {
     public static List<String> allTitles() {
         return List.of("Староста гильдии", "Староста", "Elder", "Леди", "Лорд", "Lady", "Lord", "Тан", "Thane", "Эмир", "Emir", "Графиня", "Граф", "Countess", "Count",
                 "Ярл", "Jarl", "Султанша", "Султан", "Sultana", "Sultan", "Королева", "Король", "Queen", "King", "Советница", "Советник", "Advisor",
-                "Капитан", "Captain", "Жрица", "Жрец", "Priestess", "Priest", "Мастер", "Guildmaster", "Steward", "Наследница", "Наследник", "Heir", "Супруга", "Супруг", "Consort");
+                "Капитан", "Captain", "Жрица", "Жрец", "Priestess", "Priest", "Мастер", "Guildmaster", "Steward", "Наследница", "Наследник", "Heir", "Супруга", "Супруг", "Consort", "Шутиха", "Шут", "Jester", "Скальд", "Skald", "Бард", "Bard");
     }
 
     public static String nationName(Nation n, boolean en) {

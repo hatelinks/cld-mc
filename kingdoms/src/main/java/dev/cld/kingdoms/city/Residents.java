@@ -23,7 +23,7 @@ import java.util.Random;
 public final class Residents {
     private Residents() {}
 
-    public static final String RULER = "ruler", CAPTAIN = "captain", CRAFT = "guild_craft", TRADE = "guild_trade", ADVISOR = "advisor", PRIEST = "priest";
+    public static final String RULER = "ruler", CAPTAIN = "captain", CRAFT = "guild_craft", TRADE = "guild_trade", ADVISOR = "advisor", PRIEST = "priest", JESTER = "jester", BARD = "bard";
 
     public static void populate(ServerLevel level, Realm realm, Site site, IColony colony, CityPlan plan) {
         Kingdom k = realm.kingdomOf(site);
@@ -117,6 +117,17 @@ public final class Residents {
             else if ((job.contains("healer") || job.contains("undertaker") || job.contains("enchanter") || job.contains("alchemist") || job.contains("druid")) && !alive(site, colony, PRIEST)) site.roles.put(PRIEST, c.getId());
             else if ((job.contains("deliveryman") || job.contains("cook") || job.contains("baker")) && !alive(site, colony, TRADE)) site.roles.put(TRADE, c.getId());
         }
+        // при дворе столицы шут и бард (ответ 76): двое взрослых без должности, работу они не бросают
+        if (site.type == SiteType.CAPITAL) {
+            for (String role : new String[]{JESTER, BARD}) {
+                if (alive(site, colony, role)) continue;
+                for (ICitizenData c : colony.getCitizenManager().getCitizens()) {
+                    if (c.isChild() || site.roles.containsValue(c.getId()) || (c.getJob() != null && c.getJob().isGuard())) continue;
+                    site.roles.put(role, c.getId());
+                    break;
+                }
+            }
+        }
     }
 
     private static boolean alive(Site site, IColony colony, String role) {
@@ -165,6 +176,8 @@ public final class Residents {
         boolean changed = false;
         List<ICitizenData> all = colony.getCitizenManager().getCitizens();
         if (all.isEmpty()) return;
+        // столицы, построенные до появления шута и барда, получают их при первой проверке
+        if (site.type == SiteType.CAPITAL && (!site.roles.containsKey(JESTER) || !site.roles.containsKey(BARD))) changed = true;
         for (String role : new ArrayList<>(site.roles.keySet())) {
             if (alive(site, colony, role)) continue;
             site.roles.remove(role);
