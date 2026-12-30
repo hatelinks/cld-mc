@@ -926,6 +926,7 @@ public final class Quests {
         dev.cld.kingdoms.city.Pets.tick(server, realm);
         dev.cld.kingdoms.trade.Inn.tick(server, realm);
         dev.cld.kingdoms.city.Graves.tick(server, realm);
+        Wayside.tick(server, realm);
         dev.cld.kingdoms.squad.Squad.tick(server, realm);
         dev.cld.kingdoms.trade.Dues.tick(server, realm);
         for (Quest q : realm.quests) {

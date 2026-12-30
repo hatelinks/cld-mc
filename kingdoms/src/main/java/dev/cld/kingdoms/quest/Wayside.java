@@ -1,0 +1,337 @@
+package dev.cld.kingdoms.quest;
+
+import dev.cld.kingdoms.Cfg;
+import dev.cld.kingdoms.KingdomsMod;
+import dev.cld.kingdoms.city.Landmark;
+import dev.cld.kingdoms.squad.Soldier;
+import dev.cld.kingdoms.squad.Squad;
+import dev.cld.kingdoms.trade.Inn;
+import dev.cld.kingdoms.world.Kingdom;
+import dev.cld.kingdoms.world.Nation;
+import dev.cld.kingdoms.world.Realm;
+import dev.cld.kingdoms.world.Site;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.phys.AABB;
+
+// места у дорог держав (ответ 116 анкеты механик): верстовые столбы, святилища, заставы и трактиры
+public final class Wayside {
+    public static final int STONE = 0, SHRINE = 1, POST = 2, INN = 3;
+    public static final int PLAN = 0, BUILT = 1, BAD = 2;
+    private static final String[] KIND = {"milestone", "shrine", "post", "tavern"};
+    private static final String TAG = "cld_kway", ROLE = "cld_kway_role";
+
+    // точка на дороге: номер, x, z, сторона и направление дороги в сотых, вид, концы дороги
+    public record Spot(int id, int x, int z, double px, double pz, int kind, int from, int to) {}
+
+    private static List<Spot> SPOTS;
+    private static int seen = -1;
+
+    private Wayside() {}
+
+    public static void clear() {
+        SPOTS = null;
+        seen = -1;
+    }
+
+    private static String key(int id) { return "way|" + id; }
+
+    public static int state(Realm realm, int id) { return realm.flags.getOrDefault(key(id), PLAN); }
+
+    public static int[] pos(Realm realm, int id) {
+        return new int[]{realm.flags.getOrDefault(key(id) + "|x", 0), realm.flags.getOrDefault(key(id) + "|y", 64), realm.flags.getOrDefault(key(id) + "|z", 0)};
+    }
+
+    private static Site nearest(Realm realm, int x, int z) {
+        Site best = null;
+        for (Site s : realm.sites) if (best == null || s.dist(x, z) < best.dist(x, z)) best = s;
+        return best;
+    }
+
+    // места считаются по дорогам плана: через каждый шаг пути, не на земле поселений и не у памятников
+    public static List<Spot> spots(Realm realm) {
+        if (SPOTS != null && seen == realm.roads.size()) return SPOTS;
+        List<Spot> out = new ArrayList<>();
+        int step = Cfg.WAY_STEP.get();
+        for (int r = 0; r < realm.roads.size() && r < 4096; r++) {
+            int[] p = realm.roads.get(r);
+            if (p.length < 4) continue;
+            Site a = nearest(realm, p[0], p[1]), b = nearest(realm, p[p.length - 2], p[p.length - 1]);
+            if (a == null || b == null) continue;
+            double total = 0;
+            for (int i = 0; i + 3 < p.length; i += 2) total += Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]);
+            double next = step / 2.0, walked = 0;
+            int k = 0;
+            for (int i = 0; i + 3 < p.length && k < 64; i += 2) {
+                double dx = p[i + 2] - p[i], dz = p[i + 3] - p[i + 1], len = Math.hypot(dx, dz);
+                if (len < 1) continue;
+                while (next <= walked + len && k < 64) {
+                    double t = (next - walked) / len;
+                    int x = (int) Math.round(p[i] + dx * t), z = (int) Math.round(p[i + 1] + dz * t);
+                    int n = k++;
+                    double at = next;
+                    next += step;
+                    boolean ok = realm.monumentAt(x, z, 90) == null;
+                    for (Site s : realm.sites) if (s.dist(x, z) < s.land() + 80) ok = false;
+                    // дороги у городов сходятся: второе место рядом с первым не нужно
+                    for (Spot o : out) if (Math.abs(o.x - x) < step / 2 && Math.abs(o.z - z) < step / 2) ok = false;
+                    if (!ok) continue;
+                    long h = (r * 31L + n) * 2654435761L;
+                    int pick = (int) Math.floorMod(h >> 7, 10L);
+                    int kind = pick < 2 ? SHRINE : pick < 4 ? POST : pick == 4 && total >= 1400 && at >= 500 && total - at >= 500 ? INN : STONE;
+                    double side = (h >> 3 & 1) == 0 ? 1 : -1;
+                    out.add(new Spot(r * 64 + n, x, z, -dz / len * side, dx / len * side, kind, a.id, b.id));
+                }
+                walked += len;
+            }
+        }
+        SPOTS = out;
+        seen = realm.roads.size();
+        return out;
+    }
+
+    // поворот шаблона входом к дороге: дорога лежит против стороны px, pz
+    private static int rot(Spot s) {
+        if (Math.abs(s.pz) >= Math.abs(s.px)) return s.pz > 0 ? 0 : 2;
+        return s.px > 0 ? 3 : 1;
+    }
+
+    // раз в секунду: молитва у святилищ; раз в 5 секунд стройка и люди
+    public static void tick(MinecraftServer server, Realm realm) {
+        if (!Cfg.WAYSIDE.get() || realm.roads.isEmpty()) return;
+        ServerLevel level = server.overworld();
+        boolean slow = server.getTickCount() % 100 == 47;
+        List<Spot> all = spots(realm);
+        for (ServerPlayer p : level.players()) {
+            if (p.isSpectator()) continue;
+            for (Spot s : all) {
+                double dx = p.getX() - s.x, dz = p.getZ() - s.z;
+                if (dx * dx + dz * dz > 110 * 110) continue;
+                int st = state(realm, s.id);
+                if (st == PLAN && slow) st = build(level, realm, s);
+                if (st != BUILT) continue;
+                int[] c = pos(realm, s.id);
+                if (s.kind == SHRINE && p.isShiftKeyDown() && p.distanceToSqr(c[0] + 0.5, c[1] + 1, c[2] + 0.5) < 16) pray(level, realm, s, p);
+                if (slow && (s.kind == POST || s.kind == INN)) men(level, realm, s, c);
+            }
+        }
+    }
+
+    private static int build(ServerLevel level, Realm realm, Spot s) {
+        Site near = nearest(realm, s.x, s.z);
+        Kingdom k = near == null ? null : realm.kingdomOf(near);
+        if (k == null) return PLAN;
+        int[] size = Landmark.size(KIND[s.kind]);
+        int rot = rot(s), w = (rot & 1) == 0 ? size[0] : size[1], d = (rot & 1) == 0 ? size[1] : size[0];
+        int off = Math.max(w, d) / 2 + 7;
+        int ax = s.x + (int) Math.round(s.px * off), az = s.z + (int) Math.round(s.pz * off);
+        int[] at = Camps.place(level, realm, ax, az, KIND[s.kind], k.nation, w, d, null, rot, 40);
+        if (at != null && at.length == 0) return PLAN;
+        if (at == null) {
+            realm.flags.put(key(s.id), BAD);
+            realm.setDirty();
+            return BAD;
+        }
+        realm.flags.put(key(s.id), BUILT);
+        realm.flags.put(key(s.id) + "|x", at[0]);
+        realm.flags.put(key(s.id) + "|y", at[1]);
+        realm.flags.put(key(s.id) + "|z", at[2]);
+        realm.flags.put(key(s.id) + "|r", rot);
+        realm.setDirty();
+        KingdomsMod.LOG.info("У дороги поставлено: {} {} {} {}, поворот {}", KIND[s.kind], at[0], at[1], at[2], rot);
+        if (s.kind == STONE) signs(level, realm, s, at);
+        return BUILT;
+    }
+
+    // таблички столба: куда ведёт дорога и сколько блоков пути
+    public static int signs(ServerLevel level, Realm realm, Spot s, int[] c) {
+        Site a = realm.site(s.from), b = realm.site(s.to);
+        if (a == null || b == null) return 0;
+        int n = 0;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int y = c[1] + 5; y >= c[1] - 1; y--) for (int x = c[0] - 3; x <= c[0] + 3; x++) for (int z = c[2] - 3; z <= c[2] + 3; z++) {
+            if (!(level.getBlockEntity(m.set(x, y, z)) instanceof SignBlockEntity sign)) continue;
+            Site t = n == 0 ? a : b;
+            int far = (int) Math.round(t.dist(c[0], c[2]) / 10) * 10;
+            // название державы на табличку не помещается
+            Component c0 = Component.literal(t.name), c1 = Component.translatable("cld_kingdoms.way.far", far);
+            sign.updateText(tx -> tx.setMessage(0, Component.translatable("cld_kingdoms.way.to")).setMessage(1, c0).setMessage(2, c1).setMessage(3, Component.empty()), true);
+            sign.setWaxed(true);
+            level.sendBlockUpdated(sign.getBlockPos(), sign.getBlockState(), sign.getBlockState(), 3);
+            n++;
+        }
+        return n;
+    }
+
+    // молитва присев у алтаря: раз в день благословение по обычаю народа
+    private static void pray(ServerLevel level, Realm realm, Spot s, ServerPlayer p) {
+        String key = p.getUUID() + "|pray|" + s.id;
+        int day = (int) (level.getDayTime() / 24000L);
+        if (realm.flags.getOrDefault(key, -1) == day) return;
+        realm.flags.put(key, day);
+        realm.setDirty();
+        Nation n = Squad.nationAt(level, s.x, s.z);
+        int ticks = Cfg.WAY_BLESS.get() * 20;
+        p.addEffect(new MobEffectInstance(n == Nation.NORTH ? MobEffects.DAMAGE_BOOST : n == Nation.DESERT ? MobEffects.MOVEMENT_SPEED : MobEffects.REGENERATION, ticks, 0));
+        p.addEffect(new MobEffectInstance(MobEffects.LUCK, ticks, 0));
+        p.sendSystemMessage(Component.translatable("cld_kingdoms.way.pray." + (n == Nation.NORTH ? "north" : n == Nation.DESERT ? "desert" : "mid")).withStyle(ChatFormatting.AQUA));
+    }
+
+    // клетка шаблона в мире: c середина участка, размер шаблона до поворота
+    private static BlockPos cell(ServerLevel level, int[] c, int rot, int[] size, int lx, int lz) {
+        int w = (rot & 1) == 0 ? size[0] : size[1], d = (rot & 1) == 0 ? size[1] : size[0];
+        int x0 = c[0] - w / 2, z0 = c[2] - d / 2;
+        int[] at = switch (rot & 3) {
+            case 1 -> new int[]{x0 + w - 1 - lz, z0 + lx};
+            case 2 -> new int[]{x0 + w - 1 - lx, z0 + d - 1 - lz};
+            case 3 -> new int[]{x0 + lz, z0 + d - 1 - lx};
+            default -> new int[]{x0 + lx, z0 + lz};
+        };
+        return new BlockPos(at[0], c[1] + 1, at[1]);
+    }
+
+    private static List<Soldier> all(ServerLevel level, Spot s, int[] c) {
+        return level.getEntitiesOfClass(Soldier.class, new AABB(c[0] - 48, c[1] - 20, c[2] - 48, c[0] + 48, c[1] + 30, c[2] + 48), e -> e.duty == Soldier.ROAD && e.getPersistentData().getInt(TAG) == s.id + 1);
+    }
+
+    // роли: 1 и 2 стражники заставы, 3 хозяин трактира
+    private static void men(ServerLevel level, Realm realm, Spot s, int[] c) {
+        if (!level.hasChunk(c[0] >> 4, c[2] >> 4)) return;
+        Site near = nearest(realm, s.x, s.z);
+        Kingdom k = near == null ? null : realm.kingdomOf(near);
+        if (k == null || k.gone) return;
+        int rot = realm.flags.getOrDefault(key(s.id) + "|r", 0);
+        int[] size = Landmark.size(KIND[s.kind]);
+        boolean[] have = new boolean[4];
+        for (Soldier e : all(level, s, c)) {
+            int role = e.getPersistentData().getInt(ROLE);
+            if (role >= 1 && role <= 3) have[role] = true;
+        }
+        for (int role = s.kind == POST ? 1 : 3; role <= (s.kind == POST ? 2 : 3); role++) {
+            if (have[role]) continue;
+            // убитые стражники заставы возвращаются не сразу
+            String dead = key(s.id) + "|dead";
+            if (role < 3 && realm.flags.getOrDefault(dead, -10) + 2 > (int) realm.simDay) continue;
+            BlockPos pos = role == 3 ? cell(level, c, rot, size, 8, 12) : cell(level, c, rot, size, role == 1 ? 8 : 9, role == 1 ? 2 : 0);
+            if (role < 3) pos = Squad.free(level, pos);
+            else {
+                // пол за стойкой: первая клетка с опорой и двумя блоками воздуха
+                for (int y = c[1] + 2; y >= c[1] - 2; y--) {
+                    BlockPos at = new BlockPos(pos.getX(), y, pos.getZ());
+                    if (!level.getBlockState(at).isAir() && level.getBlockState(at.above()).isAir() && level.getBlockState(at.above(2)).isAir()) {
+                        pos = at.above();
+                        break;
+                    }
+                }
+            }
+            Soldier e = Squad.spawn(level, pos, k, null, role == 3 ? 1 : 3);
+            if (e == null) continue;
+            e.duty = Soldier.ROAD;
+            e.getPersistentData().putInt(TAG, s.id + 1);
+            e.getPersistentData().putInt(ROLE, role);
+            e.setOrder(Soldier.STAY);
+            e.setPersistenceRequired();
+            if (role == 3) {
+                e.garb = Soldier.G_HOST;
+                for (EquipmentSlot slot : EquipmentSlot.values()) e.setItemSlot(slot, ItemStack.EMPTY);
+                e.setCustomName(Component.translatable("cld_kingdoms.way.host"));
+            } else {
+                if (role == 2) e.setKind(Soldier.SPEAR);
+                e.setCustomName(Component.translatable("cld_kingdoms.way.guard", k.name));
+            }
+        }
+    }
+
+    public static void onDeath(ServerLevel level, Soldier e) {
+        Realm realm = Realm.get(level.getServer());
+        int id = e.getPersistentData().getInt(TAG) - 1;
+        if (id < 0) return;
+        realm.flags.put(key(id) + "|dead", (int) realm.simDay);
+        realm.setDirty();
+    }
+
+    // разговор: стражник говорит о дороге, хозяин трактира даёт ночлег за изумруды в руке и слух, если присесть
+    public static boolean talk(ServerPlayer p, Soldier e) {
+        ServerLevel level = p.serverLevel();
+        Realm realm = Realm.get(level.getServer());
+        int role = e.getPersistentData().getInt(ROLE);
+        Site near = nearest(realm, e.getBlockX(), e.getBlockZ());
+        Kingdom k = near == null ? null : realm.kingdomOf(near);
+        if (near == null || k == null) return false;
+        if (role == 3) {
+            boolean coin = p.getMainHandItem().is(Items.EMERALD);
+            if (!coin) p.sendSystemMessage(Component.translatable("cld_kingdoms.way.host_hi", Cfg.INN_BED.get()).withStyle(ChatFormatting.YELLOW));
+            else p.sendSystemMessage(Component.translatable("cld_kingdoms.way.host_say", Inn.talk(p.isShiftKeyDown() ? "inn_rumor" : "inn_bed", level, realm, p, near, k)).withStyle(ChatFormatting.YELLOW));
+            return true;
+        }
+        // лагерь разбойников рядом: стража предупреждает
+        for (Kingdom o : realm.kingdoms) {
+            if (o.gone) continue;
+            for (int i = 0; i < Cfg.CAMPS_PER_KINGDOM.get(); i++) {
+                int[] at = Camps.pos(realm, o, i);
+                if (at.length == 0 || Camps.state(realm, o.id * 8 + i) != Camps.BUILT) continue;
+                double far = Math.hypot(at[0] - e.getX(), at[1] - e.getZ());
+                if (far > 900) continue;
+                p.sendSystemMessage(Component.translatable("cld_kingdoms.way.guard_camp", (int) Math.round(far / 10) * 10, dir(at[0] - e.getX(), at[1] - e.getZ())).withStyle(ChatFormatting.YELLOW));
+                return true;
+            }
+        }
+        p.sendSystemMessage(Component.translatable("cld_kingdoms.way.guard_calm", near.name, (int) Math.round(near.dist(e.getX(), e.getZ()) / 10) * 10).withStyle(ChatFormatting.YELLOW));
+        return true;
+    }
+
+    private static Component dir(double dx, double dz) {
+        String d = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? "east" : "west") : (dz > 0 ? "south" : "north");
+        return Component.translatable("cld_kingdoms.way.dir." + d);
+    }
+
+    // для команды проверки: ближайшее место у дороги и что с ним
+    public static String report(ServerLevel level, Realm realm, double x, double z) {
+        List<Spot> all = spots(realm);
+        int[] count = new int[4];
+        Spot best = null;
+        for (Spot s : all) {
+            count[s.kind]++;
+            if (best == null || Math.hypot(s.x - x, s.z - z) < Math.hypot(best.x - x, best.z - z)) best = s;
+        }
+        String head = "wayside: stones " + count[STONE] + ", shrines " + count[SHRINE] + ", posts " + count[POST] + ", inns " + count[INN];
+        if (best == null) return head;
+        int st = state(realm, best.id);
+        int[] c = pos(realm, best.id);
+        String more = st == BUILT ? " built at " + c[0] + " " + c[1] + " " + c[2] + " rot " + realm.flags.getOrDefault(key(best.id) + "|r", 0) + (best.kind == STONE ? " signs " + signs(level, realm, best, c) : best.kind == SHRINE ? "" : " men " + all(level, best, c).size())
+                : st == BAD ? " no place" : " planned";
+        return head + "; nearest " + KIND[best.kind] + " id " + best.id + " on road at " + best.x + " " + best.z + more;
+    }
+
+    // для проверок: молитва у ближайшего построенного святилища без приседания
+    public static String prayNow(ServerLevel level, Realm realm, ServerPlayer p) {
+        for (Spot s : spots(realm)) {
+            if (s.kind != SHRINE || state(realm, s.id) != BUILT) continue;
+            int[] c = pos(realm, s.id);
+            if (p.distanceToSqr(c[0] + 0.5, c[1] + 1, c[2] + 0.5) > 64) continue;
+            boolean had = p.hasEffect(MobEffects.LUCK);
+            pray(level, realm, s, p);
+            return "wayside: prayed at " + c[0] + " " + c[1] + " " + c[2] + ", luck before " + had + " after " + p.hasEffect(MobEffects.LUCK);
+        }
+        return "wayside: no built shrine within 8 blocks";
+    }
+
+    // для проверок: следующее место нужного вида, ближайшее к точке
+    public static String find(Realm realm, double x, double z, int kind) {
+        Spot best = null;
+        for (Spot s : spots(realm)) if (s.kind == kind && state(realm, s.id) != BAD && (best == null || Math.hypot(s.x - x, s.z - z) < Math.hypot(best.x - x, best.z - z))) best = s;
+        return best == null ? "wayside: none" : "wayside: " + KIND[kind] + " id " + best.id + " on road at " + best.x + " " + best.z + " state " + state(realm, best.id);
+    }
+}

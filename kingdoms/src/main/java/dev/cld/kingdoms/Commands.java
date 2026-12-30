@@ -225,6 +225,26 @@ public final class Commands {
                             c.getSource().sendSuccess(() -> Component.literal(line), false);
                             return 1;
                         })))
+                        .then(literal("way").executes(c -> {
+                            // места у дорог: сколько их в плане и что с ближайшим
+                            net.minecraft.server.level.ServerLevel level = c.getSource().getLevel();
+                            net.minecraft.world.phys.Vec3 at = c.getSource().getPosition();
+                            String line = dev.cld.kingdoms.quest.Wayside.report(level, Realm.get(level.getServer()), at.x, at.z);
+                            c.getSource().sendSuccess(() -> Component.literal(line), false);
+                            return 1;
+                        }).then(literal("pray").executes(c -> {
+                            net.minecraft.server.level.ServerLevel level = c.getSource().getLevel();
+                            String line = dev.cld.kingdoms.quest.Wayside.prayNow(level, Realm.get(level.getServer()), c.getSource().getPlayerOrException());
+                            c.getSource().sendSuccess(() -> Component.literal(line), false);
+                            return 1;
+                        })).then(argument("kind", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 3)).executes(c -> {
+                            // ближайшее место вида: 0 столб, 1 святилище, 2 застава, 3 трактир
+                            net.minecraft.server.level.ServerLevel level = c.getSource().getLevel();
+                            net.minecraft.world.phys.Vec3 at = c.getSource().getPosition();
+                            String line = dev.cld.kingdoms.quest.Wayside.find(Realm.get(level.getServer()), at.x, at.z, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "kind"));
+                            c.getSource().sendSuccess(() -> Component.literal(line), false);
+                            return 1;
+                        })))
                         .then(literal("grave").then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
                             // записать на погост поселения безымянного героя и обновить таблички
                             Site s = site(c);
