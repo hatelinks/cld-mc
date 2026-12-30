@@ -107,7 +107,7 @@ public final class CityBuilder {
         if (job == null) {
             double[] radii = site.shape == Shape.TERRAIN ? terrainRadii(level, site) : null;
             // нетронутое поселение старого мира тоже получает замок и здания по проектам
-            if (site.rev < 3 && site.lot == 0 && site.stamp == 0 && site.colonyId < 0) site.rev = 3;
+            if (site.rev < 4 && site.lot == 0 && site.stamp == 0 && site.colonyId < 0) site.rev = 4;
             PLANNING.put(site.id, java.util.concurrent.CompletableFuture.supplyAsync(() -> new CityPlan(site, k, idx, radii), dev.cld.kingdoms.world.Realms.WORK));
             return null;
         }

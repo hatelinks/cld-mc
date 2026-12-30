@@ -279,6 +279,9 @@ public final class Cfg {
         SIEGE_REPAIR = b.comment("Сколько блоков пролома в секунду заделывают после войны").defineInRange("siege_repair", 2, 1, 50);
         TREASURY = b.comment("Сокровищница в новых столицах: казна державы видна золотом и изумрудами, её можно ограбить").define("treasury_vault", true);
         TREASURY_PILE = b.comment("Сколько изумрудов казны показывает один золотой блок в сокровищнице").defineInRange("treasury_pile", 100, 1, 100000);
+        INN = b.comment("Таверна в новых городах и столицах и трактирщик: ночлег, слухи, наёмники, кости").define("inn", true);
+        INN_BED = b.comment("Цена ночлега в таверне, изумрудов").defineInRange("inn_bed", 4, 0, 1000);
+        INN_DICE = b.comment("Сколько раз в день трактирщик играет в кости с одним гостем").defineInRange("inn_dice", 10, 0, 1000);
         RIOTS = b.comment("Бунт на улицах: при большом недовольстве жители выходят на площадь и бьются со стражей").define("riots", true);
         RIOT_AT = b.comment("Недовольство поселения, с которого начинается бунт").defineInRange("riot_at", 80, 10, 100);
         RIOT_END = b.comment("Недовольство, ниже которого бунт расходится").defineInRange("riot_end", 50, 0, 99);
@@ -450,8 +453,8 @@ public final class Cfg {
 
     private Cfg() {}
 
-    public static ModConfigSpec.IntValue STALL_PRICE, STALL_DEMAND, STALL_MARGIN, STALL_STOCK, GUILD_FEE, SQUAD_WAGE, SQUAD_HEAL_DAYS, DUEL_STAKE, SIEGE_MEN, SIEGE_SHOT_S, SIEGE_MINE_S, SIEGE_DAMAGE_MAX, SIEGE_REPAIR, TREASURY_PILE, RIOT_AT, RIOT_END, RIOT_MEN, RIOT_BREAD, RIOT_GIFT, TRUCE_DAYS, TRUCE_GIFT, EXODUS, EXODUS_DAYS, SECEDE_AT, SECEDE_DAYS, REIGN_DAYS, PACT_TRADE, PACT_ALLY, PACT_WED, PACT_INCOME, AUDIENCE, GAMES_PRIZE, VASSAL_ASK, CHEST_STEP, GROW_DAYS, GROW_MAX, GROW_ROOM;
-    public static ModConfigSpec.BooleanValue SQUAD_LIFE, HONOR_DUEL, SIEGE_CAMPS, CONQUEST, ENVOY, SIEGE_DAMAGE, TREASURY, RIOTS, TRUCE, SECEDE, DYNASTY, PACTS, CANNONS, GAMES, GROW;
+    public static ModConfigSpec.IntValue STALL_PRICE, STALL_DEMAND, STALL_MARGIN, STALL_STOCK, GUILD_FEE, SQUAD_WAGE, SQUAD_HEAL_DAYS, DUEL_STAKE, SIEGE_MEN, SIEGE_SHOT_S, SIEGE_MINE_S, SIEGE_DAMAGE_MAX, SIEGE_REPAIR, TREASURY_PILE, INN_BED, INN_DICE, RIOT_AT, RIOT_END, RIOT_MEN, RIOT_BREAD, RIOT_GIFT, TRUCE_DAYS, TRUCE_GIFT, EXODUS, EXODUS_DAYS, SECEDE_AT, SECEDE_DAYS, REIGN_DAYS, PACT_TRADE, PACT_ALLY, PACT_WED, PACT_INCOME, AUDIENCE, GAMES_PRIZE, VASSAL_ASK, CHEST_STEP, GROW_DAYS, GROW_MAX, GROW_ROOM;
+    public static ModConfigSpec.BooleanValue SQUAD_LIFE, HONOR_DUEL, SIEGE_CAMPS, CONQUEST, ENVOY, SIEGE_DAMAGE, TREASURY, INN, RIOTS, TRUCE, SECEDE, DYNASTY, PACTS, CANNONS, GAMES, GROW;
 
     // команды чата War n Taxes про подать: игрокам только если разрешено в настройках, операторам всегда
     public static boolean wntChat(net.minecraft.commands.CommandSourceStack src) {

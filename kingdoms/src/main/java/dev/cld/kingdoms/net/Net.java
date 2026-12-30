@@ -215,6 +215,7 @@ public final class Net {
             case "jester" -> 9;
             case "bard" -> 10;
             case "beggar" -> 11;
+            case "innkeeper" -> 12;
             default -> 0;
         };
     }

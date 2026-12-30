@@ -225,6 +225,22 @@ public final class Commands {
                             c.getSource().sendSuccess(() -> Component.literal(line), false);
                             return 1;
                         })))
+                        .then(literal("inn").then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
+                            // где таверна и что стоит вокруг места трактирщика
+                            Site s = site(c);
+                            if (s == null) return 0;
+                            net.minecraft.server.level.ServerLevel level = c.getSource().getLevel();
+                            var lot = dev.cld.kingdoms.trade.Inn.lot(s);
+                            if (lot == null) {
+                                c.getSource().sendSuccess(() -> Component.literal("inn: no tavern built"), false);
+                                return 0;
+                            }
+                            net.minecraft.core.BlockPos b = dev.cld.kingdoms.trade.Inn.bar(level, s, lot);
+                            StringBuilder sb = new StringBuilder("inn: bar " + b.getX() + " " + b.getY() + " " + b.getZ() + " rot " + lot.rot + " below " + level.getBlockState(b.below()).getBlock().getName().getString());
+                            for (net.minecraft.core.Direction dir : net.minecraft.core.Direction.Plane.HORIZONTAL) sb.append(" ").append(dir.getName()).append("=").append(level.getBlockState(b.relative(dir)).getBlock().getName().getString());
+                            c.getSource().sendSuccess(() -> Component.literal(sb.toString()), false);
+                            return 1;
+                        })))
                         .then(literal("sweep").then(argument("site", StringArgumentType.greedyString()).suggests(Commands::sites).executes(c -> {
                             // убрать листву без ствола в уже построенном поселении
                             Site s = site(c);

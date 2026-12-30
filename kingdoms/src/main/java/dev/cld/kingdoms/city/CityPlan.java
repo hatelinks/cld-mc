@@ -254,6 +254,12 @@ public final class CityPlan {
                 while (at < sorted.size() && !sorted.get(at).zone.equals("guard")) at++;
                 sorted.add(at, new Want(Landmark.PREFIX + "treasury", 1, "guard"));
             }
+            // постоялый двор у рынка в городах и столицах (ответ 110 анкеты механик)
+            if (big && site.rev >= 4 && Cfg.INN.get()) {
+                int at = 0;
+                while (at < sorted.size() && !sorted.get(at).zone.equals("market")) at++;
+                sorted.add(at, new Want(Landmark.PREFIX + "tavern", 1, "market"));
+            }
         }
 
         int variant = rnd.nextInt(1000);
