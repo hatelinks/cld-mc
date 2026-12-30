@@ -823,6 +823,14 @@ public final class Commands {
             c.getSource().sendFailure(tr("cmd.no_site"));
             return 0;
         }
+        // должности и уличные роли: кто есть кто в поселении
+        StringBuilder who = new StringBuilder("roles:");
+        for (var e : s.roles.entrySet()) {
+            var rc = colony.getCitizenManager().getCivilian(e.getValue());
+            who.append(' ').append(e.getKey()).append('=').append(rc == null ? "?" : rc.getName().replaceAll("\u00a7.", ""));
+        }
+        final String roles = who.toString();
+        c.getSource().sendSuccess(() -> Component.literal(roles), false);
         long day = level.getDayTime() / 24000L;
         int n = 0;
         for (var cz : colony.getCitizenManager().getCitizens()) {

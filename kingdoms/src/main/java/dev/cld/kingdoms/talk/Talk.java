@@ -115,7 +115,10 @@ public final class Talk {
         Kingdom k = realm.kingdomOf(site);
         IColony colony = c.getCitizenColonyHandler().getColony();
         boolean en = en(p);
-        String role = Residents.roleOf(site, data.getId());
+        String held = Residents.roleOf(site, data.getId());
+        // нищий и карманник для всех прочих дел простые жители
+        String street = Residents.BEGGAR.equals(held) || Residents.THIEF.equals(held) ? held : null;
+        String role = street != null ? null : held;
         // случай с выбором считаем до ответа: после ответа его уже нет
         String dilemma = role == null ? dev.cld.kingdoms.quest.Dilemma.kind(level, realm, p, site, data.getId(), data.isChild()) : null;
         MutableComponent text;
@@ -280,6 +283,8 @@ public final class Talk {
                 if (rumor != null) text.append(" ").append(rumor);
                 MutableComponent tense = dev.cld.kingdoms.war.Tension.rumor(realm, site, realm.simDay);
                 if (tense != null) text.append(" ").append(tense);
+                MutableComponent old = Street.rumor(realm, p, site);
+                if (old != null && (data.getId() + realm.simDay) % 3 == 0) text.append(" ").append(old);
             }
             case "story_crown" -> text = dev.cld.kingdoms.story.Story.after(realm, p, k, storyTopics, true);
             case "merc" -> text = dev.cld.kingdoms.squad.Squad.mercenary(level, realm, p, k, false);
@@ -290,6 +295,10 @@ public final class Talk {
             case "plot", "coup", "coup_yes" -> text = dev.cld.kingdoms.war.Coup.talk(topic, level, realm, p, site, k, role, data.getId());
             case "oath", "oath_yes", "oath_pay", "oath_break" -> text = dev.cld.kingdoms.war.Oath.talk(topic, level, realm, p, site, k);
             default -> {
+                if (topic.equals("alms") || topic.startsWith("thief_")) {
+                    text = Street.talk(topic, level, realm, p, site, k);
+                    break;
+                }
                 if (topic.startsWith("guard")) {
                     text = dev.cld.kingdoms.war.Guard.talk(topic, level, realm, p, k);
                     break;
@@ -438,7 +447,10 @@ public final class Talk {
         dev.cld.kingdoms.trade.Steward.topics(topics, p, site, role, topic);
         dev.cld.kingdoms.war.Envoy.topics(topics, p, site, role, topic);
         dev.cld.kingdoms.quest.Ranks.topics(topics, realm, p, site, role, topic);
+        Street.topics(topics, realm, p, site, street);
         if (topic.equals("hello")) {
+            MutableComponent seen = Street.greet(realm, p, site, k, data, role);
+            if (seen != null) text.append(" ").append(seen);
             MutableComponent present = Favor.present(level, realm, p, site, k, data, role);
             if (present != null) text.append(" ").append(present);
         }

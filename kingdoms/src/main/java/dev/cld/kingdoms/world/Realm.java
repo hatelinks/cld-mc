@@ -67,6 +67,7 @@ public final class Realm extends SavedData {
     public void addRep(java.util.UUID player, int site, int delta) {
         int v = Math.max(-200, Math.min(2000, rep(player, site) + delta));
         rep.computeIfAbsent(player, k -> new java.util.HashMap<>()).put(site, v);
+        dev.cld.kingdoms.talk.Street.remember(this, player, site, delta);
         setDirty();
     }
 
