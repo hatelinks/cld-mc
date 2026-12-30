@@ -1,5 +1,5 @@
 # Городские здания cld_kingdoms: храм, часовня, арена и дом игрока для трёх народов.
-# Запуск: build.py <temple|chapel|arena|house|harbor|camp|siege|treasury|truce|rebel1..4|tavern> <mid|north|desert> [--mod]
+# Запуск: build.py <temple|chapel|arena|house|harbor|camp|siege|treasury|truce|rebel1..4|tavern|graveyard> <mid|north|desert> [--mod]
 # Осадный лагерь: шатёр воеводы, палатки, костры, требушет, таран под навесом, рогатки в сторону города.
 # Лагерь разбойников: частокол кругом, шатёр вожака, палатки, костёр, вышка, клетка для пленных.
 # Образцы. Храм срединных земель: приходская церковь XII-XIV веков (башня над входом, неф, апсида, контрфорсы).
@@ -15,7 +15,7 @@ from mcb import Build
 import furniture as F
 import monument as M
 
-KIND = next((a for a in sys.argv[1:] if a in ('temple', 'chapel', 'arena', 'house', 'harbor', 'camp', 'siege', 'treasury', 'truce', 'rebel1', 'rebel2', 'rebel3', 'rebel4', 'tavern')), 'temple')
+KIND = next((a for a in sys.argv[1:] if a in ('temple', 'chapel', 'arena', 'house', 'harbor', 'camp', 'siege', 'treasury', 'truce', 'rebel1', 'rebel2', 'rebel3', 'rebel4', 'tavern', 'graveyard')), 'temple')
 NAT = next((a for a in sys.argv[1:] if a in ('mid', 'north', 'desert')), 'mid')
 NAME = '%s_%s' % (KIND, NAT)
 b = Build(NAME, mode='vanilla')
@@ -1972,9 +1972,107 @@ def tavern():
     b.set(9, 1, 15, 'composter'); b.set(10, 1, 15, 'barrel', facing='up')
     return W, D
 
+# ================= кладбище =================
+# Погост за оградой: ряды могил с плитами (на плитах таблички, мод пишет на них имена погибших), склеп в глубине, скамья и фонари.
+# Срединные земли: каменные плиты и склеп под черепицей. Север: рунные камни и курган. Пустыня: стелы из песчаника и гробница с куполом.
+def graveyard():
+    W, D = 13, 14
+    lot(W, D)
+    MX = 6
+    soil = 'sand' if NAT == 'desert' else 'coarse_dirt'
+    stone = {'mid': 'mossy_cobblestone', 'north': 'cobbled_deepslate', 'desert': 'cut_sandstone'}[NAT]
+    alt = {'mid': 'cracked_stone_bricks', 'north': 'polished_deepslate', 'desert': 'sandstone'}[NAT]
+    alt2 = {'mid': 'andesite', 'north': 'mossy_cobblestone', 'desert': 'smooth_sandstone'}[NAT]
+    cap = {'mid': 'stone_brick_slab', 'north': 'cobbled_deepslate_slab', 'desert': 'sandstone_slab'}[NAT]
+    sign = {'mid': 'spruce', 'north': 'dark_oak', 'desert': 'acacia'}[NAT] + '_wall_sign'
+    # ограда с воротами
+    for x in range(W):
+        for z in (0, D - 1):
+            if z == 0 and abs(x - MX) <= 1:
+                continue
+            b.set(x, 1, z, P['fence'] if x % 4 else P['log'])
+            if x % 4 == 0:
+                b.set(x, 2, z, P['fence'])
+    for z in range(1, D - 1):
+        for x in (0, W - 1):
+            b.set(x, 1, z, P['fence'] if z % 4 else P['solid'])
+            if z % 4 == 0:
+                b.set(x, 2, z, P['fence'])
+    for x in (MX - 2, MX + 2):
+        b.set(x, 1, 0, P['solid']); b.set(x, 2, 0, P['solid']); b.set(x, 3, 0, P['chis']); b.set(x, 4, 0, 'lantern')
+    for x in (MX - 1, MX, MX + 1):
+        b.set(x, 3, 0, P['slab'], type='top')
+    b.set(MX - 1, 1, 0, P['wfence'] + '_gate', facing='north', open='true') if False else None
+    # дорожка
+    for z in range(0, 9):
+        b.set(MX, 0, z, 'gravel' if NAT != 'desert' else 'smooth_sandstone')
+    for x in range(2, 11):
+        b.set(x, 0, 6, 'gravel' if NAT != 'desert' else 'smooth_sandstone') if x != MX else None
+    # могилы: плита с табличкой и холмик перед ней
+    n = 0
+    for z in (4, 8):
+        for x in (2, 4, 8, 10):
+            b.set(x, 0, z, P['solid'])
+            b.set(x, 1, z, [P['chis'], stone, alt, stone, alt2, P['chis'], stone, alt][n])
+            if n % 2 == 0:
+                b.set(x, 2, z, cap, type='bottom')
+            b.set(x, 1, z - 1, sign, facing='north')
+            b.set(x, 0, z - 1, soil); b.set(x, 0, z - 2, soil)
+            flower = [None, 'poppy', None, 'oxeye_daisy', 'cornflower', None, 'azure_bluet', None][n] if NAT != 'desert' else [None, 'dead_bush', None, None, 'dead_bush', None, None, None][n]
+            if flower:
+                b.set(x, 1, z - 2, flower)
+            n += 1
+    # склеп в глубине
+    X1, Z1, X2, Z2 = 4, 9, 8, 12
+    b.fill(X1, -1, Z1, X2, 0, Z2, P['solid'])
+    walls(X1, Z1, X2, Z2, 1, 3, 120)
+    posts(X1, Z1, X2, Z2, 1, 3, P['chis'])
+    b.fill(X1 + 1, 1, Z1 + 1, X2 - 1, 3, Z2 - 1, 'air')
+    b.set(MX, 1, Z1, 'iron_bars'); b.set(MX, 2, Z1, 'iron_bars')
+    b.set(MX - 1, 2, Z1, P['fence']) if False else None
+    b.set(MX, 1, Z2 - 1, P['chis']); b.set(MX, 2, Z2 - 1, P['slab'], type='bottom')
+    b.set(MX - 1, 1, Z2 - 1, 'candle', candles=3, lit='true'); b.set(MX + 1, 1, Z2 - 1, 'candle', candles=2, lit='true')
+    b.set(MX, 3, Z1 + 1, 'lantern', hanging='true')
+    if NAT == 'desert':
+        b.fill(X1, 4, Z1, X2, 4, Z2, 'smooth_sandstone')
+        b.fill(X1 + 1, 5, Z1 + 1, X2 - 1, 5, Z2 - 1, 'cut_sandstone')
+        b.set(MX, 6, Z1 + 1, 'smooth_sandstone_slab', type='bottom'); b.set(MX, 6, Z1 + 2, 'smooth_sandstone_slab', type='bottom')
+        for x in (X1, X2):
+            for z in (Z1, Z2):
+                b.set(x, 5, z, 'sandstone_wall')
+    elif NAT == 'north':
+        # курган: дёрн поверх каменного свода
+        b.fill(X1, 4, Z1, X2, 4, Z2, 'cobbled_deepslate')
+        b.fill(X1, 5, Z1, X2, 5, Z2, 'grass_block')
+        b.fill(X1 + 1, 6, Z1 + 1, X2 - 1, 6, Z2 - 1, 'grass_block')
+        for x in (X1 - 1, X2 + 1):
+            for z in range(Z1, Z2 + 1):
+                b.set(x, 1, z, 'grass_block'); b.stairs(x, 2, z, 'cobbled_deepslate_stairs', 'east' if x < X1 else 'west')
+        b.set(MX, 7, Z1 + 1, 'fern'); b.set(MX + 1, 7, Z1 + 2, 'short_grass')
+    else:
+        b.fill(X1 + 1, 4, Z1 + 1, X2 - 1, 4, Z2 - 1, P['solid'])
+        b.gable_roof(X1 - 1, 4, Z1 - 1, X2 + 1, Z2 + 1, P['roof'], axis='z', fill='stone_bricks')
+    b.stairs(MX - 1, 3, Z1 - 1, P['stair'], 'south', half='top') if free(MX - 1, 3, Z1 - 1) else None
+    b.stairs(MX + 1, 3, Z1 - 1, P['stair'], 'south', half='top') if free(MX + 1, 3, Z1 - 1) else None
+    plinth(X1, Z1, X2, Z2, skip={(MX, Z1 - 1)})
+    # две могилы у склепа, скамья, фонари
+    for x in (2, 10):
+        b.set(x, 0, 12, P['solid']); b.set(x, 1, 12, P['chis']); b.set(x, 1, 11, sign, facing='north')
+        b.set(x, 0, 11, soil); b.set(x, 0, 10, soil)
+    b.set(1, 1, 6, P['pslab'], type='bottom') if False else None
+    b.stairs(11, 1, 6, P['pstair'], 'east'); b.stairs(1, 1, 6, P['pstair'], 'west')
+    for x, z in ((1, 1), (11, 1), (1, 9), (11, 9)):
+        if NAT == 'desert':
+            b.set(x, 1, z, 'sandstone_wall'); b.set(x, 2, z, 'lantern')
+        else:
+            b.set(x, 1, z, P['wfence']); b.set(x, 2, z, P['wfence']); b.set(x, 3, z, 'lantern')
+    if NAT != 'desert':
+        b.set(1, 1, 12, 'fern'); b.set(11, 1, 3, 'short_grass'); b.set(3, 1, 10, 'short_grass'); b.set(9, 1, 2, 'fern')
+    return W, D
+
 
 W, D = {'temple': temple, 'chapel': chapel, 'arena': arena, 'house': house, 'harbor': harbor, 'camp': camp, 'siege': siege, 'treasury': treasury, 'truce': truce,
-        'rebel1': lambda: rebel(1), 'rebel2': lambda: rebel(2), 'rebel3': lambda: rebel(3), 'rebel4': lambda: rebel(4), 'tavern': tavern}[KIND]()
+        'rebel1': lambda: rebel(1), 'rebel2': lambda: rebel(2), 'rebel3': lambda: rebel(3), 'rebel4': lambda: rebel(4), 'tavern': tavern, 'graveyard': graveyard}[KIND]()
 
 
 # Шаблон для мода: открытый грунт участка заменён пустотой, мод оставляет на его месте землю города.

@@ -376,6 +376,8 @@
   "cld_kingdoms.games.joust.go": "Сшибка! Против вас %s.",
   "cld_kingdoms.games.joust.lost": "Вы выбиты из седла.",
   "cld_kingdoms.games.joust.won": "Соперник выбит из седла. Приз %s изумрудов.",
+  "cld_kingdoms.grave.day": "день %s",
+  "cld_kingdoms.grave.here": "Здесь покоится",
   "cld_kingdoms.guild.merchants": "Гильдия купцов",
   "cld_kingdoms.guild.rank.0": "ученик",
   "cld_kingdoms.guild.rank.1": "подмастерье",

@@ -58,6 +58,7 @@ public final class Dynasty {
     // правитель умер своей смертью: наследник на троне
     public static void succeed(MinecraftServer server, Realm realm, Kingdom k, Site cap, long day) {
         String old = ruler(k, cap, cap.reign);
+        dev.cld.kingdoms.city.Graves.bury(server.overworld(), realm, cap, old);
         cap.reign++;
         k.gen++;
         k.crowned = day;

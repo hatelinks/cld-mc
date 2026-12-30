@@ -216,6 +216,8 @@ T = {
     'talk.inn.dice.draw': ('У тебя %s и %s, у меня %s и %s. Ничья, ставки остаются при своих.', 'You rolled %s and %s, I rolled %s and %s. A draw, we both keep our stakes.'),
     'talk.inn.dice.win': ('У тебя %s и %s, у меня %s и %s. Твоя взяла, держи %s изумрудов.', 'You rolled %s and %s, I rolled %s and %s. You win, here are %s emeralds.'),
     'talk.inn.dice.lose': ('У тебя %s и %s, у меня %s и %s. Моя взяла, %s изумрудов мои.', 'You rolled %s and %s, I rolled %s and %s. I win, %s emeralds are mine.'),
+    'grave.here': ('Здесь покоится', 'Here lies'),
+    'grave.day': ('день %s', 'day %s'),
     'cmd.plan_ready': ('Карта королевств готова: держав %s, поселений %s. Список: /kingdoms list', 'The map of kingdoms is ready: %s realms, %s settlements. List: /kingdoms list'),
     'cmd.planning': ('Карта королевств ещё составляется, подождите немного.', 'The map of kingdoms is still being drawn, wait a little.'),
     'cmd.none': ('В этом мире королевств нет.', 'There are no kingdoms in this world.'),
