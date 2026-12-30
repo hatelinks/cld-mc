@@ -117,7 +117,7 @@ public final class Talk {
         boolean en = en(p);
         String held = Residents.roleOf(site, data.getId());
         // нищий и карманник для всех прочих дел простые жители
-        String street = Residents.BEGGAR.equals(held) || Residents.THIEF.equals(held) ? held : null;
+        String street = Residents.BEGGAR.equals(held) || Residents.THIEF.equals(held) || Residents.INNKEEPER.equals(held) ? held : null;
         String role = street != null ? null : held;
         // случай с выбором считаем до ответа: после ответа его уже нет
         String dilemma = role == null ? dev.cld.kingdoms.quest.Dilemma.kind(level, realm, p, site, data.getId(), data.isChild()) : null;
@@ -295,6 +295,10 @@ public final class Talk {
             case "plot", "coup", "coup_yes" -> text = dev.cld.kingdoms.war.Coup.talk(topic, level, realm, p, site, k, role, data.getId());
             case "oath", "oath_yes", "oath_pay", "oath_break" -> text = dev.cld.kingdoms.war.Oath.talk(topic, level, realm, p, site, k);
             default -> {
+                if (topic.startsWith("inn_")) {
+                    text = dev.cld.kingdoms.trade.Inn.talk(topic, level, realm, p, site, k);
+                    break;
+                }
                 if (topic.equals("alms") || topic.startsWith("thief_")) {
                     text = Street.talk(topic, level, realm, p, site, k);
                     break;
@@ -435,7 +439,7 @@ public final class Talk {
         dev.cld.kingdoms.war.Guard.topics(topics, realm, p, site, k, role, topic);
         dev.cld.kingdoms.war.Courtiers.topics(topics, realm, p, site, k, role, topic);
         dev.cld.kingdoms.war.Tension.topics(topics, level, realm, p, site, k, role, data, topic);
-        if (Cfg.MERCS.get() && (Residents.TRADE.equals(role) || (Residents.CAPTAIN.equals(role) && !site.roles.containsKey(Residents.TRADE)))) topics.add(topic.equals("merc") ? "merc_yes" : "merc");
+        if (Cfg.MERCS.get() && (Residents.TRADE.equals(role) || (Residents.CAPTAIN.equals(role) && !site.roles.containsKey(Residents.TRADE)) || Residents.INNKEEPER.equals(street))) topics.add(topic.equals("merc") ? "merc_yes" : "merc");
         if (Cfg.WARS.get() && !data.isChild() && !topic.equals("news")) topics.add("news");
         dev.cld.kingdoms.war.Oath.topics(topics, realm, p, site, k, role, topic);
         dev.cld.kingdoms.trade.Estate.topics(topics, realm, p, site, k, role, topic);
@@ -448,6 +452,7 @@ public final class Talk {
         dev.cld.kingdoms.war.Envoy.topics(topics, p, site, role, topic);
         dev.cld.kingdoms.quest.Ranks.topics(topics, realm, p, site, role, topic);
         Street.topics(topics, realm, p, site, street);
+        dev.cld.kingdoms.trade.Inn.topics(topics, street, topic);
         if (topic.equals("hello")) {
             MutableComponent seen = Street.greet(realm, p, site, k, data, role);
             if (seen != null) text.append(" ").append(seen);
