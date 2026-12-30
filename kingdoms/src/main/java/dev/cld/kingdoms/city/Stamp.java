@@ -25,6 +25,8 @@ public final class Stamp {
     private final CityPlan plan;
     private final Nation nation;
     private final boolean ruin;
+    // город на месте руин: перед стройкой столбец чистится от остовов старых домов
+    public boolean rebuild;
     private final int sea;
     // высота земли по генератору в точках вдоль стены: одна на отрезок, чтобы стена шла ступенями, а не по каждой кочке
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -651,10 +653,32 @@ public final class Stamp {
         else if (h == 10) set(wx, y + 1, wz, Blocks.MOSSY_COBBLESTONE_SLAB);
     }
 
+    private boolean debris(BlockState st) {
+        return st.is(nation.log) || st.is(nation.base) || st.is(nation.brick) || st.is(Blocks.MOSSY_COBBLESTONE) || st.is(Blocks.MOSSY_STONE_BRICKS)
+                || st.is(Blocks.CRACKED_STONE_BRICKS) || st.is(Blocks.COBWEB) || st.is(Blocks.MOSSY_COBBLESTONE_SLAB) || st.is(Blocks.CHEST);
+    }
+
+    // Остов дома руин стоит выше земли вокруг: снимаем сверху всё из обломков, пока столбец выше самого низкого соседа.
+    // Битая мостовая лежит вровень с землёй и остаётся, её закроет новая улица.
+    private void strip(int wx, int wz) {
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, wx, wz) - 1;
+        // паутина не держит игрока и в карту высот не попадает: она лежит блоком выше пола
+        if (level.getBlockState(pos.set(wx, y + 1, wz)).is(Blocks.COBWEB)) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 34);
+        if (!debris(level.getBlockState(pos.set(wx, y, wz)))) return;
+        int low = Math.min(Math.min(ground(level, wx + 1, wz), ground(level, wx - 1, wz)), Math.min(ground(level, wx, wz + 1), ground(level, wx, wz - 1)));
+        for (int i = 0; i < 8 && y > low; i++, y--) {
+            BlockState st = level.getBlockState(pos.set(wx, y, wz));
+            if (!debris(st)) break;
+            if (st.is(Blocks.CHEST)) level.removeBlockEntity(pos);
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 34);
+        }
+    }
+
     // один столбец мира
     public void column(int wx, int wz) {
         int lx = plan.toLocalX(wx), lz = plan.toLocalZ(wz);
         int kind = plan.kind(lx, lz);
+        if (rebuild && !ruin && kind != CityPlan.WALL && kind != CityPlan.TOWER && kind != CityPlan.GATE) strip(wx, wz);
         if (ruin && kind != CityPlan.WALL && kind != CityPlan.TOWER && kind != CityPlan.GATE) {
             // от города остались не только стены: битая мостовая, площадь с колодцем и остовы домов
             // лес на улицах и в домах сводим, иначе развалин под кронами не видно

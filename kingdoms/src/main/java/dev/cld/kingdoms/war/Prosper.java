@@ -35,6 +35,15 @@ public final class Prosper {
             return;
         }
         if (day - realm.flags.get(last) < GROW_EVERY) return;
+        // богатая держава без короля-игрока сначала поднимает свои руины
+        Site ruin = k.player == null && k.treasury >= Cfg.RUIN_COST.get() * 2 ? Empire.ruinOf(realm, k) : null;
+        if (ruin != null && Cfg.RUIN_REBUILD.get() && CityBuilder.rebuild(realm, ruin).isEmpty()) {
+            k.treasury -= Cfg.RUIN_COST.get();
+            realm.flags.put(last, (int) day);
+            realm.setDirty();
+            Sim.news(server, realm, day, "ruin_town", ruin.name, k.name);
+            return;
+        }
         Site best = null;
         for (Site s : realm.sites) {
             if (s.kingdom != k.id || s.id == k.capital || s.type == SiteType.CAPITAL || s.type == SiteType.RUIN) continue;

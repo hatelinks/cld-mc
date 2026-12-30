@@ -319,7 +319,7 @@ public final class Talk {
                     text = dev.cld.kingdoms.war.Crown.pass(level, realm, p, k, topic.substring(13));
                     break;
                 }
-                if (topic.equals("fealty") || topic.equals("king_grow") || topic.startsWith("empire")) {
+                if (topic.equals("fealty") || topic.equals("king_grow") || topic.equals("king_ruin") || topic.startsWith("empire")) {
                     text = dev.cld.kingdoms.war.Empire.talk(topic, level.getServer(), realm, p, site, k);
                     break;
                 }
