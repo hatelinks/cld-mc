@@ -110,34 +110,43 @@ public final class Camps {
     private static int fit(ServerLevel level, int cx, int cz, int spread, int W, int D) { return fit(level, cx, cz, spread, W, D, 10); }
 
     // ring: на сколько блоков вокруг участка не должно быть чужой кладки и дороги
+    // почему место не подошло: чанк, дорога, перепад, вода, кладка, чужая земля
+    private static final int[] WHY = new int[6];
+    private static net.minecraft.world.level.block.Block ODD;
+
+    private static int no(int why) {
+        WHY[why]++;
+        return Integer.MIN_VALUE;
+    }
+
     private static int fit(ServerLevel level, int cx, int cz, int spread, int W, int D, int ring) {
         int x0 = cx - W / 2, z0 = cz - D / 2, pad = 5;
-        for (int x = (x0 - pad) >> 4; x <= (x0 + W + pad) >> 4; x++) for (int z = (z0 - pad) >> 4; z <= (z0 + D + pad) >> 4; z++) if (!dev.cld.kingdoms.world.Chunks.ready(level, x, z)) return Integer.MIN_VALUE;
+        for (int x = (x0 - pad) >> 4; x <= (x0 + W + pad) >> 4; x++) for (int z = (z0 - pad) >> 4; z <= (z0 + D + pad) >> 4; z++) if (!dev.cld.kingdoms.world.Chunks.ready(level, x, z)) return no(0);
         // на дороге державы не строим
-        if (dev.cld.kingdoms.world.Roads.near(cx, cz, Math.max(W, D) / 2 + (ring < 10 ? 4 : 6))) return Integer.MIN_VALUE;
+        if (dev.cld.kingdoms.world.Roads.near(cx, cz, Math.max(W, D) / 2 + (ring < 10 ? 4 : 6))) return no(1);
         // быстрый отсев по углам, чтобы не мерить каждый склон целиком
         int q = Stamp.ground(level, cx, cz);
-        for (int[] c : new int[][]{{x0, z0}, {x0 + W - 1, z0}, {x0, z0 + D - 1}, {x0 + W - 1, z0 + D - 1}}) if (Math.abs(Stamp.ground(level, c[0], c[1]) - q) > spread) return Integer.MIN_VALUE;
+        for (int[] c : new int[][]{{x0, z0}, {x0 + W - 1, z0}, {x0, z0 + D - 1}, {x0 + W - 1, z0 + D - 1}}) if (Math.abs(Stamp.ground(level, c[0], c[1]) - q) > spread) return no(2);
         int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
         for (int x = x0 - pad; x < x0 + W + pad; x += 3) {
             for (int z = z0 - pad; z < z0 + D + pad; z += 3) {
                 int y = Stamp.ground(level, x, z);
                 // ручей или берег рядом с частоколом тоже не годится
-                if (!level.getFluidState(new BlockPos(x, y, z)).isEmpty() || !level.getFluidState(new BlockPos(x, y + 1, z)).isEmpty() || !level.getFluidState(new BlockPos(x, y - 1, z)).isEmpty()) return Integer.MIN_VALUE;
+                if (!level.getFluidState(new BlockPos(x, y, z)).isEmpty() || !level.getFluidState(new BlockPos(x, y + 1, z)).isEmpty() || !level.getFluidState(new BlockPos(x, y - 1, z)).isEmpty()) return no(3);
                 // лёд это замёрзшая вода: лагерь на море не ставим
-                if (level.getBlockState(new BlockPos(x, y, z)).is(net.minecraft.tags.BlockTags.ICE) || level.getBlockState(new BlockPos(x, y - 1, z)).is(net.minecraft.tags.BlockTags.ICE)) return Integer.MIN_VALUE;
+                if (level.getBlockState(new BlockPos(x, y, z)).is(net.minecraft.tags.BlockTags.ICE) || level.getBlockState(new BlockPos(x, y - 1, z)).is(net.minecraft.tags.BlockTags.ICE)) return no(3);
                 if (x < x0 || z < z0 || x >= x0 + W || z >= z0 + D) continue;
                 lo = Math.min(lo, y);
                 hi = Math.max(hi, y);
             }
         }
-        if (hi - lo > spread) return Integer.MIN_VALUE;
+        if (hi - lo > spread) return no(2);
         // чужая постройка, лагерь или дорога рядом: ищем другое место
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         for (int x = x0 - ring; x < x0 + W + ring; x += 2) {
             for (int z = z0 - ring; z < z0 + D + ring; z += 2) {
                 int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
-                if (!wild(level.getBlockState(m.set(x, y, z)))) return Integer.MIN_VALUE;
+                if (!wild(level.getBlockState(m.set(x, y, z)))) { ODD = level.getBlockState(m).getBlock(); return no(4); }
             }
         }
         return (lo + hi + 1) / 2;
@@ -166,6 +175,7 @@ public final class Camps {
     public static int[] place(ServerLevel level, Realm realm, int ax, int az, String kind, dev.cld.kingdoms.world.Nation nation, int w, int d, int[] avoid, int rot, int reach) {
         int gy = Integer.MIN_VALUE, bx = ax, bz = az;
         boolean loaded = true;
+        java.util.Arrays.fill(WHY, 0);
         search:
         for (int spread = 2; spread <= 5; spread += 3) for (int r = 0; r <= reach; r += reach < 64 ? 4 : 8) {
             for (int dx = -r; dx <= r; dx += reach < 64 ? 4 : 8) {
@@ -175,7 +185,10 @@ public final class Camps {
                         loaded = false;
                         continue;
                     }
-                    if (realm.at(ax + dx, az + dz) != null) continue;
+                    if (realm.at(ax + dx, az + dz) != null) {
+                        WHY[5]++;
+                        continue;
+                    }
                     if (avoid != null && Math.max(Math.abs(ax + dx - avoid[0]), Math.abs(az + dz - avoid[1])) < avoid[2]) continue;
                     gy = fit(level, ax + dx, az + dz, spread, w, d, reach < 64 ? 2 : 10);
                     if (gy != Integer.MIN_VALUE) {
@@ -186,7 +199,10 @@ public final class Camps {
                 }
             }
         }
-        if (gy == Integer.MIN_VALUE) return loaded ? null : new int[0];
+        if (gy == Integer.MIN_VALUE) {
+            if (loaded) dev.cld.kingdoms.KingdomsMod.LOG.info("Места для {} у {} {} нет: чанк {}, дорога {}, перепад {}, вода {}, кладка {} ({}), чужая земля {}", kind, ax, az, WHY[0], WHY[1], WHY[2], WHY[3], WHY[4], ODD, WHY[5]);
+            return loaded ? null : new int[0];
+        }
         int x0 = bx - w / 2, z0 = bz - d / 2;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         // деревья сводим на 9 блоков вокруг: ближе они упираются в шатры, а срезанная крона висит кусками
