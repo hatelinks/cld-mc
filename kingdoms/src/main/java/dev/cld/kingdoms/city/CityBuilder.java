@@ -681,9 +681,14 @@ public final class CityBuilder {
         // над улицами и у края вырубки оставались висеть комки листвы.
         if (site.type != SiteType.RUIN) {
             long t0 = System.nanoTime();
+            for (int ahead = 0; ahead < 8 && w.leafChunk + ahead < w.chunks.size(); ahead++) {
+                ChunkPos c = w.chunks.get(w.leafChunk + ahead);
+                level.getChunkSource().addRegionTicket(TICKET, c, 1, c);
+            }
             while (w.leafChunk < w.chunks.size() && System.nanoTime() - t0 < Cfg.PLACE_MS.get() * 1_000_000L) {
                 ChunkPos c = w.chunks.get(w.leafChunk);
-                if (!loaded(level, c.x, c.z)) break;
+                // стволы ищем на семь блоков вокруг: без готовых соседей чанка листва у его края считалась деревом и оставалась висеть
+                if (!around(level, c)) break;
                 w.leafGone += Stamp.sweepLeaves(level, c, w.logs);
                 w.leafChunk++;
             }
