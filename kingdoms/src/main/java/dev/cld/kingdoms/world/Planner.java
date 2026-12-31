@@ -205,6 +205,17 @@ public final class Planner {
         return got;
     }
 
+    // биом точки для проверок климата: тем же дешёвым путём, что и народ, без клетки горных озёр tcw
+    private Holder<Biome> biomeAt(int x, int z, int y) {
+        if (tcw != null && tcw.climate(x, y, z, clim)) {
+            return biomes.getNoiseBiome(x >> 2, y >> 2, z >> 2, new net.minecraft.world.level.biome.Climate.Sampler(
+                    DensityFunctions.constant(clim[0]), DensityFunctions.constant(clim[1]), DensityFunctions.constant(clim[2]),
+                    DensityFunctions.constant(clim[3]), DensityFunctions.constant(clim[4]), DensityFunctions.constant(clim[5]),
+                    rs.sampler().spawnTarget()));
+        }
+        return biomes.getNoiseBiome(x >> 2, y >> 2, z >> 2, rs.sampler());
+    }
+
     private Nation nationNew(int x, int z, int y) {
         if (stale()) throw new java.util.concurrent.CancellationException();
         biomeCalls++;
@@ -850,20 +861,20 @@ public final class Planner {
         if (strict) return false;
         // срединным годится всё, кроме пустыни и вечного снега
         if (nation == Nation.MIDLAND) {
-            Holder<Biome> b = biomes.getNoiseBiome(x >> 2, height(x, z) >> 2, z >> 2, rs.sampler());
+            Holder<Biome> b = biomeAt(x, z, height(x, z));
             float temp = b.value().getBaseTemperature();
             return temp > 0.05f && here != Nation.DESERT;
         }
         if (here != Nation.MIDLAND) return false;
         if (nation == Nation.NORTH) {
             // северянам годится прохладный лес, но не тёплая равнина
-            Holder<Biome> b = biomes.getNoiseBiome(x >> 2, height(x, z) >> 2, z >> 2, rs.sampler());
+            Holder<Biome> b = biomeAt(x, z, height(x, z));
             // тайга и ельники, но не тёмный лес и не березняк: там нет ни снега, ни хвои
             return b.value().getBaseTemperature() <= 0.4f && !b.is(BiomeTags.IS_SAVANNA) && !b.is(BiomeTags.IS_JUNGLE);
         }
         // пустынным годится открытая тёплая земля, но не лес и не джунгли
         if (nation == Nation.DESERT) {
-            Holder<Biome> b = biomes.getNoiseBiome(x >> 2, height(x, z) >> 2, z >> 2, rs.sampler());
+            Holder<Biome> b = biomeAt(x, z, height(x, z));
             // равнина для песчаника тоже чужая: только сухая жаркая земля (саванна, бесплодные земли)
             return (b.value().getBaseTemperature() >= 1.5f || b.is(BiomeTags.IS_SAVANNA)) && !b.is(BiomeTags.IS_JUNGLE) && !b.is(BiomeTags.IS_FOREST);
         }
