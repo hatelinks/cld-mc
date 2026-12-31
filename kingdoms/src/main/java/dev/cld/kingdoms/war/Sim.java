@@ -467,7 +467,7 @@ public final class Sim {
             if ((q.kind != Quest.BATTLE && q.kind != Quest.COUP && q.kind != Quest.SIEGE) || q.spawned) continue;
             ServerPlayer p = server.getPlayerList().getPlayer(q.player);
             if (p == null || p.serverLevel() != level || p.distanceToSqr(q.tx + 0.5, p.getY(), q.tz + 0.5) > 40 * 40) continue;
-            if (!level.hasChunk(q.tx >> 4, q.tz >> 4)) continue;
+            if (!dev.cld.kingdoms.world.Chunks.ready(level, q.tx >> 4, q.tz >> 4)) continue;
             q.spawned = true;
             realm.setDirty();
             Kingdom foe = realm.kingdom(q.foe);

@@ -66,7 +66,7 @@ public final class Cannons {
         int[] c = Siege.pos(realm, t.id);
         for (int i = 0; i < 2; i++) {
             int x = c[0] + (i == 0 ? -8 : 8), z = c[2] - 15;
-            if (!level.hasChunk(x >> 4, z >> 4) || !level.hasChunk(x >> 4, (z - 4) >> 4)) return;
+            if (!dev.cld.kingdoms.world.Chunks.ready(level, x >> 4, z >> 4) || !dev.cld.kingdoms.world.Chunks.ready(level, x >> 4, (z - 4) >> 4)) return;
         }
         for (int i = 0; i < 2; i++) {
             int x = c[0] + (i == 0 ? -8 : 8), z = c[2] - 15;
@@ -102,7 +102,7 @@ public final class Cannons {
                 }
                 if (at == Integer.MIN_VALUE) continue;
                 int x = t.x + out.getStepX() * at + sx, z = t.z + out.getStepZ() * at + sz;
-                if (!level.hasChunk(x >> 4, z >> 4) || !level.hasChunk((x + out.getStepX() * 6) >> 4, (z + out.getStepZ() * 6) >> 4) || !level.hasChunk((x - out.getStepX() * 2) >> 4, (z - out.getStepZ() * 2) >> 4)) {
+                if (!dev.cld.kingdoms.world.Chunks.ready(level, x >> 4, z >> 4) || !dev.cld.kingdoms.world.Chunks.ready(level, (x + out.getStepX() * 6) >> 4, (z + out.getStepZ() * 6) >> 4) || !dev.cld.kingdoms.world.Chunks.ready(level, (x - out.getStepX() * 2) >> 4, (z - out.getStepZ() * 2) >> 4)) {
                     wait = true;
                     break;
                 }
@@ -182,12 +182,12 @@ public final class Cannons {
         String k = wall(t.id) + "|0|";
         if (!realm.flags.containsKey(k + "x")) return;
         int x = realm.flags.get(k + "x"), y = realm.flags.get(k + "y"), z = realm.flags.get(k + "z");
-        if (!level.hasChunk(x >> 4, z >> 4)) return;
+        if (!dev.cld.kingdoms.world.Chunks.ready(level, x >> 4, z >> 4)) return;
         if (!level.getBlockState(new BlockPos(x, y, z + 2)).is(block("cast_iron_cannon_barrel"))) return;
         flash(level, x + 0.5, y + 0.5, z + 4.5);
         int[] c = Siege.pos(realm, t.id);
         double hx = c[0] + level.random.nextInt(21) - 10, hz = c[2] - 22 - level.random.nextInt(6);
-        if (!level.hasChunk((int) hx >> 4, (int) hz >> 4)) return;
+        if (!dev.cld.kingdoms.world.Chunks.ready(level, (int) hx >> 4, (int) hz >> 4)) return;
         double hy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) hx, (int) hz);
         level.explode(null, hx, hy + 0.5, hz, 1.6f, false, Level.ExplosionInteraction.NONE);
     }

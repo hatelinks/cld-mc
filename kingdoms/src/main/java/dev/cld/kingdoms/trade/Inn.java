@@ -79,7 +79,7 @@ public final class Inn {
             Integer id = site.roles.get(Residents.INNKEEPER);
             if (l == null || id == null || site.colonyId < 0) continue;
             int cx = site.x + l.cx(), cz = site.z + l.cz();
-            if (!level.hasChunk(cx >> 4, cz >> 4)) continue;
+            if (!dev.cld.kingdoms.world.Chunks.ready(level, cx >> 4, cz >> 4)) continue;
             IColony colony = dev.cld.kingdoms.city.Colonies.byId(level, site.colonyId);
             if (colony == null) continue;
             ICitizenData c = colony.getCitizenManager().getCivilian(id);

@@ -97,7 +97,7 @@ public final class Truce {
     // роли: 1 посол напавших, 2 посол города, 3 гонец
     private static void men(ServerLevel level, Realm realm, Site t, War w) {
         int[] c = pos(realm, t.id);
-        if (!level.hasChunk(c[0] >> 4, c[2] >> 4)) return;
+        if (!dev.cld.kingdoms.world.Chunks.ready(level, c[0] >> 4, c[2] >> 4)) return;
         Kingdom a = realm.kingdom(w.a), b = realm.kingdom(w.b);
         if (a == null || b == null) return;
         boolean[] have = new boolean[4];
@@ -144,7 +144,7 @@ public final class Truce {
 
     private static void leave(ServerLevel level, Realm realm, Site t) {
         int[] c = pos(realm, t.id);
-        if (realm.flags.containsKey(key(t.id) + "|x") && !level.hasChunk(c[0] >> 4, c[2] >> 4)) return;
+        if (realm.flags.containsKey(key(t.id) + "|x") && !dev.cld.kingdoms.world.Chunks.ready(level, c[0] >> 4, c[2] >> 4)) return;
         for (Soldier s : all(level, t, c)) s.discard();
         for (String k : new String[]{"", "|x", "|y", "|z", "|a", "|b"}) realm.flags.remove(key(t.id) + k);
         realm.setDirty();

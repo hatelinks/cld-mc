@@ -77,7 +77,7 @@ public final class Siege {
         for (Site t : realm.sites) {
             if (realm.flags.getOrDefault(key(t.id), 0) != LIVE || warFor(realm, t.id) != null) continue;
             int x = realm.flags.getOrDefault(key(t.id) + "|x", 0), z = realm.flags.getOrDefault(key(t.id) + "|z", 0);
-            if (!level.hasChunk(x >> 4, z >> 4)) continue;
+            if (!dev.cld.kingdoms.world.Chunks.ready(level, x >> 4, z >> 4)) continue;
             leave(level, realm, t, x, realm.flags.getOrDefault(key(t.id) + "|y", 64), z);
         }
     }
@@ -105,7 +105,7 @@ public final class Siege {
     // тот же лагерь занят снова: костры горят
     private static int back(ServerLevel level, Realm realm, Site t) {
         int x = realm.flags.getOrDefault(key(t.id) + "|x", 0), z = realm.flags.getOrDefault(key(t.id) + "|z", 0);
-        if (!level.hasChunk(x >> 4, z >> 4)) return LEFT;
+        if (!dev.cld.kingdoms.world.Chunks.ready(level, x >> 4, z >> 4)) return LEFT;
         fires(level, x, realm.flags.getOrDefault(key(t.id) + "|y", 64), z, true);
         realm.flags.put(key(t.id), LIVE);
         realm.flags.remove(key(t.id) + "|dead");
@@ -115,7 +115,7 @@ public final class Siege {
 
     private static void men(ServerLevel level, Realm realm, Site t, Kingdom a) {
         int x = realm.flags.getOrDefault(key(t.id) + "|x", 0), y = realm.flags.getOrDefault(key(t.id) + "|y", 64), z = realm.flags.getOrDefault(key(t.id) + "|z", 0);
-        if (!level.hasChunk(x >> 4, z >> 4)) return;
+        if (!dev.cld.kingdoms.world.Chunks.ready(level, x >> 4, z >> 4)) return;
         int dead = realm.flags.getOrDefault(key(t.id) + "|dead", 0);
         int want = Cfg.SIEGE_MEN.get() - dead;
         int have = level.getEntitiesOfClass(Soldier.class, new AABB(x - 48, y - 30, z - 48, x + 48, y + 40, z + 48), s -> s.getPersistentData().getInt(TAG) == t.id + 1).size();

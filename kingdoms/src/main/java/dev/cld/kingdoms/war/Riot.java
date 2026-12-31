@@ -56,7 +56,7 @@ public final class Riot {
             }
             boolean near = false;
             for (ServerPlayer p : level.players()) if (!p.isSpectator() && t.dist(p.getX(), p.getZ()) < t.land() + 60) near = true;
-            if (!near || !level.hasChunk(t.x >> 4, t.z >> 4)) continue;
+            if (!near || !dev.cld.kingdoms.world.Chunks.ready(level, t.x >> 4, t.z >> 4)) continue;
             crowd(level, realm, t);
             // раз в минуту толпа кричит о своём
             if (server.getTickCount() % 1200 < 100) {

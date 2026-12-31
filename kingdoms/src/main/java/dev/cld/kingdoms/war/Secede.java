@@ -177,7 +177,7 @@ public final class Secede {
     private static void leave(ServerLevel level, Realm realm, Kingdom k) {
         if (realm.flags.getOrDefault(hold(k.capital), 0) != LEFT) return;
         int x = realm.flags.getOrDefault(hold(k.capital) + "|x", 0), y = realm.flags.getOrDefault(hold(k.capital) + "|y", 64), z = realm.flags.getOrDefault(hold(k.capital) + "|z", 0);
-        if (!level.hasChunk(x >> 4, z >> 4)) return;
+        if (!dev.cld.kingdoms.world.Chunks.ready(level, x >> 4, z >> 4)) return;
         for (Soldier m : level.getEntitiesOfClass(Soldier.class, new AABB(x - 48, y - 30, z - 48, x + 48, y + 50, z + 48), e -> e.getPersistentData().getInt(TAG) == k.capital + 1)) m.discard();
         realm.flags.remove(hold(k.capital));
         realm.setDirty();
@@ -221,7 +221,7 @@ public final class Secede {
     // у входа глава отступников и двое стражей
     private static void men(ServerLevel level, Realm realm, Site s, Kingdom k) {
         int x = realm.flags.getOrDefault(hold(s.id) + "|x", 0), y = realm.flags.getOrDefault(hold(s.id) + "|y", 64), z = realm.flags.getOrDefault(hold(s.id) + "|z", 0);
-        if (!level.hasChunk(x >> 4, z >> 4)) return;
+        if (!dev.cld.kingdoms.world.Chunks.ready(level, x >> 4, z >> 4)) return;
         int[] size = Landmark.size("rebel" + k.rebel);
         int have = level.getEntitiesOfClass(Soldier.class, new AABB(x - 40, y - 20, z - 40, x + 40, y + 40, z + 40), e -> e.getPersistentData().getInt(TAG) == s.id + 1).size();
         for (int i = have; i < 3; i++) {

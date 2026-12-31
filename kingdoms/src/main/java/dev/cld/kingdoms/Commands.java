@@ -181,7 +181,7 @@ public final class Commands {
                             java.util.Map<Long, Integer> tops = new java.util.HashMap<>();
                             net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
                             for (int x = s.x - r; x <= s.x + r; x++) for (int z = s.z - r; z <= s.z + r; z++) {
-                                if (!level.hasChunk(x >> 4, z >> 4)) continue;
+                                if (!dev.cld.kingdoms.world.Chunks.ready(level, x >> 4, z >> 4)) continue;
                                 int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z);
                                 boolean roof = false;
                                 for (int y = top; y > top - 110; y--) {
@@ -332,7 +332,7 @@ public final class Commands {
                             int r = ((int) s.radius + 40) >> 4, gone = 0;
                             java.util.Map<Long, Boolean> logs = new java.util.HashMap<>();
                             for (int cx = (s.x >> 4) - r; cx <= (s.x >> 4) + r; cx++) for (int cz = (s.z >> 4) - r; cz <= (s.z >> 4) + r; cz++) {
-                                if (level.hasChunk(cx, cz)) gone += dev.cld.kingdoms.city.Stamp.sweepLeaves(level, new net.minecraft.world.level.ChunkPos(cx, cz), logs);
+                                if (dev.cld.kingdoms.world.Chunks.ready(level, cx, cz)) gone += dev.cld.kingdoms.city.Stamp.sweepLeaves(level, new net.minecraft.world.level.ChunkPos(cx, cz), logs);
                             }
                             int n = gone;
                             c.getSource().sendSuccess(() -> Component.literal("sweep: leaves removed " + n), false);

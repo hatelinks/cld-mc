@@ -104,7 +104,7 @@ public final class Defence {
         for (int i = 0; i < 16; i++) {
             double a = i * Math.PI / 8;
             int x = s.x + (int) (Math.cos(a) * (s.estLand() + 12)), z = s.z + (int) (Math.sin(a) * (s.estLand() + 12));
-            if (!level.hasChunk(x >> 4, z >> 4)) continue;
+            if (!dev.cld.kingdoms.world.Chunks.ready(level, x >> 4, z >> 4)) continue;
             net.minecraft.core.BlockPos at = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new net.minecraft.core.BlockPos(x, 0, z));
             if (!level.getFluidState(at.below()).isEmpty()) continue;
             res = c.getRaiderManager().raiderEvent(new IRaiderManager.RaidSettings(true, d.raidType(), false, d.raiderAmount(), at));

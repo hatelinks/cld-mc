@@ -196,7 +196,7 @@ public final class Wonders {
         int bx = 0, bz = 0, by = Integer.MAX_VALUE;
         for (int dx = -6; dx <= 6; dx += 2) {
             for (int dz = -6; dz <= 6; dz += 2) {
-                if (!level.hasChunk((m.x + dx) >> 4, (m.z + dz) >> 4)) return;
+                if (!dev.cld.kingdoms.world.Chunks.ready(level, (m.x + dx) >> 4, (m.z + dz) >> 4)) return;
                 int y = Stamp.ground(level, m.x + dx, m.z + dz);
                 if (y < by) {
                     by = y;
@@ -253,7 +253,7 @@ public final class Wonders {
         var rnd = p.getRandom();
         for (int t = 0; t < 8; t++) {
             int x = m.x0() + 2 + rnd.nextInt(Math.max(1, k.w() - 4)), z = m.z0() + 2 + rnd.nextInt(Math.max(1, k.d() - 4));
-            if (!level.hasChunk(x >> 4, z >> 4)) continue;
+            if (!dev.cld.kingdoms.world.Chunks.ready(level, x >> 4, z >> 4)) continue;
             int y = Stamp.ground(level, x, z) + 1;
             BlockPos at = new BlockPos(x, y, z);
             if (p.distanceToSqr(x + 0.5, y, z + 0.5) < 100 || !level.getBlockState(at).isAir() || !level.getBlockState(at.above()).isAir() || !level.getFluidState(at.below()).isEmpty()) continue;

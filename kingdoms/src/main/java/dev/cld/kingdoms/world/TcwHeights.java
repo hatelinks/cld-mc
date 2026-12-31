@@ -98,6 +98,24 @@ final class TcwHeights {
         return true;
     }
 
+    private final ThreadLocal<dev.cld.tcw.gen.Macro.Sample> samples = ThreadLocal.withInitial(dev.cld.tcw.gen.Macro.Sample::new);
+
+    // климат точки по крупному рельефу, без рек: реки материка tcw строит секунды и держит в памяти только несколько.
+    // Годится для первого отбора мест, точный климат потом берётся у столбца. Числа как в Terrain.climate
+    boolean climateRough(int x, int y, int z, float[] out) {
+        dev.cld.tcw.gen.Macro.Sample s = terrain.macro.sample(x, z, samples.get());
+        double elev = s.height - dev.cld.tcw.gen.Macro.SEA;
+        if (elev < 1 || s.coast < 0) return false;
+        if (voidSea && terrain.arch.edge(x, z, s.height) <= 0.02) return false;
+        out[0] = (float) s.temp;
+        out[1] = (float) s.humid;
+        out[2] = (float) (elev < 5 && s.coast < 120 ? -0.15 : -0.1 + 0.95 * dev.cld.tcw.gen.Macro.ss(0, 4500, s.coast));
+        out[3] = (float) (0.4 - 1.35 * (0.55 * dev.cld.tcw.gen.Macro.ss(25, 420, elev) + 0.45 * s.mountain));
+        out[4] = (float) ((s.height - y) / 128.0);
+        out[5] = elev > 330 && s.mountain > 0.35 ? 0.66f : elev > 160 ? 0.48f : elev > 55 ? 0.33f : 0.16f;
+        return true;
+    }
+
     // высота для плана: за краем острова земли нет, для плана это как глубокая вода
     int planHeight(int x, int z) {
         Terrain.Column col = cols.get();

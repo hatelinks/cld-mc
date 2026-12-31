@@ -36,7 +36,7 @@ public final class Pets {
         ServerLevel level = server.overworld();
         for (Site site : realm.sites) {
             if (site.state != Site.BUILT || !site.populated || site.type == SiteType.RUIN || realm.flags.containsKey("pets|" + site.id)) continue;
-            if (!level.hasChunk(site.x >> 4, site.z >> 4)) continue;
+            if (!dev.cld.kingdoms.world.Chunks.ready(level, site.x >> 4, site.z >> 4)) continue;
             boolean near = false;
             for (ServerPlayer p : level.players()) if (site.dist(p.getX(), p.getZ()) < site.land() + 32) near = true;
             if (!near) continue;
@@ -53,7 +53,7 @@ public final class Pets {
     private static int put(ServerLevel level, Site site, EntityType<? extends Mob> type) {
         for (int i = 0; i < 12; i++) {
             int x = site.x + level.random.nextInt(49) - 24, z = site.z + level.random.nextInt(49) - 24;
-            if (!level.hasChunk(x >> 4, z >> 4)) continue;
+            if (!dev.cld.kingdoms.world.Chunks.ready(level, x >> 4, z >> 4)) continue;
             BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z));
             // только на земле под открытым небом: не на крыше и не в воде
             if (Math.abs(top.getY() - site.y) > 3 || !level.getFluidState(top.below()).isEmpty() || !level.getBlockState(top).isAir() || !level.getBlockState(top.above()).isAir()) continue;

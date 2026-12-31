@@ -262,7 +262,7 @@ public final class Stamp {
     private boolean snowNear(int wx, int wz) {
         for (int i = 0; i < 4; i++) {
             int x = wx + (i == 0 ? 3 : i == 1 ? -3 : 0), z = wz + (i == 2 ? 3 : i == 3 ? -3 : 0);
-            if (!level.hasChunkAt(pos.set(x, 0, z))) continue;
+            if (!dev.cld.kingdoms.world.Chunks.at(level, pos.set(x, 0, z))) continue;
             int g = ground(level, x, z);
             if (level.getBlockState(pos.set(x, g + 1, z)).is(Blocks.SNOW) || level.getBlockState(pos.set(x, g, z)).is(Blocks.SNOW_BLOCK)) return true;
         }
@@ -334,7 +334,7 @@ public final class Stamp {
                     int low = Integer.MAX_VALUE;
                     for (int i = 0; i < 4 && low > g; i++) {
                         int x = wx + (i == 0 ? 1 : i == 1 ? -1 : 0), z = wz + (i == 2 ? 1 : i == 3 ? -1 : 0);
-                        low = level.hasChunkAt(pos.set(x, g, z)) ? Math.min(low, ground(level, x, z)) : g;
+                        low = dev.cld.kingdoms.world.Chunks.at(level, pos.set(x, g, z)) ? Math.min(low, ground(level, x, z)) : g;
                     }
                     if (low > g && low <= g + 3) {
                         if (top.is(Blocks.GRASS_BLOCK) || top.is(Blocks.PODZOL)) level.setBlock(pos.set(wx, g, wz), Blocks.DIRT.defaultBlockState(), 34);
@@ -461,7 +461,7 @@ public final class Stamp {
         if (have != null) return have;
         boolean t;
         // незагруженный чанк не трогаем и считаем, что дерево там есть
-        if (!level.hasChunk(wx >> 4, wz >> 4)) return true;
+        if (!dev.cld.kingdoms.world.Chunks.ready(level, wx >> 4, wz >> 4)) return true;
         if (felled(wx, wz)) t = false;
         else {
             t = false;
@@ -496,7 +496,7 @@ public final class Stamp {
         Boolean had = logs.get(key);
         if (had != null) return had;
         boolean t = false;
-        if (!level.hasChunk(x >> 4, z >> 4)) t = true;
+        if (!dev.cld.kingdoms.world.Chunks.ready(level, x >> 4, z >> 4)) t = true;
         else {
             BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
             int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
@@ -531,7 +531,7 @@ public final class Stamp {
     // для команды проверки: какой столбец уборка считает стволом рядом с этой листвой
     public static String trunkNear(ServerLevel level, int x, int z) {
         java.util.Map<Long, Boolean> logs = new java.util.HashMap<>();
-        for (int dx = -7; dx <= 7; dx++) for (int dz = -7; dz <= 7; dz++) if (logAt(level, x + dx, z + dz, logs)) return (x + dx) + "," + (z + dz) + (level.hasChunk((x + dx) >> 4, (z + dz) >> 4) ? "" : " unloaded");
+        for (int dx = -7; dx <= 7; dx++) for (int dz = -7; dz <= 7; dz++) if (logAt(level, x + dx, z + dz, logs)) return (x + dx) + "," + (z + dz) + (dev.cld.kingdoms.world.Chunks.ready(level, (x + dx) >> 4, (z + dz) >> 4) ? "" : " unloaded");
         return "none";
     }
 

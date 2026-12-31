@@ -94,7 +94,7 @@ public final class Camps {
                 for (ServerPlayer p : level.players()) {
                     if (p.isSpectator()) continue;
                     double d2 = p.distanceToSqr(at[0] + 0.5, p.getY(), at[1] + 0.5);
-                    if (d2 > 96 * 96 || !level.hasChunk(at[0] >> 4, at[1] >> 4)) continue;
+                    if (d2 > 96 * 96 || !dev.cld.kingdoms.world.Chunks.ready(level, at[0] >> 4, at[1] >> 4)) continue;
                     if (st == PLAN) st = build(level, realm, k, id, at, p);
                     if (st == BUILT && d2 < 56 * 56) gang(level, k, id, at, p);
                     if (st == LED && d2 < 24 * 24 && realm.flags.getOrDefault(lead(p.getUUID(), id), 0) > 0) share(level, realm, k, id, at, p, day);
@@ -112,7 +112,7 @@ public final class Camps {
     // ring: на сколько блоков вокруг участка не должно быть чужой кладки и дороги
     private static int fit(ServerLevel level, int cx, int cz, int spread, int W, int D, int ring) {
         int x0 = cx - W / 2, z0 = cz - D / 2, pad = 5;
-        for (int x = (x0 - pad) >> 4; x <= (x0 + W + pad) >> 4; x++) for (int z = (z0 - pad) >> 4; z <= (z0 + D + pad) >> 4; z++) if (!level.hasChunk(x, z)) return Integer.MIN_VALUE;
+        for (int x = (x0 - pad) >> 4; x <= (x0 + W + pad) >> 4; x++) for (int z = (z0 - pad) >> 4; z <= (z0 + D + pad) >> 4; z++) if (!dev.cld.kingdoms.world.Chunks.ready(level, x, z)) return Integer.MIN_VALUE;
         // на дороге державы не строим
         if (dev.cld.kingdoms.world.Roads.near(cx, cz, Math.max(W, D) / 2 + (ring < 10 ? 4 : 6))) return Integer.MIN_VALUE;
         // быстрый отсев по углам, чтобы не мерить каждый склон целиком
@@ -171,7 +171,7 @@ public final class Camps {
             for (int dx = -r; dx <= r; dx += reach < 64 ? 4 : 8) {
                 for (int dz = -r; dz <= r; dz += reach < 64 ? 4 : 8) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
-                    if (!level.hasChunk((ax + dx) >> 4, (az + dz) >> 4)) {
+                    if (!dev.cld.kingdoms.world.Chunks.ready(level, (ax + dx) >> 4, (az + dz) >> 4)) {
                         loaded = false;
                         continue;
                     }
@@ -218,7 +218,7 @@ public final class Camps {
             for (int dx = -r; dx <= r; dx += 8) {
                 for (int dz = -r; dz <= r; dz += 8) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
-                    if (!level.hasChunk((at[0] + dx) >> 4, (at[1] + dz) >> 4)) {
+                    if (!dev.cld.kingdoms.world.Chunks.ready(level, (at[0] + dx) >> 4, (at[1] + dz) >> 4)) {
                         loaded = false;
                         continue;
                     }
