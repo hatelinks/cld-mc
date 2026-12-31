@@ -248,7 +248,8 @@ public final class Wonders {
         int done = realm.flags.getOrDefault(key, 0);
         if (done >= max * 2) return;
         var box = new net.minecraft.world.phys.AABB(m.x0(), m.y - 20, m.z0(), m.x0() + k.w(), m.y + 60, m.z0() + k.d());
-        int alive = level.getEntitiesOfClass(Mob.class, box, e -> e.getTags().contains(MOB)).size();
+        // считаем и тех, кто ушёл за игроком за ограду
+        int alive = level.getEntitiesOfClass(Mob.class, box.inflate(32, 0, 32), e -> e.getTags().contains(MOB)).size();
         if (alive >= max) return;
         var rnd = p.getRandom();
         for (int t = 0; t < 8; t++) {
