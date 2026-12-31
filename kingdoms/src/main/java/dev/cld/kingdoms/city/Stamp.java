@@ -2,6 +2,7 @@ package dev.cld.kingdoms.city;
 
 import dev.cld.kingdoms.Cfg;
 import dev.cld.kingdoms.world.Nation;
+import dev.cld.kingdoms.world.Site;
 import dev.cld.kingdoms.world.SiteType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -377,7 +378,33 @@ public final class Stamp {
         return (nation == Nation.DESERT ? Blocks.CUT_SANDSTONE : nation == Nation.NORTH ? Blocks.GRAVEL : Blocks.DIRT_PATH).defaultBlockState();
     }
 
-    // дорожка к дому: уже и проще улицы
+    // участок бросили: снимаем его обход и дорожку к улице, чтобы они не вели к пустому месту
+    public static void unpath(ServerLevel level, Site site, CityPlan plan, int index, Nation nation) {
+        int[] own = plan.ownPaths(index);
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        BlockState soil = (nation == Nation.DESERT ? Blocks.SAND : Blocks.GRASS_BLOCK).defaultBlockState();
+        for (int i = 0; i < own.length; i += 2) {
+            int wx = site.x + own[i], wz = site.z + own[i + 1];
+            if (!dev.cld.kingdoms.world.Chunks.ready(level, wx >> 4, wz >> 4)) continue;
+            int y = ground(level, wx, wz);
+            BlockState st = level.getBlockState(p.set(wx, y, wz));
+            if (st.is(nation.plank)) {
+                level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+                continue;
+            }
+            if (!st.is(Blocks.DIRT_PATH) && !st.is(Blocks.CUT_SANDSTONE) && !st.is(Blocks.GRAVEL)) continue;
+            // в снегах возвращаем и снег
+            boolean cold = level.getBlockState(p.set(wx, y + 1, wz)).isAir() && level.getBiome(p).value().coldEnoughToSnow(p);
+            BlockState put = cold && soil.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.SNOWY) ? soil.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.SNOWY, true) : soil;
+            level.setBlock(p.set(wx, y, wz), put, 2);
+            if (cold) level.setBlock(p.set(wx, y + 1, wz), Blocks.SNOW.defaultBlockState(), 2);
+        }
+        plan.dropPaths(index);
+        site.skip.add(index);
+        CityPlan.Lot lot = plan.lots.get(index);
+        dev.cld.kingdoms.KingdomsMod.LOG.info("{}: у брошенного участка {} ({} {}) снято клеток дорожки {}", site.name, index, site.x + lot.cx(), site.z + lot.cz(), own.length / 2);
+    }
+
     private void path(int wx, int wz) {
         int y = ground(level, wx, wz);
         BlockState top = level.getBlockState(pos.set(wx, y, wz));

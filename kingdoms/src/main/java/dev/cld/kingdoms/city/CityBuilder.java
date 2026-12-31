@@ -856,6 +856,7 @@ public final class CityBuilder {
             KingdomsMod.LOG.info("{}: участок роста {} на склоне (перепад {}), пропущен", site.name, index, around.get(around.size() - 1) - around.get(0));
             // на столько домов меньше новых жителей
             if (realm.flags.getOrDefault("grow_skip|" + site.id + "|" + index, 0) == 0) realm.flags.put("grow_skip|" + site.id + "|" + index, 1);
+            Stamp.unpath(level, site, plan, index, k.nation);
             return true;
         }
         // то же для любого участка за выровненной землёй города: на обрыве дом вставал на десятки блоков выше остальных
@@ -863,6 +864,7 @@ public final class CityBuilder {
         boolean outside = shapedBy == null || !shapedBy.shaped(lot.cx(), lot.cz());
         if (index > 0 && index < plan.baseLots && outside && around.size() >= 6 && around.get(around.size() - 1) - around.get(0) > STEEP && !(LANDED.get(site.id) != null && LANDED.get(site.id) == index)) {
             KingdomsMod.LOG.info("{}: участок {} на обрыве (перепад {}), пропущен", site.name, index, around.get(around.size() - 1) - around.get(0));
+            Stamp.unpath(level, site, plan, index, k.nation);
             return true;
         }
         // внутри выровненной земли уровень дома задан общим профилем: земля вокруг уже подведена к нему
