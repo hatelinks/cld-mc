@@ -124,6 +124,8 @@ public final class Camps {
                 int y = Stamp.ground(level, x, z);
                 // ручей или берег рядом с частоколом тоже не годится
                 if (!level.getFluidState(new BlockPos(x, y, z)).isEmpty() || !level.getFluidState(new BlockPos(x, y + 1, z)).isEmpty() || !level.getFluidState(new BlockPos(x, y - 1, z)).isEmpty()) return Integer.MIN_VALUE;
+                // лёд это замёрзшая вода: лагерь на море не ставим
+                if (level.getBlockState(new BlockPos(x, y, z)).is(net.minecraft.tags.BlockTags.ICE) || level.getBlockState(new BlockPos(x, y - 1, z)).is(net.minecraft.tags.BlockTags.ICE)) return Integer.MIN_VALUE;
                 if (x < x0 || z < z0 || x >= x0 + W || z >= z0 + D) continue;
                 lo = Math.min(lo, y);
                 hi = Math.max(hi, y);
