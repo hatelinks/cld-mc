@@ -110,45 +110,100 @@ public final class Macro {
         int gi = (int) Math.floor(qx / cs), gj = (int) Math.floor(qz / cs);
         int bi = 0, bj = 0;
         double bd = Double.MAX_VALUE;
-        for (int i = gi - 1; i <= gi + 1; i++)
-            for (int j = gj - 1; j <= gj + 1; j++) {
-                double dx = qx - cellCenterX(i, j), dz = qz - cellCenterZ(i, j), d = dx * dx + dz * dz;
-                if (d < bd) { bd = d; bi = i; bj = j; }
-            }
-        double cx = cellCenterX(bi, bj), cz = cellCenterZ(bi, bj), edge = Double.MAX_VALUE, coast = Double.MAX_VALUE;
+        ContSlot g = contSlot(gi, gj);
+        for (int k = 0; k < 9; k++) {
+            double dx = qx - g.nx[N_IN[k]], dz = qz - g.nz[N_IN[k]], d = dx * dx + dz * dz;
+            if (d < bd) { bd = d; bi = gi + N_DI[N_IN[k]]; bj = gj + N_DJ[N_IN[k]]; }
+        }
+        ContSlot b = contSlot(bi, bj);
+        double edge = Double.MAX_VALUE, coast = Double.MAX_VALUE;
         double wn = 550 * coastN.noise(qx / 1800, qz / 1800) + 120 * coastN.noise(qx / 300 + 40, qz / 300);
-        for (int i = bi - 2; i <= bi + 2; i++)
-            for (int j = bj - 2; j <= bj + 2; j++) {
-                if (i == bi && j == bj) continue;
-                double ox = cellCenterX(i, j), oz = cellCenterZ(i, j);
-                double dx = qx - ox, dz = qz - oz, d2 = dx * dx + dz * dz;
-                double ex = ox - cx, ez = oz - cz, len = Math.sqrt(ex * ex + ez * ez);
-                double e = (d2 - bd) / (2 * len);
-                edge = Math.min(edge, e);
-                // ширина пролива своя у каждой пары соседей: от узких проливов до морей
-                long a1 = (long) bi * 73856093L ^ (long) bj * 19349663L, a2 = (long) i * 73856093L ^ (long) j * 19349663L;
-                double ph = hashD(seed ^ 0x5EAL, Math.min(a1, a2), Math.max(a1, a2));
-                double width = (600 + 2600 * ph * ph * ph) * Math.min(1, cs / 14000);
-                coast = Math.min(coast, e - width - wn);
-            }
+        for (int k = 0; k < 25; k++) {
+            if (k == 12) continue;
+            double dx = qx - b.nx[k], dz = qz - b.nz[k], d2 = dx * dx + dz * dz;
+            double e = (d2 - bd) / (2 * b.len[k]);
+            edge = Math.min(edge, e);
+            coast = Math.min(coast, e - b.width[k] - wn);
+        }
         out.ci = bi; out.cj = bj; out.qx = qx; out.qz = qz;
         out.landCell = landCell(bi, bj);
         out.coast = out.landCell ? coast : -edge - 1500;
         return out;
     }
 
-    // ---------- стили
-    private final java.util.concurrent.ConcurrentHashMap<Long, Style> styleCache = new java.util.concurrent.ConcurrentHashMap<>();
-
-    public Style cellStyle(int i, int j) {
-        long key = Macro.cellKey(i, j);
-        Style st = styleCache.get(key);
-        if (st == null) {
-            if (styleCache.size() > 4096) styleCache.clear();
-            styleCache.put(key, st = computeStyle(i, j));
-        }
-        return st;
+    // Кэш соседей ячейки континента для cont: центры 5 x 5 ячеек вокруг, расстояние до центра и ширина пролива
+    // у каждой пары. Раньше считались заново на каждую точку (около 60 хэшей), cont был 15-20% времени рельефа.
+    // Значения те же, порядок соседей тот же (i снаружи, j внутри), поэтому и рельеф тот же до бита.
+    private static final int[] N_DI = new int[25], N_DJ = new int[25], N_IN = new int[9];
+    static {
+        int k = 0, m = 0;
+        for (int i = -2; i <= 2; i++)
+            for (int j = -2; j <= 2; j++, k++) {
+                N_DI[k] = i;
+                N_DJ[k] = j;
+                if (Math.abs(i) <= 1 && Math.abs(j) <= 1) N_IN[m++] = k;
+            }
     }
+
+    private static final class ContSlot {
+        final int i, j;
+        final double[] nx, nz, len, width;
+        ContSlot(int i, int j, double[] nx, double[] nz, double[] len, double[] width) { this.i = i; this.j = j; this.nx = nx; this.nz = nz; this.len = len; this.width = width; }
+    }
+    private static final int CONT_SLOTS = 1024;
+    private final ContSlot[] contCache = new ContSlot[CONT_SLOTS];
+
+    private ContSlot contSlot(int bi, int bj) {
+        int h = (bi * 0x9E3779B1 + bj * 0x7FEB352D);
+        int idx = (h ^ (h >>> 15)) & (CONT_SLOTS - 1);
+        ContSlot e = contCache[idx];
+        if (e != null && e.i == bi && e.j == bj) return e;
+        double[] nx = new double[25], nz = new double[25], len = new double[25], width = new double[25];
+        double cx = cellCenterX(bi, bj), cz = cellCenterZ(bi, bj);
+        for (int k = 0; k < 25; k++) {
+            int i = bi + N_DI[k], j = bj + N_DJ[k];
+            double ox = cellCenterX(i, j), oz = cellCenterZ(i, j);
+            nx[k] = ox;
+            nz[k] = oz;
+            if (k == 12) continue;
+            double ex = ox - cx, ez = oz - cz;
+            len[k] = Math.sqrt(ex * ex + ez * ez);
+            // ширина пролива своя у каждой пары соседей: от узких проливов до морей
+            long a1 = (long) bi * 73856093L ^ (long) bj * 19349663L, a2 = (long) i * 73856093L ^ (long) j * 19349663L;
+            double ph = hashD(seed ^ 0x5EAL, Math.min(a1, a2), Math.max(a1, a2));
+            width[k] = (600 + 2600 * ph * ph * ph) * Math.min(1, cs / 14000);
+        }
+        // массивы заполнены до конструктора: final поля публикуют их другим потокам целиком
+        e = new ContSlot(bi, bj, nx, nz, len, width);
+        contCache[idx] = e;
+        return e;
+    }
+
+    // ---------- стили
+    // Кэш стилей ячеек прямым отображением без блокировок: ConcurrentHashMap<Long> тут был 7-18% времени потоков
+    // рельефа (замер 31.12). Запись неизменяемая (final поля), гонка потоков даёт в худшем случае повторный расчёт.
+    private static final class StyleSlot {
+        final int i, j;
+        final Style st;
+        final double cx, cz;
+        StyleSlot(int i, int j, Style st, double cx, double cz) { this.i = i; this.j = j; this.st = st; this.cx = cx; this.cz = cz; }
+    }
+    private static final int STYLE_SLOTS = 4096;
+    private final StyleSlot[] styleCache = new StyleSlot[STYLE_SLOTS];
+
+    private StyleSlot styleSlot(int i, int j) {
+        int h = (i * 0x9E3779B1 + j * 0x7FEB352D);
+        int idx = (h ^ (h >>> 15)) & (STYLE_SLOTS - 1);
+        StyleSlot e = styleCache[idx];
+        if (e != null && e.i == i && e.j == j) return e;
+        double cx = (i + 0.5 + 0.7 * (hashD(seed ^ 0x77L, i, j) - 0.5)) * STYLE_CELL;
+        double cz = (j + 0.5 + 0.7 * (hashD(seed ^ 0x78L, i, j) - 0.5)) * STYLE_CELL;
+        e = new StyleSlot(i, j, computeStyle(i, j), cx, cz);
+        styleCache[idx] = e;
+        return e;
+    }
+
+    public Style cellStyle(int i, int j) { return styleSlot(i, j).st; }
 
     private Style computeStyle(int i, int j) {
         double cx = (i + 0.5 + 0.7 * (hashD(seed ^ 0x77L, i, j) - 0.5)) * STYLE_CELL;
@@ -175,10 +230,10 @@ public final class Macro {
         int k = 0;
         for (int i = gi - 1; i <= gi + 1; i++)
             for (int j = gj - 1; j <= gj + 1; j++, k++) {
-                double cx = (i + 0.5 + 0.7 * (hashD(seed ^ 0x77L, i, j) - 0.5)) * STYLE_CELL;
-                double cz = (j + 0.5 + 0.7 * (hashD(seed ^ 0x78L, i, j) - 0.5)) * STYLE_CELL;
+                StyleSlot e = styleSlot(i, j);
+                double cx = e.cx, cz = e.cz;
                 ds[k] = Math.sqrt((qx - cx) * (qx - cx) + (qz - cz) * (qz - cz));
-                st[k] = cellStyle(i, j).ordinal();
+                st[k] = e.st.ordinal();
                 dmin = Math.min(dmin, ds[k]);
             }
         double sum = 0;
