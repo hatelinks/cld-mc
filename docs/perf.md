@@ -2,13 +2,13 @@
 
 Карта кода. Читать вместо разбора исходников; кто меняет мод, обновляет эту страницу в своём PR.
 
-- modId `cld_perf`, папка `perf/`, версия **0.3.1** (`VERSION` в `perf/build.sh`). Только клиент (`dist = CLIENT`).
-- Место для мелких клиентских правок, каждая только против тормоза, видного в замере (Spark, JFR, cld_autotest). Правки: ровный ограничитель кадров (0.1.0), меньше пузырей колонн и частиц биомов WWOO (0.2.0), лимит кадров не выше частоты экрана и 30 кадров в паузе (0.3.0), проверка звукового устройства в фоне (0.3.1).
-- Пререлизы: `releases/cld_perf-0.1.0/`, `releases/cld_perf-0.2.0/`, `releases/cld_perf-0.3.1/`.
+- modId `cld_perf`, папка `perf/`, версия **0.3.2** (`VERSION` в `perf/build.sh`). Только клиент (`dist = CLIENT`).
+- Место для мелких клиентских правок, каждая только против тормоза, видного в замере (Spark, JFR, cld_autotest). Правки: ровный ограничитель кадров (0.1.0), меньше пузырей колонн и частиц биомов WWOO (0.2.0), лимит кадров не выше частоты экрана и 30 кадров в паузе (0.3.0), проверка звукового устройства в фоне (0.3.2).
+- Пререлизы: `releases/cld_perf-0.1.0/`, `releases/cld_perf-0.2.0/`, `releases/cld_perf-0.3.2/`.
 
 ## Сборка
 ```sh
-LIBS=/mnt/project-files/libs perf/build.sh   # perf/dist/cld_perf-neoforge-1.21.1-0.3.1.jar
+LIBS=/mnt/project-files/libs perf/build.sh   # perf/dist/cld_perf-neoforge-1.21.1-0.3.2.jar
 ```
 
 ## Файлы
@@ -19,13 +19,14 @@ LIBS=/mnt/project-files/libs perf/build.sh   # perf/dist/cld_perf-neoforge-1.21.
 | `mixin/BubbleParticleGroupMixin`, `BubbleGroup` | Добавляет `getParticleGroup` в `BubbleColumnUpParticle` и `WaterCurrentDownParticle`: общий `ParticleGroup(1500)`, как у спорового цветка. `ParticleEngine.add` не добавляет сверх предела. |
 | `mixin/AmbientParticleSettingsMixin` | `AmbientParticleSettings.canSpawn` вне Незера с частотой не выше 0.02. Касается только биомов модов: WWOO frozen_peaks белый пепел 0.2, windswept_hills пепел и mushroom_fields споры по 0.118. |
 | `FrameCap` | С 0.3.0: лимит, который получает ограничитель, не выше частоты экрана (`Window.getRefreshRate`, раз в 5 с, учитывает смену монитора) и не выше 30 в меню паузы (`screen.isPauseScreen()` при открытом мире). Безлимит (260+) игра ограничителю не передаёт, он не меняется. |
-| `mixin/SoundEngineMixin` | С 0.3.1: `@Redirect` вызова `Library.isCurrentDeviceDisconnected` в `SoundEngine.shouldChangeDevice`. Ваниль спрашивает OpenAL (`alcGetInteger`) каждый тик в потоке рендера; поток `cld_perf-audio` спрашивает раз в секунду, тик берёт готовый ответ (при потере устройства один раз `true`, дальше ваниль перезагружает звук). |
+| `mixin/SoundEngineMixin`, `AudioWatch` | С 0.3.2: `@Redirect` вызова `Library.isCurrentDeviceDisconnected` в `SoundEngine.shouldChangeDevice`. Ваниль спрашивает OpenAL (`alcGetInteger`) каждый тик в потоке рендера; поток `cld_perf-audio` (`AudioWatch`) спрашивает раз в секунду, тик берёт готовый ответ (при потере устройства один раз `true`, дальше ваниль перезагружает звук). |
 | `mixin/RenderSystemMixin` | Заменяет `RenderSystem.limitDisplayFPS` (HEAD, cancel). Следующий кадр отсчитывается от расписания, а не от момента пробуждения: на Mac `glfwWaitEventsTimeout` просыпается поздно, при лимите 90 выходило 79 кадров. Если сильно отстали или лимит сменился, расписание начинается заново. |
 
 ## Настройки
 Свойства JVM: `-Dcld_perf.vanillaAudioCheck=true` (проверка звука как в ванили), `-Dcld_perf.screenCap=false` (лимит выше частоты экрана как в настройках), `-Dcld_perf.pauseFps=N` (кадры в паузе, 0 как в настройках), `-Dcld_perf.vanillaBubbles=true` (пузыри как в ванили, без предела), `-Dcld_perf.vanillaBiomeParticles=true` (частоты частиц биомов как есть).
 
 ## Грабли
+- Миксины (0.3.1 не запускалась, `NoClassDefFoundError: SoundEngineMixin is invalid`): поле миксина с типом самого миксина, статические поля и лямбды сливаются в целевой класс и ссылаются на класс миксина, который грузить нельзя. Состояние и потоки держать в обычном классе вне пакета `mixin` (`AudioWatch`), в миксине только вызов.
 - Звук macOS (прогон 31.12): после перезапуска audioaccessoryd и с перехватом звука (AudioTap) `alcGetInteger(ALC_CONNECTED)` ждал CoreAudio около 30 с, и каждый кадр шёл 30 с (269 из 274 сэмплов потока рендера в `Library.isCurrentDeviceDisconnected`). Сервер при этом тикал нормально.
 - Нагрев Мака (замер 31.12): MacBook Air 15 M4, экран 60 Гц без ProMotion, вентилятора нет. В настройках лимит 90, поэтому треть кадров экран не показывал, а в меню паузы игра рисовала те же 90 кадров (GPU 79%, CPU 230% одного ядра). Dynamic FPS с пустым конфигом паузу не трогает (только фокус и свёрнутое окно).
 - Сравнивать FPS в замерах только без лимита или с cld_perf: ванильный лимит на Mac сам срезает 12-15% кадров.

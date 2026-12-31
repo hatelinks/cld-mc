@@ -1,0 +1,1 @@
+cld_perf 0.3.2: лимит кадров не выше частоты экрана (на MacBook Air 60 вместо 90), в меню паузы 30 кадров; проверка отключения звукового устройства в фоновом потоке (когда звук macOS подвисал, игра стояла по 30 с на кадр). Выключить: -Dcld_perf.screenCap=false, -Dcld_perf.pauseFps=0, -Dcld_perf.vanillaAudioCheck=true.
