@@ -28,10 +28,14 @@ final class Tarns {
         Cell(int x0, int z0, float[] level, float[] depth, boolean any) { this.x0 = x0; this.z0 = z0; this.level = level; this.depth = depth; this.any = any; }
     }
 
+    // Сколько клеток и плиток держать. Было 256 и 512: дальний рельеф cld_far видит тысячи клеток, кэш вытеснялся,
+    // и одни и те же клетки строились заново (замер 31.12, Tarns больше половины времени потоков cld_far).
+    // Клетка без озера почти ничего не весит, с озером около 26 КБ, плитка около 1.3 КБ.
+    static final int CELLS = Integer.getInteger("tcw.tarnCells", 4096), TILES = Integer.getInteger("tcw.tarnTiles", 4096);
     private final Terrain t;
     private final Map<Long, CompletableFuture<Cell>> cells = new LinkedHashMap<>(64, 0.75f, true) {
         @Override
-        protected boolean removeEldestEntry(Map.Entry<Long, CompletableFuture<Cell>> e) { return size() > 256; }
+        protected boolean removeEldestEntry(Map.Entry<Long, CompletableFuture<Cell>> e) { return size() > CELLS; }
     };
 
     Tarns(Terrain t) { this.t = t; }
@@ -93,7 +97,8 @@ final class Tarns {
         float[] level = new float[N * N], depth = new float[N * N];
         java.util.Arrays.fill(level, Float.NaN);
         boolean any = flood(x0, z0, STEP, ia, ib, ja, jb, MIN_DEPTH, AREA, level, depth, null);
-        return new Cell(x0, z0, level, depth, any);
+        // без озера массивы не храним: в кэше тысячи клеток
+        return any ? new Cell(x0, z0, level, depth, true) : new Cell(x0, z0, null, null, false);
     }
 
     // заливка куска сетки окна [ia..ib]x[ja..jb] с шагом st. С box только собирает рамку подходящих впадин,
@@ -224,7 +229,7 @@ final class Tarns {
 
     private final Map<Long, CompletableFuture<Tile>> tiles = new LinkedHashMap<>(64, 0.75f, true) {
         @Override
-        protected boolean removeEldestEntry(Map.Entry<Long, CompletableFuture<Tile>> e) { return size() > 512; }
+        protected boolean removeEldestEntry(Map.Entry<Long, CompletableFuture<Tile>> e) { return size() > TILES; }
     };
 
     private Tile tile(int ti, int tj) {
