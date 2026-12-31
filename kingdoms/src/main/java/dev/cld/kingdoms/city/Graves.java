@@ -131,13 +131,13 @@ public final class Graves {
         if (!Cfg.GRAVES.get() || server.getTickCount() % 200 != 87) return;
         ServerLevel level = server.overworld();
         for (Site site : realm.sites) {
-            if (site.colonyId < 0 || !level.hasChunk(site.x >> 4, site.z >> 4)) continue;
+            if (site.colonyId < 0 || !dev.cld.kingdoms.world.Chunks.ready(level, site.x >> 4, site.z >> 4)) continue;
             IColony colony = Colonies.byId(level, site.colonyId);
             if (colony != null) remember(level, site, colony);
             CityPlan.Lot l = lot(site);
             if (l == null) continue;
             int cx = site.x + l.cx(), cz = site.z + l.cz();
-            if (!level.hasChunk(cx >> 4, cz >> 4) || !level.hasChunk((site.x + l.x0) >> 4, (site.z + l.z0) >> 4) || !level.hasChunk((site.x + l.x0 + l.w) >> 4, (site.z + l.z0 + l.d) >> 4)) continue;
+            if (!dev.cld.kingdoms.world.Chunks.ready(level, cx >> 4, cz >> 4) || !dev.cld.kingdoms.world.Chunks.ready(level, (site.x + l.x0) >> 4, (site.z + l.z0) >> 4) || !dev.cld.kingdoms.world.Chunks.ready(level, (site.x + l.x0 + l.w) >> 4, (site.z + l.z0 + l.d) >> 4)) continue;
             write(level, site, l);
         }
     }

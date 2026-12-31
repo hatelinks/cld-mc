@@ -176,7 +176,7 @@ public final class CityLife {
                 if (!lot.hit(p.getX() - site.x, p.getZ() - site.z, 0)) continue;
                 int now = b.getBuildingLevel();
                 if (now < 1 || now >= lot.level || now >= b.getMaxBuildingLevel()) continue;
-                if (!level.isLoaded(p)) continue;
+                if (!dev.cld.kingdoms.world.Chunks.at(level, p)) continue;
                 Packs.Bp cur = idx.byPath(b.getBlueprintPath());
                 if (cur == null) continue;
                 Packs.Bp next = idx.sameAt(cur, now + 1);
@@ -301,7 +301,7 @@ public final class CityLife {
             if (now < e.getValue()[1]) continue;
             it.remove();
             // утром решётку уже подняли
-            if (!Boolean.TRUE.equals(shut.get((int) e.getValue()[0])) || !level.isLoaded(e.getKey())) continue;
+            if (!Boolean.TRUE.equals(shut.get((int) e.getValue()[0])) || !dev.cld.kingdoms.world.Chunks.at(level, e.getKey())) continue;
             BlockState cur = level.getBlockState(e.getKey());
             if (cur.isAir() || cur.canBeReplaced()) level.setBlock(e.getKey(), Blocks.IRON_BARS.defaultBlockState(), 35);
         }
@@ -321,7 +321,7 @@ public final class CityLife {
 
     private static boolean portcullis(ServerLevel level, Site site, Stamp stamp, int[] g, boolean close) {
         int gx = site.x + g[0], gz = site.z + g[1];
-        if (!level.isLoaded(new BlockPos(gx, 64, gz))) return false;
+        if (!dev.cld.kingdoms.world.Chunks.at(level, new BlockPos(gx, 64, gz))) return false;
         int base = stamp.wallBase(gx, gz);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         BlockState bars = Blocks.IRON_BARS.defaultBlockState();

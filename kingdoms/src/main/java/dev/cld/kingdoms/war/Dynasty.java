@@ -87,7 +87,7 @@ public final class Dynasty {
             if (k.gone || k.player != null) continue;
             Site cap = realm.site(k.capital);
             if (cap == null || cap.kingdom != k.id || cap.colonyId < 0 || cap.state == Site.PLAN || !cap.populated) continue;
-            if (!level.hasChunk(cap.x >> 4, cap.z >> 4)) continue;
+            if (!dev.cld.kingdoms.world.Chunks.ready(level, cap.x >> 4, cap.z >> 4)) continue;
             IColony colony = Colonies.byId(level, cap.colonyId);
             if (colony == null) continue;
             var cm = colony.getCitizenManager();

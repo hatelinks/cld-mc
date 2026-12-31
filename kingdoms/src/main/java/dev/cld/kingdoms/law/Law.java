@@ -207,7 +207,7 @@ public final class Law {
         for (int i = 0; i < 3; i++) {
             int x = p.getBlockX() + (int) Math.round(Math.cos(a) * 20) + level.random.nextInt(7) - 3;
             int z = p.getBlockZ() + (int) Math.round(Math.sin(a) * 20) + level.random.nextInt(7) - 3;
-            if (!level.hasChunk(x >> 4, z >> 4)) continue;
+            if (!dev.cld.kingdoms.world.Chunks.ready(level, x >> 4, z >> 4)) continue;
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             BlockPos pos = new BlockPos(x, y, z);
             if (!level.getFluidState(pos.below()).isEmpty() || Math.abs(y - p.getBlockY()) > 12) continue;

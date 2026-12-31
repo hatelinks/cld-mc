@@ -91,7 +91,7 @@ public final class Decay {
         int r = Math.max(16, site.land() - 4);
         for (int i = 0; i < 10 && l.size() < MAX; i++) {
             int x = site.x + level.random.nextInt(r * 2 + 1) - r, z = site.z + level.random.nextInt(r * 2 + 1) - r;
-            if (site.dist(x, z) > r || !level.hasChunk(x >> 4, z >> 4)) continue;
+            if (site.dist(x, z) > r || !dev.cld.kingdoms.world.Chunks.ready(level, x >> 4, z >> 4)) continue;
             BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z));
             BlockPos g = top.below();
             BlockState ground = level.getBlockState(g);
@@ -110,7 +110,7 @@ public final class Decay {
         int n = 0;
         for (int i = l.size() - 1; i >= 0 && n < 30; i--) {
             BlockPos g = BlockPos.of(l.get(i)[0]);
-            if (!level.hasChunk(g.getX() >> 4, g.getZ() >> 4)) continue;
+            if (!dev.cld.kingdoms.world.Chunks.ready(level, g.getX() >> 4, g.getZ() >> 4)) continue;
             if (weed(level.getBlockState(g.above()))) level.setBlock(g.above(), Blocks.AIR.defaultBlockState(), 2);
             if (l.get(i)[1] == 1 && level.getBlockState(g).is(Blocks.COARSE_DIRT) && level.getBlockState(g.above()).isAir()) level.setBlock(g, Blocks.DIRT_PATH.defaultBlockState(), 2);
             l.remove(i);

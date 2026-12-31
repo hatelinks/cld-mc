@@ -56,7 +56,7 @@ public final class Ships {
             boolean ok = true;
             for (int i = 0; i < 6 && ok; i++) {
                 BlockPos at = new BlockPos(s.x + dx * (r + i), sea, s.z + dz * (r + i));
-                if (!level.hasChunk(at.getX() >> 4, at.getZ() >> 4)) return null;
+                if (!dev.cld.kingdoms.world.Chunks.ready(level, at.getX() >> 4, at.getZ() >> 4)) return null;
                 ok = level.getFluidState(at).is(FluidTags.WATER) && level.getBlockState(at.above()).isAir();
             }
             if (ok) return new BlockPos(s.x + dx * (r + 3), sea, s.z + dz * (r + 3));

@@ -72,7 +72,7 @@ public final class Treasury {
             if (l == null || k == null) continue;
             int cx = site.x + l.cx(), cz = site.z + l.cz();
             boolean loaded = true;
-            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) if (!level.hasChunk((cx >> 4) + dx, (cz >> 4) + dz)) loaded = false;
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) if (!dev.cld.kingdoms.world.Chunks.ready(level, (cx >> 4) + dx, (cz >> 4) + dz)) loaded = false;
             if (!loaded) continue;
             show(level, realm, site, k, l);
         }

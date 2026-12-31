@@ -358,7 +358,7 @@ public final class Arrest {
         BlockPos c = Law.cell(level, realm, site);
         boolean atDoor = (level.getGameTime() / (Cfg.JAILER_ROUND.get() * 20L)) % 2 == 0;
         int x = atDoor ? c.getX() : c.getX() - 10, z = atDoor ? c.getZ() + 4 : c.getZ() - 2;
-        if (!level.hasChunk(x >> 4, z >> 4)) return;
+        if (!dev.cld.kingdoms.world.Chunks.ready(level, x >> 4, z >> 4)) return;
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         s.getNavigation().moveTo(x + 0.5, y, z + 0.5, 0.8);
     }

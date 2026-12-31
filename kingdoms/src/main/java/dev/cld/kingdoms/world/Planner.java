@@ -231,6 +231,21 @@ public final class Planner {
         } else {
             b = biomes.getNoiseBiome(x >> 2, y >> 2, z >> 2, rs.sampler());
         }
+        return nationOf(b);
+    }
+
+    // народ точки без рек материка: только для первого отбора мест, перед основанием державы народ сверяется точно
+    private Nation nationRough(int x, int z, int y) {
+        if (tcw == null) return nationAt(x, z, y);
+        if (stale()) throw new java.util.concurrent.CancellationException();
+        if (!tcw.climateRough(x, y, z, clim)) return null;
+        return nationOf(biomes.getNoiseBiome(x >> 2, y >> 2, z >> 2, new net.minecraft.world.level.biome.Climate.Sampler(
+                DensityFunctions.constant(clim[0]), DensityFunctions.constant(clim[1]), DensityFunctions.constant(clim[2]),
+                DensityFunctions.constant(clim[3]), DensityFunctions.constant(clim[4]), DensityFunctions.constant(clim[5]),
+                rs.sampler().spawnTarget())));
+    }
+
+    private static Nation nationOf(Holder<Biome> b) {
         if (b.is(BiomeTags.IS_OCEAN) || b.is(BiomeTags.IS_DEEP_OCEAN) || b.is(BiomeTags.IS_RIVER)) return null;
         // в сборке у бесплодных земель температура тайги (0.25, меняет чужой мод): жаркие биомы узнаём по тегам
         if (b.is(BiomeTags.IS_BADLANDS)) return Nation.DESERT;
@@ -426,11 +441,21 @@ public final class Planner {
         return 0;
     }
 
+    // место сетки с народом по биому, null если вода или народ выключен
+    private Cand cand(List<int[]> grid, Cand[] cands, boolean[] known, int i) {
+        if (!known[i]) {
+            known[i] = true;
+            int[] q = grid.get(i);
+            Nation n = nationRough(q[0], q[1], sea + 16);
+            if (n != null && nationOn[n.ordinal()]) cands[i] = new Cand(q[0], q[1], n);
+        }
+        return cands[i];
+    }
+
     public void run() {
-        // сетка точек: только биом. Идём рядами, а не от ближних к дальним: tcw держит в памяти реки
-        // лишь нескольких материков, и при обходе кольцами считал бы их заново на каждой точке
-        Map<Nation, List<Cand>> byNation = new EnumMap<>(Nation.class);
-        for (Nation n : Nation.values()) byNation.put(n, new ArrayList<>());
+        // сетка точек, от ближних к дальним. Народ точки узнаём, только когда до неё дошла очередь, и по крупному
+        // рельефу: точный биом в мире tcw строит реки всего материка, а план перебирал так материки всей карты
+        List<int[]> grid = new ArrayList<>();
         int step = 320;
         for (int gx = -search; gx <= search; gx += step) {
             for (int gz = -search; gz <= search; gz += step) {
@@ -438,12 +463,12 @@ public final class Planner {
                 int z = spawnZ + gz + rnd.nextInt(step / 2) - step / 4;
                 double d = spawnDist(x, z);
                 if (d > search || d < sdMin + 100) continue;
-                Nation n = nationAt(x, z, sea + 16);
-                if (n != null && nationOn[n.ordinal()]) byNation.get(n).add(new Cand(x, z, n));
+                grid.add(new int[]{x, z});
             }
         }
-        Comparator<Cand> near = Comparator.comparingDouble(c -> spawnDist(c.x, c.z));
-        for (List<Cand> l : byNation.values()) l.sort(near);
+        grid.sort(Comparator.comparingDouble(q -> spawnDist(q[0], q[1])));
+        Cand[] cands = new Cand[grid.size()];
+        boolean[] known = new boolean[grid.size()];
 
         Map<Nation, Integer> target = new EnumMap<>(Nation.class);
         Map<Nation, Integer> count = new EnumMap<>(Nation.class);
@@ -454,9 +479,16 @@ public final class Planner {
 
         // первое королевство: его столица в 1-2 тысячах блоков от точки появления
         List<Cand> close = new ArrayList<>();
-        for (List<Cand> l : byNation.values()) for (Cand c : l) if (spawnDist(c.x, c.z) <= sdMax - 100 && target.get(c.nation) > 0) close.add(c);
+        for (Nation n : Nation.values()) {
+            if (target.get(n) <= 0) continue;
+            for (int i = 0; i < grid.size() && spawnDist(grid.get(i)[0], grid.get(i)[1]) <= sdMax - 100; i++) {
+                Cand c = cand(grid, cands, known, i);
+                if (c != null && c.nation == n) close.add(c);
+            }
+        }
         Collections.shuffle(close, rnd);
         for (Cand c : close) {
+            if (nationAt(c.x, c.z, sea + 16) != c.nation) continue;
             if (foundKingdom(c)) {
                 count.merge(c.nation, 1, Integer::sum);
                 break;
@@ -471,13 +503,15 @@ public final class Planner {
             for (Nation n : order) {
                 if (count.get(n) >= target.get(n)) continue;
                 int tries = 0;
-                List<Cand> list = byNation.get(n);
                 // каждый круг продолжает с того места, где кончил прошлый, а не пробует те же точки
                 int i = next.getOrDefault(n, 0);
-                for (; i < list.size(); i++) {
-                    Cand c = list.get(i);
+                for (; i < grid.size(); i++) {
+                    Cand c = cand(grid, cands, known, i);
+                    if (c == null || c.nation != n) continue;
                     if (!capitalsFar(c.x, c.z)) continue;
                     if (++tries > 60) break;
+                    // точный народ с реками материка: только у места, которое и правда пробуем
+                    if (nationAt(c.x, c.z, sea + 16) != c.nation) continue;
                     if (foundKingdom(c)) {
                         count.merge(n, 1, Integer::sum);
                         i++;

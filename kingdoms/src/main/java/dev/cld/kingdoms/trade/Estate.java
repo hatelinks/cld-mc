@@ -196,7 +196,7 @@ public final class Estate {
                     int n = Math.max(16, r / 2);
                     for (int i = 0; i < n && floor == Integer.MIN_VALUE; i++) {
                         int x = p.getBlockX() + (int) Math.round(Math.cos(i * Math.PI * 2 / n) * r), z = p.getBlockZ() + (int) Math.round(Math.sin(i * Math.PI * 2 / n) * r);
-                        if (realm.at(x, z) != site || !level.hasChunk(x >> 4, z >> 4)) continue;
+                        if (realm.at(x, z) != site || !dev.cld.kingdoms.world.Chunks.ready(level, x >> 4, z >> 4)) continue;
                         floor = dev.cld.kingdoms.city.House.fit(level, plan, x, z);
                         if (floor != Integer.MIN_VALUE) {
                             hx = x;

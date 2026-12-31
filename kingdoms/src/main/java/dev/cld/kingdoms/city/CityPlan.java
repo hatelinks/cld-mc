@@ -22,6 +22,34 @@ public final class CityPlan {
 
     public record Want(String hut, int level, String zone) {}
 
+    // высота и вода по модели рельефа в мировых координатах
+    public interface Ground {
+        int h(int x, int z);
+
+        boolean wet(int x, int z);
+    }
+
+    public static volatile Ground ground;
+    // участки этой ступени роста выбираются по рельефу
+    private boolean flatOnly;
+
+    // ровно ли под прямоугольником с запасом в два блока: перепад до 10 и без воды
+    private boolean level(int x0, int z0, int w, int d) {
+        Ground g = ground;
+        if (g == null) return true;
+        int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+        for (int i = 0; i <= 4; i++) {
+            for (int j = 0; j <= 4; j++) {
+                int x = site.x + x0 - 2 + (w + 3) * i / 4, z = site.z + z0 - 2 + (d + 3) * j / 4;
+                if (g.wet(x, z)) return false;
+                int h = g.h(x, z);
+                lo = Math.min(lo, h);
+                hi = Math.max(hi, h);
+            }
+        }
+        return hi - lo <= 10;
+    }
+
     public static final class Lot {
         public Packs.Bp bp;
         // уровень, до которого постройка вырастет
@@ -347,17 +375,23 @@ public final class CityPlan {
             bound = site.radius + site.room;
             int n = 0;
             for (int g = 1; g <= grow; g++) {
+                flatOnly = site.growFlat > 0 && g >= site.growFlat;
                 for (Want w : growth(t, g, have)) {
                     n++;
                     Packs.Bp bp = w.hut.startsWith(Landmark.PREFIX) ? Landmark.bp(w.hut) : idx.find(w.hut, w.level, variant + 300 + n);
                     if (bp == null) continue;
                     boolean placed = false;
-                    for (int tries = 0; tries < slots * 4 && !placed; tries++, slot++) {
+                    int from = slot;
+                    for (int tries = 0; tries < slots * (flatOnly ? 8 : 4) && !placed; tries++, slot++) {
                         int lap = slot / slots;
                         double a = a0 + (slot % slots) * 2 * Math.PI / slots + lap * 0.09;
                         placed = placeOutside(bp, w, a, ring + lap * lapStep);
                     }
-                    if (!placed) continue;
+                    if (!placed) {
+                        // место не нашлось: следующая постройка ищет с того же круга, а не с дальнего
+                        if (flatOnly) slot = from + 1;
+                        continue;
+                    }
                     if (w.hut.equals("blockhutcitizen")) extraPop += w.level;
                     if (w.hut.equals("blockhuttavern")) extraPop += 4;
                 }
@@ -593,6 +627,7 @@ public final class CityPlan {
         if (Math.hypot(Math.abs(cx) + l.w / 2.0, Math.abs(cz) + l.d / 2.0) > bound - 8) return false;
         for (Lot o : lots) if (overlap(l.x0, l.z0, l.w, l.d, o.x0 - 3, o.z0 - 3, o.w + 6, o.d + 6)) return false;
         for (Field f : fields) if (overlap(l.x0, l.z0, l.w, l.d, f.x0 - 2, f.z0 - 2, f.w + 4, f.d + 4)) return false;
+        if (flatOnly && !level(l.x0, l.z0, l.w, l.d)) return false;
         Field field = null;
         if (w.hut.equals("blockhutfarmer") && Cfg.FIELDS.get()) {
             // поле дальше от города, сразу за фермой
@@ -605,6 +640,7 @@ public final class CityPlan {
             }
             for (Lot o : lots) if (overlap(fx, fz, fw, fd, o.x0 - 2, o.z0 - 2, o.w + 4, o.d + 4)) return false;
             for (Field f : fields) if (overlap(fx, fz, fw, fd, f.x0 - 2, f.z0 - 2, f.w + 4, f.d + 4)) return false;
+            if (flatOnly && !level(fx, fz, fw, fd)) return false;
             field = new Field(fx, fz, fw, fd);
         }
         lots.add(l);
