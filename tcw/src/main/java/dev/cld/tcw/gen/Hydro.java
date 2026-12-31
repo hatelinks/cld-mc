@@ -44,8 +44,10 @@ public final class Hydro {
         return t;
     }, null, false);
 
+    // Свой пул только для фоновых потоков, генерация чанков считает реки в общем пуле как раньше:
+    // в замере 31.12 генерация стояла 30 с в очереди за планом королевств
     static void par(int n, java.util.function.IntConsumer f) {
-        if (Thread.currentThread() instanceof java.util.concurrent.ForkJoinWorkerThread w && w.getPool() == POOL) {
+        if (!Terrain.background() || Thread.currentThread() instanceof java.util.concurrent.ForkJoinWorkerThread w && w.getPool() == POOL) {
             IntStream.range(0, n).parallel().forEach(f);
             return;
         }

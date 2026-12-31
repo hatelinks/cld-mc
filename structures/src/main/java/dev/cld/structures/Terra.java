@@ -182,8 +182,9 @@ public final class Terra {
         return near.toArray(NONE);
     }
 
-    // План считает один поток, остальные ждут его: раньше каждый поток генерации, которому нужен чанк рядом
-    // с большой деревней, строил план сам (замер 31.12 на Маке: 41% сэмплов, getBaseColumn на каждую часть)
+    // План считает один поток и хранит для остальных: раньше каждый поток генерации строил план сам
+    // (замер 31.12 на Маке: 41% сэмплов). Пока план не готов, другие не ждут, а считают сами: ожидание
+    // держало потоки генерации по 30 с, когда считающий стоял за расчётом рек. Земля под частями в кэше ground.
     private static Part[] plan(StructureStart start, Ctx c) {
         java.util.concurrent.CompletableFuture<Part[]> f, mine = null;
         synchronized (PLANS) {
@@ -197,7 +198,9 @@ public final class Terra {
                 mine.completeExceptionally(e);
                 throw e;
             }
+            return f.join();
         }
+        if (!f.isDone()) return build(start, c);
         return f.join();
     }
 

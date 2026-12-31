@@ -75,13 +75,33 @@ public final class Terrain {
         return b;
     }
 
+    // Фоновые потоки (низкий приоритет: план королевств, cld_far) кладут реки в свой кэш и не выталкивают
+    // материки, нужные генерации чанков (замер 31.12: план королевств перебирал материки, кэш на 6 мест
+    // пустел, а генерация ждала пересчёта рек по 30 с)
+    private final Map<Long, CompletableFuture<Hydro>> side = new LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Long, CompletableFuture<Hydro>> e) { return size() > cacheSize; }
+    };
+
+    static boolean background() { return Thread.currentThread().getPriority() < Thread.NORM_PRIORITY; }
+
     public Hydro hydro(int ci, int cj) {
         if (!macro.landCell(ci, cj)) return null;
         long key = ((long) ci << 32) ^ (cj & 0xffffffffL);
         CompletableFuture<Hydro> f, mine = null;
+        boolean bg = background();
         synchronized (hydros) {
             f = hydros.get(key);
-            if (f == null) hydros.put(key, f = mine = new CompletableFuture<>());
+            if (f == null) {
+                synchronized (side) {
+                    f = bg ? side.get(key) : side.remove(key);
+                    if (f == null) {
+                        f = mine = new CompletableFuture<>();
+                        if (bg) side.put(key, f);
+                    }
+                }
+                if (!bg) hydros.put(key, f);
+            }
         }
         if (mine != null) {
             try {
