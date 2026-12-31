@@ -430,12 +430,49 @@ public final class CityPlan {
         return (k == GATE || k == INNER_GATE) && road(lx, lz);
     }
 
+    // чьи клетки дорожек: по номеру участка, и сколько участков держат клетку
+    private final List<List<Long>> lotPaths = new ArrayList<>();
+
+    private void lay(int lot, int x, int z) {
+        long k = pk(x, z);
+        paths.add(k);
+        lotPaths.get(lot).add(k);
+    }
+
+    // дорожки только этого участка, местные x и z парами
+    public int[] ownPaths(int lot) {
+        if (lot < 0 || lot >= lotPaths.size()) return new int[0];
+        java.util.LinkedHashSet<Long> own = new java.util.LinkedHashSet<>();
+        for (long k : lotPaths.get(lot)) {
+            int n = 0;
+            for (int i = 0; i < lotPaths.size(); i++) if (i != lot && lotPaths.get(i).contains(k)) { n++; break; }
+            if (n == 0) own.add(k);
+        }
+        int[] out = new int[own.size() * 2];
+        int i = 0;
+        for (long k : own) {
+            out[i++] = (int) (k >> 32);
+            out[i++] = (int) k;
+        }
+        return out;
+    }
+
+    // участок бросили: его дорожек в плане больше нет
+    public void dropPaths(int lot) {
+        int[] own = ownPaths(lot);
+        for (int i = 0; i < own.length; i += 2) paths.remove(pk(own[i], own[i + 1]));
+        if (lot >= 0 && lot < lotPaths.size()) lotPaths.get(lot).clear();
+    }
+
     private void layPaths() {
-        for (Lot l : lots) {
+        for (int li = 0; li < lots.size(); li++) {
+            lotPaths.add(new ArrayList<>());
+            if (site.skip.contains(li)) continue;
+            Lot l = lots.get(li);
             for (int x = l.x0 - 1; x <= l.x0 + l.w; x++) {
                 for (int z = l.z0 - 1; z <= l.z0 + l.d; z++) {
                     boolean ring = x == l.x0 - 1 || z == l.z0 - 1 || x == l.x0 + l.w || z == l.z0 + l.d;
-                    if (ring && base(x, z) == NONE) paths.add(pk(x, z));
+                    if (ring && base(x, z) == NONE) lay(li, x, z);
                 }
             }
         }
@@ -466,7 +503,9 @@ public final class CityPlan {
                 queue.add(a * n + b);
             }
         }
-        for (Lot l : lots) {
+        for (int li = 0; li < lots.size(); li++) {
+            if (site.skip.contains(li)) continue;
+            Lot l = lots.get(li);
             // от обхода дома к улице идём с той клетки, откуда ближе всего
             int best = -1;
             for (int x = l.x0 - 2; x <= l.x0 + l.w + 1; x += 2) {
@@ -482,10 +521,10 @@ public final class CityPlan {
             while (c >= 0 && dist[c] > 0) {
                 int i = c / n, j = c % n;
                 int lx = (i - r) * 2, lz = (j - r) * 2;
-                paths.add(pk(lx, lz));
-                paths.add(pk(lx + 1, lz));
-                paths.add(pk(lx, lz + 1));
-                paths.add(pk(lx + 1, lz + 1));
+                lay(li, lx, lz);
+                lay(li, lx + 1, lz);
+                lay(li, lx, lz + 1);
+                lay(li, lx + 1, lz + 1);
                 int next = -1;
                 for (int d = 0; d < 4; d++) {
                     int a = i + di[d], b = j + dj[d];
