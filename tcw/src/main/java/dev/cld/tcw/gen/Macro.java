@@ -224,24 +224,24 @@ public final class Macro {
         java.util.Arrays.fill(w, 0);
         double qx = x + 300 * wC.noise(x / 900 + 7, z / 900), qz = z + 300 * wD.noise(x / 900 + 7, z / 900);
         int gi = (int) Math.floor(qx / STYLE_CELL), gj = (int) Math.floor(qz / STYLE_CELL);
-        double[] ds = new double[9];
-        int[] st = new int[9];
+        // два прохода по 9 ячейкам без временных массивов (они были главным мусором потоков рельефа)
         double dmin = Double.MAX_VALUE;
-        int k = 0;
         for (int i = gi - 1; i <= gi + 1; i++)
-            for (int j = gj - 1; j <= gj + 1; j++, k++) {
+            for (int j = gj - 1; j <= gj + 1; j++) {
                 StyleSlot e = styleSlot(i, j);
                 double cx = e.cx, cz = e.cz;
-                ds[k] = Math.sqrt((qx - cx) * (qx - cx) + (qz - cz) * (qz - cz));
-                st[k] = e.st.ordinal();
-                dmin = Math.min(dmin, ds[k]);
+                dmin = Math.min(dmin, Math.sqrt((qx - cx) * (qx - cx) + (qz - cz) * (qz - cz)));
             }
         double sum = 0;
-        for (k = 0; k < 9; k++) {
-            double e = Math.exp(-(ds[k] - dmin) / 220);
-            w[st[k]] += e;
-            sum += e;
-        }
+        for (int i = gi - 1; i <= gi + 1; i++)
+            for (int j = gj - 1; j <= gj + 1; j++) {
+                StyleSlot s = styleSlot(i, j);
+                double cx = s.cx, cz = s.cz;
+                double d = Math.sqrt((qx - cx) * (qx - cx) + (qz - cz) * (qz - cz));
+                double e = Math.exp(-(d - dmin) / 220);
+                w[s.st.ordinal()] += e;
+                sum += e;
+            }
         for (int i = 0; i < w.length; i++) w[i] /= sum;
     }
 
