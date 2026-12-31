@@ -203,7 +203,7 @@ STORY2 = {
     'story.desert.end': ('Счёт закрыт', 'The Account Is Closed'),
 
     # общее
-    'story.ending.sub': ('Хроника державы %s дописана', 'The chronicle of the %s is complete'),
+    'story.ending.sub': ('Хроника державы дописана', 'The chronicle of the %s is complete'),
     'story.ending.news': ('%1$s дописал хронику державы %2$s: %3$s', '%1$s completed the chronicle of the %2$s: %3$s'),
     'story.line.ending': ('%1$s: хроника дописана, "%2$s".', '%1$s: the chronicle is complete, "%2$s".'),
     'adv.north_end.desc': ('Дописать хронику северян', 'Complete the northern chronicle'),
