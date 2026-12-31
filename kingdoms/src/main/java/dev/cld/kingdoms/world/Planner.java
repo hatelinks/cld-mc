@@ -163,7 +163,7 @@ public final class Planner {
     private void initTcw(ServerLevel sl) {
         if (!net.neoforged.fml.ModList.get().isLoaded("tcw")) return;
         try {
-            tcw = TcwHeights.of(sl);
+            tcw = TcwHeights.plan(sl);
         } catch (Throwable e) {
             tcw = null;
         }

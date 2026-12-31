@@ -45,6 +45,24 @@ final class TcwHeights {
         return t == null ? null : new TcwHeights(t);
     }
 
+    // Свой генератор для плана нового мира. Общий помнит реки только шести материков, а план ходит по десятку
+    // и больше: реки считались заново по кругу (три четверти времени плана) и вытесняли материк игрока.
+    // Копия живёт, пока жив план, потом память уходит.
+    static TcwHeights plan(ServerLevel level) {
+        TcwHeights shared = of(level);
+        if (shared == null) return null;
+        try {
+            Terrain copy = new Terrain(shared.terrain.seed(), shared.terrain.opt);
+            java.lang.reflect.Field f = Terrain.class.getDeclaredField("cacheSize");
+            f.setAccessible(true);
+            f.setInt(copy, Math.max(f.getInt(copy), 12));
+            return new TcwHeights(copy);
+        } catch (Throwable e) {
+            dev.cld.kingdoms.KingdomsMod.LOG.info("План считается на общем генераторе tcw: {}", e.toString());
+            return shared;
+        }
+    }
+
     // место не для стройки: каменные столбы, провалы и каньоны tcw, русло реки или ручья, озеро
     boolean bad(int x, int z) {
         Terrain.Column col = cols.get();
