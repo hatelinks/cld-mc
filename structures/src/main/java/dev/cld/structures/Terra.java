@@ -4,7 +4,6 @@ import com.mojang.logging.LogUtils;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectListIterator;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -131,7 +130,7 @@ public final class Terra {
     }
 
     private static final Part[] NONE = new Part[0];
-    private static final Map<StructureStart, Part[]> PLANS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<StructureStart, java.util.concurrent.CompletableFuture<Part[]>> PLANS = new WeakHashMap<>();
 
     // Части для чанка считаются в ванильном forStructuresInChunk, а сама плотность добавляется в Beardifier.compute.
     // Свой объект подсыпки не создаём: Integrated API, YUNG API и Lithostitched на выходе forStructuresInChunk
@@ -183,12 +182,23 @@ public final class Terra {
         return near.toArray(NONE);
     }
 
+    // План считает один поток, остальные ждут его: раньше каждый поток генерации, которому нужен чанк рядом
+    // с большой деревней, строил план сам (замер 31.12 на Маке: 41% сэмплов, getBaseColumn на каждую часть)
     private static Part[] plan(StructureStart start, Ctx c) {
-        Part[] p = PLANS.get(start);
-        if (p != null) return p;
-        p = build(start, c);
-        PLANS.putIfAbsent(start, p);
-        return p;
+        java.util.concurrent.CompletableFuture<Part[]> f, mine = null;
+        synchronized (PLANS) {
+            f = PLANS.get(start);
+            if (f == null) PLANS.put(start, f = mine = new java.util.concurrent.CompletableFuture<>());
+        }
+        if (mine != null) {
+            try { mine.complete(build(start, c)); }
+            catch (Throwable e) {
+                synchronized (PLANS) { PLANS.remove(start); }
+                mine.completeExceptionally(e);
+                throw e;
+            }
+        }
+        return f.join();
     }
 
     // -Dcld.terraDebug=true печатает в лог каждую часть структуры и землю под ней
@@ -275,7 +285,24 @@ public final class Terra {
     }
 
     // {первый свободный блок над твёрдой землёй, глубина воды над ней} по шуму генератора
+    // Кэш земли по точке: ту же точку спрашивают Relief при выборе места и Terra при шуме, соседние части
+    // и соседние структуры. Полный столбец шума на 768 блоков дорогой. Запись неизменяемая, без блокировок.
+    private record Ground(RandomState random, int x, int z, int minY, int maxY, int[] g) {}
+    private static final int GROUND_SLOTS = 8192;
+    private static final Ground[] GROUND = new Ground[GROUND_SLOTS];
+
     static int[] ground(ChunkGenerator gen, RandomState random, LevelHeightAccessor height, int x, int z) {
+        int h = x * 0x9E3779B1 + z * 0x7FEB352D;
+        int idx = (h ^ (h >>> 15)) & (GROUND_SLOTS - 1);
+        Ground e = GROUND[idx];
+        int lo = height.getMinBuildHeight(), hi = height.getMaxBuildHeight();
+        if (e != null && e.random == random && e.x == x && e.z == z && e.minY == lo && e.maxY == hi) return e.g.clone();
+        int[] g = groundNow(gen, random, height, x, z);
+        GROUND[idx] = new Ground(random, x, z, lo, hi, g.clone());
+        return g;
+    }
+
+    private static int[] groundNow(ChunkGenerator gen, RandomState random, LevelHeightAccessor height, int x, int z) {
         NoiseColumn col = gen.getBaseColumn(x, z, height, random);
         int water = 0;
         for (int y = height.getMaxBuildHeight() - 1; y >= height.getMinBuildHeight(); y--) {

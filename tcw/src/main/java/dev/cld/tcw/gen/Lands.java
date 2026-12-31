@@ -78,24 +78,48 @@ public final class Lands {
 
     // ---------------- лес столбов
     // параметры столбов по варианту: вероятность, радиус от и до, высота от и до
+    private static final double[] PP4 = { 0.3, 5, 9, 45, 110 }, PP7 = { 0.32, 4, 8, 40, 100 }, PP2 = { 0.24, 5, 10, 30, 95 }, PP0 = { 0.22, 6, 11, 35, 110 };
     static double[] pillarParams(int v) {
         return switch (v) {
-            case 4 -> new double[] { 0.3, 5, 9, 45, 110 };
-            case 7 -> new double[] { 0.32, 4, 8, 40, 100 };
-            case 2 -> new double[] { 0.24, 5, 10, 30, 95 };
-            default -> new double[] { 0.22, 6, 11, 35, 110 };
+            case 4 -> PP4;
+            case 7 -> PP7;
+            case 2 -> PP2;
+            default -> PP0;
         };
+    }
+
+    // Столб клетки без веса карста, кэш прямым отображением: pillars спрашивает 9 клеток на каждую точку,
+    // и каждая считала район варианта заново (18 хэшей и 9 hypot). Значения те же, что в pillar.
+    private static final class PSlot {
+        final int i, j, v;
+        final double cx, cz, h30, p0, r, phBase;
+        PSlot(int i, int j, int v, double cx, double cz, double h30, double p0, double r, double phBase) {
+            this.i = i; this.j = j; this.v = v; this.cx = cx; this.cz = cz; this.h30 = h30; this.p0 = p0; this.r = r; this.phBase = phBase;
+        }
+    }
+    private final PSlot[] pcache = new PSlot[4096];
+
+    private PSlot pslot(int i, int j) {
+        int h = (i * 0x9E3779B1 + j * 0x7FEB352D);
+        int idx = (h ^ (h >>> 15)) & 4095;
+        PSlot e = pcache[idx];
+        if (e != null && e.i == i && e.j == j) return e;
+        double cx = (i + 0.2 + 0.6 * hd(i, j, 31)) * PCELL, cz = (j + 0.2 + 0.6 * hd(i, j, 32)) * PCELL;
+        int v = pillarVar(cx, cz);
+        double[] p = pillarParams(v);
+        double r = p[1] + (p[2] - p[1]) * hd(i, j, 33);
+        double phBase = p[3] + (p[4] - p[3]) * hd(i, j, 34);
+        e = new PSlot(i, j, v, cx, cz, hd(i, j, 30), p[0], r, phBase);
+        pcache[idx] = e;
+        return e;
     }
 
     // столб клетки (i, j) или null: {x, z, r, высота над землёй, вариант}
     public double[] pillar(int i, int j, double weight) {
-        double cx = (i + 0.2 + 0.6 * hd(i, j, 31)) * PCELL, cz = (j + 0.2 + 0.6 * hd(i, j, 32)) * PCELL;
-        int v = pillarVar(cx, cz);
-        double[] p = pillarParams(v);
-        if (hd(i, j, 30) > p[0] * weight) return null;
-        double r = p[1] + (p[2] - p[1]) * hd(i, j, 33);
-        double ph = (p[3] + (p[4] - p[3]) * hd(i, j, 34)) * Math.min(1, weight * 1.5);
-        return new double[] { cx, cz, r, ph, v };
+        PSlot e = pslot(i, j);
+        if (e.h30 > e.p0 * weight) return null;
+        double ph = e.phBase * Math.min(1, weight * 1.5);
+        return new double[] { e.cx, e.cz, e.r, ph, e.v };
     }
 
     // столб клетки с весом карста в его середине (для мостиков) или null
@@ -113,11 +137,12 @@ public final class Lands {
         double best = h;
         for (int i = gi - 1; i <= gi + 1; i++)
             for (int j = gj - 1; j <= gj + 1; j++) {
-                double[] p = pillar(i, j, weight);
-                if (p == null) continue;
-                double d = Math.hypot(x - p[0], z - p[1]), r = p[2];
+                PSlot e = pslot(i, j);
+                if (e.h30 > e.p0 * weight) continue;
+                double ph = e.phBase * Math.min(1, weight * 1.5);
+                double d = Math.hypot(x - e.cx, z - e.cz), r = e.r;
                 if (d >= r) continue;
-                double top = h + p[3] * (1 - 0.25 * (d / r) * (d / r)) * Macro.ss(r, r - 2.5, d);
+                double top = h + ph * (1 - 0.25 * (d / r) * (d / r)) * Macro.ss(r, r - 2.5, d);
                 best = Math.max(best, top);
             }
         hit.onPillar = best > h + 3;
