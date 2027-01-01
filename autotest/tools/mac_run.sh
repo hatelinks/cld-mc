@@ -14,8 +14,11 @@ TRIES=${TRIES:-3}
 [ -d "$GAME" ] || { echo "нет папки игры: $GAME"; exit 2; }
 LOG="$GAME/logs/latest.log"
 
-game_pid() { pgrep -f "java.*Prism Launcher.*$INST" | head -1; }
-busy() { pgrep -f "java.*Prism Launcher" >/dev/null && return 0; [ -f "$LOG" ] || return 1; [ $(( $(date +%s) - $(stat -f %m "$LOG") )) -lt 120 ]; }
+# только настоящий процесс java: шаблон pgrep совпадает и с чужими shell, в чьей командной строке он написан
+# (сторож другой сессии с while pgrep ... держал запуск и путал сэмплер, 31.12)
+java_pids() { for p in $(pgrep -f "$1"); do [ "$(basename "$(ps -o comm= -p "$p" 2>/dev/null)")" = java ] && echo "$p"; done; }
+game_pid() { java_pids "Prism Launcher.*$INST" | head -1; }
+busy() { [ -n "$(java_pids "Prism Launcher")" ] && return 0; [ -f "$LOG" ] || return 1; [ $(( $(date +%s) - $(stat -f %m "$LOG") )) -lt 120 ]; }
 
 # 0: монитор есть и не спит, 1: экрана нет или спит, 2: экран заблокирован (разбудить можно, разблокировать нет)
 screen_state() {

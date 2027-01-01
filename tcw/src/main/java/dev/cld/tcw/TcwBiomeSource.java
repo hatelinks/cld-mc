@@ -139,9 +139,21 @@ public final class TcwBiomeSource extends BiomeSource {
         if (sampler.temperature() instanceof ColumnDensity cd && cd.terrain() != null) {
             Holder<Biome> b = pick(cd.terrain(), (qx << 2) + 2, (qy << 2) + 2, (qz << 2) + 2);
             if (b != null) return b;
+            b = base.getNoiseBiome(qx, qy, qz, sampler);
+            // Глубокая тьма в ванили по глубине под поверхностью, под горами tcw она шла до y 400,
+            // и скалк занимал пятую часть генерации. Выше DD_TOP вместо неё биом поверхности
+            if ((qy << 2) >= DD_TOP && b.is(net.minecraft.world.level.biome.Biomes.DEEP_DARK)) {
+                Terrain.Column c = Worlds.ground(cd.terrain(), (qx << 2) + 2, (qz << 2) + 2);
+                int top = (int) c.height >> 2;
+                Holder<Biome> s = pick(cd.terrain(), (qx << 2) + 2, (top << 2) + 2, (qz << 2) + 2);
+                return s != null ? s : base.getNoiseBiome(qx, top, qz, sampler);
+            }
+            return b;
         }
         return base.getNoiseBiome(qx, qy, qz, sampler);
     }
+
+    static final int DD_TOP = Integer.getInteger("tcw.deepDarkTop", 0);
 
     /** Свой биом в точке или null (тогда ванильный выбор по климату). */
     private Holder<Biome> pick(Terrain t, int x, int y, int z) {

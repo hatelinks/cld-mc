@@ -33,6 +33,27 @@ public final class Hydro {
     final int bnx, bnz;
     int[][] buckets;
 
+    // Свой пул для расчёта рек: в общем пуле ForkJoin он занимал все ядра Мака (замер 31.12, планировщик королевств
+    // в новом мире грузил 9 из 10 ядер). Потоков половина ядер, низкий приоритет. -Dtcw.hydroThreads=N
+    static final int THREADS = Math.max(1, Integer.getInteger("tcw.hydroThreads", Math.max(2, Runtime.getRuntime().availableProcessors() / 2)));
+    private static final java.util.concurrent.ForkJoinPool POOL = new java.util.concurrent.ForkJoinPool(THREADS, p -> {
+        java.util.concurrent.ForkJoinWorkerThread t = java.util.concurrent.ForkJoinPool.defaultForkJoinWorkerThreadFactory.newThread(p);
+        t.setName("tcw-hydro-" + t.getPoolIndex());
+        t.setDaemon(true);
+        t.setPriority(Thread.MIN_PRIORITY);
+        return t;
+    }, null, false);
+
+    // Свой пул только для фоновых потоков, генерация чанков считает реки в общем пуле как раньше:
+    // в замере 31.12 генерация стояла 30 с в очереди за планом королевств
+    static void par(int n, java.util.function.IntConsumer f) {
+        if (!Terrain.background() || Thread.currentThread() instanceof java.util.concurrent.ForkJoinWorkerThread w && w.getPool() == POOL) {
+            IntStream.range(0, n).parallel().forEach(f);
+            return;
+        }
+        POOL.submit(() -> IntStream.range(0, n).parallel().forEach(f)).join();
+    }
+
     public Hydro(Macro m, int ci, int cj) {
         this.ci = ci;
         this.cj = cj;
@@ -49,7 +70,7 @@ public final class Hydro {
         kind = new byte[n];
         float[] rain = new float[n], mnt = new float[n], tmp = new float[n], cst = new float[n];
 
-        IntStream.range(0, nz).parallel().forEach(k -> {
+        par(nz, k -> {
             Macro.Sample s = new Macro.Sample();
             for (int i = 0; i < nx; i++) {
                 int id = k * nx + i;
@@ -170,7 +191,7 @@ public final class Hydro {
         // земля в начале отрезка и в трёх точках по пути, все сразу в несколько потоков
         float[] g = new float[cnt * NS];
         final int total = cnt;
-        IntStream.range(0, (total + 255) / 256).parallel().forEach(part -> {
+        par((total + 255) / 256, part -> {
             Terrain.Column c = new Terrain.Column();
             for (int q = part * 256; q < Math.min(total, part * 256 + 256); q++) {
                 int id = list[q], r = recv[id];
@@ -401,7 +422,7 @@ public final class Hydro {
         float[] cap = new float[n];
         final int total = cnt;
         final int rad = 12, chainLen = 24;
-        IntStream.range(0, total).parallel().forEach(q -> {
+        par(total, q -> {
             int id = list[q];
             // сток этого озера: первые узлы вниз по течению от выхода
             int[] chain = new int[chainLen];
@@ -530,7 +551,7 @@ public final class Hydro {
         float[] mid = new float[cnt * 3];
         final int[] lst = list;
         final int total = cnt;
-        IntStream.range(0, total).parallel().forEach(q -> {
+        par(total, q -> {
             int id = lst[q], r = recv[id];
             Macro.Sample sm = new Macro.Sample();
             for (int e = 0; e < 3; e++) {
@@ -560,7 +581,7 @@ public final class Hydro {
             }
             // 2) склоны чужих долин
             System.arraycopy(bed, 0, next, 0, n);
-            IntStream.range(0, cnt).parallel().forEach(q -> {
+            par(cnt, q -> {
                 int id = list[q];
                 int i0 = id % nx, k0 = id / nx;
                 double cold = Macro.ss(-0.2, -0.5, tmp[id]) * Macro.ss(0.1, 0.4, mnt[id] + 0.3 * Macro.ss(1500, 300, cst[id]));
