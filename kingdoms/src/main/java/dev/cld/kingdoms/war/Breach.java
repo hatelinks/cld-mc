@@ -167,7 +167,7 @@ public final class Breach {
         for (int pass = 0; pass < 2; pass++) for (int d = 14; d < len - 16; d++) {
             int x = (int) Math.floor(sx + ux * d), z = (int) Math.floor(sz + uz * d);
             // лагерь может быть не загружен, когда игрок стоит у самой стены
-            if (!level.hasChunk(x >> 4, z >> 4)) continue;
+            if (!dev.cld.kingdoms.world.Chunks.ready(level, x >> 4, z >> 4)) continue;
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
             BlockState top = level.getBlockState(m.set(x, y, z));
             // деревья у стен не цель: бьём по стене, а без стены или за проломом по первому дому внутри
@@ -281,7 +281,7 @@ public final class Breach {
                 Hole h = st.holes.get(i);
                 if (h.site != t.id) continue;
                 had = true;
-                if (!level.hasChunk(h.pos.getX() >> 4, h.pos.getZ() >> 4)) continue;
+                if (!dev.cld.kingdoms.world.Chunks.ready(level, h.pos.getX() >> 4, h.pos.getZ() >> 4)) continue;
                 long key = (h.state.isCollisionShapeFullBlock(level, h.pos) ? 0 : 100000L) + h.pos.getY();
                 if (key < bk) {
                     bk = key;

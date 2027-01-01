@@ -108,6 +108,7 @@ public final class CityBuilder {
             double[] radii = site.shape == Shape.TERRAIN ? terrainRadii(level, site) : null;
             // нетронутое поселение старого мира тоже получает замок и здания по проектам
             if (site.rev < 5 && site.lot == 0 && site.stamp == 0 && site.colonyId < 0) site.rev = 5;
+            CityPlan.ground = ground(level);
             PLANNING.put(site.id, java.util.concurrent.CompletableFuture.supplyAsync(() -> new CityPlan(site, k, idx, radii), dev.cld.kingdoms.world.Realms.WORK));
             return null;
         }
@@ -148,7 +149,7 @@ public final class CityBuilder {
             CityPlan.Lot lot = plan.lots.get(i);
             if (!Landmark.is(lot) || !lot.bp.hut().endsWith("arena")) continue;
             BlockPos c = new BlockPos(site.x + lot.cx(), 0, site.z + lot.cz());
-            if (!level.isLoaded(c)) return null;
+            if (!dev.cld.kingdoms.world.Chunks.at(level, c)) return null;
             return level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, c);
         }
         return null;
@@ -170,6 +171,7 @@ public final class CityBuilder {
         }
         site.room = Math.max(site.room, Math.max(0, Math.min(free, (site.grow + 1) * Cfg.GROW_ROOM.get())));
         site.grow++;
+        if (site.growFlat == 0) site.growFlat = site.grow;
         site.growing = true;
         site.growStamp = 0;
         site.state = Site.FOUNDED;
@@ -274,6 +276,15 @@ public final class CityBuilder {
     }
 
     // контур по рельефу: в каждом из 16 направлений стена идёт там, где земля ближе всего к высоте центра и нет воды
+    // земля по модели рельефа для раскладки: участки роста не встают на склон и в воду
+    private static CityPlan.Ground ground(ServerLevel level) {
+        return new CityPlan.Ground() {
+            public int h(int x, int z) { return dev.cld.kingdoms.world.Heights.base(level, x, z); }
+
+            public boolean wet(int x, int z) { return dev.cld.kingdoms.world.Heights.wet(level, x, z) == 1; }
+        };
+    }
+
     private static double[] terrainRadii(ServerLevel level, Site s) {
         int r = core(s), sea = level.getSeaLevel();
         int h0 = dev.cld.kingdoms.world.Heights.base(level, s.x, s.z);
@@ -342,6 +353,7 @@ public final class CityBuilder {
                     SLOW.put(s.id, phase);
                 }
                 st[2]++;
+                if (dt > 300_000_000L) KingdomsMod.LOG.info("{}: долгий шаг стройки {} мс, {}", s.name, dt / 1000000, phase);
             } catch (Throwable e) {
                 KingdomsMod.LOG.error("Стройка {} остановлена", s.name, e);
                 BROKEN.add(s.id);
@@ -439,6 +451,12 @@ public final class CityBuilder {
         return true;
     }
 
+    // чанк и все восемь соседей готовы: уборка листвы смотрит стволы на шесть блоков вокруг столбца
+    private static boolean around(ServerLevel level, ChunkPos c) {
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) if (!loaded(level, c.x + dx, c.z + dz)) return false;
+        return true;
+    }
+
     private static boolean loaded(ServerLevel level, int cx, int cz) {
         return level.getChunkSource().getChunkNow(cx, cz) != null;
     }
@@ -479,6 +497,7 @@ public final class CityBuilder {
                 Packs.Index idx = Packs.get(k.pack, level.registryAccess());
                 double[] radii = site.shape == Shape.TERRAIN ? terrainRadii(level, site) : null;
                 int before = site.grow - 1;
+                CityPlan.ground = ground(level);
                 w.oldJob = java.util.concurrent.CompletableFuture.supplyAsync(() -> new CityPlan(site, k, idx, radii, before), dev.cld.kingdoms.world.Realms.WORK);
                 return;
             }
@@ -494,15 +513,23 @@ public final class CityBuilder {
             long stampStart = System.nanoTime();
             while (site.growStamp < w.chunks.size() && System.nanoTime() - stampStart < Cfg.PLACE_MS.get() * 1_000_000L) {
                 ChunkPos c = w.chunks.get(site.growStamp);
-                if (!loaded(level, c.x, c.z) || !loaded(level, c.x + 1, c.z) || !loaded(level, c.x - 1, c.z) || !loaded(level, c.x, c.z + 1) || !loaded(level, c.x, c.z - 1)) break;
-                for (int col = 0; col < 256; col++) {
-                    int wx = c.getMinBlockX() + (col >> 4), wz = c.getMinBlockZ() + (col & 15);
+                if (!around(level, c)) break;
+                // время смотрим и внутри чанка: чанк с лесом занимал шаг до секунды
+                boolean whole = true;
+                for (; w.col < 256; w.col++) {
+                    if ((w.col & 7) == 0 && w.col > 0 && System.nanoTime() - stampStart > Cfg.PLACE_MS.get() * 1_000_000L) {
+                        whole = false;
+                        break;
+                    }
+                    int wx = c.getMinBlockX() + (w.col >> 4), wz = c.getMinBlockZ() + (w.col & 15);
                     int lx = wx - site.x, lz = wz - site.z;
                     if (Math.abs(lx) > plan.extent || Math.abs(lz) > plan.extent) continue;
                     boolean fresh = Math.abs(lx) > w.old.extent || Math.abs(lz) > w.old.extent;
                     // прежние столбцы трогаем, только если на них легло новое: дорожка, поле, участок
                     if (fresh || w.old.kind(lx, lz) != plan.kind(lx, lz)) stamp.column(wx, wz);
                 }
+                if (!whole) break;
+                w.col = 0;
                 site.growStamp++;
             }
             realm.setDirty();
@@ -546,7 +573,7 @@ public final class CityBuilder {
             while (budget > 0 && site.stamp < w.chunks.size() && System.nanoTime() - stampStart < Cfg.PLACE_MS.get() * 1_000_000L) {
                 ChunkPos c = w.chunks.get(site.stamp);
                 // соседи нужны, чтобы блоки на краю чанка не грузили мир сами
-                if (!loaded(level, c.x, c.z) || !loaded(level, c.x + 1, c.z) || !loaded(level, c.x - 1, c.z) || !loaded(level, c.x, c.z + 1) || !loaded(level, c.x, c.z - 1)) break;
+                if (!around(level, c)) break;
                 int done = 0;
                 // чанк с лесом и стеной сам занимает до двух секунд: время смотрим и внутри чанка, продолжаем с того же столбца
                 boolean whole = true;
@@ -614,7 +641,7 @@ public final class CityBuilder {
             for (int i = plan.baseLots; i < plan.lots.size(); i++) {
                 CityPlan.Lot l = plan.lots.get(i);
                 int x0 = site.x + l.x0, z0 = site.z + l.z0;
-                if (level.isLoaded(new BlockPos(x0 - 5, 64, z0 - 5)) && level.isLoaded(new BlockPos(x0 + l.w + 5, 64, z0 + l.d + 5))) Stamp.blend(level, x0, z0, x0 + l.w - 1, z0 + l.d - 1, 4, false);
+                if (dev.cld.kingdoms.world.Chunks.at(level, new BlockPos(x0 - 5, 64, z0 - 5)) && dev.cld.kingdoms.world.Chunks.at(level, new BlockPos(x0 + l.w + 5, 64, z0 + l.d + 5))) Stamp.blend(level, x0, z0, x0 + l.w - 1, z0 + l.d - 1, 4, false);
             }
             w.settled = true;
         }
@@ -654,9 +681,14 @@ public final class CityBuilder {
         // над улицами и у края вырубки оставались висеть комки листвы.
         if (site.type != SiteType.RUIN) {
             long t0 = System.nanoTime();
+            for (int ahead = 0; ahead < 8 && w.leafChunk + ahead < w.chunks.size(); ahead++) {
+                ChunkPos c = w.chunks.get(w.leafChunk + ahead);
+                level.getChunkSource().addRegionTicket(TICKET, c, 1, c);
+            }
             while (w.leafChunk < w.chunks.size() && System.nanoTime() - t0 < Cfg.PLACE_MS.get() * 1_000_000L) {
                 ChunkPos c = w.chunks.get(w.leafChunk);
-                if (!loaded(level, c.x, c.z)) break;
+                // стволы ищем на семь блоков вокруг: без готовых соседей чанка листва у его края считалась деревом и оставалась висеть
+                if (!around(level, c)) break;
                 w.leafGone += Stamp.sweepLeaves(level, c, w.logs);
                 w.leafChunk++;
             }
@@ -824,6 +856,7 @@ public final class CityBuilder {
             KingdomsMod.LOG.info("{}: участок роста {} на склоне (перепад {}), пропущен", site.name, index, around.get(around.size() - 1) - around.get(0));
             // на столько домов меньше новых жителей
             if (realm.flags.getOrDefault("grow_skip|" + site.id + "|" + index, 0) == 0) realm.flags.put("grow_skip|" + site.id + "|" + index, 1);
+            Stamp.unpath(level, site, plan, index, k.nation);
             return true;
         }
         // то же для любого участка за выровненной землёй города: на обрыве дом вставал на десятки блоков выше остальных
@@ -831,6 +864,7 @@ public final class CityBuilder {
         boolean outside = shapedBy == null || !shapedBy.shaped(lot.cx(), lot.cz());
         if (index > 0 && index < plan.baseLots && outside && around.size() >= 6 && around.get(around.size() - 1) - around.get(0) > STEEP && !(LANDED.get(site.id) != null && LANDED.get(site.id) == index)) {
             KingdomsMod.LOG.info("{}: участок {} на обрыве (перепад {}), пропущен", site.name, index, around.get(around.size() - 1) - around.get(0));
+            Stamp.unpath(level, site, plan, index, k.nation);
             return true;
         }
         // внутри выровненной земли уровень дома задан общим профилем: земля вокруг уже подведена к нему

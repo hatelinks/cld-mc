@@ -223,6 +223,8 @@ public class Soldier extends PathfinderMob {
         if (friend(e) || !e.isAlive()) return false;
         // послы и гонец под белым знаменем: не бьются и их не трогают
         if (duty == ENVOY || e instanceof Soldier v && v.duty == ENVOY) return false;
+        // хозяева дворов, трактирщики и паромщики люди мирные: сами в драку не лезут (пильщик гонялся за зомби и погибал)
+        if (garb == G_HOST) return false;
         // бунтовщик бьётся только со стражей своего города, игрока сам не трогает
         if (duty == RIOT) return e instanceof Soldier g && g.duty != RIOT && g.owner() == null && g.kingdom() == kingdom() && g.duty != CARAVAN && g.duty != SAILOR;
         // разбойники и охотники за головами: против игрока и всех чужих воинов, между собой не бьются
@@ -249,6 +251,8 @@ public class Soldier extends PathfinderMob {
     public boolean hurt(DamageSource src, float amount) {
         // свои своих не ранят
         if (src.getEntity() instanceof LivingEntity e && friend(e)) return false;
+        // мирного хозяина двора нечисть не ранит, только игрок
+        if (garb == G_HOST && src.getEntity() instanceof LivingEntity e && !(e instanceof Player)) return false;
         // в бой на арене чужие не лезут
         if (duty == ARENA && src.getEntity() instanceof LivingEntity e && !e.getUUID().equals(foe)) return false;
         if ((duty == CARAVAN || duty == CARAVAN_GUARD) && src.getEntity() instanceof ServerPlayer pl && !pl.isCreative()) dev.cld.kingdoms.trade.Caravans.alarm(this, pl);

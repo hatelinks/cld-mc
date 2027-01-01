@@ -247,7 +247,7 @@ public final class Caravans {
         double t = ((p.getX() - seg[0]) * dx + (p.getZ() - seg[1]) * dz) / (len * len);
         t = Math.max(0, Math.min(1, t - dir * 34 / len));
         int x = (int) Math.round(seg[0] + dx * t), z = (int) Math.round(seg[1] + dz * t);
-        if (!level.hasChunk(x >> 4, z >> 4) || realm.at(x, z) != null) return false;
+        if (!dev.cld.kingdoms.world.Chunks.ready(level, x >> 4, z >> 4) || realm.at(x, z) != null) return false;
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         BlockPos pos = new BlockPos(x, y, z);
         if (!level.getFluidState(pos.below()).isEmpty() || Math.abs(y - p.getBlockY()) > 24) return false;
@@ -365,7 +365,7 @@ public final class Caravans {
         }
         double step = Math.min(14, d);
         int px = (int) Math.floor(s.getX() + dx / d * step), pz = (int) Math.floor(s.getZ() + dz / d * step);
-        if (!level.hasChunk(px >> 4, pz >> 4)) return;
+        if (!dev.cld.kingdoms.world.Chunks.ready(level, px >> 4, pz >> 4)) return;
         // караван встал (дерево на пути, яма): через 6 секунд переносим его к следующей точке дороги
         var data = s.getPersistentData();
         long cell = BlockPos.asLong(s.getBlockX() >> 1, 0, s.getBlockZ() >> 1);
@@ -374,7 +374,7 @@ public final class Caravans {
         data.putInt("cld_kstuck", stuck);
         if (stuck >= 6) {
             int gx = (int) Math.floor(tx), gz = (int) Math.floor(tz);
-            if (!level.hasChunk(gx >> 4, gz >> 4)) return;
+            if (!dev.cld.kingdoms.world.Chunks.ready(level, gx >> 4, gz >> 4)) return;
             data.putInt("cld_kstuck", 0);
             int id = data.getInt(TAG);
             int gy = ground(level, gx, gz);

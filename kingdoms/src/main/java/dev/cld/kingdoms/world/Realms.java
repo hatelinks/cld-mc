@@ -20,6 +20,8 @@ public final class Realms {
     public static final java.util.concurrent.ExecutorService WORK = java.util.concurrent.Executors.newFixedThreadPool(2, r -> {
         Thread t = new Thread(r, "cld-kingdoms-plan");
         t.setDaemon(true);
+        // расчёт плана долгий, игре он не должен мешать и греть машину
+        t.setPriority(Thread.MIN_PRIORITY);
         return t;
     });
     private static volatile boolean planning;

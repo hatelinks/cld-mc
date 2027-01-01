@@ -45,6 +45,24 @@ final class TcwHeights {
         return t == null ? null : new TcwHeights(t);
     }
 
+    // Свой генератор для плана нового мира. Общий помнит реки только шести материков, а план ходит по десятку
+    // и больше: реки считались заново по кругу (три четверти времени плана) и вытесняли материк игрока.
+    // Копия живёт, пока жив план, потом память уходит.
+    static TcwHeights plan(ServerLevel level) {
+        TcwHeights shared = of(level);
+        if (shared == null) return null;
+        try {
+            Terrain copy = new Terrain(shared.terrain.seed(), shared.terrain.opt);
+            java.lang.reflect.Field f = Terrain.class.getDeclaredField("cacheSize");
+            f.setAccessible(true);
+            f.setInt(copy, Math.max(f.getInt(copy), 12));
+            return new TcwHeights(copy);
+        } catch (Throwable e) {
+            dev.cld.kingdoms.KingdomsMod.LOG.info("План считается на общем генераторе tcw: {}", e.toString());
+            return shared;
+        }
+    }
+
     // место не для стройки: каменные столбы, провалы и каньоны tcw, русло реки или ручья, озеро
     boolean bad(int x, int z) {
         Terrain.Column col = cols.get();
@@ -95,6 +113,24 @@ final class TcwHeights {
         out[3] = (float) terrain.climate(col, Terrain.P_EROSION, x, y, z);
         out[4] = (float) terrain.climate(col, Terrain.P_DEPTH, x, y, z);
         out[5] = (float) terrain.climate(col, Terrain.P_RIDGES, x, y, z);
+        return true;
+    }
+
+    private final ThreadLocal<dev.cld.tcw.gen.Macro.Sample> samples = ThreadLocal.withInitial(dev.cld.tcw.gen.Macro.Sample::new);
+
+    // климат точки по крупному рельефу, без рек: реки материка tcw строит секунды и держит в памяти только несколько.
+    // Годится для первого отбора мест, точный климат потом берётся у столбца. Числа как в Terrain.climate
+    boolean climateRough(int x, int y, int z, float[] out) {
+        dev.cld.tcw.gen.Macro.Sample s = terrain.macro.sample(x, z, samples.get());
+        double elev = s.height - dev.cld.tcw.gen.Macro.SEA;
+        if (elev < 1 || s.coast < 0) return false;
+        if (voidSea && terrain.arch.edge(x, z, s.height) <= 0.02) return false;
+        out[0] = (float) s.temp;
+        out[1] = (float) s.humid;
+        out[2] = (float) (elev < 5 && s.coast < 120 ? -0.15 : -0.1 + 0.95 * dev.cld.tcw.gen.Macro.ss(0, 4500, s.coast));
+        out[3] = (float) (0.4 - 1.35 * (0.55 * dev.cld.tcw.gen.Macro.ss(25, 420, elev) + 0.45 * s.mountain));
+        out[4] = (float) ((s.height - y) / 128.0);
+        out[5] = elev > 330 && s.mountain > 0.35 ? 0.66f : elev > 160 ? 0.48f : elev > 55 ? 0.33f : 0.16f;
         return true;
     }
 

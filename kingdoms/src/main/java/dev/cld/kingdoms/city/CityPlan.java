@@ -22,6 +22,34 @@ public final class CityPlan {
 
     public record Want(String hut, int level, String zone) {}
 
+    // высота и вода по модели рельефа в мировых координатах
+    public interface Ground {
+        int h(int x, int z);
+
+        boolean wet(int x, int z);
+    }
+
+    public static volatile Ground ground;
+    // участки этой ступени роста выбираются по рельефу
+    private boolean flatOnly;
+
+    // ровно ли под прямоугольником с запасом в два блока: перепад до 10 и без воды
+    private boolean level(int x0, int z0, int w, int d) {
+        Ground g = ground;
+        if (g == null) return true;
+        int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+        for (int i = 0; i <= 4; i++) {
+            for (int j = 0; j <= 4; j++) {
+                int x = site.x + x0 - 2 + (w + 3) * i / 4, z = site.z + z0 - 2 + (d + 3) * j / 4;
+                if (g.wet(x, z)) return false;
+                int h = g.h(x, z);
+                lo = Math.min(lo, h);
+                hi = Math.max(hi, h);
+            }
+        }
+        return hi - lo <= 10;
+    }
+
     public static final class Lot {
         public Packs.Bp bp;
         // уровень, до которого постройка вырастет
@@ -347,17 +375,23 @@ public final class CityPlan {
             bound = site.radius + site.room;
             int n = 0;
             for (int g = 1; g <= grow; g++) {
+                flatOnly = site.growFlat > 0 && g >= site.growFlat;
                 for (Want w : growth(t, g, have)) {
                     n++;
                     Packs.Bp bp = w.hut.startsWith(Landmark.PREFIX) ? Landmark.bp(w.hut) : idx.find(w.hut, w.level, variant + 300 + n);
                     if (bp == null) continue;
                     boolean placed = false;
-                    for (int tries = 0; tries < slots * 4 && !placed; tries++, slot++) {
+                    int from = slot;
+                    for (int tries = 0; tries < slots * (flatOnly ? 8 : 4) && !placed; tries++, slot++) {
                         int lap = slot / slots;
                         double a = a0 + (slot % slots) * 2 * Math.PI / slots + lap * 0.09;
                         placed = placeOutside(bp, w, a, ring + lap * lapStep);
                     }
-                    if (!placed) continue;
+                    if (!placed) {
+                        // место не нашлось: следующая постройка ищет с того же круга, а не с дальнего
+                        if (flatOnly) slot = from + 1;
+                        continue;
+                    }
                     if (w.hut.equals("blockhutcitizen")) extraPop += w.level;
                     if (w.hut.equals("blockhuttavern")) extraPop += 4;
                 }
@@ -396,12 +430,49 @@ public final class CityPlan {
         return (k == GATE || k == INNER_GATE) && road(lx, lz);
     }
 
+    // чьи клетки дорожек: по номеру участка, и сколько участков держат клетку
+    private final List<List<Long>> lotPaths = new ArrayList<>();
+
+    private void lay(int lot, int x, int z) {
+        long k = pk(x, z);
+        paths.add(k);
+        lotPaths.get(lot).add(k);
+    }
+
+    // дорожки только этого участка, местные x и z парами
+    public int[] ownPaths(int lot) {
+        if (lot < 0 || lot >= lotPaths.size()) return new int[0];
+        java.util.LinkedHashSet<Long> own = new java.util.LinkedHashSet<>();
+        for (long k : lotPaths.get(lot)) {
+            int n = 0;
+            for (int i = 0; i < lotPaths.size(); i++) if (i != lot && lotPaths.get(i).contains(k)) { n++; break; }
+            if (n == 0) own.add(k);
+        }
+        int[] out = new int[own.size() * 2];
+        int i = 0;
+        for (long k : own) {
+            out[i++] = (int) (k >> 32);
+            out[i++] = (int) k;
+        }
+        return out;
+    }
+
+    // участок бросили: его дорожек в плане больше нет
+    public void dropPaths(int lot) {
+        int[] own = ownPaths(lot);
+        for (int i = 0; i < own.length; i += 2) paths.remove(pk(own[i], own[i + 1]));
+        if (lot >= 0 && lot < lotPaths.size()) lotPaths.get(lot).clear();
+    }
+
     private void layPaths() {
-        for (Lot l : lots) {
+        for (int li = 0; li < lots.size(); li++) {
+            lotPaths.add(new ArrayList<>());
+            if (site.skip.contains(li)) continue;
+            Lot l = lots.get(li);
             for (int x = l.x0 - 1; x <= l.x0 + l.w; x++) {
                 for (int z = l.z0 - 1; z <= l.z0 + l.d; z++) {
                     boolean ring = x == l.x0 - 1 || z == l.z0 - 1 || x == l.x0 + l.w || z == l.z0 + l.d;
-                    if (ring && base(x, z) == NONE) paths.add(pk(x, z));
+                    if (ring && base(x, z) == NONE) lay(li, x, z);
                 }
             }
         }
@@ -432,7 +503,9 @@ public final class CityPlan {
                 queue.add(a * n + b);
             }
         }
-        for (Lot l : lots) {
+        for (int li = 0; li < lots.size(); li++) {
+            if (site.skip.contains(li)) continue;
+            Lot l = lots.get(li);
             // от обхода дома к улице идём с той клетки, откуда ближе всего
             int best = -1;
             for (int x = l.x0 - 2; x <= l.x0 + l.w + 1; x += 2) {
@@ -448,10 +521,10 @@ public final class CityPlan {
             while (c >= 0 && dist[c] > 0) {
                 int i = c / n, j = c % n;
                 int lx = (i - r) * 2, lz = (j - r) * 2;
-                paths.add(pk(lx, lz));
-                paths.add(pk(lx + 1, lz));
-                paths.add(pk(lx, lz + 1));
-                paths.add(pk(lx + 1, lz + 1));
+                lay(li, lx, lz);
+                lay(li, lx + 1, lz);
+                lay(li, lx, lz + 1);
+                lay(li, lx + 1, lz + 1);
                 int next = -1;
                 for (int d = 0; d < 4; d++) {
                     int a = i + di[d], b = j + dj[d];
@@ -593,6 +666,7 @@ public final class CityPlan {
         if (Math.hypot(Math.abs(cx) + l.w / 2.0, Math.abs(cz) + l.d / 2.0) > bound - 8) return false;
         for (Lot o : lots) if (overlap(l.x0, l.z0, l.w, l.d, o.x0 - 3, o.z0 - 3, o.w + 6, o.d + 6)) return false;
         for (Field f : fields) if (overlap(l.x0, l.z0, l.w, l.d, f.x0 - 2, f.z0 - 2, f.w + 4, f.d + 4)) return false;
+        if (flatOnly && !level(l.x0, l.z0, l.w, l.d)) return false;
         Field field = null;
         if (w.hut.equals("blockhutfarmer") && Cfg.FIELDS.get()) {
             // поле дальше от города, сразу за фермой
@@ -605,6 +679,7 @@ public final class CityPlan {
             }
             for (Lot o : lots) if (overlap(fx, fz, fw, fd, o.x0 - 2, o.z0 - 2, o.w + 4, o.d + 4)) return false;
             for (Field f : fields) if (overlap(fx, fz, fw, fd, f.x0 - 2, f.z0 - 2, f.w + 4, f.d + 4)) return false;
+            if (flatOnly && !level(fx, fz, fw, fd)) return false;
             field = new Field(fx, fz, fw, fd);
         }
         lots.add(l);

@@ -88,7 +88,7 @@ public final class Watch {
             if (have != null) continue;
             Long dead = DEAD.get(key);
             if (dead != null && now < dead) continue;
-            if (p.distanceToSqr(sp[0] + 0.5, p.getY(), sp[1] + 0.5) > 144 * 144 || !level.hasChunk(sp[0] >> 4, sp[1] >> 4)) continue;
+            if (p.distanceToSqr(sp[0] + 0.5, p.getY(), sp[1] + 0.5) > 144 * 144 || !dev.cld.kingdoms.world.Chunks.ready(level, sp[0] >> 4, sp[1] >> 4)) continue;
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, sp[0], sp[1]);
             // сила стражи по рангу поселения (ответ 18): столица в железе и с арбалетами на башнях
             boolean strong = Cfg.GUARD_RANKS.get();
@@ -216,7 +216,7 @@ public final class Watch {
             x += (int) Math.round(g[0] * 0.85);
             z += (int) Math.round(g[1] * 0.85);
         }
-        if (!level.hasChunk(x >> 4, z >> 4)) return;
+        if (!dev.cld.kingdoms.world.Chunks.ready(level, x >> 4, z >> 4)) return;
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         s.getNavigation().moveTo(x + 0.5, y, z + 0.5, 0.7);
     }

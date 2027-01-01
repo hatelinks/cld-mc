@@ -79,7 +79,7 @@ public final class Conquest {
                 for (int cz = (site.z - r) >> 4; cz <= (site.z + r) >> 4; cz++) {
                     total++;
                     long ck = ((long) cx << 32) | (cz & 0xFFFFFFFFL);
-                    if (done.contains(ck) || !level.hasChunk(cx, cz)) continue;
+                    if (done.contains(ck) || !dev.cld.kingdoms.world.Chunks.ready(level, cx, cz)) continue;
                     changed += repaint(level, level.getChunk(cx, cz), site, k);
                     done.add(ck);
                 }
@@ -98,7 +98,7 @@ public final class Conquest {
         boolean go = realm.flags.getOrDefault("exodus|" + site.id, 0) == 1;
         int gone = realm.flags.getOrDefault("exodus_n|" + site.id, 0);
         if (!go && gone == 0 || site.colonyId < 0 || site.state == Site.PLAN) return;
-        if (!level.hasChunk(site.x >> 4, site.z >> 4)) return;
+        if (!dev.cld.kingdoms.world.Chunks.ready(level, site.x >> 4, site.z >> 4)) return;
         com.minecolonies.api.colony.IColony colony = dev.cld.kingdoms.city.Colonies.byId(level, site.colonyId);
         if (colony == null) return;
         var cm = colony.getCitizenManager();
@@ -150,7 +150,7 @@ public final class Conquest {
     private static void style(ServerLevel level, Realm realm, Site site) {
         if (site.colonyId < 0 || site.state == Site.PLAN) return;
         Kingdom k = realm.kingdom(site.kingdom);
-        if (k == null || !level.hasChunk(site.x >> 4, site.z >> 4)) return;
+        if (k == null || !dev.cld.kingdoms.world.Chunks.ready(level, site.x >> 4, site.z >> 4)) return;
         com.minecolonies.api.colony.IColony colony = dev.cld.kingdoms.city.Colonies.byId(level, site.colonyId);
         if (colony == null) return;
         String nk = "skin_nation|" + site.id;

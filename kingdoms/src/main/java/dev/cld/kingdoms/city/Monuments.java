@@ -427,7 +427,7 @@ public final class Monuments {
                 Long dead = DEAD.get(key);
                 if (dead != null && now < dead) continue;
                 int sx = spots[i][0], sz = spots[i][1];
-                if (!level.hasChunk(sx >> 4, sz >> 4)) continue;
+                if (!dev.cld.kingdoms.world.Chunks.ready(level, sx >> 4, sz >> 4)) continue;
                 int y = Stamp.ground(level, sx, sz) + 1;
                 // пост не должен попасть в стену или под карниз: ищем рядом клетку с воздухом в рост
                 boolean clear = false;

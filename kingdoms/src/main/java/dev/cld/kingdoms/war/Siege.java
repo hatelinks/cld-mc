@@ -29,6 +29,9 @@ public final class Siege {
 
     private Siege() {}
 
+    // стороны поселения, где места для лагеря не нашлось: по номеру поселения, биты
+    private static final java.util.Map<Integer, Integer> TRIED = new java.util.concurrent.ConcurrentHashMap<>();
+
     private static String key(int site) { return "siege|" + site; }
 
     // для проверок: что с лагерем и почему его может не быть
@@ -64,7 +67,9 @@ public final class Siege {
             Kingdom a = realm.kingdom(w.a);
             if (t == null || a == null || t.state == Site.PLAN) continue;
             int st = realm.flags.getOrDefault(key(t.id), 0);
-            if (st == BAD) continue;
+            // место не нашлось: раз в минуту пробуем снова, игрок мог подойти с другой стороны
+            if (st == BAD && server.getTickCount() % 1200 != 47) continue;
+            if (st == BAD) st = 0;
             for (ServerPlayer p : level.players()) {
                 if (p.isSpectator() || t.dist(p.getX(), p.getZ()) > t.land() + 120) continue;
                 if (st == 0) st = build(level, realm, t, a, p);
@@ -77,16 +82,31 @@ public final class Siege {
         for (Site t : realm.sites) {
             if (realm.flags.getOrDefault(key(t.id), 0) != LIVE || warFor(realm, t.id) != null) continue;
             int x = realm.flags.getOrDefault(key(t.id) + "|x", 0), z = realm.flags.getOrDefault(key(t.id) + "|z", 0);
-            if (!level.hasChunk(x >> 4, z >> 4)) continue;
+            if (!dev.cld.kingdoms.world.Chunks.ready(level, x >> 4, z >> 4)) continue;
             leave(level, realm, t, x, realm.flags.getOrDefault(key(t.id) + "|y", 64), z);
         }
     }
 
     private static int build(ServerLevel level, Realm realm, Site t, Kingdom a, ServerPlayer p) {
         // рогатки шаблона смотрят на север, поэтому лагерь встаёт к югу от стен
-        int ax = t.x, az = t.z + t.land() + 36;
-        int[] at = Camps.place(level, realm, ax, az, "siege", a.nation, W, D);
-        if (at != null && at.length == 0) return 0;
+        // если к югу склоны или вода, пробуем юго-запад и юго-восток, потом запад и восток
+        int far = t.land() + 36, side = far * 7 / 10;
+        int[][] spots = {{0, far}, {-side, side}, {side, side}, {-far, 0}, {far, 0}};
+        int[] at = null;
+        boolean wait = false;
+        int tried = TRIED.getOrDefault(t.id, 0);
+        for (int i = 0; i < spots.length; i++) {
+            // где уже искали и не нашли, второй раз не меряем
+            if ((tried >> i & 1) != 0) continue;
+            at = Camps.place(level, realm, t.x + spots[i][0], t.z + spots[i][1], "siege", a.nation, W, D);
+            if (at != null && at.length > 0) break;
+            if (at != null) wait = true;
+            else tried |= 1 << i;
+            at = null;
+        }
+        TRIED.put(t.id, tried);
+        if (at == null && wait) return 0;
+        TRIED.remove(t.id);
         if (at == null) {
             realm.flags.put(key(t.id), BAD);
             realm.setDirty();
@@ -105,7 +125,7 @@ public final class Siege {
     // тот же лагерь занят снова: костры горят
     private static int back(ServerLevel level, Realm realm, Site t) {
         int x = realm.flags.getOrDefault(key(t.id) + "|x", 0), z = realm.flags.getOrDefault(key(t.id) + "|z", 0);
-        if (!level.hasChunk(x >> 4, z >> 4)) return LEFT;
+        if (!dev.cld.kingdoms.world.Chunks.ready(level, x >> 4, z >> 4)) return LEFT;
         fires(level, x, realm.flags.getOrDefault(key(t.id) + "|y", 64), z, true);
         realm.flags.put(key(t.id), LIVE);
         realm.flags.remove(key(t.id) + "|dead");
@@ -115,7 +135,7 @@ public final class Siege {
 
     private static void men(ServerLevel level, Realm realm, Site t, Kingdom a) {
         int x = realm.flags.getOrDefault(key(t.id) + "|x", 0), y = realm.flags.getOrDefault(key(t.id) + "|y", 64), z = realm.flags.getOrDefault(key(t.id) + "|z", 0);
-        if (!level.hasChunk(x >> 4, z >> 4)) return;
+        if (!dev.cld.kingdoms.world.Chunks.ready(level, x >> 4, z >> 4)) return;
         int dead = realm.flags.getOrDefault(key(t.id) + "|dead", 0);
         int want = Cfg.SIEGE_MEN.get() - dead;
         int have = level.getEntitiesOfClass(Soldier.class, new AABB(x - 48, y - 30, z - 48, x + 48, y + 40, z + 48), s -> s.getPersistentData().getInt(TAG) == t.id + 1).size();

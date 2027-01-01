@@ -44,6 +44,10 @@ public final class Site {
     public int rev;
     // ступень роста: посад новой столицы. growing: рост ещё строится, growStamp: сколько его чанков обработано
     public int grow, growStamp;
+    // с какой ступени роста участки выбираются по рельефу, 0 значит ни с какой (старый посад раскладку не меняет)
+    public int growFlat;
+    // участки, которые стройка бросила: склон, обрыв
+    public final java.util.Set<Integer> skip = new java.util.concurrent.ConcurrentSkipListSet<>();
     // сколько блоков сверх radius можно занять ростом (соседей там нет)
     public int room;
     public boolean growing;
@@ -92,6 +96,8 @@ public final class Site {
         t.putInt("lot", lot);
         t.putInt("rev", rev);
         t.putInt("grow", grow);
+        t.putInt("grow_flat", growFlat);
+        if (!skip.isEmpty()) t.putIntArray("skip_lots", skip.stream().mapToInt(Integer::intValue).toArray());
         t.putInt("room", room);
         t.putInt("grow_stamp", growStamp);
         t.putBoolean("growing", growing);
@@ -134,6 +140,8 @@ public final class Site {
         s.lot = t.getInt("lot");
         s.rev = t.getInt("rev");
         s.grow = t.getInt("grow");
+        s.growFlat = t.getInt("grow_flat");
+        for (int i : t.getIntArray("skip_lots")) s.skip.add(i);
         s.room = t.getInt("room");
         s.growStamp = t.getInt("grow_stamp");
         s.growing = t.getBoolean("growing");

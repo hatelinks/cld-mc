@@ -177,7 +177,7 @@ public final class Wayside {
     private static void spin(ServerLevel level, Realm realm, Spot s, int[] c) {
         int rot = realm.flags.getOrDefault(key(s.id) + "|r", 0);
         BlockPos at = cell(level, c, rot, Landmark.size(KIND[WIND]), 5, 3).above(7);
-        if (!level.isLoaded(at)) return;
+        if (!dev.cld.kingdoms.world.Chunks.at(level, at)) return;
         var be = level.getBlockEntity(at);
         if (be == null || !be.getClass().getName().endsWith("WindmillBearingBlockEntity")) return;
         try {
@@ -267,7 +267,7 @@ public final class Wayside {
 
     // роли: 1 и 2 стражники заставы, 3 хозяин трактира, 4 хозяин двора в посаде
     private static void men(ServerLevel level, Realm realm, Spot s, int[] c) {
-        if (!level.hasChunk(c[0] >> 4, c[2] >> 4)) return;
+        if (!dev.cld.kingdoms.world.Chunks.ready(level, c[0] >> 4, c[2] >> 4)) return;
         Site near = nearest(realm, s.x, s.z);
         Kingdom k = near == null ? null : realm.kingdomOf(near);
         if (k == null || k.gone) return;
@@ -318,7 +318,7 @@ public final class Wayside {
 
     // паромщик на причале (ответ 115): роль 5, метка номер причала
     private static void ferryman(ServerLevel level, Realm realm, int[] f) {
-        if (!level.hasChunk(f[1] >> 4, f[3] >> 4)) return;
+        if (!dev.cld.kingdoms.world.Chunks.ready(level, f[1] >> 4, f[3] >> 4)) return;
         if (!level.getEntitiesOfClass(Soldier.class, new AABB(f[1] - 32, f[2] - 16, f[3] - 32, f[1] + 32, f[2] + 16, f[3] + 32), e -> e.duty == Soldier.ROAD && e.getPersistentData().getInt(TAG) == f[0]).isEmpty()) return;
         Site near = nearest(realm, f[1], f[3]);
         Kingdom k = near == null ? null : realm.kingdomOf(near);
